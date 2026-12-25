@@ -7,8 +7,6 @@ run-name: '#${{ vars.BUILD_NUMERO }} ${{ github.event.head_commit.message }}'
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
 
 # Push na main e disparo manual do mesmo commit disparavam duas
 # rodadas iguais ao mesmo tempo (print de Mason em 2026-12-21,
