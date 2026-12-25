@@ -43,30 +43,6 @@ jobs:
             echo 'Build ${{ vars.BUILD_NUMERO }} em andamento. O link abre o site atual, a versao nova entra so quando a build ficar verde e publicar no Pages.'
           } >> "$GITHUB_STEP_SUMMARY"
           echo 'Link do site: https://direitoprime.com.br'
-      - name: Conferir deploy key do Pages
-        env:
-          PAGES_DEPLOY_KEY: ${{ secrets.PAGES_DEPLOY_KEY }}
-        run: |
-          if [ -z "$PAGES_DEPLOY_KEY" ]; then
-            echo '::error::Secret PAGES_DEPLOY_KEY nao cadastrado neste repositorio. Sem ele a build nao publica no Pages.'
-            exit 1
-          fi
-          install -m 600 /dev/null "$RUNNER_TEMP/pages_deploy_key"
-          printf '%s\n' "$PAGES_DEPLOY_KEY" > "$RUNNER_TEMP/pages_deploy_key"
-          if GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/pages_deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o BatchMode=yes" git ls-remote git@github.com:suportedireitoapp-commits/estudos-juridicos-flutter-pages.git HEAD > /dev/null; then
-            echo 'Deploy key do Pages autorizada: leitura do repositorio do site confirmada.'
-          else
-            echo '::error::Deploy key recusada pelo GitHub. A chave publica correspondente ao secret PAGES_DEPLOY_KEY precisa estar em suportedireitoapp-commits/estudos-juridicos-flutter-pages, Settings, Deploy keys, com Allow write access.'
-            rm -f "$RUNNER_TEMP/pages_deploy_key"
-            exit 1
-          fi
-          rm -f "$RUNNER_TEMP/pages_deploy_key"
-
-  # Job separado, pedido de Mason em 2026-12-22: erro corrigido nao
-  # comeca do zero. Se a compilacao ou a publicacao falhar, o
-  # Re-run failed jobs repete so o job build-web, sem rodar analyze
-  # e a suite inteira de testes de novo. Correcao de codigo e commit
-  # novo e rodada nova, o cache do Flutter e do pub acelera a volta.
   conferir:
     name: Conferir codigo e testes
     needs: link-site
@@ -181,36 +157,12 @@ jobs:
       # suportedireitoapp-commits/estudos-juridicos-flutter-pages. Sem publicar
       # aqui, a build verde fica so no artefato e o site congela na
       # versao antiga, como aconteceu da build 130 ate a 163.
-      - name: Baixar repositorio do site (Pages)
-        uses: actions/checkout@v4
+      - name: Guardar site compilado para publicar no Pages
+        uses: actions/upload-artifact@v4
         with:
-          repository: suportedireitoapp-commits/estudos-juridicos-flutter-pages
-          ssh-key: ${{ secrets.PAGES_DEPLOY_KEY }}
-          path: site-pages
-      - name: Publicar site no Pages (alimenta direitoprime.com.br)
-        run: |
-          rsync -a --delete --exclude .git --exclude .nojekyll build/web/ site-pages/
-          cp site-pages/index.html site-pages/404.html
-          touch site-pages/.nojekyll
-          cd site-pages
-          git config user.name 'suportedireitoapp-commits'
-          git config user.email 'suportedireitoapp-commits@users.noreply.github.com'
-          git add -A
-          if git diff --cached --quiet; then
-            echo 'Site ja estava nesta versao, nada para publicar.'
-          else
-            VERSAO=$(python3 -c "import json;print(json.load(open('version.json'))['version'])")
-            git commit -q -m "site estudos-juridicos $VERSAO build ${{ vars.BUILD_NUMERO }}"
-            git push origin main
-            echo "Site publicado no Pages: $VERSAO build ${{ vars.BUILD_NUMERO }}"
-          fi
-          {
-            echo "## Site publicado ✅"
-            echo ""
-            echo "**Link do site: https://direitoprime.com.br**"
-            echo ""
-            echo "Build ${{ vars.BUILD_NUMERO }} publicada no repositorio Pages, o Worker Cloudflare serve o dominio."
-          } >> "$GITHUB_STEP_SUMMARY"
+          name: site-build-${{ vars.BUILD_NUMERO }}
+          path: build/web
+          retention-days: 7
       - name: Aviso se previa Cloudflare nao publicar
         if: ${{ env.HAS_CLOUDFLARE != 'true' }}
         run: echo "::warning::Sem CLOUDFLARE_API_TOKEN/CLOUDFLARE_ACCOUNT_ID neste repositorio, a previa vacatio-flutter-previa nao foi publicada. O dominio nao depende dela, ele vem do Pages publicado acima."
