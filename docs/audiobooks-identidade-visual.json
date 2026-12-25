@@ -1,0 +1,684 @@
+{
+ "regra": 460,
+ "data": "2026-12-23",
+ "ordem": "Wesley: todas as imagens seguem o mesmo design padrao daquele livro, cada obra com paleta, moldura, estilo, personagem e epoca unicos, 3 imagens por trecho com cena propria dentro do mesmo design, sem misturar estilos",
+ "formato": "900x1200 WebP, sem texto",
+ "total_obras": 25,
+ "obras": [
+  {
+   "slug": "dos-delitos-e-das-penas",
+   "titulo": "Dos Delitos e das Penas",
+   "autor": "Cesare Beccaria",
+   "paleta": "azul-marinho profundo, dourado antigo e vermelho vinho",
+   "moldura": "art deco juridico proprio: colunas, arco, cortina vinho e losango dourado inferior, igual ao piloto aprovado",
+   "estilo": "ilustracao editorial cinematografica premium pintada, luz de vela e amanhecer",
+   "personagem": "Beccaria jovem de peruca empoada e casaco azul do seculo XVIII, mesmo rosto em toda a obra",
+   "epoca": "Milao iluminista, anos 1760",
+   "proibicoes": [
+    "esta moldura art deco e so desta obra, nunca emprestar para Processo, Bichos ou Vigiar e Punir",
+    "sem texto, letras, numeros, logo ou marca dagua na imagem",
+    "sem misturar paleta, moldura, estilo, personagem ou epoca de outra obra",
+    "sem paleta girando por trecho ou por momento dentro da mesma obra",
+    "sem pictograma flat, silhueta chapada ou desenho procedural no lugar da cena premium",
+    "sem cena generica, pergaminho com linhas ou simbolo solto sem cena do trecho",
+    "3 imagens por trecho sao a mesma cena propria avancando: abertura, virada e fechamento, nunca 3 estilos",
+    "sem anacronismo de roupa, objeto ou arquitetura fora da epoca da obra"
+   ],
+   "momentos_por_trecho": 3,
+   "regra_momentos": "3 imagens do mesmo trecho sao a mesma cena propria do trecho avancando dentro deste design: momento 1 abertura, momento 2 virada, momento 3 fechamento",
+   "auditoria": {
+    "conforme_provisorio": 0,
+    "fora_padrao_provisoria_refazer": 0,
+    "motivo": "sem imagem nesta pasta; piloto aprovado fora da pasta: 15 conforme e 3 do sumario fora de rotacao pela regra 459"
+   }
+  },
+  {
+   "slug": "o-caso-dos-exploradores-de-cavernas",
+   "titulo": "O Caso dos Exploradores de Cavernas",
+   "autor": "Lon L. Fuller",
+   "paleta": "azul petroleo de caverna, dourado de lanterna e vinho de estandarte",
+   "moldura": "boca de caverna em arco de tribunal art deco com balanca dourada, propria desta obra",
+   "estilo": "ilustracao editorial cinematografica premium, pedra calcaria e luz de lanterna",
+   "personagem": "cinco exploradores de macacao e lanterna e os cinco juizes de Newgarth, mesmos rostos",
+   "epoca": "ano 4300 em Newgarth, com frente editorial de 1949",
+   "proibicoes": [
+    "sem fantasia medieval, sem ficcao cientifica neon, sem caverna de Platao",
+    "sem texto, letras, numeros, logo ou marca dagua na imagem",
+    "sem misturar paleta, moldura, estilo, personagem ou epoca de outra obra",
+    "sem paleta girando por trecho ou por momento dentro da mesma obra",
+    "sem pictograma flat, silhueta chapada ou desenho procedural no lugar da cena premium",
+    "sem cena generica, pergaminho com linhas ou simbolo solto sem cena do trecho",
+    "3 imagens por trecho sao a mesma cena propria avancando: abertura, virada e fechamento, nunca 3 estilos",
+    "sem anacronismo de roupa, objeto ou arquitetura fora da epoca da obra"
+   ],
+   "momentos_por_trecho": 3,
+   "regra_momentos": "3 imagens do mesmo trecho sao a mesma cena propria do trecho avancando dentro deste design: momento 1 abertura, momento 2 virada, momento 3 fechamento",
+   "auditoria": {
+    "conforme_provisorio": 12,
+    "fora_padrao_provisoria_refazer": 4,
+    "motivo": "3 do indice fora de rotacao pela regra 459 e 1 da Suprema Corte sem manifesto de estilo completo, refazer e completar os 3 momentos"
+   }
+  },
+  {
+   "slug": "etica-a-nicomaco",
+   "titulo": "Ética a Nicômaco",
+   "autor": "Aristóteles",
+   "paleta": "terracota, oliva e marfim quente com bronze",
+   "moldura": "friso grego de meandro em terracota e bronze, sem cortina de teatro",
+   "estilo": "pintura editorial premium de Liceu ateniense, luz mediterranea",
+   "personagem": "Aristoteles de manto de la sem tingir ensinando jovens no Liceu",
+   "epoca": "Atenas, seculo IV a.C.",
+   "proibicoes": [
+    "sem toga romana, sem coluna corintia de templo romano, sem pictograma de alvo ou coruja solta",
+    "sem texto, letras, numeros, logo ou marca dagua na imagem",
+    "sem misturar paleta, moldura, estilo, personagem ou epoca de outra obra",
+    "sem paleta girando por trecho ou por momento dentro da mesma obra",
+    "sem pictograma flat, silhueta chapada ou desenho procedural no lugar da cena premium",
+    "sem cena generica, pergaminho com linhas ou simbolo solto sem cena do trecho",
+    "3 imagens por trecho sao a mesma cena propria avancando: abertura, virada e fechamento, nunca 3 estilos",
+    "sem anacronismo de roupa, objeto ou arquitetura fora da epoca da obra"
+   ],
+   "momentos_por_trecho": 3,
+   "regra_momentos": "3 imagens do mesmo trecho sao a mesma cena propria do trecho avancando dentro deste design: momento 1 abertura, momento 2 virada, momento 3 fechamento",
+   "auditoria": {
+    "conforme_provisorio": 0,
+    "fora_padrao_provisoria_refazer": 39,
+    "motivo": "frente E: pictograma flat, mesma cortina das outras 2 obras e paleta girando"
+   }
+  },
+  {
+   "slug": "o-contrato-social",
+   "titulo": "O Contrato Social",
+   "autor": "Jean-Jacques Rousseau",
+   "paleta": "verde-azulado profundo, dourado quente e carmesim contido",
+   "moldura": "vinheta de paisagem do lago sem moldura decorativa, borda natural da cena",
+   "estilo": "ilustracao editorial cinematografica premium pintada, Genebra iluminista",
+   "personagem": "Rousseau de casaco marrom escuro do seculo XVIII, mesmo rosto",
+   "epoca": "Genebra e Lago Leman, 1762",
+   "proibicoes": [
+    "sem peruca empoada de corte francesa, sem art deco de Dos Delitos",
+    "sem texto, letras, numeros, logo ou marca dagua na imagem",
+    "sem misturar paleta, moldura, estilo, personagem ou epoca de outra obra",
+    "sem paleta girando por trecho ou por momento dentro da mesma obra",
+    "sem pictograma flat, silhueta chapada ou desenho procedural no lugar da cena premium",
+    "sem cena generica, pergaminho com linhas ou simbolo solto sem cena do trecho",
+    "3 imagens por trecho sao a mesma cena propria avancando: abertura, virada e fechamento, nunca 3 estilos",
+    "sem anacronismo de roupa, objeto ou arquitetura fora da epoca da obra"
+   ],
+   "momentos_por_trecho": 3,
+   "regra_momentos": "3 imagens do mesmo trecho sao a mesma cena propria do trecho avancando dentro deste design: momento 1 abertura, momento 2 virada, momento 3 fechamento",
+   "auditoria": {
+    "conforme_provisorio": 4,
+    "fora_padrao_provisoria_refazer": 0,
+    "motivo": ""
+   }
+  },
+  {
+   "slug": "o-leviata",
+   "titulo": "O Leviatã",
+   "autor": "Thomas Hobbes",
+   "paleta": "cinza de tempestade, marrom de charneca e ocre frio",
+   "moldura": "sangria total sem moldura, horizonte baixo e ceu pesado em toda a obra",
+   "estilo": "pintura editorial premium sombria de guerra civil inglesa",
+   "personagem": "homens armados do seculo XVII e o soberano gigante formado pelo povo quando a cena pedir",
+   "epoca": "Inglaterra, 1651, guerra civil",
+   "proibicoes": [
+    "sem monstro marinho de fantasia, sem armadura medieval, sem coroa de conto de fadas",
+    "sem texto, letras, numeros, logo ou marca dagua na imagem",
+    "sem misturar paleta, moldura, estilo, personagem ou epoca de outra obra",
+    "sem paleta girando por trecho ou por momento dentro da mesma obra",
+    "sem pictograma flat, silhueta chapada ou desenho procedural no lugar da cena premium",
+    "sem cena generica, pergaminho com linhas ou simbolo solto sem cena do trecho",
+    "3 imagens por trecho sao a mesma cena propria avancando: abertura, virada e fechamento, nunca 3 estilos",
+    "sem anacronismo de roupa, objeto ou arquitetura fora da epoca da obra"
+   ],
+   "momentos_por_trecho": 3,
+   "regra_momentos": "3 imagens do mesmo trecho sao a mesma cena propria do trecho avancando dentro deste design: momento 1 abertura, momento 2 virada, momento 3 fechamento",
+   "auditoria": {
+    "conforme_provisorio": 4,
+    "fora_padrao_provisoria_refazer": 0,
+    "motivo": ""
+   }
+  },
+  {
+   "slug": "a-republica",
+   "titulo": "A República",
+   "autor": "Platão",
+   "paleta": "marmore branco, dourado de entardecer e verde-azulado do mar Egeu",
+   "moldura": "vinheta de oliveiras e pedra do Pireu sem moldura decorativa",
+   "estilo": "ilustracao editorial cinematografica premium pintada, Atenas antiga",
+   "personagem": "Socrates de manto simples de la sem tingir, descalco, mesmo rosto",
+   "epoca": "Atenas e porto do Pireu, seculo V a.C.",
+   "proibicoes": [
+    "sem caverna de tribunal dos Exploradores, sem toga romana",
+    "sem texto, letras, numeros, logo ou marca dagua na imagem",
+    "sem misturar paleta, moldura, estilo, personagem ou epoca de outra obra",
+    "sem paleta girando por trecho ou por momento dentro da mesma obra",
+    "sem pictograma flat, silhueta chapada ou desenho procedural no lugar da cena premium",
+    "sem cena generica, pergaminho com linhas ou simbolo solto sem cena do trecho",
+    "3 imagens por trecho sao a mesma cena propria avancando: abertura, virada e fechamento, nunca 3 estilos",
+    "sem anacronismo de roupa, objeto ou arquitetura fora da epoca da obra"
+   ],
+   "momentos_por_trecho": 3,
+   "regra_momentos": "3 imagens do mesmo trecho sao a mesma cena propria do trecho avancando dentro deste design: momento 1 abertura, momento 2 virada, momento 3 fechamento",
+   "auditoria": {
+    "conforme_provisorio": 4,
+    "fora_padrao_provisoria_refazer": 0,
+    "motivo": ""
+   }
+  },
+  {
+   "slug": "o-espirito-das-leis",
+   "titulo": "O Espírito das Leis",
+   "autor": "Montesquieu",
+   "paleta": "dourado de vela, verde-azulado escuro e bordeaux",
+   "moldura": "vinheta de biblioteca de castelo sem moldura decorativa, janela alta recorrente",
+   "estilo": "ilustracao editorial cinematografica premium pintada, Franca do seculo XVIII",
+   "personagem": "Montesquieu nobre idoso, cabelo empoado preso, casaco de veludo escuro e lenco branco",
+   "epoca": "Bordeaux e La Brede, 1748",
+   "proibicoes": [
+    "sem rosto de Beccaria ou Rousseau, sem art deco",
+    "sem texto, letras, numeros, logo ou marca dagua na imagem",
+    "sem misturar paleta, moldura, estilo, personagem ou epoca de outra obra",
+    "sem paleta girando por trecho ou por momento dentro da mesma obra",
+    "sem pictograma flat, silhueta chapada ou desenho procedural no lugar da cena premium",
+    "sem cena generica, pergaminho com linhas ou simbolo solto sem cena do trecho",
+    "3 imagens por trecho sao a mesma cena propria avancando: abertura, virada e fechamento, nunca 3 estilos",
+    "sem anacronismo de roupa, objeto ou arquitetura fora da epoca da obra"
+   ],
+   "momentos_por_trecho": 3,
+   "regra_momentos": "3 imagens do mesmo trecho sao a mesma cena propria do trecho avancando dentro deste design: momento 1 abertura, momento 2 virada, momento 3 fechamento",
+   "auditoria": {
+    "conforme_provisorio": 4,
+    "fora_padrao_provisoria_refazer": 0,
+    "motivo": ""
+   }
+  },
+  {
+   "slug": "o-que-e-direito",
+   "titulo": "O que é Direito (Primeiros Passos)",
+   "autor": "Roberto Lyra Filho",
+   "paleta": "azul-marinho, bordeaux e latao escovado",
+   "moldura": "clareira de luz sobre objetos simbolicos sem moldura decorativa",
+   "estilo": "pintura editorial premium em claro-escuro, objetos simbolicos e pessoas atemporais",
+   "personagem": "pessoas comuns brasileiras em roupa atemporal, sem personagem fixo de autor",
+   "epoca": "Brasil contemporaneo atemporal",
+   "proibicoes": [
+    "sem balanca generica repetida em todo trecho, cena propria por secao",
+    "sem texto, letras, numeros, logo ou marca dagua na imagem",
+    "sem misturar paleta, moldura, estilo, personagem ou epoca de outra obra",
+    "sem paleta girando por trecho ou por momento dentro da mesma obra",
+    "sem pictograma flat, silhueta chapada ou desenho procedural no lugar da cena premium",
+    "sem cena generica, pergaminho com linhas ou simbolo solto sem cena do trecho",
+    "3 imagens por trecho sao a mesma cena propria avancando: abertura, virada e fechamento, nunca 3 estilos",
+    "sem anacronismo de roupa, objeto ou arquitetura fora da epoca da obra"
+   ],
+   "momentos_por_trecho": 3,
+   "regra_momentos": "3 imagens do mesmo trecho sao a mesma cena propria do trecho avancando dentro deste design: momento 1 abertura, momento 2 virada, momento 3 fechamento",
+   "auditoria": {
+    "conforme_provisorio": 1,
+    "fora_padrao_provisoria_refazer": 0,
+    "motivo": ""
+   }
+  },
+  {
+   "slug": "acesso-a-justica",
+   "titulo": "Acesso à Justiça",
+   "autor": "Mauro Cappelletti e Bryant Garth",
+   "paleta": "pedra azul-acinzentada, marmore frio e ambar esperancoso das portas",
+   "moldura": "porta de forum como enquadramento natural da cena, sem moldura decorativa",
+   "estilo": "pintura editorial realista premium, forum brasileiro moderno",
+   "personagem": "pessoas comuns dignas, idosos, trabalhadores e defensores publicos brasileiros de hoje",
+   "epoca": "Brasil contemporaneo, forum e bairro popular",
+   "proibicoes": [
+    "sem toga romana, sem tribunal americano de filme, sem pictograma",
+    "sem texto, letras, numeros, logo ou marca dagua na imagem",
+    "sem misturar paleta, moldura, estilo, personagem ou epoca de outra obra",
+    "sem paleta girando por trecho ou por momento dentro da mesma obra",
+    "sem pictograma flat, silhueta chapada ou desenho procedural no lugar da cena premium",
+    "sem cena generica, pergaminho com linhas ou simbolo solto sem cena do trecho",
+    "3 imagens por trecho sao a mesma cena propria avancando: abertura, virada e fechamento, nunca 3 estilos",
+    "sem anacronismo de roupa, objeto ou arquitetura fora da epoca da obra"
+   ],
+   "momentos_por_trecho": 3,
+   "regra_momentos": "3 imagens do mesmo trecho sao a mesma cena propria do trecho avancando dentro deste design: momento 1 abertura, momento 2 virada, momento 3 fechamento",
+   "auditoria": {
+    "conforme_provisorio": 1,
+    "fora_padrao_provisoria_refazer": 0,
+    "motivo": ""
+   }
+  },
+  {
+   "slug": "justica-o-que-e-fazer-a-coisa-certa",
+   "titulo": "Justiça: O que é fazer a coisa certa",
+   "autor": "Michael J. Sandel",
+   "paleta": "madeira quente de auditorio, verde de quadro e luz ambar de palco",
+   "moldura": "arco de auditorio universitario como enquadramento natural, sem cortina pictograma",
+   "estilo": "ilustracao editorial cinematografica premium de sala de aula universitaria",
+   "personagem": "professor de filosofia em pulpitro diante de alunos diversos, mesmo professor",
+   "epoca": "universidade contemporanea, aula de filosofia moral",
+   "proibicoes": [
+    "sem bonde de pictograma, sem balanca chapada, dilema vira cena com pessoas",
+    "sem texto, letras, numeros, logo ou marca dagua na imagem",
+    "sem misturar paleta, moldura, estilo, personagem ou epoca de outra obra",
+    "sem paleta girando por trecho ou por momento dentro da mesma obra",
+    "sem pictograma flat, silhueta chapada ou desenho procedural no lugar da cena premium",
+    "sem cena generica, pergaminho com linhas ou simbolo solto sem cena do trecho",
+    "3 imagens por trecho sao a mesma cena propria avancando: abertura, virada e fechamento, nunca 3 estilos",
+    "sem anacronismo de roupa, objeto ou arquitetura fora da epoca da obra"
+   ],
+   "momentos_por_trecho": 3,
+   "regra_momentos": "3 imagens do mesmo trecho sao a mesma cena propria do trecho avancando dentro deste design: momento 1 abertura, momento 2 virada, momento 3 fechamento",
+   "auditoria": {
+    "conforme_provisorio": 0,
+    "fora_padrao_provisoria_refazer": 39,
+    "motivo": "frente E: pictograma flat, mesma cortina das outras 2 obras e paleta girando"
+   }
+  },
+  {
+   "slug": "introducao-ao-estudo-do-direito",
+   "titulo": "Introdução ao Estudo do Direito",
+   "autor": "Tercio Sampaio Ferraz Júnior",
+   "paleta": "verde profundo, marfim quente e latao escovado",
+   "moldura": "portal de biblioteca monumental como enquadramento natural",
+   "estilo": "ilustracao editorial cinematografica premium brasileira contemporanea",
+   "personagem": "estudantes de direito brasileiros diversos entrando na biblioteca",
+   "epoca": "Brasil contemporaneo, faculdade de direito",
+   "proibicoes": [
+    "sem personagem de epoca antiga, sem simbolo solto sem estudante na cena",
+    "sem texto, letras, numeros, logo ou marca dagua na imagem",
+    "sem misturar paleta, moldura, estilo, personagem ou epoca de outra obra",
+    "sem paleta girando por trecho ou por momento dentro da mesma obra",
+    "sem pictograma flat, silhueta chapada ou desenho procedural no lugar da cena premium",
+    "sem cena generica, pergaminho com linhas ou simbolo solto sem cena do trecho",
+    "3 imagens por trecho sao a mesma cena propria avancando: abertura, virada e fechamento, nunca 3 estilos",
+    "sem anacronismo de roupa, objeto ou arquitetura fora da epoca da obra"
+   ],
+   "momentos_por_trecho": 3,
+   "regra_momentos": "3 imagens do mesmo trecho sao a mesma cena propria do trecho avancando dentro deste design: momento 1 abertura, momento 2 virada, momento 3 fechamento",
+   "auditoria": {
+    "conforme_provisorio": 0,
+    "fora_padrao_provisoria_refazer": 0,
+    "motivo": "sem imagem gerada, so manifesto"
+   }
+  },
+  {
+   "slug": "vigiar-e-punir",
+   "titulo": "Vigiar e Punir",
+   "autor": "Michel Foucault",
+   "paleta": "cinza de pedra fria, preto de cela e luz dura branca de vigia",
+   "moldura": "anel de celas e torre central como enquadramento recorrente, sem art deco",
+   "estilo": "pintura editorial premium austera de prisao e exame, sem violencia mostrada",
+   "personagem": "corpos disciplinados em roupa de prisao e escola dos seculos XVIII e XIX, sem rosto de Foucault",
+   "epoca": "Franca, seculos XVIII e XIX, prisao, escola e quartel",
+   "proibicoes": [
+    "sem gore, sem tortura explicita, sem moldura de Dos Delitos",
+    "sem texto, letras, numeros, logo ou marca dagua na imagem",
+    "sem misturar paleta, moldura, estilo, personagem ou epoca de outra obra",
+    "sem paleta girando por trecho ou por momento dentro da mesma obra",
+    "sem pictograma flat, silhueta chapada ou desenho procedural no lugar da cena premium",
+    "sem cena generica, pergaminho com linhas ou simbolo solto sem cena do trecho",
+    "3 imagens por trecho sao a mesma cena propria avancando: abertura, virada e fechamento, nunca 3 estilos",
+    "sem anacronismo de roupa, objeto ou arquitetura fora da epoca da obra"
+   ],
+   "momentos_por_trecho": 3,
+   "regra_momentos": "3 imagens do mesmo trecho sao a mesma cena propria do trecho avancando dentro deste design: momento 1 abertura, momento 2 virada, momento 3 fechamento",
+   "auditoria": {
+    "conforme_provisorio": 0,
+    "fora_padrao_provisoria_refazer": 42,
+    "motivo": "frente F: silhueta flat e moldura art deco emprestada de Dos Delitos"
+   }
+  },
+  {
+   "slug": "sobre-a-liberdade",
+   "titulo": "Sobre a Liberdade",
+   "autor": "John Stuart Mill",
+   "paleta": "amanhecer dourado quente e sombras verde-azuladas profundas",
+   "moldura": "janela alta de biblioteca vitoriana como enquadramento natural",
+   "estilo": "pintura editorial premium do seculo XIX com profundidade cinematografica",
+   "personagem": "jovem leitora e cidadaos vitorianos em roupa de epoca, sem rosto de Mill",
+   "epoca": "Inglaterra vitoriana, 1859",
+   "proibicoes": [
+    "sem roupa contemporanea, sem pictograma de passaro ou grade",
+    "sem texto, letras, numeros, logo ou marca dagua na imagem",
+    "sem misturar paleta, moldura, estilo, personagem ou epoca de outra obra",
+    "sem paleta girando por trecho ou por momento dentro da mesma obra",
+    "sem pictograma flat, silhueta chapada ou desenho procedural no lugar da cena premium",
+    "sem cena generica, pergaminho com linhas ou simbolo solto sem cena do trecho",
+    "3 imagens por trecho sao a mesma cena propria avancando: abertura, virada e fechamento, nunca 3 estilos",
+    "sem anacronismo de roupa, objeto ou arquitetura fora da epoca da obra"
+   ],
+   "momentos_por_trecho": 3,
+   "regra_momentos": "3 imagens do mesmo trecho sao a mesma cena propria do trecho avancando dentro deste design: momento 1 abertura, momento 2 virada, momento 3 fechamento",
+   "auditoria": {
+    "conforme_provisorio": 2,
+    "fora_padrao_provisoria_refazer": 0,
+    "motivo": ""
+   }
+  },
+  {
+   "slug": "o-processo",
+   "titulo": "O Processo",
+   "autor": "Franz Kafka",
+   "paleta": "marrom de arquivo, cinza de reparticao e luz amarela de lampada",
+   "moldura": "portas e arquivos de reparticao como enquadramento recorrente, sem art deco",
+   "estilo": "pintura editorial premium claustrofobica de burocracia, teto baixo e sotao",
+   "personagem": "Josef K. de terno escuro gasto do inicio do seculo XX, mesmo rosto pequeno diante do tribunal",
+   "epoca": "Praga burocratica, inicio do seculo XX",
+   "proibicoes": [
+    "sem moldura art deco azul e dourada de Dos Delitos, sem silhueta flat",
+    "sem texto, letras, numeros, logo ou marca dagua na imagem",
+    "sem misturar paleta, moldura, estilo, personagem ou epoca de outra obra",
+    "sem paleta girando por trecho ou por momento dentro da mesma obra",
+    "sem pictograma flat, silhueta chapada ou desenho procedural no lugar da cena premium",
+    "sem cena generica, pergaminho com linhas ou simbolo solto sem cena do trecho",
+    "3 imagens por trecho sao a mesma cena propria avancando: abertura, virada e fechamento, nunca 3 estilos",
+    "sem anacronismo de roupa, objeto ou arquitetura fora da epoca da obra"
+   ],
+   "momentos_por_trecho": 3,
+   "regra_momentos": "3 imagens do mesmo trecho sao a mesma cena propria do trecho avancando dentro deste design: momento 1 abertura, momento 2 virada, momento 3 fechamento",
+   "auditoria": {
+    "conforme_provisorio": 0,
+    "fora_padrao_provisoria_refazer": 39,
+    "motivo": "frente F: silhueta flat e moldura art deco emprestada de Dos Delitos"
+   }
+  },
+  {
+   "slug": "crime-e-castigo",
+   "titulo": "Crime e Castigo",
+   "autor": "Fiódor Dostoiévski",
+   "paleta": "ocre, verde acinzentado e marrom profundo",
+   "moldura": "escada estreita e quarto sob o telhado como enquadramento recorrente",
+   "estilo": "ilustracao editorial cinematografica premium, Sao Petersburgo quente e abafada",
+   "personagem": "Raskolnikov magro de casaco gasto e chapeu, mesmo rosto ansioso",
+   "epoca": "Sao Petersburgo, anos 1860, julho quente",
+   "proibicoes": [
+    "sem violencia explicita, sem neve de inverno, sem roupa contemporanea",
+    "sem texto, letras, numeros, logo ou marca dagua na imagem",
+    "sem misturar paleta, moldura, estilo, personagem ou epoca de outra obra",
+    "sem paleta girando por trecho ou por momento dentro da mesma obra",
+    "sem pictograma flat, silhueta chapada ou desenho procedural no lugar da cena premium",
+    "sem cena generica, pergaminho com linhas ou simbolo solto sem cena do trecho",
+    "3 imagens por trecho sao a mesma cena propria avancando: abertura, virada e fechamento, nunca 3 estilos",
+    "sem anacronismo de roupa, objeto ou arquitetura fora da epoca da obra"
+   ],
+   "momentos_por_trecho": 3,
+   "regra_momentos": "3 imagens do mesmo trecho sao a mesma cena propria do trecho avancando dentro deste design: momento 1 abertura, momento 2 virada, momento 3 fechamento",
+   "auditoria": {
+    "conforme_provisorio": 4,
+    "fora_padrao_provisoria_refazer": 0,
+    "motivo": ""
+   }
+  },
+  {
+   "slug": "direito-penal-do-equilibrio",
+   "titulo": "Direito Penal do Equilíbrio",
+   "autor": "Rogério Greco",
+   "paleta": "carvao, verde-azulado profundo e bordeaux contido",
+   "moldura": "luz de amanhecer em sala de tribunal brasileira como enquadramento natural",
+   "estilo": "ilustracao editorial cinematografica premium brasileira contemporanea, dignidade humana",
+   "personagem": "juizes, defensores e pessoas comuns brasileiros de hoje, sem gore",
+   "epoca": "Brasil contemporaneo, tribunal, rua e prisao com luz",
+   "proibicoes": [
+    "sem balanca generica em todo trecho, sem gore, sem pictograma",
+    "sem texto, letras, numeros, logo ou marca dagua na imagem",
+    "sem misturar paleta, moldura, estilo, personagem ou epoca de outra obra",
+    "sem paleta girando por trecho ou por momento dentro da mesma obra",
+    "sem pictograma flat, silhueta chapada ou desenho procedural no lugar da cena premium",
+    "sem cena generica, pergaminho com linhas ou simbolo solto sem cena do trecho",
+    "3 imagens por trecho sao a mesma cena propria avancando: abertura, virada e fechamento, nunca 3 estilos",
+    "sem anacronismo de roupa, objeto ou arquitetura fora da epoca da obra"
+   ],
+   "momentos_por_trecho": 3,
+   "regra_momentos": "3 imagens do mesmo trecho sao a mesma cena propria do trecho avancando dentro deste design: momento 1 abertura, momento 2 virada, momento 3 fechamento",
+   "auditoria": {
+    "conforme_provisorio": 0,
+    "fora_padrao_provisoria_refazer": 0,
+    "motivo": "sem imagem gerada, so manifesto"
+   }
+  },
+  {
+   "slug": "eles-os-juizes-vistos-por-nos-os-advogados",
+   "titulo": "Eles, os Juízes, Vistos por Nós, os Advogados",
+   "autor": "Piero Calamandrei",
+   "paleta": "madeira escura de tribunal italiano, marfim de papel e vermelho contido de toga",
+   "moldura": "bancada e tribuna de tribunal italiano como enquadramento recorrente",
+   "estilo": "pintura editorial premium de tribunal italiano do seculo XX, ironia fina",
+   "personagem": "juizes de toga e advogados italianos de terno do seculo XX, mesmos rostos recorrentes",
+   "epoca": "Italia, primeira metade do seculo XX",
+   "proibicoes": [
+    "sem tribunal brasileiro contemporaneo, sem mascara de pictograma",
+    "sem texto, letras, numeros, logo ou marca dagua na imagem",
+    "sem misturar paleta, moldura, estilo, personagem ou epoca de outra obra",
+    "sem paleta girando por trecho ou por momento dentro da mesma obra",
+    "sem pictograma flat, silhueta chapada ou desenho procedural no lugar da cena premium",
+    "sem cena generica, pergaminho com linhas ou simbolo solto sem cena do trecho",
+    "3 imagens por trecho sao a mesma cena propria avancando: abertura, virada e fechamento, nunca 3 estilos",
+    "sem anacronismo de roupa, objeto ou arquitetura fora da epoca da obra"
+   ],
+   "momentos_por_trecho": 3,
+   "regra_momentos": "3 imagens do mesmo trecho sao a mesma cena propria do trecho avancando dentro deste design: momento 1 abertura, momento 2 virada, momento 3 fechamento",
+   "auditoria": {
+    "conforme_provisorio": 0,
+    "fora_padrao_provisoria_refazer": 54,
+    "motivo": "frente G: pictograma flat e paleta girando por trecho"
+   }
+  },
+  {
+   "slug": "1984",
+   "titulo": "1984",
+   "autor": "George Orwell",
+   "paleta": "cinza distopico, sombras frias azul-esverdeadas e vermelho profundo contido",
+   "moldura": "rua molhada e torres dos ministerios como enquadramento recorrente, sem moldura",
+   "estilo": "ilustracao editorial cinematografica premium fotorealista pictorica, Londres distopica",
+   "personagem": "Winston de macacao azul gasto, mesmo rosto cansado, cartazes apenas abstratos",
+   "epoca": "Londres distopica de 1984 imaginado em 1949",
+   "proibicoes": [
+    "sem rosto do Grande Irmao, sem texto em cartaz, sem neon cyberpunk",
+    "sem texto, letras, numeros, logo ou marca dagua na imagem",
+    "sem misturar paleta, moldura, estilo, personagem ou epoca de outra obra",
+    "sem paleta girando por trecho ou por momento dentro da mesma obra",
+    "sem pictograma flat, silhueta chapada ou desenho procedural no lugar da cena premium",
+    "sem cena generica, pergaminho com linhas ou simbolo solto sem cena do trecho",
+    "3 imagens por trecho sao a mesma cena propria avancando: abertura, virada e fechamento, nunca 3 estilos",
+    "sem anacronismo de roupa, objeto ou arquitetura fora da epoca da obra"
+   ],
+   "momentos_por_trecho": 3,
+   "regra_momentos": "3 imagens do mesmo trecho sao a mesma cena propria do trecho avancando dentro deste design: momento 1 abertura, momento 2 virada, momento 3 fechamento",
+   "auditoria": {
+    "conforme_provisorio": 4,
+    "fora_padrao_provisoria_refazer": 0,
+    "motivo": ""
+   }
+  },
+  {
+   "slug": "50-discursos-que-marcaram-o-mundo-moderno",
+   "titulo": "50 Discursos que Marcaram o Mundo Moderno",
+   "autor": "Andrew Burnet",
+   "paleta": "sepia de arquivo com um acento de cor da epoca de cada discurso, base fixa da obra",
+   "moldura": "palco, tribuna ou praca do discurso como enquadramento, vinheta de arquivo fotografico pintado",
+   "estilo": "pintura editorial premium de oratoria historica, cada discurso na sua epoca dentro da mesma base sepia",
+   "personagem": "o orador real de cada discurso em roupa da sua epoca, cena da plateia reagindo",
+   "epoca": "seculos XIX e XX, cada discurso na sua data",
+   "proibicoes": [
+    "sem trocar a base sepia por paleta nova a cada discurso, sem rosto inventado para orador conhecido",
+    "sem texto, letras, numeros, logo ou marca dagua na imagem",
+    "sem misturar paleta, moldura, estilo, personagem ou epoca de outra obra",
+    "sem paleta girando por trecho ou por momento dentro da mesma obra",
+    "sem pictograma flat, silhueta chapada ou desenho procedural no lugar da cena premium",
+    "sem cena generica, pergaminho com linhas ou simbolo solto sem cena do trecho",
+    "3 imagens por trecho sao a mesma cena propria avancando: abertura, virada e fechamento, nunca 3 estilos",
+    "sem anacronismo de roupa, objeto ou arquitetura fora da epoca da obra"
+   ],
+   "momentos_por_trecho": 3,
+   "regra_momentos": "3 imagens do mesmo trecho sao a mesma cena propria do trecho avancando dentro deste design: momento 1 abertura, momento 2 virada, momento 3 fechamento",
+   "auditoria": {
+    "conforme_provisorio": 0,
+    "fora_padrao_provisoria_refazer": 0,
+    "motivo": "sem pasta de imagens nesta frente"
+   }
+  },
+  {
+   "slug": "como-as-democracias-morrem",
+   "titulo": "Como as Democracias Morrem",
+   "autor": "Steven Levitsky e Daniel Ziblatt",
+   "paleta": "azul institucional frio, pedra clara de capitolio e vermelho de alerta contido",
+   "moldura": "colunas e escadaria de instituicao democratica como enquadramento recorrente",
+   "estilo": "ilustracao editorial cinematografica premium contemporanea de instituicoes sob erosao",
+   "personagem": "cidadaos, juizes e parlamentares contemporaneos sem rosto de politico real identificavel",
+   "epoca": "democracias contemporaneas, seculo XXI",
+   "proibicoes": [
+    "sem caricatura de politico real, sem capitolio de pictograma rachado, sem bandeira com texto",
+    "sem texto, letras, numeros, logo ou marca dagua na imagem",
+    "sem misturar paleta, moldura, estilo, personagem ou epoca de outra obra",
+    "sem paleta girando por trecho ou por momento dentro da mesma obra",
+    "sem pictograma flat, silhueta chapada ou desenho procedural no lugar da cena premium",
+    "sem cena generica, pergaminho com linhas ou simbolo solto sem cena do trecho",
+    "3 imagens por trecho sao a mesma cena propria avancando: abertura, virada e fechamento, nunca 3 estilos",
+    "sem anacronismo de roupa, objeto ou arquitetura fora da epoca da obra"
+   ],
+   "momentos_por_trecho": 3,
+   "regra_momentos": "3 imagens do mesmo trecho sao a mesma cena propria do trecho avancando dentro deste design: momento 1 abertura, momento 2 virada, momento 3 fechamento",
+   "auditoria": {
+    "conforme_provisorio": 0,
+    "fora_padrao_provisoria_refazer": 42,
+    "motivo": "frente G: pictograma flat e paleta girando por trecho"
+   }
+  },
+  {
+   "slug": "a-revolucao-dos-bichos",
+   "titulo": "A Revolução dos Bichos",
+   "autor": "George Orwell",
+   "paleta": "verde de campo ingles, vermelho de celeiro e ceu de amanhecer frio",
+   "moldura": "cerca e porteira da granja como enquadramento recorrente, sem art deco",
+   "estilo": "pintura editorial premium de fabula politica, animais realistas com expressao",
+   "personagem": "porcos, cavalo Boxer, burro Benjamin e demais animais da granja, mesmos desenhos",
+   "epoca": "granja inglesa, anos 1940",
+   "proibicoes": [
+    "sem desenho infantil fofo, sem animais de pictograma, sem moldura de Dos Delitos",
+    "sem texto, letras, numeros, logo ou marca dagua na imagem",
+    "sem misturar paleta, moldura, estilo, personagem ou epoca de outra obra",
+    "sem paleta girando por trecho ou por momento dentro da mesma obra",
+    "sem pictograma flat, silhueta chapada ou desenho procedural no lugar da cena premium",
+    "sem cena generica, pergaminho com linhas ou simbolo solto sem cena do trecho",
+    "3 imagens por trecho sao a mesma cena propria avancando: abertura, virada e fechamento, nunca 3 estilos",
+    "sem anacronismo de roupa, objeto ou arquitetura fora da epoca da obra"
+   ],
+   "momentos_por_trecho": 3,
+   "regra_momentos": "3 imagens do mesmo trecho sao a mesma cena propria do trecho avancando dentro deste design: momento 1 abertura, momento 2 virada, momento 3 fechamento",
+   "auditoria": {
+    "conforme_provisorio": 0,
+    "fora_padrao_provisoria_refazer": 39,
+    "motivo": "frente F: silhueta flat e moldura art deco emprestada de Dos Delitos"
+   }
+  },
+  {
+   "slug": "o-monge-e-o-executivo",
+   "titulo": "O Monge e o Executivo",
+   "autor": "James C. Hunter",
+   "paleta": "pedra quente de mosteiro, verde de claustro e luz dourada de manha",
+   "moldura": "arco de claustro beneditino como enquadramento recorrente",
+   "estilo": "pintura editorial premium de mosteiro e lideranca servidora",
+   "personagem": "executivo de mala e monges beneditinos de habito escuro, mesmos rostos",
+   "epoca": "mosteiro beneditino contemporaneo",
+   "proibicoes": [
+    "sem pictograma de piramide, chave ou coracao solto, simbolo vira cena com pessoas",
+    "sem texto, letras, numeros, logo ou marca dagua na imagem",
+    "sem misturar paleta, moldura, estilo, personagem ou epoca de outra obra",
+    "sem paleta girando por trecho ou por momento dentro da mesma obra",
+    "sem pictograma flat, silhueta chapada ou desenho procedural no lugar da cena premium",
+    "sem cena generica, pergaminho com linhas ou simbolo solto sem cena do trecho",
+    "3 imagens por trecho sao a mesma cena propria avancando: abertura, virada e fechamento, nunca 3 estilos",
+    "sem anacronismo de roupa, objeto ou arquitetura fora da epoca da obra"
+   ],
+   "momentos_por_trecho": 3,
+   "regra_momentos": "3 imagens do mesmo trecho sao a mesma cena propria do trecho avancando dentro deste design: momento 1 abertura, momento 2 virada, momento 3 fechamento",
+   "auditoria": {
+    "conforme_provisorio": 0,
+    "fora_padrao_provisoria_refazer": 36,
+    "motivo": "frente E: pictograma flat, mesma cortina das outras 2 obras e paleta girando"
+   }
+  },
+  {
+   "slug": "o-mundo-assombrado-pelos-demonios",
+   "titulo": "O Mundo Assombrado pelos Demônios",
+   "autor": "Carl Sagan",
+   "paleta": "azul noite de observatorio, ambar de vela e branco de estrela",
+   "moldura": "cupula de observatorio e janela para o ceu como enquadramento recorrente",
+   "estilo": "pintura editorial premium de ciencia e ceticismo, vela na escuridao",
+   "personagem": "cientista e cidadaos contemporaneos diante de telescopio e ceu, sem rosto de Sagan",
+   "epoca": "fim do seculo XX, laboratorio, observatorio e rua",
+   "proibicoes": [
+    "sem demonio de filme de terror, sem alienigena de ficcao, pseudociencia mostrada como engano",
+    "sem texto, letras, numeros, logo ou marca dagua na imagem",
+    "sem misturar paleta, moldura, estilo, personagem ou epoca de outra obra",
+    "sem paleta girando por trecho ou por momento dentro da mesma obra",
+    "sem pictograma flat, silhueta chapada ou desenho procedural no lugar da cena premium",
+    "sem cena generica, pergaminho com linhas ou simbolo solto sem cena do trecho",
+    "3 imagens por trecho sao a mesma cena propria avancando: abertura, virada e fechamento, nunca 3 estilos",
+    "sem anacronismo de roupa, objeto ou arquitetura fora da epoca da obra"
+   ],
+   "momentos_por_trecho": 3,
+   "regra_momentos": "3 imagens do mesmo trecho sao a mesma cena propria do trecho avancando dentro deste design: momento 1 abertura, momento 2 virada, momento 3 fechamento",
+   "auditoria": {
+    "conforme_provisorio": 0,
+    "fora_padrao_provisoria_refazer": 0,
+    "motivo": "sem pasta de imagens nesta frente"
+   }
+  },
+  {
+   "slug": "o-mundo-de-sofia",
+   "titulo": "O Mundo de Sofia",
+   "autor": "Jostein Gaarder",
+   "paleta": "verde de jardim noruegues de primavera, casa vermelha de madeira e dourado quente",
+   "moldura": "cerca viva e caixa de correio do jardim como enquadramento recorrente",
+   "estilo": "ilustracao editorial cinematografica premium pintada, Noruega de primavera",
+   "personagem": "Sofia adolescente de cabelo castanho longo, sueter simples e jeans, mesmo rosto, e Alberto de boina",
+   "epoca": "Noruega, inicio dos anos 1990, com cenas historicas dentro do mesmo jardim de base",
+   "proibicoes": [
+    "sem trocar Sofia de idade ou rosto, cena historica mantem a base verde e vermelha da obra",
+    "sem texto, letras, numeros, logo ou marca dagua na imagem",
+    "sem misturar paleta, moldura, estilo, personagem ou epoca de outra obra",
+    "sem paleta girando por trecho ou por momento dentro da mesma obra",
+    "sem pictograma flat, silhueta chapada ou desenho procedural no lugar da cena premium",
+    "sem cena generica, pergaminho com linhas ou simbolo solto sem cena do trecho",
+    "3 imagens por trecho sao a mesma cena propria avancando: abertura, virada e fechamento, nunca 3 estilos",
+    "sem anacronismo de roupa, objeto ou arquitetura fora da epoca da obra"
+   ],
+   "momentos_por_trecho": 3,
+   "regra_momentos": "3 imagens do mesmo trecho sao a mesma cena propria do trecho avancando dentro deste design: momento 1 abertura, momento 2 virada, momento 3 fechamento",
+   "auditoria": {
+    "conforme_provisorio": 4,
+    "fora_padrao_provisoria_refazer": 0,
+    "motivo": ""
+   }
+  },
+  {
+   "slug": "o-ultimo-dia-de-um-condenado",
+   "titulo": "O Último Dia de um Condenado",
+   "autor": "Victor Hugo",
+   "paleta": "cinza de pedra de prisao, luz fria de janela gradeada e um fio de amanhecer palido",
+   "moldura": "janela gradeada da cela como enquadramento recorrente em toda a obra",
+   "estilo": "pintura editorial premium austera de cela e guilhotina apenas sugerida ao longe",
+   "personagem": "condenado jovem de camisa branca gasta, mesmo rosto, sem execucao mostrada",
+   "epoca": "Paris, 1829, prisao de Bicetre",
+   "proibicoes": [
+    "sem gore, sem execucao explicita, sem roupa contemporanea",
+    "sem texto, letras, numeros, logo ou marca dagua na imagem",
+    "sem misturar paleta, moldura, estilo, personagem ou epoca de outra obra",
+    "sem paleta girando por trecho ou por momento dentro da mesma obra",
+    "sem pictograma flat, silhueta chapada ou desenho procedural no lugar da cena premium",
+    "sem cena generica, pergaminho com linhas ou simbolo solto sem cena do trecho",
+    "3 imagens por trecho sao a mesma cena propria avancando: abertura, virada e fechamento, nunca 3 estilos",
+    "sem anacronismo de roupa, objeto ou arquitetura fora da epoca da obra"
+   ],
+   "momentos_por_trecho": 3,
+   "regra_momentos": "3 imagens do mesmo trecho sao a mesma cena propria do trecho avancando dentro deste design: momento 1 abertura, momento 2 virada, momento 3 fechamento",
+   "auditoria": {
+    "conforme_provisorio": 0,
+    "fora_padrao_provisoria_refazer": 0,
+    "motivo": "sem pasta de imagens nesta frente"
+   }
+  }
+ ]
+}

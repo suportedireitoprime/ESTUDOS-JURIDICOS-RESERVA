@@ -1,0 +1,255 @@
+/* Atlas Jurídico limpo, regra 588.
+   Só palco do globo, nós das oito funções nossas, dica curta e
+   reserva simples se o WebGL falhar. Sem topo interno, sem
+   rodapé, sem menu embaixo, sem terras laterais e sem medidor. */
+:root,
+.atlas-app {
+  --bg: #050d1a;
+  --bg2: #0a1120;
+  --surface: rgba(10, 17, 32, 0.88);
+  --ink: #f4f7fb;
+  --ink2: #b8c4d6;
+  --line: rgba(240, 201, 78, 0.62);
+  --gold: #d9a92c;
+  --gold-bright: #f0c94e;
+  --shadow: 0 12px 34px rgba(0, 0, 0, 0.5);
+}
+
+.atlas-app * {
+  box-sizing: border-box;
+}
+
+.atlas-app button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.atlas-app button:focus-visible {
+  outline: 3px solid var(--gold-bright);
+  outline-offset: 3px;
+}
+
+.atlas-app {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  margin: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background:
+    radial-gradient(120% 92% at 50% 0%, #123052 0%, var(--bg2) 56%, var(--bg) 100%);
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.globe-canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  cursor: grab;
+  touch-action: none;
+}
+
+.globe-canvas:active {
+  cursor: grabbing;
+}
+
+.globe-loading {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 30;
+  transform: translate(-50%, -50%);
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink2);
+  font-size: 0.9rem;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+/* Nós grandes e legíveis. A área de toque passa de 44 px mesmo
+   no celular estreito, e o rótulo nunca encolhe para caber. */
+.gmarker {
+  position: absolute;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  max-width: min(46vw, 190px);
+  padding: 10px 15px;
+  transform: translate(-50%, -50%);
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: opacity 0.25s ease, background 0.2s ease, border-color 0.2s ease;
+  will-change: left, top;
+}
+
+.gmarker:active {
+  background: rgba(58, 47, 16, 0.94);
+  border-color: var(--gold-bright);
+}
+
+.gmarker .dot {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--gold-bright);
+  box-shadow: 0 0 0 4px rgba(240, 201, 78, 0.18), 0 0 16px rgba(240, 201, 78, 0.85);
+}
+
+.gmarker.behind {
+  opacity: 0.68;
+  background: rgba(10, 17, 32, 0.72);
+}
+
+.gmarker.popped {
+  animation: marker-pop 0.9s ease;
+}
+
+@keyframes marker-pop {
+  0% {
+    transform: translate(-50%, -50%) scale(1);
+    box-shadow: 0 0 0 0 rgba(240, 201, 78, 0.72), var(--shadow);
+  }
+  35% {
+    transform: translate(-50%, -50%) scale(1.16);
+    box-shadow: 0 0 0 16px rgba(240, 201, 78, 0), var(--shadow);
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    box-shadow: 0 0 0 0 rgba(240, 201, 78, 0), var(--shadow);
+  }
+}
+
+@media (max-width: 767px) {
+  .gmarker {
+    min-height: 46px;
+    padding: 9px 13px;
+    font-size: 0.94rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .gmarker {
+    gap: 6px;
+    padding-inline: 11px;
+    font-size: 0.88rem;
+  }
+
+  .gmarker .dot {
+    width: 8px;
+    height: 8px;
+  }
+}
+
+.hint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  z-index: 20;
+  max-width: calc(100% - 24px);
+  margin: 0;
+  padding: 6px 13px;
+  transform: translateX(-50%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  background: rgba(5, 13, 26, 0.78);
+  color: var(--ink2);
+  font-size: 0.8rem;
+  font-weight: 650;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.tap-ripple {
+  position: fixed;
+  z-index: 60;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border: 2px solid var(--gold-bright);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: ripple 0.75s ease-out forwards;
+}
+
+@keyframes ripple {
+  from {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(9);
+    opacity: 0;
+  }
+}
+
+/* Reserva honesta sem WebGL: as mesmas oito funções, sem fingir
+   que o globo carregou e sem criar outro menu no uso normal. */
+.globe-fallback {
+  position: absolute;
+  inset: auto 16px calc(58px + env(safe-area-inset-bottom, 0px)) 16px;
+  z-index: 40;
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: rgba(10, 17, 32, 0.96);
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+
+.globe-fallback span {
+  color: var(--ink2);
+  font-size: 0.9rem;
+}
+
+.globe-fallback-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.globe-fallback-grid button {
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.07);
+  font-weight: 800;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gmarker.popped,
+  .tap-ripple {
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+  }
+}

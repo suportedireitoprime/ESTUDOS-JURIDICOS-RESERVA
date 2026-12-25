@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_continuar_curto">Continuar leitura</string>
+    <string name="shortcut_continuar_longo">Continuar de onde parou</string>
+    <string name="shortcut_buscar_curto">Buscar</string>
+    <string name="shortcut_buscar_longo">Buscar lei, artigo ou tema</string>
+    <string name="shortcut_chat_curto">Chat Jurídico</string>
+    <string name="shortcut_chat_longo">Perguntar ao Chat Jurídico</string>
+    <string name="shortcut_lembretes_curto">Lembretes</string>
+    <string name="shortcut_lembretes_longo">Meus lembretes de estudo</string>
+</resources>

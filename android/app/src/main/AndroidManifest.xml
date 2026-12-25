@@ -1,0 +1,210 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- Rede do aplicativo inteiro: login, leis, audio, push e
+         servicos Google. Declarado aqui, sem depender de plugin
+         trazer a permissao no manifesto mesclado. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <!-- Lembretes, boletins, push e notificacao de midia. No
+         Android 13 ou maior o pedido aparece no contexto de uso:
+         ativar lembrete, push ou primeiro play. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.VIBRATE"/>
+    <!-- Audio tocando fora do aplicativo, com notificacao de
+         midia igual a do Spotify: servico em primeiro plano de
+         reproducao de midia e trava de tela acordada so durante
+         a reproducao. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- Professor ao vivo (/me-explique): camera para apontar ao material e microfone para conversar por voz -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
+    <!-- Lugares juridicos perto: so com a tela aberta e permissao. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <!-- O plugin da camera declara camera.any como obrigatoria
+         no manifesto mesclado e a Play esconderia o aplicativo
+         de aparelho sem camera. Camera aqui e funcao, nao
+         requisito de instalacao. -->
+    <uses-feature android:name="android.hardware.camera.any" android:required="false"/>
+    <uses-feature android:name="android.hardware.microphone" android:required="false"/>
+    <!-- Fotos e arquivos entram pelo seletor do sistema, sem
+         leitura ampla da galeria. O plugin da camera traz
+         WRITE_EXTERNAL_STORAGE ate o Android 9 para salvar a foto
+         tirada; isso implica READ_EXTERNAL_STORAGE no manifesto
+         mesclado, entao a leitura ampla sai aqui. -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
+        tools:node="remove"/>
+    <!-- Predictive back ligado, regra 486: gesto de voltar do
+         Android 13 ou maior mostra a tela anterior antes de
+         confirmar, pelo suporte proprio do Flutter e PopScope.
+         Sem WillPopScope nem onBackPressed proprio no codigo. -->
+    <application
+        android:label="${APP_LABEL}"
+        android:name="${applicationName}"
+        android:enableOnBackInvokedCallback="true"
+        android:icon="@mipmap/ic_launcher">
+        <!-- OCR latino do ML Kit fora do APK: o Google Play Services
+             baixa o modelo depois da instalacao pela Play e na primeira
+             leitura nas demais instalacoes. -->
+        <!-- Push com o aplicativo fechado, regra 539: canal
+             padrao, icone e cor da notificacao FCM quando a
+             mensagem nao traz os seus. O canal e criado na
+             abertura em conta_servicos.dart, sem pedir
+             permissao. -->
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="estudos_juridicos_push" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@mipmap/ic_launcher" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/notificacao_estudos" />
+        <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES"
+            android:value="ocr" />
+        <!-- Chave publica restrita do Maps, injetada na build. -->
+        <meta-data android:name="com.google.android.geo.API_KEY"
+            android:value="${GOOGLE_MAPS_API_KEY}" />
+        <!-- Impeller e o padrao no Android API 29 ou maior, sem opt-out.
+             HCPP melhora platform view como Maps e YouTube quando o
+             aparelho tem Android API 34 ou maior, Vulkan e Impeller.
+             Fora disso o Flutter volta sozinho para a estrategia anterior. -->
+        <meta-data android:name="io.flutter.embedding.android.EnableHcpp"
+            android:value="true" />
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:taskAffinity=""
+            android:theme="@style/LaunchTheme"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize">
+            <!-- Specifies an Android theme to apply to this Activity as soon as
+                 the Android process has started. This theme is visible to the user
+                 while the Flutter UI initializes. After that, this theme continues
+                 to determine the Window background behind the Flutter UI. -->
+            <meta-data
+              android:name="io.flutter.embedding.android.NormalTheme"
+              android:resource="@style/NormalTheme"
+              />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <!-- Retorno do login OAuth do Supabase, mesmo provedor Google
+                 do Vacatio real. O supabase_flutter recebe pelo app_links,
+                 por isso o deep linking do Flutter fica desligado. -->
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="false" />
+            <!-- Atalhos nativos ao segurar o icone: rotas ja
+                 resolvidas pelo app_links em lib/deep_links.dart. -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="br.com.vacatio.flutter"
+                    android:host="auth-callback" />
+            </intent-filter>
+            <!-- Deep links iguais ao Vacatio real: esquema proprio
+                 vacatio:// e br.com.vacatio.app://, recebidos pelo
+                 app_links e resolvidos em lib/deep_links.dart. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="vacatio" />
+                <data android:scheme="br.com.vacatio.app" />
+            </intent-filter>
+            <!-- App Links https://vacatio.com.br nas rotas publicas
+                 de entrada. autoVerify so fecha com o
+                 assetlinks.json do site apontando para este pacote. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="vacatio.com.br" />
+                <data android:scheme="https" android:host="www.vacatio.com.br" />
+                <data android:scheme="https" android:host="direitoprime.com.br" />
+                <data android:scheme="https" android:host="www.direitoprime.com.br" />
+                <data android:pathPrefix="/ir" />
+                <data android:pathPrefix="/filme" />
+                <data android:pathPrefix="/filmes-juridicos" />
+                <data android:pathPrefix="/desktop-link" />
+                <data android:pathPrefix="/boletins" />
+                <data android:pathPrefix="/boletins-noticias" />
+                <data android:pathPrefix="/feed" />
+                <data android:pathPrefix="/reset-password" />
+                <data android:pathPrefix="/videoaulas" />
+                <data android:pathPrefix="/google" />
+                <data android:pathPrefix="/lugares-perto" />
+                <data android:pathPrefix="/ler-foto" />
+            </intent-filter>
+        </activity>
+        <!-- Don't delete the meta-data below.
+             This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
+        <meta-data
+            android:name="flutterEmbedding"
+            android:value="2" />
+        <!-- Servico de midia do audio_service: segura o audio do
+             player global fora do aplicativo e publica a
+             notificacao com capa e controles. -->
+        <service android:name="com.ryanheise.audioservice.AudioService"
+            android:foregroundServiceType="mediaPlayback"
+            android:exported="true" tools:ignore="Instantiatable">
+            <intent-filter>
+                <action android:name="android.media.browse.MediaBrowserService" />
+            </intent-filter>
+        </service>
+        <receiver android:name="com.ryanheise.audioservice.MediaButtonReceiver"
+            android:exported="true" tools:ignore="Instantiatable">
+            <intent-filter>
+                <action android:name="android.intent.action.MEDIA_BUTTON" />
+            </intent-filter>
+        </receiver>
+        <!-- O plugin de localizacao traz servico em primeiro
+             plano de localizacao no manifesto mesclado. O
+             aplicativo so pega posicao uma vez, com a tela
+             aberta e permissao, nunca em segundo plano, entao
+             o servico sai: sem ele nao ha declaracao de
+             servico de localizacao na Play, so a de midia.
+             Regra 481. -->
+        <service android:name="com.baseflow.geolocator.GeolocatorLocationService"
+            tools:node="remove" />
+        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
+        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
+            </intent-filter>
+        </receiver>
+    </application>
+    <!-- Required to query activities that can process text, see:
+         https://developer.android.com/training/package-visibility and
+         https://developer.android.com/reference/android/content/Intent#ACTION_PROCESS_TEXT.
+
+         In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.PROCESS_TEXT"/>
+            <data android:mimeType="text/plain"/>
+        </intent>
+        <!-- Ditado por voz do Chat e do Dicionario: reconhecedor do aparelho -->
+        <intent>
+            <action android:name="android.speech.RecognitionService"/>
+        </intent>
+        <!-- Narracao reserva por TTS do aparelho -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE"/>
+        </intent>
+    </queries>
+</manifest>

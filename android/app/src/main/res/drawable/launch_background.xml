@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Splash nativa igual a splash Flutter aprovada: mesma imagem
+     de fundo das colunas e logo completa redonda no centro, nunca
+     tela preta nem branca antes do primeiro quadro. No Android
+     12 ou mais novo o sistema mostra antes a splash dele, so
+     cor e icone, e esta imagem cobre a janela assim que ela sai,
+     ate a splash Flutter pintar por cima no mesmo desenho. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/splash_background" />
+    <item>
+        <bitmap
+            android:gravity="fill"
+            android:src="@drawable/splash_fundo" />
+    </item>
+    <!-- Velo escuro igual ao gradiente da splash Flutter, para a
+         logo nascer sobre o mesmo fundo assentado. -->
+    <item android:drawable="@color/splash_veu" />
+    <item
+        android:width="176dp"
+        android:height="176dp"
+        android:gravity="center">
+        <bitmap
+            android:gravity="fill"
+            android:src="@drawable/splash_logo_redondo" />
+    </item>
+</layer-list>

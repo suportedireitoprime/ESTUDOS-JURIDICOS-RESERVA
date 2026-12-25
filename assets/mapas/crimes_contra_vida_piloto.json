@@ -1,0 +1,1643 @@
+{
+ "tema": "Crimes Contra a Vida",
+ "materia": "Direito Penal",
+ "fonte_pdf": "biblioteca/estudos/direito-penal/27-crimes-contra-a-vida.pdf",
+ "total": 32,
+ "visuais": [
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-vida-1-introducao",
+   "item_label": "Direito Penal · Crimes Contra a Vida · 1. Introdução",
+   "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+   "titulo": "1. Introdução",
+   "tipo": "mapa_mental",
+   "conteudo": {
+    "titulo": "1. Introdução",
+    "subtitulo": "Mapa do capítulo do PDF. Toque num ramo para abrir os detalhes.",
+    "central": "Crimes Contra a Vida\nArt. 5º da CF",
+    "ramos": [
+     {
+      "titulo": "Direito fundamental",
+      "itens": [
+       "Art. 5º da CF: direito à vida inviolável",
+       "Protege nacionais e estrangeiros residentes",
+       "Fundamental e indisponível, mas não absoluto"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Os quatro crimes",
+      "itens": [
+       "Homicídio, art. 121 do CP",
+       "Induzimento, instigação ou auxílio ao suicídio, art. 122",
+       "Infanticídio, art. 123",
+       "Aborto, arts. 124 a 126"
+      ],
+      "nota": "Arts. 121 a 128 do CP tipificam os crimes contra a vida."
+     },
+     {
+      "titulo": "Exceções citadas",
+      "itens": [
+       "Pena de morte em guerra declarada, art. 5º, XLVII, a",
+       "Legítima defesa, art. 25 do CP: vida contra vida",
+       "Aborto permitido por médico, art. 128",
+       "Anencefalia na ADPF 54 citada"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Início da vida extrauterina",
+      "itens": [
+       "Clássica: primeira respiração, Prova de Galeno",
+       "Moderna, mais aceita: início do parto",
+       "Rompimento da bolsa amniótica marca a virada"
+      ],
+      "nota": "Antes do parto, aborto. Depois, homicídio ou infanticídio."
+     },
+     {
+      "titulo": "Não confunda",
+      "itens": [
+       "Aborto protege vida intrauterina",
+       "Homicídio e infanticídio protegem vida extrauterina",
+       "ADPF 54 trata de anencefalia, não de aborto em geral"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Pegadinhas da banca",
+      "itens": [
+       "Trocar primeira respiração pelo início do parto",
+       "Dizer que o direito à vida não admite exceção",
+       "Esquecer que o aborto permitido exige médico"
+      ],
+      "nota": ""
+     }
+    ],
+    "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+    "personagem": "vida_fundamental"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-vida-1-introducao",
+   "item_label": "Direito Penal · Crimes Contra a Vida · 1. Introdução",
+   "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+   "titulo": "1. Introdução",
+   "tipo": "infografico",
+   "conteudo": {
+    "titulo": "1. Introdução",
+    "subtitulo": "Infográfico do capítulo do PDF. Toque num cartão para ampliar.",
+    "cards": [
+     {
+      "destaque": "Art. 5º",
+      "titulo": "Direito à vida",
+      "texto": "Fundamental e inviolável na Constituição."
+     },
+     {
+      "destaque": "121 a 128",
+      "titulo": "Artigos do CP",
+      "texto": "Crimes contra a vida tipificados."
+     },
+     {
+      "destaque": "4",
+      "titulo": "Crimes citados",
+      "texto": "Homicídio, suicídio, infanticídio e aborto."
+     },
+     {
+      "destaque": "Guerra",
+      "titulo": "Exceção constitucional",
+      "texto": "Pena de morte só em guerra declarada."
+     },
+     {
+      "destaque": "Parto",
+      "titulo": "Vida extrauterina",
+      "texto": "Corrente moderna: começa no início do parto."
+     },
+     {
+      "destaque": "ADPF 54",
+      "titulo": "Anencefalia",
+      "texto": "Sem possibilidade de vida extrauterina."
+     }
+    ],
+    "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+    "personagem": "vida_fundamental",
+    "central": "Crimes Contra a Vida\nArt. 5º da CF"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-vida-1-introducao",
+   "item_label": "Direito Penal · Crimes Contra a Vida · 1. Introdução",
+   "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+   "titulo": "1. Introdução",
+   "tipo": "fluxograma",
+   "conteudo": {
+    "titulo": "1. Introdução",
+    "subtitulo": "Fluxograma do capítulo do PDF. Responda Sim ou Não e avance.",
+    "entrada": "Diante do fato, pergunte primeiro qual vida está em jogo.",
+    "decisoes": [
+     {
+      "pergunta": "A vida é intrauterina?",
+      "seSim": "Aponta aborto, arts. 124 a 128 do CP.",
+      "seNao": "Vida extrauterina: homicídio ou infanticídio.",
+      "base": "Capítulo 1, Introdução"
+     },
+     {
+      "pergunta": "É mãe em estado puerperal, no parto ou logo após?",
+      "seSim": "Infanticídio, art. 123 do CP.",
+      "seNao": "Homicídio, art. 121, ou induzimento ao suicídio, art. 122.",
+      "base": "Capítulo 1, Os quatro crimes"
+     },
+     {
+      "pergunta": "Há exceção citada, guerra, legítima defesa ou aborto permitido?",
+      "seSim": "Confira a exceção e seus requisitos no material.",
+      "seNao": "Crime contra a vida configurado pelo artigo próprio.",
+      "base": "Capítulo 1, Exceções citadas"
+     }
+    ],
+    "resultado": "Intra ou extrauterina decide o caminho. Depois, sujeito e artigo.",
+    "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+    "personagem": "vida_fundamental",
+    "central": "Crimes Contra a Vida\nArt. 5º da CF"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-vida-1-introducao",
+   "item_label": "Direito Penal · Crimes Contra a Vida · 1. Introdução",
+   "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+   "titulo": "1. Introdução",
+   "tipo": "diagrama",
+   "conteudo": {
+    "titulo": "1. Introdução",
+    "subtitulo": "Diagrama do capítulo do PDF, da raiz aos grupos. Toque num grupo para abrir.",
+    "raiz": "Crimes Contra a Vida",
+    "grupos": [
+     {
+      "titulo": "Fundamento",
+      "itens": [
+       "Art. 5º da CF",
+       "Arts. 121 a 128 do CP"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Vida extrauterina",
+      "itens": [
+       "Homicídio, art. 121",
+       "Infanticídio, art. 123"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Vida intrauterina",
+      "itens": [
+       "Aborto, arts. 124 a 126",
+       "Permissão do art. 128"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Exceções",
+      "itens": [
+       "Guerra declarada",
+       "Legítima defesa e ADPF 54"
+      ],
+      "nota": ""
+     }
+    ],
+    "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+    "personagem": "vida_fundamental",
+    "central": "Crimes Contra a Vida\nArt. 5º da CF"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-vida-2-homicidio",
+   "item_label": "Direito Penal · Crimes Contra a Vida · 2. Homicídio",
+   "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+   "titulo": "2. Homicídio",
+   "tipo": "mapa_mental",
+   "conteudo": {
+    "titulo": "2. Homicídio",
+    "subtitulo": "Mapa do capítulo do PDF. Toque num ramo para abrir os detalhes.",
+    "central": "Homicídio\nArt. 121 do CP",
+    "ramos": [
+     {
+      "titulo": "O que é?",
+      "itens": [
+       "Matar alguém: supressão injusta de vida extrauterina",
+       "Bem jurídico: vida humana extrauterina",
+       "Crime comum e monossubjetivo citado",
+       "Qualquer pessoa pode praticar e ser vítima já nascida"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Consumação e tentativa",
+      "itens": [
+       "Consumação com a morte",
+       "Morte encefálica é o referencial citado",
+       "Tentativa exige animus necandi, dolo de matar",
+       "Sem dolo de matar, lesão corporal"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Omissão relevante",
+      "itens": [
+       "Art. 13, §2º citado",
+       "Só pune quem devia e podia agir",
+       "Nem toda omissão diante de morte é homicídio"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Não confunda",
+      "itens": [
+       "Tentativa exige dolo de matar, lesão não",
+       "Corpo de delito é o conjunto de vestígios, não só o cadáver",
+       "Latrocínio citado é patrimonial, embora haja morte"
+      ],
+      "nota": "Morte como meio de subtrair patrimônio é latrocínio no material."
+     },
+     {
+      "titulo": "Pegadinhas da banca",
+      "itens": [
+       "Achar que qualquer omissão é homicídio",
+       "Confundir objeto jurídico com objeto material",
+       "Esquecer o exame de corpo de delito citado"
+      ],
+      "nota": ""
+     }
+    ],
+    "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+    "personagem": "homicidio"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-vida-2-homicidio",
+   "item_label": "Direito Penal · Crimes Contra a Vida · 2. Homicídio",
+   "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+   "titulo": "2. Homicídio",
+   "tipo": "infografico",
+   "conteudo": {
+    "titulo": "2. Homicídio",
+    "subtitulo": "Infográfico do capítulo do PDF. Toque num cartão para ampliar.",
+    "cards": [
+     {
+      "destaque": "Art. 121",
+      "titulo": "Matar alguém",
+      "texto": "Supressão injusta de vida extrauterina."
+     },
+     {
+      "destaque": "Comum",
+      "titulo": "Crime comum",
+      "texto": "Qualquer pessoa pratica e pode ser vítima."
+     },
+     {
+      "destaque": "Morte",
+      "titulo": "Consumação",
+      "texto": "Referencial citado: morte encefálica."
+     },
+     {
+      "destaque": "Animus",
+      "titulo": "Tentativa",
+      "texto": "Exige dolo de matar, animus necandi."
+     },
+     {
+      "destaque": "Art. 13",
+      "titulo": "Omissão",
+      "texto": "Só quem devia e podia agir."
+     },
+     {
+      "destaque": "Júri",
+      "titulo": "Doloso",
+      "texto": "Homicídio doloso vai ao Tribunal do Júri citado."
+     }
+    ],
+    "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+    "personagem": "homicidio",
+    "central": "Homicídio\nArt. 121 do CP"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-vida-2-homicidio",
+   "item_label": "Direito Penal · Crimes Contra a Vida · 2. Homicídio",
+   "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+   "titulo": "2. Homicídio",
+   "tipo": "fluxograma",
+   "conteudo": {
+    "titulo": "2. Homicídio",
+    "subtitulo": "Fluxograma do capítulo do PDF. Responda Sim ou Não e avance.",
+    "entrada": "Houve morte de pessoa já nascida. Verifique dolo, omissão e fim da conduta.",
+    "decisoes": [
+     {
+      "pergunta": "Havia dolo de matar?",
+      "seSim": "Homicídio doloso, art. 121 do CP, Júri citado.",
+      "seNao": "Sem intenção: culposo ou lesão, conforme o caso.",
+      "base": "Capítulo 2, Tentativa"
+     },
+     {
+      "pergunta": "A morte foi meio para subtrair patrimônio?",
+      "seSim": "Latrocínio citado, crime patrimonial.",
+      "seNao": "Segue homicídio do art. 121.",
+      "base": "Capítulo 2, Exemplo prático"
+     },
+     {
+      "pergunta": "Foi omissão de quem devia e podia agir?",
+      "seSim": "Omissão relevante do art. 13, §2º citado.",
+      "seNao": "Sem dever de agir, não é homicídio por omissão.",
+      "base": "Capítulo 2, Omissão relevante"
+     }
+    ],
+    "resultado": "Dolo de matar separa homicídio doloso de lesão e de culpa.",
+    "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+    "personagem": "homicidio",
+    "central": "Homicídio\nArt. 121 do CP"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-vida-2-homicidio",
+   "item_label": "Direito Penal · Crimes Contra a Vida · 2. Homicídio",
+   "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+   "titulo": "2. Homicídio",
+   "tipo": "diagrama",
+   "conteudo": {
+    "titulo": "2. Homicídio",
+    "subtitulo": "Diagrama do capítulo do PDF, da raiz aos grupos. Toque num grupo para abrir.",
+    "raiz": "Homicídio",
+    "grupos": [
+     {
+      "titulo": "Tipo",
+      "itens": [
+       "Matar alguém, art. 121",
+       "Vida extrauterina"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Sujeitos",
+      "itens": [
+       "Crime comum",
+       "Vítima já nascida"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Elemento",
+      "itens": [
+       "Dolo de matar",
+       "Culpa no §3º citado"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Prova",
+      "itens": [
+       "Corpo de delito",
+       "Vestígios do fato"
+      ],
+      "nota": ""
+     }
+    ],
+    "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+    "personagem": "homicidio",
+    "central": "Homicídio\nArt. 121 do CP"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-vida-3-homicidio-doloso-simples-e-privilegiado",
+   "item_label": "Direito Penal · Crimes Contra a Vida · 3. Homicídio Doloso: Simples e Privilegiado",
+   "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+   "titulo": "3. Homicídio Doloso: Simples e Privilegiado",
+   "tipo": "mapa_mental",
+   "conteudo": {
+    "titulo": "3. Homicídio Doloso: Simples e Privilegiado",
+    "subtitulo": "Mapa do capítulo do PDF. Toque num ramo para abrir os detalhes.",
+    "central": "Homicídio Doloso\nArt. 121, caput e §1º",
+    "ramos": [
+     {
+      "titulo": "Homicídio simples",
+      "itens": [
+       "Caput citado: reclusão de seis a vinte anos",
+       "Hediondo só em atividade típica de grupo de extermínio",
+       "Nem todo simples é hediondo no material"
+      ],
+      "nota": "Confira a lei vigente antes da prova."
+     },
+     {
+      "titulo": "Privilegiado, §1º",
+      "itens": [
+       "Relevante valor social",
+       "Relevante valor moral",
+       "Domínio de violenta emoção",
+       "Logo após injusta provocação da vítima"
+      ],
+      "nota": "Exemplos do PDF: matar criminoso que aterroriza a cidade; pai que mata quem estuprou a filha."
+     },
+     {
+      "titulo": "Efeito e decisão",
+      "itens": [
+       "Reduz de um sexto a um terço citados",
+       "Causa de diminuição subjetiva",
+       "Só cabe no doloso",
+       "Jurados reconhecem, juiz faz a dosimetria"
+      ],
+      "nota": "Plano frio ao longo do tempo afasta o privilégio citado."
+     },
+     {
+      "titulo": "Não confunda",
+      "itens": [
+       "Privilegiado diminui, qualificado eleva a faixa",
+       "Domínio de violenta emoção é mais forte que influência",
+       "Emoção é imediata, paixão duradoura não é o quadro"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Pegadinhas da banca",
+      "itens": [
+       "Dizer que o juiz pode negar a diminuição dos jurados",
+       "Aplicar privilégio a homicídio culposo",
+       "Chamar todo simples de hediondo"
+      ],
+      "nota": ""
+     }
+    ],
+    "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+    "personagem": "privilegiado"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-vida-3-homicidio-doloso-simples-e-privilegiado",
+   "item_label": "Direito Penal · Crimes Contra a Vida · 3. Homicídio Doloso: Simples e Privilegiado",
+   "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+   "titulo": "3. Homicídio Doloso: Simples e Privilegiado",
+   "tipo": "infografico",
+   "conteudo": {
+    "titulo": "3. Homicídio Doloso: Simples e Privilegiado",
+    "subtitulo": "Infográfico do capítulo do PDF. Toque num cartão para ampliar.",
+    "cards": [
+     {
+      "destaque": "6 a 20",
+      "titulo": "Simples citado",
+      "texto": "Reclusão do caput do art. 121."
+     },
+     {
+      "destaque": "§1º",
+      "titulo": "Privilegiado",
+      "texto": "Valor social, moral ou violenta emoção."
+     },
+     {
+      "destaque": "1/6 a 1/3",
+      "titulo": "Redução citada",
+      "texto": "Diminuição do homicídio privilegiado."
+     },
+     {
+      "destaque": "Jurados",
+      "titulo": "Quem decide",
+      "texto": "Reconhecem o privilégio citado."
+     },
+     {
+      "destaque": "Imediata",
+      "titulo": "Violenta emoção",
+      "texto": "Logo após injusta provocação."
+     },
+     {
+      "destaque": "Extermínio",
+      "titulo": "Hediondo citado",
+      "texto": "Só em grupo de extermínio no material."
+     }
+    ],
+    "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+    "personagem": "privilegiado",
+    "central": "Homicídio Doloso\nArt. 121, caput e §1º"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-vida-3-homicidio-doloso-simples-e-privilegiado",
+   "item_label": "Direito Penal · Crimes Contra a Vida · 3. Homicídio Doloso: Simples e Privilegiado",
+   "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+   "titulo": "3. Homicídio Doloso: Simples e Privilegiado",
+   "tipo": "fluxograma",
+   "conteudo": {
+    "titulo": "3. Homicídio Doloso: Simples e Privilegiado",
+    "subtitulo": "Fluxograma do capítulo do PDF. Responda Sim ou Não e avance.",
+    "entrada": "Homicídio doloso confirmado. Verifique se há quadro de privilégio.",
+    "decisoes": [
+     {
+      "pergunta": "Relevante valor social ou moral?",
+      "seSim": "Privilégio do §1º citado, redução de 1/6 a 1/3.",
+      "seNao": "Verifique a violenta emoção.",
+      "base": "Capítulo 3, Privilegiado"
+     },
+     {
+      "pergunta": "Domínio de violenta emoção logo após injusta provocação?",
+      "seSim": "Privilégio do §1º citado, jurados reconhecem.",
+      "seNao": "Sem quadro: homicídio simples do caput.",
+      "base": "Capítulo 3, Privilegiado"
+     },
+     {
+      "pergunta": "É atividade típica de grupo de extermínio?",
+      "seSim": "Hediondo citado no material.",
+      "seNao": "Simples comum, sem hediondez citada.",
+      "base": "Capítulo 3, Homicídio simples"
+     }
+    ],
+    "resultado": "Privilégio diminui. Quem reconhece são os jurados citados.",
+    "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+    "personagem": "privilegiado",
+    "central": "Homicídio Doloso\nArt. 121, caput e §1º"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-vida-3-homicidio-doloso-simples-e-privilegiado",
+   "item_label": "Direito Penal · Crimes Contra a Vida · 3. Homicídio Doloso: Simples e Privilegiado",
+   "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+   "titulo": "3. Homicídio Doloso: Simples e Privilegiado",
+   "tipo": "diagrama",
+   "conteudo": {
+    "titulo": "3. Homicídio Doloso: Simples e Privilegiado",
+    "subtitulo": "Diagrama do capítulo do PDF, da raiz aos grupos. Toque num grupo para abrir.",
+    "raiz": "Homicídio Doloso",
+    "grupos": [
+     {
+      "titulo": "Simples",
+      "itens": [
+       "Caput do art. 121",
+       "Seis a vinte anos citados"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Privilegiado",
+      "itens": [
+       "Valor social ou moral",
+       "Violenta emoção imediata"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Efeito",
+      "itens": [
+       "Reduz 1/6 a 1/3",
+       "Só no doloso"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Decisão",
+      "itens": [
+       "Jurados reconhecem",
+       "Juiz dosimetra"
+      ],
+      "nota": ""
+     }
+    ],
+    "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+    "personagem": "privilegiado",
+    "central": "Homicídio Doloso\nArt. 121, caput e §1º"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-vida-4-qualificadoras-do-homicidio",
+   "item_label": "Direito Penal · Crimes Contra a Vida · 4. Qualificadoras do Homicídio",
+   "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+   "titulo": "4. Qualificadoras do Homicídio",
+   "tipo": "mapa_mental",
+   "conteudo": {
+    "titulo": "4. Qualificadoras do Homicídio",
+    "subtitulo": "Mapa do capítulo do PDF. Toque num ramo para abrir os detalhes.",
+    "central": "Homicídio Qualificado\nArt. 121, §2º",
+    "ramos": [
+     {
+      "titulo": "Faixa citada",
+      "itens": [
+       "Reclusão de doze a trinta anos citados",
+       "Só homicídio doloso se qualifica",
+       "Jurados decidem as qualificadoras"
+      ],
+      "nota": "Confira a lei vigente antes da prova."
+     },
+     {
+      "titulo": "Subjetivas, motivo",
+      "itens": [
+       "Motivo torpe ou paga, inciso I citado",
+       "Motivo fútil, motivo insignificante",
+       "Conexão com outro crime",
+       "Feminicídio: razão de condição de sexo feminino"
+      ],
+      "nota": "Qualificadora do inciso I é pessoal e incomunicável no concurso citado."
+     },
+     {
+      "titulo": "Objetivas, meio e modo",
+      "itens": [
+       "Meio insidioso ou cruel: veneno, fogo, explosivo, asfixia, tortura",
+       "Recurso que dificulta ou impossibilita a defesa",
+       "Incisos VII, VIII e IX citados: autoridade, arma restrita ou proibida, menor de 14 anos"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Várias qualificadoras",
+      "itens": [
+       "Uma qualifica o crime",
+       "As demais vão à dosimetria citada",
+       "Não existe duplamente qualificado como figura jurídica",
+       "Privilégio só combina com qualificadora objetiva: híbrido"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Não confunda",
+      "itens": [
+       "Feminicídio não é todo homicídio de mulher",
+       "Ausência de motivo não é motivo fútil",
+       "Híbrido é privilégio com qualificadora objetiva"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Pegadinhas da banca",
+      "itens": [
+       "Comunicar a qualificadora subjetiva ao coautor",
+       "Confundir ciúme com motivo fútil automático",
+       "Chamar de duplamente qualificado"
+      ],
+      "nota": ""
+     }
+    ],
+    "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+    "personagem": "qualificadoras"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-vida-4-qualificadoras-do-homicidio",
+   "item_label": "Direito Penal · Crimes Contra a Vida · 4. Qualificadoras do Homicídio",
+   "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+   "titulo": "4. Qualificadoras do Homicídio",
+   "tipo": "infografico",
+   "conteudo": {
+    "titulo": "4. Qualificadoras do Homicídio",
+    "subtitulo": "Infográfico do capítulo do PDF. Toque num cartão para ampliar.",
+    "cards": [
+     {
+      "destaque": "12 a 30",
+      "titulo": "Qualificado citado",
+      "texto": "Reclusão do §2º do art. 121."
+     },
+     {
+      "destaque": "Torpe",
+      "titulo": "Motivo subjetivo",
+      "texto": "Paga ou promessa de recompensa citada."
+     },
+     {
+      "destaque": "Fútil",
+      "titulo": "Motivo insignificante",
+      "texto": "Ausência de motivo não é futilidade."
+     },
+     {
+      "destaque": "Cruel",
+      "titulo": "Meio objetivo",
+      "texto": "Veneno, fogo, explosivo, asfixia, tortura."
+     },
+     {
+      "destaque": "Feminicídio",
+      "titulo": "Razão de gênero",
+      "texto": "Exige condição de sexo feminino citada."
+     },
+     {
+      "destaque": "Híbrido",
+      "titulo": "Privilégio objetivo",
+      "texto": "Privilégio só com qualificadora objetiva."
+     }
+    ],
+    "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+    "personagem": "qualificadoras",
+    "central": "Homicídio Qualificado\nArt. 121, §2º"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-vida-4-qualificadoras-do-homicidio",
+   "item_label": "Direito Penal · Crimes Contra a Vida · 4. Qualificadoras do Homicídio",
+   "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+   "titulo": "4. Qualificadoras do Homicídio",
+   "tipo": "fluxograma",
+   "conteudo": {
+    "titulo": "4. Qualificadoras do Homicídio",
+    "subtitulo": "Fluxograma do capítulo do PDF. Responda Sim ou Não e avance.",
+    "entrada": "Homicídio doloso confirmado. Procure qualificadora do §2º citado.",
+    "decisoes": [
+     {
+      "pergunta": "Motivo torpe, fútil, conexão ou feminicídio?",
+      "seSim": "Qualificadora subjetiva citada, faixa de 12 a 30 anos.",
+      "seNao": "Verifique meio e modo.",
+      "base": "Capítulo 4, Subjetivas"
+     },
+     {
+      "pergunta": "Meio cruel ou recurso que dificulta a defesa?",
+      "seSim": "Qualificadora objetiva citada, pode combinar com privilégio.",
+      "seNao": "Sem qualificadora: simples ou privilegiado.",
+      "base": "Capítulo 4, Objetivas"
+     },
+     {
+      "pergunta": "Há mais de uma qualificadora?",
+      "seSim": "Uma qualifica, as demais vão à dosimetria citada.",
+      "seNao": "Uma só já eleva a faixa citada.",
+      "base": "Capítulo 4, Várias qualificadoras"
+     }
+    ],
+    "resultado": "Motivo é subjetivo, meio e modo são objetivos citados.",
+    "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+    "personagem": "qualificadoras",
+    "central": "Homicídio Qualificado\nArt. 121, §2º"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-vida-4-qualificadoras-do-homicidio",
+   "item_label": "Direito Penal · Crimes Contra a Vida · 4. Qualificadoras do Homicídio",
+   "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+   "titulo": "4. Qualificadoras do Homicídio",
+   "tipo": "diagrama",
+   "conteudo": {
+    "titulo": "4. Qualificadoras do Homicídio",
+    "subtitulo": "Diagrama do capítulo do PDF, da raiz aos grupos. Toque num grupo para abrir.",
+    "raiz": "Qualificadoras",
+    "grupos": [
+     {
+      "titulo": "Motivo",
+      "itens": [
+       "Torpe ou paga",
+       "Fútil e conexão"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Meio e modo",
+      "itens": [
+       "Cruel ou insidioso",
+       "Dificulta a defesa"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Vítima",
+      "itens": [
+       "Feminicídio citado",
+       "Autoridade e menor de 14"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Combinação",
+      "itens": [
+       "Híbrido objetivo",
+       "Demais na dosimetria"
+      ],
+      "nota": ""
+     }
+    ],
+    "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+    "personagem": "qualificadoras",
+    "central": "Homicídio Qualificado\nArt. 121, §2º"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-vida-5-homicidio-culposo-e-disposicoes-finais",
+   "item_label": "Direito Penal · Crimes Contra a Vida · 5. Homicídio Culposo e Disposições Finais",
+   "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+   "titulo": "5. Homicídio Culposo e Disposições Finais",
+   "tipo": "mapa_mental",
+   "conteudo": {
+    "titulo": "5. Homicídio Culposo e Disposições Finais",
+    "subtitulo": "Mapa do capítulo do PDF. Toque num ramo para abrir os detalhes.",
+    "central": "Homicídio Culposo\nArt. 121, §§3º a 5º",
+    "ramos": [
+     {
+      "titulo": "Sem intenção de matar",
+      "itens": [
+       "Negligência, imprudência ou imperícia",
+       "§3º citado, sem dolo de matar",
+       "Competência do juiz singular citado, não do Júri"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Trânsito",
+      "itens": [
+       "Na direção de veículo, tipo próprio citado",
+       "Art. 302 do Código de Trânsito citado",
+       "Não aplicar o §3º sem conferir o tipo de trânsito"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Majorantes do §4º",
+      "itens": [
+       "Inobservância de regra técnica de profissão, arte ou ofício",
+       "Deixar de prestar imediato socorro",
+       "Não procurar diminuir as consequências"
+      ],
+      "nota": "Socorro e redução das consequências afastam a majorante citada."
+     },
+     {
+      "titulo": "Perdão judicial, §5º",
+      "itens": [
+       "Consequência já pune o agente",
+       "Extingue a punibilidade citada",
+       "Não é absolvição"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Não confunda",
+      "itens": [
+       "Imperícia é falta de qualificação",
+       "Regra técnica pressupõe qualificação e inobservância",
+       "Culposo vai ao juiz singular, doloso ao Júri"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Pegadinhas da banca",
+      "itens": [
+       "Mandar culposo ao Tribunal do Júri",
+       "Aplicar §3º ao motorista sem o tipo de trânsito",
+       "Confundir perdão judicial com absolvição"
+      ],
+      "nota": ""
+     }
+    ],
+    "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+    "personagem": "culposo"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-vida-5-homicidio-culposo-e-disposicoes-finais",
+   "item_label": "Direito Penal · Crimes Contra a Vida · 5. Homicídio Culposo e Disposições Finais",
+   "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+   "titulo": "5. Homicídio Culposo e Disposições Finais",
+   "tipo": "infografico",
+   "conteudo": {
+    "titulo": "5. Homicídio Culposo e Disposições Finais",
+    "subtitulo": "Infográfico do capítulo do PDF. Toque num cartão para ampliar.",
+    "cards": [
+     {
+      "destaque": "§3º",
+      "titulo": "Culposo citado",
+      "texto": "Negligência, imprudência ou imperícia."
+     },
+     {
+      "destaque": "Juiz",
+      "titulo": "Competência",
+      "texto": "Juiz singular citado, não o Júri."
+     },
+     {
+      "destaque": "Art. 302",
+      "titulo": "Trânsito citado",
+      "texto": "Tipo próprio no Código de Trânsito."
+     },
+     {
+      "destaque": "§4º",
+      "titulo": "Majorantes",
+      "texto": "Regra técnica e falta de socorro citadas."
+     },
+     {
+      "destaque": "Socorro",
+      "titulo": "Afasta majorante",
+      "texto": "Prestar socorro e reduzir consequências."
+     },
+     {
+      "destaque": "§5º",
+      "titulo": "Perdão judicial",
+      "texto": "Extingue a punibilidade citada."
+     }
+    ],
+    "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+    "personagem": "culposo",
+    "central": "Homicídio Culposo\nArt. 121, §§3º a 5º"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-vida-5-homicidio-culposo-e-disposicoes-finais",
+   "item_label": "Direito Penal · Crimes Contra a Vida · 5. Homicídio Culposo e Disposições Finais",
+   "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+   "titulo": "5. Homicídio Culposo e Disposições Finais",
+   "tipo": "fluxograma",
+   "conteudo": {
+    "titulo": "5. Homicídio Culposo e Disposições Finais",
+    "subtitulo": "Fluxograma do capítulo do PDF. Responda Sim ou Não e avance.",
+    "entrada": "Morte sem intenção. Verifique culpa, trânsito e majorantes.",
+    "decisoes": [
+     {
+      "pergunta": "Houve negligência, imprudência ou imperícia?",
+      "seSim": "Homicídio culposo do §3º citado, juiz singular.",
+      "seNao": "Sem culpa, não há culposo citado.",
+      "base": "Capítulo 5, Culposo"
+     },
+     {
+      "pergunta": "Foi na direção de veículo?",
+      "seSim": "Confira o art. 302 do Código de Trânsito citado.",
+      "seNao": "Segue o §3º do CP citado.",
+      "base": "Capítulo 5, Trânsito"
+     },
+     {
+      "pergunta": "Descumpriu regra técnica ou deixou de socorrer?",
+      "seSim": "Majorante do §4º citada.",
+      "seNao": "Socorro prestado afasta a majorante citada.",
+      "base": "Capítulo 5, Majorantes"
+     }
+    ],
+    "resultado": "Culposo não vai ao Júri citado. Perdão extingue a punibilidade.",
+    "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+    "personagem": "culposo",
+    "central": "Homicídio Culposo\nArt. 121, §§3º a 5º"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-vida-5-homicidio-culposo-e-disposicoes-finais",
+   "item_label": "Direito Penal · Crimes Contra a Vida · 5. Homicídio Culposo e Disposições Finais",
+   "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+   "titulo": "5. Homicídio Culposo e Disposições Finais",
+   "tipo": "diagrama",
+   "conteudo": {
+    "titulo": "5. Homicídio Culposo e Disposições Finais",
+    "subtitulo": "Diagrama do capítulo do PDF, da raiz aos grupos. Toque num grupo para abrir.",
+    "raiz": "Homicídio Culposo",
+    "grupos": [
+     {
+      "titulo": "Culpa",
+      "itens": [
+       "Negligência e imprudência",
+       "Imperícia citada"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Competência",
+      "itens": [
+       "Juiz singular",
+       "Trânsito tem tipo próprio"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Majorantes",
+      "itens": [
+       "Regra técnica",
+       "Falta de socorro"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Perdão",
+      "itens": [
+       "§5º citado",
+       "Extingue punibilidade"
+      ],
+      "nota": ""
+     }
+    ],
+    "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+    "personagem": "culposo",
+    "central": "Homicídio Culposo\nArt. 121, §§3º a 5º"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-vida-6-induzimento-instigacao-ou-auxilio-ao-suicidio",
+   "item_label": "Direito Penal · Crimes Contra a Vida · 6. Induzimento, Instigação ou Auxílio ao Suicídio",
+   "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+   "titulo": "6. Induzimento, Instigação ou Auxílio ao Suicídio",
+   "tipo": "mapa_mental",
+   "conteudo": {
+    "titulo": "6. Induzimento, Instigação ou Auxílio ao Suicídio",
+    "subtitulo": "Mapa do capítulo do PDF. Toque num ramo para abrir os detalhes.",
+    "central": "Art. 122 do CP\nSuicídio e Automutilação",
+    "ramos": [
+     {
+      "titulo": "Três condutas",
+      "itens": [
+       "Induzir cria a ideia",
+       "Instigar reforça ideia que já existia",
+       "Auxiliar dá o meio, auxílio material",
+       "Conduta de terceiro sobre pessoa capaz citada"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Elemento subjetivo",
+      "itens": [
+       "Exige dolo",
+       "Sem forma culposa citada",
+       "Suicídio e automutilação no mesmo artigo"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Resultados que qualificam",
+      "itens": [
+       "§1º citado: lesão grave ou gravíssima",
+       "§2º citado: morte",
+       "Lesão e morte mudam a pena citada"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Aumentos e desclassificação",
+      "itens": [
+       "§4º citado: rede social, pessoa determinada",
+       "§5º citado: líder ou coordenador de grupo virtual",
+       "Vítima menor de 14 ou sem discernimento desclassifica"
+      ],
+      "nota": "Vítima incapaz muda para homicídio ou lesão gravíssima citados."
+     },
+     {
+      "titulo": "Não confunda",
+      "itens": [
+       "Induzir implanta ideia inexistente",
+       "Instigar estimula ideia preexistente",
+       "Auxílio é material, dar o meio"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Pegadinhas da banca",
+      "itens": [
+       "Dizer que o art. 122 tem forma culposa",
+       "Esquecer a pessoa determinada na rede social",
+       "Confundir §4º com o líder do §5º"
+      ],
+      "nota": ""
+     }
+    ],
+    "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+    "personagem": "inducao"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-vida-6-induzimento-instigacao-ou-auxilio-ao-suicidio",
+   "item_label": "Direito Penal · Crimes Contra a Vida · 6. Induzimento, Instigação ou Auxílio ao Suicídio",
+   "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+   "titulo": "6. Induzimento, Instigação ou Auxílio ao Suicídio",
+   "tipo": "infografico",
+   "conteudo": {
+    "titulo": "6. Induzimento, Instigação ou Auxílio ao Suicídio",
+    "subtitulo": "Infográfico do capítulo do PDF. Toque num cartão para ampliar.",
+    "cards": [
+     {
+      "destaque": "Art. 122",
+      "titulo": "Base legal",
+      "texto": "Induzir, instigar ou auxiliar citado."
+     },
+     {
+      "destaque": "Induzir",
+      "titulo": "Cria a ideia",
+      "texto": "Implanta ideia inexistente."
+     },
+     {
+      "destaque": "Instigar",
+      "titulo": "Reforça a ideia",
+      "texto": "Estimula ideia preexistente."
+     },
+     {
+      "destaque": "Auxiliar",
+      "titulo": "Dá o meio",
+      "texto": "Auxílio material citado."
+     },
+     {
+      "destaque": "§§1º e 2º",
+      "titulo": "Resultados",
+      "texto": "Lesão grave ou morte qualificam."
+     },
+     {
+      "destaque": "§§4º e 5º",
+      "titulo": "Aumentos",
+      "texto": "Rede social e líder de grupo citados."
+     }
+    ],
+    "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+    "personagem": "inducao",
+    "central": "Art. 122 do CP\nSuicídio e Automutilação"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-vida-6-induzimento-instigacao-ou-auxilio-ao-suicidio",
+   "item_label": "Direito Penal · Crimes Contra a Vida · 6. Induzimento, Instigação ou Auxílio ao Suicídio",
+   "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+   "titulo": "6. Induzimento, Instigação ou Auxílio ao Suicídio",
+   "tipo": "fluxograma",
+   "conteudo": {
+    "titulo": "6. Induzimento, Instigação ou Auxílio ao Suicídio",
+    "subtitulo": "Fluxograma do capítulo do PDF. Responda Sim ou Não e avance.",
+    "entrada": "Terceiro agiu sobre a ideia ou o meio. Verifique conduta, dolo e resultado.",
+    "decisoes": [
+     {
+      "pergunta": "Criou a ideia, reforçou ou deu o meio?",
+      "seSim": "Induzir, instigar ou auxiliar do art. 122 citado.",
+      "seNao": "Sem uma das três, não é o tipo citado.",
+      "base": "Capítulo 6, Três condutas"
+     },
+     {
+      "pergunta": "Houve lesão grave ou morte?",
+      "seSim": "Qualifica nos §§1º e 2º citados.",
+      "seNao": "Sem resultado, confira a forma do caput citado.",
+      "base": "Capítulo 6, Resultados"
+     },
+     {
+      "pergunta": "Vítima menor de 14 ou sem discernimento?",
+      "seSim": "Desclassifica citado para homicídio ou lesão gravíssima.",
+      "seNao": "Segue o art. 122 com aumentos citados.",
+      "base": "Capítulo 6, Desclassificação"
+     }
+    ],
+    "resultado": "Induzir cria, instigar reforça, auxiliar dá o meio citado.",
+    "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+    "personagem": "inducao",
+    "central": "Art. 122 do CP\nSuicídio e Automutilação"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-vida-6-induzimento-instigacao-ou-auxilio-ao-suicidio",
+   "item_label": "Direito Penal · Crimes Contra a Vida · 6. Induzimento, Instigação ou Auxílio ao Suicídio",
+   "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+   "titulo": "6. Induzimento, Instigação ou Auxílio ao Suicídio",
+   "tipo": "diagrama",
+   "conteudo": {
+    "titulo": "6. Induzimento, Instigação ou Auxílio ao Suicídio",
+    "subtitulo": "Diagrama do capítulo do PDF, da raiz aos grupos. Toque num grupo para abrir.",
+    "raiz": "Art. 122 do CP",
+    "grupos": [
+     {
+      "titulo": "Condutas",
+      "itens": [
+       "Induzir e instigar",
+       "Auxílio material"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Dolo",
+      "itens": [
+       "Exigido citado",
+       "Sem forma culposa"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Resultados",
+      "itens": [
+       "Lesão grave §1º",
+       "Morte §2º"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Aumentos",
+      "itens": [
+       "Rede social §4º",
+       "Líder de grupo §5º"
+      ],
+      "nota": ""
+     }
+    ],
+    "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+    "personagem": "inducao",
+    "central": "Art. 122 do CP\nSuicídio e Automutilação"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-vida-7-infanticidio",
+   "item_label": "Direito Penal · Crimes Contra a Vida · 7. Infanticídio",
+   "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+   "titulo": "7. Infanticídio",
+   "tipo": "mapa_mental",
+   "conteudo": {
+    "titulo": "7. Infanticídio",
+    "subtitulo": "Mapa do capítulo do PDF. Toque num ramo para abrir os detalhes.",
+    "central": "Infanticídio\nArt. 123 do CP",
+    "ramos": [
+     {
+      "titulo": "Elementares citadas",
+      "itens": [
+       "Mãe como sujeito ativo, crime próprio",
+       "Sob influência do estado puerperal",
+       "Durante o parto ou logo após",
+       "Filho nascente ou recém-nascido"
+      ],
+      "nota": "Faltando elementar, o fato se amolda ao homicídio no material."
+     },
+     {
+      "titulo": "Forma e coautoria",
+      "itens": [
+       "Só existe na forma dolosa citada",
+       "Terceiro pode ser coautor",
+       "Elementares se comunicam pelo art. 30 citado",
+       "Anencefalia tratada como crime impossível citado"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Estado puerperal",
+      "itens": [
+       "Elementar do tipo, não simples detalhe",
+       "Presumido no material",
+       "Não exige prova pericial citada"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Culposo em divergência",
+      "itens": [
+       "Culposo gera divergência citada",
+       "Atipicidade ou homicídio culposo",
+       "Não está expresso no tipo citado"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Não confunda",
+      "itens": [
+       "Infanticídio é crime próprio, homicídio é comum",
+       "Estado puerperal é elementar",
+       "Coautor terceiro responde pelo mesmo tipo citado"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Pegadinhas da banca",
+      "itens": [
+       "Dizer que o culposo está expresso no tipo",
+       "Exigir prova pericial do estado puerperal",
+       "Esquecer o durante o parto ou logo após"
+      ],
+      "nota": ""
+     }
+    ],
+    "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+    "personagem": "infanticidio"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-vida-7-infanticidio",
+   "item_label": "Direito Penal · Crimes Contra a Vida · 7. Infanticídio",
+   "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+   "titulo": "7. Infanticídio",
+   "tipo": "infografico",
+   "conteudo": {
+    "titulo": "7. Infanticídio",
+    "subtitulo": "Infográfico do capítulo do PDF. Toque num cartão para ampliar.",
+    "cards": [
+     {
+      "destaque": "Art. 123",
+      "titulo": "Base legal",
+      "texto": "Infanticídio citado no CP."
+     },
+     {
+      "destaque": "Mãe",
+      "titulo": "Crime próprio",
+      "texto": "Só a mãe nas condições citadas."
+     },
+     {
+      "destaque": "Puerperal",
+      "titulo": "Estado elementar",
+      "texto": "Influência do estado puerperal."
+     },
+     {
+      "destaque": "Parto",
+      "titulo": "Momento citado",
+      "texto": "Durante o parto ou logo após."
+     },
+     {
+      "destaque": "Art. 30",
+      "titulo": "Coautoria",
+      "texto": "Elementares se comunicam ao terceiro."
+     },
+     {
+      "destaque": "Doloso",
+      "titulo": "Forma citada",
+      "texto": "Só doloso, culposo em divergência."
+     }
+    ],
+    "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+    "personagem": "infanticidio",
+    "central": "Infanticídio\nArt. 123 do CP"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-vida-7-infanticidio",
+   "item_label": "Direito Penal · Crimes Contra a Vida · 7. Infanticídio",
+   "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+   "titulo": "7. Infanticídio",
+   "tipo": "fluxograma",
+   "conteudo": {
+    "titulo": "7. Infanticídio",
+    "subtitulo": "Fluxograma do capítulo do PDF. Responda Sim ou Não e avance.",
+    "entrada": "Morte de nascente ou recém-nascido. Verifique mãe, momento e estado puerperal.",
+    "decisoes": [
+     {
+      "pergunta": "É a mãe, durante o parto ou logo após?",
+      "seSim": "Verifique o estado puerperal citado.",
+      "seNao": "Sem elementar: homicídio no material.",
+      "base": "Capítulo 7, Elementares"
+     },
+     {
+      "pergunta": "Sob influência do estado puerperal?",
+      "seSim": "Infanticídio do art. 123 citado.",
+      "seNao": "Sem influência: homicídio citado.",
+      "base": "Capítulo 7, Estado puerperal"
+     },
+     {
+      "pergunta": "Terceiro participou como coautor?",
+      "seSim": "Responde pelo mesmo tipo, art. 30 citado.",
+      "seNao": "Só a mãe responde pelo art. 123.",
+      "base": "Capítulo 7, Coautoria"
+     }
+    ],
+    "resultado": "Mãe, parto ou logo após e estado puerperal são as elementares.",
+    "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+    "personagem": "infanticidio",
+    "central": "Infanticídio\nArt. 123 do CP"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-vida-7-infanticidio",
+   "item_label": "Direito Penal · Crimes Contra a Vida · 7. Infanticídio",
+   "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+   "titulo": "7. Infanticídio",
+   "tipo": "diagrama",
+   "conteudo": {
+    "titulo": "7. Infanticídio",
+    "subtitulo": "Diagrama do capítulo do PDF, da raiz aos grupos. Toque num grupo para abrir.",
+    "raiz": "Infanticídio",
+    "grupos": [
+     {
+      "titulo": "Sujeito",
+      "itens": [
+       "Mãe, crime próprio",
+       "Terceiro coautor art. 30"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Momento",
+      "itens": [
+       "Durante o parto",
+       "Logo após o parto"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Estado",
+      "itens": [
+       "Puerperal elementar",
+       "Presumido citado"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Forma",
+      "itens": [
+       "Doloso citado",
+       "Culposo em divergência"
+      ],
+      "nota": ""
+     }
+    ],
+    "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+    "personagem": "infanticidio",
+    "central": "Infanticídio\nArt. 123 do CP"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-vida-8-aborto",
+   "item_label": "Direito Penal · Crimes Contra a Vida · 8. Aborto",
+   "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+   "titulo": "8. Aborto",
+   "tipo": "mapa_mental",
+   "conteudo": {
+    "titulo": "8. Aborto",
+    "subtitulo": "Mapa do capítulo do PDF. Toque num ramo para abrir os detalhes.",
+    "central": "Aborto\nArts. 124 a 128 do CP",
+    "ramos": [
+     {
+      "titulo": "Vida intrauterina",
+      "itens": [
+       "Aborto protege a vida intrauterina citada",
+       "Prova da gravidez é pericial citada",
+       "Consumação com a morte do feto ou embrião",
+       "Tentativa admitida citada"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Quem pratica decide o artigo",
+      "itens": [
+       "Art. 124: gestante provoca ou consente",
+       "Art. 125: terceiro sem consentimento",
+       "Art. 126: terceiro com consentimento válido e subsistente"
+      ],
+      "nota": "Consentimento válido separa os arts. 125 e 126 citados."
+     },
+     {
+      "titulo": "Aumento do art. 127",
+      "itens": [
+       "Lesão grave da gestante aumenta",
+       "Morte da gestante aumenta mais",
+       "Resultado na gestante qualifica citado"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Aborto permitido, art. 128",
+      "itens": [
+       "Por médico, sem outro meio de salvar a gestante",
+       "Gravidez de estupro com consentimento",
+       "Anencefalia segue a ADPF 54 citada",
+       "Sem boletim ou ordem judicial no inciso II citado"
+      ],
+      "nota": "Excludente de ilicitude citada: típica, mas não ilícita."
+     },
+     {
+      "titulo": "Não confunda",
+      "itens": [
+       "Art. 124 é da gestante, 125 e 126 do terceiro",
+       "Consentimento válido separa 125 e 126",
+       "Permitido é por médico, nas hipóteses do art. 128"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Pegadinhas da banca",
+      "itens": [
+       "Admitir coautoria no art. 124, material admite participação",
+       "Exigir boletim ou ordem judicial no inciso II",
+       "Confundir fecundação e nidação nas correntes citadas"
+      ],
+      "nota": ""
+     }
+    ],
+    "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+    "personagem": "aborto"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-vida-8-aborto",
+   "item_label": "Direito Penal · Crimes Contra a Vida · 8. Aborto",
+   "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+   "titulo": "8. Aborto",
+   "tipo": "infografico",
+   "conteudo": {
+    "titulo": "8. Aborto",
+    "subtitulo": "Infográfico do capítulo do PDF. Toque num cartão para ampliar.",
+    "cards": [
+     {
+      "destaque": "124",
+      "titulo": "Gestante",
+      "texto": "Provoca em si ou consente citado."
+     },
+     {
+      "destaque": "125",
+      "titulo": "Sem consentimento",
+      "texto": "Terceiro sem consentimento citado."
+     },
+     {
+      "destaque": "126",
+      "titulo": "Com consentimento",
+      "texto": "Terceiro com consentimento válido."
+     },
+     {
+      "destaque": "127",
+      "titulo": "Aumento citado",
+      "texto": "Lesão grave ou morte da gestante."
+     },
+     {
+      "destaque": "128",
+      "titulo": "Permitido citado",
+      "texto": "Por médico, salvar gestante ou estupro."
+     },
+     {
+      "destaque": "ADPF 54",
+      "titulo": "Anencefalia",
+      "texto": "Sem vida extrauterina possível citada."
+     }
+    ],
+    "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+    "personagem": "aborto",
+    "central": "Aborto\nArts. 124 a 128 do CP"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-vida-8-aborto",
+   "item_label": "Direito Penal · Crimes Contra a Vida · 8. Aborto",
+   "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+   "titulo": "8. Aborto",
+   "tipo": "fluxograma",
+   "conteudo": {
+    "titulo": "8. Aborto",
+    "subtitulo": "Fluxograma do capítulo do PDF. Responda Sim ou Não e avance.",
+    "entrada": "Vida intrauterina. Verifique quem pratica, consentimento e permissão.",
+    "decisoes": [
+     {
+      "pergunta": "Quem provocou foi a gestante ou ela consentiu?",
+      "seSim": "Art. 124 citado para a gestante.",
+      "seNao": "Terceiro: verifique o consentimento.",
+      "base": "Capítulo 8, Artigos"
+     },
+     {
+      "pergunta": "Terceiro com consentimento válido e subsistente?",
+      "seSim": "Art. 126 citado.",
+      "seNao": "Sem consentimento: art. 125 citado.",
+      "base": "Capítulo 8, Consentimento"
+     },
+     {
+      "pergunta": "Médico para salvar a gestante ou gravidez de estupro com consentimento?",
+      "seSim": "Aborto permitido do art. 128 citado, não se pune.",
+      "seNao": "Fora das hipóteses: arts. 124 a 126 citados.",
+      "base": "Capítulo 8, Aborto permitido"
+     }
+    ],
+    "resultado": "Quem pratica e o consentimento decidem o artigo citado.",
+    "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+    "personagem": "aborto",
+    "central": "Aborto\nArts. 124 a 128 do CP"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-vida-8-aborto",
+   "item_label": "Direito Penal · Crimes Contra a Vida · 8. Aborto",
+   "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+   "titulo": "8. Aborto",
+   "tipo": "diagrama",
+   "conteudo": {
+    "titulo": "8. Aborto",
+    "subtitulo": "Diagrama do capítulo do PDF, da raiz aos grupos. Toque num grupo para abrir.",
+    "raiz": "Aborto",
+    "grupos": [
+     {
+      "titulo": "Gestante",
+      "itens": [
+       "Art. 124 citado",
+       "Provoca ou consente"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Terceiro",
+      "itens": [
+       "Sem consentimento 125",
+       "Com consentimento 126"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Aumento",
+      "itens": [
+       "Art. 127 citado",
+       "Lesão ou morte da gestante"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Permissão",
+      "itens": [
+       "Art. 128 por médico",
+       "ADPF 54 anencefalia"
+      ],
+      "nota": ""
+     }
+    ],
+    "fonte": "PDF 27. Crimes Contra a Vida, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 8)",
+    "personagem": "aborto",
+    "central": "Aborto\nArts. 124 a 128 do CP"
+   }
+  }
+ ]
+}

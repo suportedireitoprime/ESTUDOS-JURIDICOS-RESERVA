@@ -1,0 +1,437 @@
+{
+ "tema": "Código Penal, arts. 1º e 2º",
+ "materia": "Códigos",
+ "fonte_pdf": "",
+ "fonte": "Código Penal, Decreto-Lei nº 2.848/1940, arts. 1º e 2º, texto da lei na base do aplicativo",
+ "total": 8,
+ "visuais": [
+  {
+   "categoria": "codigos",
+   "item_key": "lei:cp#art-1",
+   "item_label": "Código Penal · Art. 1º",
+   "fonte": "Código Penal, Decreto-Lei nº 2.848/1940, arts. 1º e 2º, texto da lei na base do aplicativo",
+   "titulo": "Art. 1º",
+   "tipo": "mapa_mental",
+   "conteudo": {
+    "titulo": "Art. 1º",
+    "fonte": "Código Penal, Decreto-Lei nº 2.848/1940, arts. 1º e 2º, texto da lei na base do aplicativo",
+    "personagem": "cp_art1_legalidade",
+    "central": "Anterioridade da Lei\nArt. 1º do CP",
+    "subtitulo": "Mapa do artigo. Toque num ramo para abrir os detalhes.",
+    "ramos": [
+     {
+      "titulo": "A regra em duas frases",
+      "itens": [
+       "Não há crime sem lei anterior que o defina",
+       "Não há pena sem prévia cominação legal",
+       "Nullum crimen, nulla poena sine lege praevia"
+      ],
+      "nota": "A lei tem que existir antes do fato."
+     },
+     {
+      "titulo": "Legalidade e reserva legal",
+      "itens": [
+       "Só lei em sentido estrito cria crime e pena",
+       "Costume, decreto e portaria não criam tipo penal",
+       "A conduta precisa caber na definição legal, tipicidade"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Anterioridade",
+      "itens": [
+       "A lei definidora é anterior à conduta",
+       "Lei nova mais grave não volta para fato passado",
+       "CF, art. 5º, XL: lei penal não retroage, salvo para beneficiar"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Taxatividade e analogia",
+      "itens": [
+       "Tipo penal claro e determinado, sem vagueza excessiva",
+       "Analogia para punir, in malam partem, é proibida",
+       "Analogia em favor do réu, in bonam partem, é admitida"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Pena também prévia",
+      "itens": [
+       "A pena precisa estar cominada antes do fato",
+       "Sem cominação prévia, não há pena a aplicar",
+       "Protege contra punição surpresa do Estado"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Não confunda",
+      "itens": [
+       "Fato sem lei anterior é atípico, não é só falta de pena",
+       "Legalidade não é formalidade, é garantia da pessoa",
+       "Art. 1º é a porta de entrada de todo o Direito Penal"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Pegadinhas da banca",
+      "itens": [
+       "Trocar anterior por posterior inverte a regra",
+       "Costume incriminador não existe no Direito Penal",
+       "Analogia in malam partem derruba a questão"
+      ],
+      "nota": ""
+     }
+    ]
+   }
+  },
+  {
+   "categoria": "codigos",
+   "item_key": "lei:cp#art-1",
+   "item_label": "Código Penal · Art. 1º",
+   "fonte": "Código Penal, Decreto-Lei nº 2.848/1940, arts. 1º e 2º, texto da lei na base do aplicativo",
+   "titulo": "Art. 1º",
+   "tipo": "infografico",
+   "conteudo": {
+    "titulo": "Art. 1º",
+    "fonte": "Código Penal, Decreto-Lei nº 2.848/1940, arts. 1º e 2º, texto da lei na base do aplicativo",
+    "personagem": "cp_art1_legalidade",
+    "central": "Anterioridade da Lei\nArt. 1º do CP",
+    "subtitulo": "Infográfico do artigo. Toque num cartão para ampliar.",
+    "cards": [
+     {
+      "destaque": "Art. 1º",
+      "titulo": "Anterioridade",
+      "texto": "Sem lei anterior, sem crime."
+     },
+     {
+      "destaque": "2 frases",
+      "titulo": "Crime e pena",
+      "texto": "Definição e cominação prévias."
+     },
+     {
+      "destaque": "Só lei",
+      "titulo": "Reserva legal",
+      "texto": "Costume não cria crime."
+     },
+     {
+      "destaque": "XL",
+      "titulo": "CF, art. 5º",
+      "texto": "Não retroage, salvo benefício."
+     },
+     {
+      "destaque": "Proibida",
+      "titulo": "Analogia punindo",
+      "texto": "In malam partem, nunca."
+     },
+     {
+      "destaque": "Atípico",
+      "titulo": "Sem lei anterior",
+      "texto": "Fato fora do tipo penal."
+     }
+    ]
+   }
+  },
+  {
+   "categoria": "codigos",
+   "item_key": "lei:cp#art-1",
+   "item_label": "Código Penal · Art. 1º",
+   "fonte": "Código Penal, Decreto-Lei nº 2.848/1940, arts. 1º e 2º, texto da lei na base do aplicativo",
+   "titulo": "Art. 1º",
+   "tipo": "fluxograma",
+   "conteudo": {
+    "titulo": "Art. 1º",
+    "fonte": "Código Penal, Decreto-Lei nº 2.848/1940, arts. 1º e 2º, texto da lei na base do aplicativo",
+    "personagem": "cp_art1_legalidade",
+    "central": "Anterioridade da Lei\nArt. 1º do CP",
+    "subtitulo": "Fluxograma do artigo. Responda Sim ou Não e avance.",
+    "entrada": "Diante de uma conduta, pergunte primeiro se já existia lei definindo aquilo como crime.",
+    "decisoes": [
+     {
+      "pergunta": "Existia lei anterior definindo a conduta como crime?",
+      "seSim": "Há base para tipicidade, siga para a pena cominada.",
+      "seNao": "Sem crime, fato atípico pelo art. 1º.",
+      "base": "Art. 1º, primeira frase"
+     },
+     {
+      "pergunta": "A pena já estava cominada nessa lei anterior?",
+      "seSim": "Crime e pena prévios, legalidade respeitada.",
+      "seNao": "Não há pena sem prévia cominação legal.",
+      "base": "Art. 1º, segunda frase"
+     },
+     {
+      "pergunta": "Estão usando analogia para punir conduta não prevista?",
+      "seSim": "Proibido, analogia in malam partem viola a legalidade.",
+      "seNao": "Interpretação dentro do tipo é permitida.",
+      "base": "Legalidade e taxatividade"
+     }
+    ],
+    "resultado": "Lei anterior define o crime e comina a pena. Sem isso, não há crime nem pena."
+   }
+  },
+  {
+   "categoria": "codigos",
+   "item_key": "lei:cp#art-1",
+   "item_label": "Código Penal · Art. 1º",
+   "fonte": "Código Penal, Decreto-Lei nº 2.848/1940, arts. 1º e 2º, texto da lei na base do aplicativo",
+   "titulo": "Art. 1º",
+   "tipo": "diagrama",
+   "conteudo": {
+    "titulo": "Art. 1º",
+    "fonte": "Código Penal, Decreto-Lei nº 2.848/1940, arts. 1º e 2º, texto da lei na base do aplicativo",
+    "personagem": "cp_art1_legalidade",
+    "central": "Anterioridade da Lei\nArt. 1º do CP",
+    "subtitulo": "Diagrama do artigo, da raiz aos grupos. Toque num grupo para abrir.",
+    "raiz": "Código Penal, art. 1º",
+    "grupos": [
+     {
+      "titulo": "Crime",
+      "itens": [
+       "Lei anterior que define",
+       "Tipicidade da conduta"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Pena",
+      "itens": [
+       "Prévia cominação legal",
+       "Sem punição surpresa"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Garantias",
+      "itens": [
+       "Reserva legal",
+       "Taxatividade do tipo"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Limites",
+      "itens": [
+       "Sem analogia punindo",
+       "Sem costume incriminador"
+      ],
+      "nota": ""
+     }
+    ]
+   }
+  },
+  {
+   "categoria": "codigos",
+   "item_key": "lei:cp#art-2",
+   "item_label": "Código Penal · Art. 2º",
+   "fonte": "Código Penal, Decreto-Lei nº 2.848/1940, arts. 1º e 2º, texto da lei na base do aplicativo",
+   "titulo": "Art. 2º",
+   "tipo": "mapa_mental",
+   "conteudo": {
+    "titulo": "Art. 2º",
+    "fonte": "Código Penal, Decreto-Lei nº 2.848/1940, arts. 1º e 2º, texto da lei na base do aplicativo",
+    "personagem": "cp_art2_tempo",
+    "central": "Lei Penal no Tempo\nArt. 2º do CP",
+    "subtitulo": "Mapa do artigo. Toque num ramo para abrir os detalhes.",
+    "ramos": [
+     {
+      "titulo": "Caput, abolitio criminis",
+      "itens": [
+       "Lei posterior deixa de considerar o fato crime",
+       "Ninguém pode ser punido por esse fato",
+       "Cessam a execução e os efeitos penais da condenação"
+      ],
+      "nota": "Abolitio criminis apaga o crime."
+     },
+     {
+      "titulo": "Parágrafo único, lex mitior",
+      "itens": [
+       "Lei posterior que de qualquer modo favorecer o agente",
+       "Aplica-se aos fatos anteriores",
+       "Mesmo com sentença condenatória transitada em julgado"
+      ],
+      "nota": "Lei mais benéfica retroage sempre."
+     },
+     {
+      "titulo": "Regra e exceção no tempo",
+      "itens": [
+       "Regra: vale a lei do tempo do fato, tempus regit actum",
+       "Exceção benéfica: a lei nova melhor volta no tempo",
+       "Lei nova mais grave nunca retroage, CF, art. 5º, XL"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Efeitos que cessam e que ficam",
+      "itens": [
+       "Cessam execução da pena e efeitos penais",
+       "Efeitos civis da condenação permanecem",
+       "Indenização à vítima não some com a abolitio"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Quem aplica depois do trânsito",
+      "itens": [
+       "Mesmo transitada em julgado, a lex mitior alcança o caso",
+       "Súmula 611 do STF: competência do juízo da execução",
+       "Não precisa ação rescisória penal para o benefício"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Não confunda",
+      "itens": [
+       "Abolitio é deixar de ser crime, caput",
+       "Novatio legis in mellius é continuar crime, com lei melhor, parágrafo único",
+       "Combinar pedaços de duas leis não pode, Súmula 501 do STJ"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Pegadinhas da banca",
+      "itens": [
+       "Crime permanente e continuado: Súmula 711 do STF",
+       "Lei mais grave da época da permanência ou continuação se aplica",
+       "Trânsito em julgado não barra lei benéfica"
+      ],
+      "nota": ""
+     }
+    ]
+   }
+  },
+  {
+   "categoria": "codigos",
+   "item_key": "lei:cp#art-2",
+   "item_label": "Código Penal · Art. 2º",
+   "fonte": "Código Penal, Decreto-Lei nº 2.848/1940, arts. 1º e 2º, texto da lei na base do aplicativo",
+   "titulo": "Art. 2º",
+   "tipo": "infografico",
+   "conteudo": {
+    "titulo": "Art. 2º",
+    "fonte": "Código Penal, Decreto-Lei nº 2.848/1940, arts. 1º e 2º, texto da lei na base do aplicativo",
+    "personagem": "cp_art2_tempo",
+    "central": "Lei Penal no Tempo\nArt. 2º do CP",
+    "subtitulo": "Infográfico do artigo. Toque num cartão para ampliar.",
+    "cards": [
+     {
+      "destaque": "Art. 2º",
+      "titulo": "Lei no tempo",
+      "texto": "Abolitio e lei mais benéfica."
+     },
+     {
+      "destaque": "Caput",
+      "titulo": "Abolitio criminis",
+      "texto": "Deixou de ser crime, cessam efeitos penais."
+     },
+     {
+      "destaque": "§ único",
+      "titulo": "Lex mitior",
+      "texto": "Lei melhor retroage sempre."
+     },
+     {
+      "destaque": "Trânsito",
+      "titulo": "Não barra",
+      "texto": "Alcança sentença transitada em julgado."
+     },
+     {
+      "destaque": "611",
+      "titulo": "Súmula do STF",
+      "texto": "Juízo da execução aplica."
+     },
+     {
+      "destaque": "711",
+      "titulo": "Súmula do STF",
+      "texto": "Permanente e continuado, lei da época."
+     }
+    ]
+   }
+  },
+  {
+   "categoria": "codigos",
+   "item_key": "lei:cp#art-2",
+   "item_label": "Código Penal · Art. 2º",
+   "fonte": "Código Penal, Decreto-Lei nº 2.848/1940, arts. 1º e 2º, texto da lei na base do aplicativo",
+   "titulo": "Art. 2º",
+   "tipo": "fluxograma",
+   "conteudo": {
+    "titulo": "Art. 2º",
+    "fonte": "Código Penal, Decreto-Lei nº 2.848/1940, arts. 1º e 2º, texto da lei na base do aplicativo",
+    "personagem": "cp_art2_tempo",
+    "central": "Lei Penal no Tempo\nArt. 2º do CP",
+    "subtitulo": "Fluxograma do artigo. Responda Sim ou Não e avance.",
+    "entrada": "Chegou lei nova depois do fato. Pergunte primeiro se ela ajuda ou prejudica o agente.",
+    "decisoes": [
+     {
+      "pergunta": "A lei posterior deixou de considerar o fato crime?",
+      "seSim": "Abolitio criminis: cessam execução e efeitos penais.",
+      "seNao": "Segue crime, compare qual lei é mais benéfica.",
+      "base": "Art. 2º, caput"
+     },
+     {
+      "pergunta": "A lei nova, de qualquer modo, favorece o agente?",
+      "seSim": "Retroage aos fatos anteriores, lex mitior.",
+      "seNao": "Lei mais grave não retroage, vale a do tempo do fato.",
+      "base": "Art. 2º, parágrafo único"
+     },
+     {
+      "pergunta": "Já houve trânsito em julgado da condenação?",
+      "seSim": "Mesmo assim a lei benéfica se aplica, pelo juízo da execução.",
+      "seNao": "Aplica-se no processo em curso, sem barreira.",
+      "base": "Parágrafo único e Súmula 611 do STF"
+     }
+    ],
+    "resultado": "Deixou de ser crime, apaga. Ficou melhor para o agente, retroage. Ficou pior, não volta."
+   }
+  },
+  {
+   "categoria": "codigos",
+   "item_key": "lei:cp#art-2",
+   "item_label": "Código Penal · Art. 2º",
+   "fonte": "Código Penal, Decreto-Lei nº 2.848/1940, arts. 1º e 2º, texto da lei na base do aplicativo",
+   "titulo": "Art. 2º",
+   "tipo": "diagrama",
+   "conteudo": {
+    "titulo": "Art. 2º",
+    "fonte": "Código Penal, Decreto-Lei nº 2.848/1940, arts. 1º e 2º, texto da lei na base do aplicativo",
+    "personagem": "cp_art2_tempo",
+    "central": "Lei Penal no Tempo\nArt. 2º do CP",
+    "subtitulo": "Diagrama do artigo, da raiz aos grupos. Toque num grupo para abrir.",
+    "raiz": "Código Penal, art. 2º",
+    "grupos": [
+     {
+      "titulo": "Caput",
+      "itens": [
+       "Abolitio criminis",
+       "Cessam efeitos penais"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Parágrafo único",
+      "itens": [
+       "Lex mitior retroage",
+       "Mesmo após trânsito"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Limite",
+      "itens": [
+       "Lei mais grave não volta",
+       "CF, art. 5º, XL"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Aplicação",
+      "itens": [
+       "Juízo da execução, Súmula 611",
+       "Sem combinar leis, Súmula 501"
+      ],
+      "nota": ""
+     }
+    ]
+   }
+  }
+ ]
+}

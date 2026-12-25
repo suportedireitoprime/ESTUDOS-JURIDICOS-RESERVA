@@ -1,0 +1,1273 @@
+import 'biblioteca_modelo.dart' show txtBiblioteca;
+import 'tela_conteudo_legado.dart' show buscarTabela;
+import 'registro_erros.dart';
+import 'dart:async';
+import 'dart:convert';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:pdfrx/pdfrx.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'tema_estudos.dart';
+import 'biblioteca_modelo.dart';
+import 'modelos_lei.dart';
+
+import 'player_audio.dart';
+import 'dart:math' as math;
+import 'professor_modelos.dart';
+import 'resumos.dart' show ResumoJuridico, LeitorResumoJuridico;
+import 'resumos_catalogo_prime.dart';
+import 'dicionario.dart' show carregarTermosDicionarioEmLotes;
+import 'rotas_deferred.dart';
+import 'main.dart';
+import 'tela_conteudo_legado.dart';
+
+/// Busca principal do Inicio. Diferente da busca de Leis, aqui nao
+/// existe modo Numero nem teclado de artigo: a pessoa escreve um
+/// tema ou uma funcao e recebe tudo que cita aquilo, agrupado por
+/// tipo, sempre com destino real. Fonte que falha ou esta sem chave
+/// simplesmente nao entra, sem resultado inventado.
+Future<void> abrirBuscaGeralInicioVacatio(BuildContext context) {
+  return showGeneralDialog<void>(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: 'Fechar busca geral',
+    barrierColor: Colors.black.withValues(alpha: .82),
+    transitionDuration: const Duration(milliseconds: 260),
+    // Sem desfoque de fundo de tela cheia: ele viajava junto com
+    // a folha e reborrava a tela inteira a cada quadro da
+    // abertura, com a tela de baixo animando atras. A barreira
+    // preta de 0,82 ja esconde o fundo, o desfoque nao pagava
+    // o custo. Auditoria de rotas de 2026-12-19.
+    pageBuilder: (context, _, __) => const TelaBuscaGeralInicio(),
+    transitionBuilder: (context, animacao, _, filho) => SlideTransition(
+      position: Tween<Offset>(begin: const Offset(0, 1), end: Offset.zero)
+          .animate(CurvedAnimation(
+              parent: animacao, curve: const Cubic(.32, .72, 0, 1))),
+      child: filho,
+    ),
+  );
+}
+
+class _ResultadoBuscaGeral {
+  const _ResultadoBuscaGeral({
+    required this.grupo,
+    required this.titulo,
+    required this.subtitulo,
+    required this.icone,
+    required this.cor,
+    required this.abrir,
+    this.relevancia = 3,
+  });
+  final String grupo;
+  final String titulo;
+  final String subtitulo;
+  final IconData icone;
+  final Color cor;
+  final int relevancia;
+  final void Function(BuildContext context) abrir;
+}
+
+class TelaBuscaGeralInicio extends StatefulWidget {
+  const TelaBuscaGeralInicio({super.key});
+
+  @override
+  State<TelaBuscaGeralInicio> createState() => _TelaBuscaGeralInicioState();
+}
+
+class _TelaBuscaGeralInicioState extends State<TelaBuscaGeralInicio> {
+  final _campo = TextEditingController();
+  Timer? _debounce;
+  String _busca = '';
+  bool _buscando = false;
+  int _token = 0;
+  List<_ResultadoBuscaGeral> _resultados = const [];
+  List<String> _recentes = const [];
+
+  static const _chaveRecentesBusca = 'busca_geral_recentes_v1';
+
+  // Indices reaproveitados entre buscas e aberturas da tela: varrer
+  // todos os artigos de todas as leis normalizando o texto inteiro a
+  // cada tecla travava a busca em aparelho fraco.
+  static Future<List<(Lei, Artigo, List<Artigo>, String)>>?
+      _indiceArtigos;
+  static final _cacheBlocos =
+      <String, (DateTime, Future<List<Map<String, dynamic>>>)>{};
+
+  static const _ordemGrupos = [
+    'Funções',
+    'Leis e artigos',
+    'Audioaulas',
+    'Vídeos e filmes',
+    'Resumos',
+    'Mapas Mentais',
+    'Biblioteca e PDFs',
+    'Questões',
+    'Flashcards',
+    'Dicionário',
+    'Blog',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _carregarRecentes();
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _token++;
+    _campo.dispose();
+    super.dispose();
+  }
+
+  Future<void> _carregarRecentes() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final recentes = prefs.getStringList(_chaveRecentesBusca) ?? const [];
+      if (mounted) setState(() => _recentes = recentes.take(8).toList());
+    } catch (erro, stack) { registrarErroEstudos(erro, stack, 'busca_geral_inicio'); }
+  }
+
+  /// Recente so nasce de busca confirmada, enviar ou abrir resultado,
+  /// nunca de cada tecla. Repetido sobe para o topo, sem duplicar.
+  Future<void> _registrarRecente(String termo) async {
+    final limpo = termo.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (normalizarBuscaLei(limpo).length < 2) return;
+    final recentes = [
+      limpo,
+      for (final recente in _recentes)
+        if (normalizarBuscaLei(recente) != normalizarBuscaLei(limpo))
+          recente,
+    ].take(8).toList();
+    if (mounted) setState(() => _recentes = recentes);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(_chaveRecentesBusca, recentes);
+    } catch (erro, stack) { registrarErroEstudos(erro, stack, 'busca_geral_inicio'); }
+  }
+
+  Future<void> _limparRecentes() async {
+    setState(() => _recentes = const []);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_chaveRecentesBusca);
+    } catch (erro, stack) { registrarErroEstudos(erro, stack, 'busca_geral_inicio'); }
+  }
+
+  void _usarTermo(String termo) {
+    _campo.text = termo;
+    _campo.selection = TextSelection.collapsed(offset: _campo.text.length);
+    _aoDigitar(termo);
+  }
+
+  bool _casa(String alvo, String termo) {
+    final normalizado = normalizarBuscaLei(alvo);
+    return termo
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty)
+        .every(normalizado.contains);
+  }
+
+  int _relevancia(String titulo, String termo) {
+    final t = normalizarBuscaLei(titulo);
+    if (t == termo) return 0;
+    if (t.startsWith(termo)) return 1;
+    if (t.contains(termo)) return 2;
+    return 3;
+  }
+
+  String _trecho(String texto, String termo) {
+    final limpo = limparMarkdown(texto).replaceAll(RegExp(r'\s+'), ' ');
+    if (limpo.length <= 150) return limpo;
+    final pos = normalizarBuscaLei(limpo).indexOf(termo.split(' ').first);
+    final inicio = pos <= 45 ? 0 : pos - 45;
+    final fim = math.min(limpo.length, inicio + 150);
+    return '${inicio > 0 ? '...' : ''}${limpo.substring(inicio, fim)}${fim < limpo.length ? '...' : ''}';
+  }
+
+  void _aoDigitar(String valor) {
+    _debounce?.cancel();
+    setState(() => _busca = valor);
+    if (normalizarBuscaLei(valor).length < 2) {
+      // Invalida busca em andamento: resultado velho nao volta para a
+      // tela depois que a pessoa apagou o campo.
+      _token++;
+      setState(() {
+        _resultados = const [];
+        _buscando = false;
+      });
+      return;
+    }
+    _debounce = Timer(const Duration(milliseconds: 320), _buscar);
+  }
+
+  Future<List<T>> _seguro<T>(Future<List<T>> Function() fonte) async {
+    try {
+      return await fonte();
+    } catch (_) {
+      return <T>[];
+    }
+  }
+
+  Future<void> _buscar() async {
+    // Foto do termo no disparo: fonte lenta nao pode misturar o que
+    // a pessoa digitou depois com o resultado desta busca.
+    final termoOriginal = _busca.trim();
+    final termo = normalizarBuscaLei(termoOriginal);
+    if (termo.length < 2) return;
+    final token = ++_token;
+    // Funcoes sao locais e aparecem na hora, sem esperar as fontes
+    // lentas de rede e de leis embutidas terminarem.
+    setState(() {
+      _buscando = true;
+      _resultados = _funcoes(termo);
+    });
+    final lotes = await Future.wait<List<_ResultadoBuscaGeral>>([
+      _seguro(() async => _funcoes(termo)),
+      _seguro(() => _leisEArtigos(termo)),
+      _seguro(() => _audioaulas(termo)),
+      _seguro(() => _videos(termo, termoOriginal)),
+      _seguro(() => _resumos(termo, termoOriginal)),
+      _seguro(() => _mapasMentais(termo)),
+      _seguro(() => _biblioteca(termo)),
+      _seguro(() => _blocosEstudo(termo, 'pergunta')),
+      _seguro(() => _blocosEstudo(termo, 'flashcard')),
+      _seguro(() => _dicionario(termo)),
+      _seguro(() => _blog(termo, termoOriginal)),
+    ]);
+    if (!mounted || token != _token) return;
+    // Mesmo item vindo de duas fontes aparece uma vez so.
+    final vistos = <String>{};
+    final todos = lotes
+        .expand((l) => l)
+        .where((r) => vistos.add(
+            '${r.grupo}|${normalizarBuscaLei(r.titulo)}|${normalizarBuscaLei(r.subtitulo)}'))
+        .toList()
+      ..sort((a, b) {
+        final grupo = _ordemGrupos.indexOf(a.grupo) -
+            _ordemGrupos.indexOf(b.grupo);
+        if (grupo != 0) return grupo;
+        final rel = a.relevancia - b.relevancia;
+        if (rel != 0) return rel;
+        return a.titulo.compareTo(b.titulo);
+      });
+    setState(() {
+      _resultados = todos;
+      _buscando = false;
+    });
+  }
+
+  void _empurrar(BuildContext context, Widget tela) {
+    final navegador = Navigator.of(context);
+    navegador.pop();
+    // Professor entra e sai sem animacao, ordem de Mason em
+    // 2026-12-19, tambem vindo da busca geral.
+    if (tela.key == const ValueKey('professor-busca-geral')) {
+      navegador.push(RotaProfessorInstantanea(builder: (_) => tela));
+    } else {
+      navegador.push(MaterialPageRoute(builder: (_) => tela));
+    }
+  }
+
+  List<_ResultadoBuscaGeral> _funcoes(String termo) {
+    final funcoes =
+        <(String, String, String, IconData, Color, Widget Function())>[
+      (
+        'Professor',
+        'Fale, mostre e aprenda ao vivo',
+        'professor voz aula duvida explicar',
+        Icons.school_outlined,
+        corPrincipal,
+        () => Builder(
+            key: const ValueKey('professor-busca-geral'),
+            builder: (context) => TelaProfessor(
+                  onVoltar: () => Navigator.of(context).maybePop(),
+                  onAbrirPremium: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                          builder: (_) => const TelaPlanosVacatio())),
+                  leisCatalogo: [
+                    for (final lei in catalogoCompleto)
+                      LeiProfessor(lei.id, lei.nome, lei.sigla, lei.descricao,
+                          lei.tabela, lei.tags),
+                  ],
+                )),
+      ),
+      (
+        'Chat Jurídico',
+        'Tire dúvidas em segundos',
+        'chat juridico pergunta duvida assistente',
+        Icons.chat_bubble_outline,
+        const Color(0xFF7C3AED),
+        () => Builder(
+            builder: (context) => TelaChatJuridicoDeferred(
+                  onAbrirPremium: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                          builder: (_) => const TelaPlanosVacatio())),
+                )),
+      ),
+      (
+        'Audioaulas',
+        'Ouça aulas por área do Direito',
+        'audioaula audio aula ouvir podcast video',
+        Icons.headphones_outlined,
+        const Color(0xFFF59E0B),
+        () => const TelaAudioaulasAcervoDeferred(),
+      ),
+      (
+        'Questões',
+        'Treine com questões comentadas',
+        'questao questoes oab prova simulado',
+        Icons.help_outline,
+        const Color(0xFF22C55E),
+        () => const TelaQuestoes(),
+      ),
+      (
+        'Flashcards',
+        'Fixe o conteúdo com revisão',
+        'flashcard cartao revisao memorizar',
+        Icons.layers_outlined,
+        const Color(0xFF38BDF8),
+        () => const TelaFlashcards(),
+      ),
+      (
+        'Resumos Jurídicos',
+        'Resumos por área e tema',
+        'resumo resumos cornell feynman',
+        Icons.summarize_outlined,
+        const Color(0xFF10B981),
+        () => Builder(
+            builder: (context) => TelaResumosJuridicos(
+                  contagensLegislacao: contagensCatalogoVade,
+                  onAbrirLegislacao: (categoria) =>
+                      abrirCategoriaLegislacaoEstudos(context, categoria),
+                  onVerTodaLegislacao: () =>
+                      abrirCatalogoLegislacaoEstudos(context),
+                )),
+      ),
+      (
+        'Mapas Mentais',
+        'Mapas, infográficos, fluxogramas e diagramas',
+        'mapa mapas mental mentais infografico fluxograma diagrama visual',
+        Icons.hub_outlined,
+        const Color(0xFFA855F7),
+        () => const TelaMapasMentaisPrimeDeferred(),
+      ),
+      (
+        'Biblioteca',
+        'Livros e PDFs jurídicos',
+        'biblioteca livro livros pdf leitura',
+        Icons.menu_book_outlined,
+        const Color(0xFF0EA5E9),
+        () => Builder(
+            builder: (context) => TelaBiblioteca(
+                  onVoltar: () => Navigator.of(context).maybePop(),
+                  abrirPdf: (titulo, url) => Navigator.of(context).push(
+                      MaterialPageRoute(
+                          builder: (_) => TelaPdf(titulo: titulo, url: url))),
+                  abrirPdfLivro: abrirPdfLivroBiblioteca(context),
+                )),
+      ),
+      (
+        'Leis',
+        'Códigos, estatutos e leis especiais',
+        'lei leis codigo estatuto artigo legislacao',
+        Icons.balance_outlined,
+        corPrincipal,
+        () => const TelaLeis(),
+      ),
+      (
+        'Pílulas',
+        'Áudio curto de cada artigo',
+        'pilula pilulas audio artigo ouvir',
+        Icons.medication_outlined,
+        const Color(0xFFA855F7),
+        () => const TelaPilulasVacatioDeferred(),
+      ),
+      (
+        'Praticar',
+        'Desafios por lei e artigo',
+        'praticar desafio treino questao',
+        Icons.bolt_outlined,
+        const Color(0xFFEAB308),
+        () => const TelaPraticarVacatio(),
+      ),
+      (
+        'Dicionário Jurídico',
+        'Termos explicados para leigo',
+        'dicionario termo significado latim',
+        Icons.translate_outlined,
+        const Color(0xFF2563EB),
+        () => const TelaDicionario(),
+      ),
+      (
+        'Blog',
+        'Artigos e leituras jurídicas',
+        'blog artigo leitura texto',
+        Icons.article_outlined,
+        const Color(0xFF7C3AED),
+        () => const TelaBlogDeferred(),
+      ),
+      (
+        'Feed',
+        'Notícias jurídicas do dia',
+        'feed noticia noticias jornal migalhas gran',
+        Icons.newspaper_outlined,
+        const Color(0xFF0284C7),
+        () => const TelaFeed(),
+      ),
+      (
+        'Boletins de Leis',
+        'Leis novas do dia, explicadas',
+        'boletim boletins leis novas lei nova diario oficial normas video',
+        Icons.balance_outlined,
+        const Color(0xFFB45309),
+        () => const TelaBoletins(),
+      ),
+      (
+        'Boletins de Notícias',
+        'Manchetes jurídicas do dia',
+        'boletim boletins noticias manchetes jornal video',
+        Icons.newspaper_outlined,
+        const Color(0xFFC2410C),
+        () => const TelaBoletins(tipoInicial: 'noticias'),
+      ),
+      (
+        'Boletins de Concursos',
+        'Editais e vagas de concurso do dia',
+        'boletim boletins concursos concurso edital vagas video',
+        Icons.school_outlined,
+        const Color(0xFF2563EB),
+        () => const TelaBoletins(tipoInicial: 'concursos'),
+      ),
+      (
+        'Jurisprudência',
+        'Súmulas e teses dos tribunais',
+        'jurisprudencia sumula tese tribunal stf stj',
+        Icons.gavel_outlined,
+        const Color(0xFFB45309),
+        () => TelaJurisprudenciaDeferred(),
+      ),
+      (
+        'Radar',
+        'Leis novas e atividade legislativa',
+        'radar lei nova deputado votacao congresso',
+        Icons.radar_outlined,
+        const Color(0xFF0891B2),
+        () => const TelaRadares(),
+      ),
+      (
+        'Ferramentas',
+        'Todas as funções do aplicativo',
+        'ferramentas funcoes tudo menu',
+        Icons.grid_view_outlined,
+        corPrincipal,
+        () => TelaFerramentasVacatio(
+          abrirBiblioteca: (context) => TelaBiblioteca(
+            onVoltar: () => VacatioNav.trocarAba?.call(3),
+            abrirPdf: (titulo, url) => Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => TelaPdf(titulo: titulo, url: url))),
+            abrirPdfLivro: abrirPdfLivroBiblioteca(context),
+          ),
+        ),
+      ),
+      (
+        'Meu Espaço',
+        'Favoritos, grifos e anotações',
+        'favoritos grifos anotacoes historico meu espaco',
+        Icons.bookmark_border,
+        const Color(0xFFF59E0B),
+        () => const TelaMeuEspacoVacatio(),
+      ),
+      (
+        'Planos',
+        'Assinatura e Premium',
+        'plano planos premium assinatura pagar',
+        Icons.workspace_premium_outlined,
+        const Color(0xFFF59E0B),
+        () => const TelaPlanosVacatio(),
+      ),
+      (
+        'Perfil',
+        'Conta e dados pessoais',
+        'perfil conta usuario dados',
+        Icons.person_outline,
+        const Color(0xFF64748B),
+        () => const TelaPerfilVacatio(),
+      ),
+      (
+        'Suporte',
+        'Ajuda da equipe',
+        'suporte ajuda problema contato',
+        Icons.support_agent_outlined,
+        const Color(0xFF16A34A),
+        () => const TelaSuporteVacatio(),
+      ),
+      (
+        'Novidades',
+        'Atualizações do aplicativo',
+        'novidades atualizacoes versao',
+        Icons.notifications_none,
+        const Color(0xFF0284C7),
+        () => const TelaNovidades(),
+      ),
+      (
+        'Modo Offline',
+        'Downloads para estudar sem internet',
+        'offline download baixar sem internet',
+        Icons.download_outlined,
+        const Color(0xFF475569),
+        () => const TelaOfflineVacatioDeferred(),
+      ),
+      (
+        'Versão Desktop',
+        'Estude no computador com tudo sincronizado',
+        'desktop computador pc notebook tela grande sincronizado',
+        Icons.monitor_outlined,
+        const Color(0xFF7C3AED),
+        () => const TelaDesktopPromoVacatio(),
+      ),
+    ];
+    return [
+      for (final f in funcoes)
+        // Autocorrecao de 2026-12-21: no desktop a busca tambem
+        // nao oferece Versao Desktop para quem ja esta nele.
+        if ((MediaQuery.sizeOf(context).width < 1024 ||
+                f.$1 != 'Versão Desktop') &&
+            _casa('${f.$1} ${f.$2} ${f.$3}', termo))
+          _ResultadoBuscaGeral(
+            grupo: 'Funções',
+            titulo: f.$1,
+            subtitulo: f.$2,
+            icone: f.$4,
+            cor: f.$5,
+            relevancia: _relevancia(f.$1, termo),
+            abrir: (context) {
+              if (f.$1 == 'Chat Jurídico') {
+                Navigator.of(context).pop();
+                abrirChatJuridicoDeferred(
+                  context,
+                  onAbrirPremium: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                          builder: (_) => const TelaPlanosVacatio())),
+                );
+                return;
+              }
+              _empurrar(context, f.$6());
+            },
+          ),
+    ];
+  }
+
+  Future<List<_ResultadoBuscaGeral>> _leisEArtigos(String termo) async {
+    final saida = <_ResultadoBuscaGeral>[
+      for (final lei in catalogoInicial)
+        if (leiCasaBusca(lei, termo))
+          _ResultadoBuscaGeral(
+            grupo: 'Leis e artigos',
+            titulo: lei.nome,
+            subtitulo: descricaoNumeroAnoLei(lei),
+            icone: Icons.balance_outlined,
+            cor: corPrincipal,
+            relevancia: _relevancia(lei.nome, termo),
+            abrir: (context) =>
+                _empurrar(context, TelaLeiAberta(lei: lei)),
+          ),
+    ];
+    final indice = await (_indiceArtigos ??= () async {
+      final todas = await LeisEmbutidas.carregarTodas();
+      return <(Lei, Artigo, List<Artigo>, String)>[
+        for (final lei in catalogoInicial)
+          for (final artigo in todas[lei.id] ?? const <Artigo>[])
+            if (artigo.numero.startsWith('Art.'))
+              (
+                lei,
+                artigo,
+                todas[lei.id] ?? const <Artigo>[],
+                normalizarBuscaLei('${artigo.numero} ${artigo.titulo} '
+                    '${artigo.texto} ${lei.nome} ${lei.sigla}'),
+              ),
+      ];
+    }());
+    final palavras = termo.split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty)
+        .toList();
+    int relevanciaArtigo((Lei, Artigo, List<Artigo>, String) item) {
+      // Artigo pelo numero, com ou sem sigla da lei, vem primeiro:
+      // 121, art 121 e cp 121 acham o artigo, nao texto que cita 121.
+      final numero = normalizarBuscaLei(item.$2.numero)
+          .replaceAll(RegExp(r'[^0-9a-z]'), '');
+      final numeroPuro = numero.replaceFirst(RegExp(r'^art'), '');
+      if (palavras.contains(numeroPuro)) return 0;
+      return 1 + _relevancia(item.$2.titulo, termo);
+    }
+
+    final artigos = <(Lei, Artigo, List<Artigo>, String)>[
+      for (final item in indice)
+        if (palavras.every(item.$4.contains)) item,
+    ]..sort((a, b) => relevanciaArtigo(a) - relevanciaArtigo(b));
+    saida.addAll([
+      for (final item in artigos.take(24))
+        _ResultadoBuscaGeral(
+          grupo: 'Leis e artigos',
+          titulo:
+              '${item.$1.sigla} ${rotuloArtigoVacatio(item.$2.numero)}${item.$2.titulo.isEmpty ? '' : ' · ${item.$2.titulo}'}',
+          subtitulo: _trecho(item.$2.texto, termo),
+          icone: Icons.description_outlined,
+          cor: const Color(0xFFF59E0B),
+          relevancia: relevanciaArtigo(item),
+          abrir: (context) {
+            Navigator.of(context).pop();
+            abrirArtigoFolhaVacatio(context, item.$1, item.$2, item.$3);
+          },
+        ),
+    ]);
+    return saida.take(32).toList();
+  }
+
+  Future<List<_ResultadoBuscaGeral>> _audioaulas(String termo) async {
+    final aulas = await buscarAudioaulasDeferred(termo)
+      ..sort((a, b) =>
+          _relevancia(a.titulo, termo) - _relevancia(b.titulo, termo));
+    return [
+      for (final aula in aulas.take(24))
+        _ResultadoBuscaGeral(
+          grupo: 'Audioaulas',
+          titulo: aula.titulo,
+          subtitulo:
+              '${aula.area}${aula.tema.isEmpty ? '' : ' · ${aula.tema}'}',
+          icone: Icons.headphones_outlined,
+          cor: const Color(0xFFF59E0B),
+          relevancia: _relevancia(aula.titulo, termo),
+          abrir: (context) {
+            Navigator.of(context).pop();
+            abrirPlayerAudioVacatio(context, aula.faixa);
+          },
+        ),
+    ];
+  }
+
+  // PostgREST nao aceita frase com espacos solta no or. Busca no
+  // banco pela palavra mais forte e confere a frase inteira local.
+  String _filtroIlike(String termo) {
+    final palavras = termo
+        .replaceAll(RegExp(r'[%(),"]'), ' ')
+        .split(RegExp(r'\s+'))
+        .where((p) => p.length >= 3)
+        .toList()
+      ..sort((a, b) => b.length.compareTo(a.length));
+    return palavras.isEmpty ? termo.trim() : palavras.first;
+  }
+
+  Future<List<_ResultadoBuscaGeral>> _videos(
+      String termo, String termoOriginal) async {
+    if (supabaseAnonKey.isEmpty) return const [];
+    final q = _filtroIlike(termoOriginal);
+    final data = await Supabase.instance.client
+        .from('tematica_juridica_obras')
+        .select(
+            'id,titulo,titulo_original,sinopse,categorias_juridicas,habilidades,trailer_youtube_id')
+        .eq('ativo', true)
+        .or('titulo.ilike.%$q%,titulo_original.ilike.%$q%,sinopse.ilike.%$q%')
+        .limit(40)
+        .timeout(const Duration(seconds: 12));
+    final linhas = (data as List).cast<Map<String, dynamic>>();
+    return [
+      for (final r in linhas)
+        if (txtBiblioteca(r['titulo']).isNotEmpty &&
+            _casa(
+                '${r['titulo']} ${r['titulo_original']} ${r['sinopse']} '
+                '${r['categorias_juridicas']} ${r['habilidades']}',
+                termo))
+          _ResultadoBuscaGeral(
+            // Mesmo nome declarado em _ordemGrupos: nome diferente
+            // entrava na contagem e nunca aparecia na tela.
+            grupo: 'Vídeos e filmes',
+            titulo: txtBiblioteca(r['titulo']),
+            subtitulo: _trecho(txtBiblioteca(r['sinopse']), termo),
+            icone: Icons.play_circle_outline,
+            cor: const Color(0xFFDC2626),
+            relevancia: _relevancia(txtBiblioteca(r['titulo']), termo),
+            abrir: (context) => _empurrar(
+                context, TelaFilmesJuridicosDeferred(obraIdInicial: txtBiblioteca(r['id']))),
+          ),
+    ].take(20).toList();
+  }
+
+  Future<List<_ResultadoBuscaGeral>> _resumos(
+      String termo, String termoOriginal) async {
+    if (supabaseAnonKey.isEmpty) return const [];
+    final q = _filtroIlike(termoOriginal);
+    final data = await Supabase.instance.client
+        .from('resumos_juridicos')
+        .select('id,area,tema,subtema,ordem_subtema,markdown,exemplos,termos')
+        .or('area.ilike.%$q%,tema.ilike.%$q%,subtema.ilike.%$q%,markdown.ilike.%$q%')
+        .limit(60)
+        .timeout(const Duration(seconds: 12));
+    final resumos = (data as List)
+        .cast<Map<String, dynamic>>()
+        .map(ResumoJuridico.deLinha)
+        .where((r) =>
+            r.id.isNotEmpty &&
+            _casa('${r.area} ${r.tema} ${r.subtema} ${r.markdown}', termo))
+        .toList()
+      ..sort((a, b) =>
+          _relevancia(a.titulo, termo) - _relevancia(b.titulo, termo));
+    return [
+      for (final resumo in resumos.take(24))
+        _ResultadoBuscaGeral(
+          grupo: 'Resumos',
+          titulo: resumo.titulo,
+          subtitulo: '${resumo.area} · ${resumo.tema}',
+          icone: Icons.summarize_outlined,
+          cor: const Color(0xFF10B981),
+          relevancia: _relevancia(resumo.titulo, termo),
+          abrir: (context) =>
+              _empurrar(context, LeitorResumoJuridico(resumo: resumo)),
+        ),
+    ];
+  }
+
+  Future<List<_ResultadoBuscaGeral>> _mapasMentais(String termo) async {
+    final catalogo = await carregarCatalogoResumosPrime();
+    final achados = buscarCatalogoResumosPrime(catalogo, termo, limite: 24);
+    return [
+      for (final achado in achados)
+        _ResultadoBuscaGeral(
+          grupo: 'Mapas Mentais',
+          titulo: achado.titulo,
+          subtitulo: achado.subtema != null
+              ? 'Mapa mental · ${achado.area} · ${achado.tema}'
+              : achado.tema != null
+                  ? 'Mapa mental · ${achado.area}'
+                  : 'Mapa mental · Matéria',
+          icone: Icons.hub_outlined,
+          cor: const Color(0xFFA855F7),
+          relevancia: _relevancia(achado.titulo, termo),
+          abrir: (context) =>
+              _empurrar(context, const TelaMapasMentaisPrimeDeferred()),
+        ),
+    ];
+  }
+
+  Future<List<_ResultadoBuscaGeral>> _biblioteca(String termo) async {
+    final livros = await carregarLivrosBibliotecaVacatio();
+    final achados = livros
+        .where((l) =>
+            _casa('${l.titulo} ${l.autor} ${l.area} ${l.colecaoNome}', termo))
+        .toList()
+      ..sort((a, b) =>
+          _relevancia(a.titulo, termo) - _relevancia(b.titulo, termo));
+    return [
+      for (final livro in achados.take(24))
+        _ResultadoBuscaGeral(
+          grupo: 'Biblioteca e PDFs',
+          titulo: livro.titulo,
+          subtitulo: [
+            livro.colecaoNome,
+            if (livro.autor.isNotEmpty) livro.autor,
+            if (livro.area.isNotEmpty) livro.area,
+            if (livro.pdf.isNotEmpty) 'PDF',
+          ].join(' · '),
+          icone: Icons.menu_book_outlined,
+          cor: const Color(0xFF0EA5E9),
+          relevancia: _relevancia(livro.titulo, termo),
+          abrir: (context) {
+            final navegador = Navigator.of(context);
+            navegador.pop();
+            mostrarDetalheLivroDeferred(context, livro,
+                abrirPdf: (titulo, url) => navegador.push(MaterialPageRoute(
+                    builder: (_) => TelaPdf(titulo: titulo, url: url))),
+                abrirPdfLivro: abrirPdfLivroBiblioteca(context,
+                    navegador: navegador));
+          },
+        ),
+    ];
+  }
+
+  Future<List<_ResultadoBuscaGeral>> _blocosEstudo(
+      String termo, String tipo) async {
+    if (supabaseAnonKey.isEmpty) return const [];
+    // Mil linhas por tipo nao descem a cada tecla: cache de cinco
+    // minutos, compartilhado entre buscas seguidas.
+    final agora = DateTime.now();
+    final emCache = _cacheBlocos[tipo];
+    final Future<List<Map<String, dynamic>>> fonte;
+    if (emCache != null &&
+        agora.difference(emCache.$1) < const Duration(minutes: 5)) {
+      fonte = emCache.$2;
+    } else {
+      fonte = buscarTabela('aprender_blocos',
+          select: 'id,payload', filtros: {'tipo': tipo}, limite: 1000);
+      _cacheBlocos[tipo] = (agora, fonte);
+      fonte.catchError((_) {
+        _cacheBlocos.remove(tipo);
+        return <Map<String, dynamic>>[];
+      });
+    }
+    final rows = await fonte;
+    String textoDe(Object? valor) => switch (valor) {
+          Map mapa => mapa.values.map(textoDe).join(' '),
+          List lista => lista.map(textoDe).join(' '),
+          String texto => texto,
+          _ => '',
+        };
+    final saida = <_ResultadoBuscaGeral>[];
+    for (final row in rows) {
+      final payload = row['payload'] is Map
+          ? (row['payload'] as Map).cast<String, dynamic>()
+          : <String, dynamic>{};
+      final texto = textoDe(payload);
+      if (!_casa(texto, termo)) continue;
+      final titulo = txtBiblioteca(payload['frente'] ??
+          payload['pergunta'] ??
+          payload['titulo'] ??
+          payload['tema']);
+      if (titulo.isEmpty) continue;
+      final questao = tipo == 'pergunta';
+      saida.add(_ResultadoBuscaGeral(
+        grupo: questao ? 'Questões' : 'Flashcards',
+        titulo: _trecho(titulo, termo),
+        subtitulo: questao
+            ? 'Questão que cita o tema pesquisado'
+            : 'Flashcard que cita o tema pesquisado',
+        icone: questao ? Icons.help_outline : Icons.layers_outlined,
+        cor: questao ? const Color(0xFF22C55E) : const Color(0xFF38BDF8),
+        relevancia: _relevancia(titulo, termo),
+        abrir: (context) => _empurrar(
+            context, questao ? const TelaQuestoes() : const TelaFlashcards()),
+      ));
+      if (saida.length >= 20) break;
+    }
+    return saida;
+  }
+
+  Future<List<_ResultadoBuscaGeral>> _dicionario(String termo) async {
+    // Mesmo carregamento em lotes e mesmo cache em memoria do
+    // Dicionario: buscar aqui nao decodifica 2,6 MB de uma vez.
+    final todos = await carregarTermosDicionarioEmLotes();
+    final palavras = termo.split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
+    final termos = todos
+        .where((t) => palavras.every(t.textoBuscaNormalizado.contains))
+        .toList()
+      ..sort((a, b) =>
+          _relevancia(a.palavra, termo) - _relevancia(b.palavra, termo));
+    return [
+      for (final termoDicionario in termos.take(20))
+        _ResultadoBuscaGeral(
+          grupo: 'Dicionário',
+          titulo: termoDicionario.palavra,
+          subtitulo: _trecho(termoDicionario.significado, termo),
+          icone: Icons.translate_outlined,
+          cor: const Color(0xFF2563EB),
+          relevancia: _relevancia(termoDicionario.palavra, termo),
+          abrir: (context) => _empurrar(context,
+              TelaDicionario(buscaInicial: termoDicionario.palavra)),
+        ),
+    ];
+  }
+
+  Future<List<_ResultadoBuscaGeral>> _blog(
+      String termo, String termoOriginal) async {
+    if (supabaseAnonKey.isEmpty) return const [];
+    final q = _filtroIlike(termoOriginal);
+    final data = await Supabase.instance.client
+        .from('blog_edicao_posts')
+        .select('id,titulo,resumo,imagem_url,categoria,conteudo_md')
+        .eq('publicado', true)
+        .or('titulo.ilike.%$q%,resumo.ilike.%$q%,categoria.ilike.%$q%,conteudo_md.ilike.%$q%')
+        .limit(60)
+        .timeout(const Duration(seconds: 12));
+    final linhas = (data as List)
+        .cast<Map<String, dynamic>>()
+        .where((r) => _casa(
+            '${r['titulo']} ${r['resumo']} ${r['categoria']} ${r['conteudo_md']}',
+            termo))
+        .toList()
+      ..sort((a, b) => _relevancia(txtBiblioteca(a['titulo']), termo) -
+          _relevancia(txtBiblioteca(b['titulo']), termo));
+    return [
+      for (final r in linhas.take(20))
+        _ResultadoBuscaGeral(
+          grupo: 'Blog',
+          titulo: txtBiblioteca(r['titulo']),
+          subtitulo: _trecho(
+              txtBiblioteca(r['resumo']).isEmpty
+                  ? txtBiblioteca(r['conteudo_md'])
+                  : txtBiblioteca(r['resumo']),
+              termo),
+          icone: Icons.article_outlined,
+          cor: const Color(0xFF7C3AED),
+          relevancia: _relevancia(txtBiblioteca(r['titulo']), termo),
+          abrir: (context) => _empurrar(
+              context,
+              TelaDetalheConteudo(
+                  item: ItemConteudo(
+                titulo: txtBiblioteca(r['titulo']),
+                subtitulo: txtBiblioteca(r['categoria']),
+                texto: txtBiblioteca(r['resumo']),
+                imagem: txtBiblioteca(r['imagem_url']),
+                meta: 'Blog',
+                id: r['id'],
+                tabela: 'blog_edicao_posts',
+              ))),
+        ),
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tamanho = MediaQuery.sizeOf(context);
+    final desktop = tamanho.width >= 1024;
+    final termo = normalizarBuscaLei(_busca);
+    final grupos = <String, List<_ResultadoBuscaGeral>>{};
+    for (final resultado in _resultados) {
+      grupos.putIfAbsent(resultado.grupo, () => []).add(resultado);
+    }
+    return Material(
+      type: MaterialType.transparency,
+      child: Align(
+        alignment: desktop ? Alignment.topCenter : Alignment.bottomCenter,
+        child: Container(
+          key: const Key('busca-geral-inicio'),
+          width: desktop ? math.min(1040, tamanho.width - 48) : double.infinity,
+          height: desktop
+              ? tamanho.height * .92
+              : math.min(tamanho.height * .92,
+                  tamanho.height - MediaQuery.paddingOf(context).top - 18),
+          margin: desktop
+              ? EdgeInsets.only(top: tamanho.height * .03)
+              : const EdgeInsets.fromLTRB(10, 0, 10, 10),
+          decoration: BoxDecoration(
+            color: const Color(0xFF181819),
+            borderRadius: BorderRadius.circular(desktop ? 24 : 28),
+            border: Border.all(color: Colors.white.withValues(alpha: .10)),
+            boxShadow: const [
+              BoxShadow(
+                  color: Color(0x99000000),
+                  blurRadius: 36,
+                  offset: Offset(0, 18)),
+            ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(children: [
+            Container(
+              padding: const EdgeInsets.fromLTRB(18, 12, 14, 16),
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color(0xFF1F0207),
+                    Color(0xFF4A0512),
+                    Color(0xFF7A071C)
+                  ],
+                ),
+              ),
+              child: Column(children: [
+                Container(
+                  width: 40,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: .3),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Row(children: [
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Buscar em tudo',
+                            style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 22,
+                                fontWeight: FontWeight.w700)),
+                        SizedBox(height: 3),
+                        Text(
+                            'Tema, função, resumo, áudio, vídeo, PDF e mais',
+                            style: TextStyle(
+                                color: Color(0xCCFFFFFF), fontSize: 13)),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    key: const Key('busca-geral-fechar'),
+                    tooltip: 'Fechar',
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    icon: const Icon(Icons.close, color: Colors.white),
+                    style: IconButton.styleFrom(
+                        backgroundColor:
+                            Colors.white.withValues(alpha: .12)),
+                  ),
+                ]),
+                const SizedBox(height: 14),
+                TextField(
+                  key: const Key('busca-geral-campo'),
+                  controller: _campo,
+                  autofocus: true,
+                  keyboardType: TextInputType.text,
+                  textInputAction: TextInputAction.search,
+                  onChanged: _aoDigitar,
+                  onSubmitted: (_) {
+                    _registrarRecente(_busca);
+                    _buscar();
+                  },
+                  style: const TextStyle(color: Colors.white, fontSize: 16),
+                  decoration: InputDecoration(
+                    hintText: 'Ex.: princípio da legalidade',
+                    hintStyle: TextStyle(
+                        color: Colors.white.withValues(alpha: .55)),
+                    prefixIcon: const Icon(Icons.search, color: Colors.white),
+                    suffixIcon: _busca.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Limpar',
+                            onPressed: () {
+                              _campo.clear();
+                              _aoDigitar('');
+                            },
+                            icon: const Icon(Icons.clear,
+                                color: Colors.white70),
+                          ),
+                    filled: true,
+                    fillColor: Colors.black.withValues(alpha: .42),
+                    contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 18, vertical: 16),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(999),
+                      borderSide:
+                          BorderSide(color: Colors.white.withValues(alpha: .16)),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(999),
+                      borderSide:
+                          BorderSide(color: Colors.white.withValues(alpha: .16)),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(999),
+                      borderSide: const BorderSide(color: Colors.white),
+                    ),
+                  ),
+                ),
+              ]),
+            ),
+            Expanded(
+              child: termo.length < 2
+                  ? _estadoInicial()
+                  : _buscando && _resultados.isEmpty
+                      ? const Center(
+                          child: CircularProgressIndicator(
+                              color: corPrincipal))
+                      : _resultados.isEmpty
+                          ? _semResultado()
+                          : ListView(
+                              padding:
+                                  const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                              children: [
+                                if (_buscando)
+                                  const Padding(
+                                    padding: EdgeInsets.only(bottom: 14),
+                                    child: LinearProgressIndicator(
+                                        color: corPrincipal),
+                                  ),
+                                Text(
+                                  '${_resultados.length} resultado${_resultados.length == 1 ? '' : 's'} para "${_busca.trim()}"',
+                                  style: const TextStyle(
+                                      color: corMutedTexto,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w400),
+                                ),
+                                for (final grupo in _ordemGrupos)
+                                  if ((grupos[grupo] ?? const []).isNotEmpty)
+                                    ...[
+                                    const SizedBox(height: 22),
+                                    Row(children: [
+                                      Expanded(
+                                        child: Text(grupo,
+                                            style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 17,
+                                                fontWeight: FontWeight.w700)),
+                                      ),
+                                      Text('${grupos[grupo]!.length}',
+                                          style: const TextStyle(
+                                              color: corMutedTexto,
+                                              fontWeight: FontWeight.w400)),
+                                    ]),
+                                    const SizedBox(height: 10),
+                                    for (final resultado in grupos[grupo]!)
+                                      _linhaResultado(resultado),
+                                  ],
+                              ],
+                            ),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _estadoInicial() {
+    const sugestoes = [
+      'princípio da legalidade',
+      'resumo direito penal',
+      'audioaula constitucional',
+      'biblioteca PDF',
+      'questões OAB',
+      'professor',
+    ];
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(18, 20, 18, 32),
+      children: [
+        const Icon(Icons.travel_explore_outlined,
+            color: corPrincipal, size: 42),
+        const SizedBox(height: 14),
+        const Text('Pesquise um tema e veja tudo que cita ele',
+            style: TextStyle(
+                color: Colors.white,
+                fontSize: 19,
+                fontWeight: FontWeight.w700)),
+        const SizedBox(height: 8),
+        const Text(
+          'Funções, leis, artigos, audioaulas, vídeos, resumos, mapas mentais, livros em PDF, questões, flashcards, dicionário e blog, agrupados por tipo.',
+          style: TextStyle(color: corMutedTexto, height: 1.45),
+        ),
+        if (_recentes.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          Row(children: [
+            const Expanded(
+              child: Text('Buscas recentes',
+                  style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w400)),
+            ),
+            TextButton(
+              onPressed: _limparRecentes,
+              child: const Text('Limpar'),
+            ),
+          ]),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final recente in _recentes)
+                ActionChip(
+                  avatar: const Icon(Icons.history, size: 16),
+                  label: Text(recente),
+                  onPressed: () => _usarTermo(recente),
+                ),
+            ],
+          ),
+        ],
+        const SizedBox(height: 20),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final sugestao in sugestoes)
+              ActionChip(
+                label: Text(sugestao),
+                onPressed: () => _usarTermo(sugestao),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _semResultado() => const Center(
+        child: Padding(
+          padding: EdgeInsets.all(28),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Icon(Icons.search_off_outlined,
+                color: corMutedTexto, size: 42),
+            SizedBox(height: 14),
+            Text('Nada encontrado com esse termo',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700)),
+            SizedBox(height: 8),
+            Text(
+              'Tente um tema mais curto ou o nome de uma função, como resumo, biblioteca ou professor.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: corMutedTexto, height: 1.45),
+            ),
+          ]),
+        ),
+      );
+
+  Widget _linhaResultado(_ResultadoBuscaGeral resultado) => Padding(
+        padding: const EdgeInsets.only(bottom: 9),
+        child: Material(
+          color: const Color(0xFF2E3036),
+          borderRadius: BorderRadius.circular(18),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: () {
+              _registrarRecente(_busca);
+              resultado.abrir(context);
+            },
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: Colors.white.withValues(alpha: .08)),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: resultado.cor.withValues(alpha: .16),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(resultado.icone,
+                        color: resultado.cor, size: 23),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(resultado.titulo,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 15,
+                                height: 1.3,
+                                fontWeight: FontWeight.w400)),
+                        if (resultado.subtitulo.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(resultado.subtitulo,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  color: corMutedTexto,
+                                  fontSize: 13,
+                                  height: 1.35)),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const Icon(Icons.chevron_right, color: corMutedTexto),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+}

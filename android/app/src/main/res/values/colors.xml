@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fundo vinho escuro da splash nativa, combinando com a logo redonda,
+         sem quadrado nem flash branco ao abrir o aplicativo. -->
+    <color name="splash_background">#160306</color>
+    <color name="ic_launcher_background">#200407</color>
+    <color name="splash_veu">#6607090D</color>
+    <color name="notificacao_estudos">#E11D48</color>
+</resources>

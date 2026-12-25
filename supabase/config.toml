@@ -1,0 +1,21 @@
+# Referencia de verify_jwt por funcao.
+# Hospedado e CLI do Supabase leem este arquivo. No self-hosted da VPS,
+# quem manda e o roteador main/index.ts com VERIFY_JWT global, que pode
+# ignorar este arquivo. Nesse caso, aplicar a excecao somente para
+# asaas-webhook no main, como detalhado no README, sem desligar o
+# VERIFY_JWT global. As funcoes autenticadas validam o usuario no Auth
+# dentro do codigo, de qualquer forma.
+[functions.asaas-checkout]
+verify_jwt = true
+
+[functions.processar-pagamento]
+verify_jwt = true
+
+[functions.cancelar-assinatura]
+verify_jwt = true
+
+[functions.asaas-webhook]
+verify_jwt = false
+
+[functions.audioaula-pedido]
+verify_jwt = true

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Splash do sistema Android 12 ou mais novo: logo completa
+     redonda aprovada, com respiro transparente ao redor para o
+     recorte circular do sistema nunca cortar o anel dourado.
+     Sem fundo de icone, o logo visivel nasce no tamanho maior. -->
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:gravity="center"
+    android:src="@drawable/splash_icone_sistema" />

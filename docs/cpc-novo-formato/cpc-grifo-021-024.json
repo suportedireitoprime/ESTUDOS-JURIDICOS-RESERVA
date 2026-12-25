@@ -1,0 +1,148 @@
+{
+  "21": [
+    {
+      "termo": "Compete à autoridade judiciária brasileira",
+      "tipo": "regra",
+      "importancia": "essencial",
+      "anotacao": "É o juiz brasileiro quem processa e julga quando existe uma das ligações do artigo."
+    },
+    {
+      "termo": "o réu, qualquer que seja a sua nacionalidade, estiver domiciliado no Brasil",
+      "tipo": "condicao",
+      "importancia": "essencial",
+      "anotacao": "Nacionalidade não importa: réu domiciliado no Brasil responde aqui."
+    },
+    {
+      "termo": "no Brasil tiver de ser cumprida a obrigação",
+      "tipo": "condicao",
+      "importancia": "essencial",
+      "anotacao": "Entrega, pagamento ou serviço a cumprir no Brasil traz a causa para cá."
+    },
+    {
+      "termo": "o fundamento seja fato ocorrido ou ato praticado no Brasil",
+      "tipo": "condicao",
+      "importancia": "essencial",
+      "anotacao": "Fato ou ato acontecido no Brasil fundamenta a ação perante o juiz brasileiro."
+    },
+    {
+      "termo": "considera-se domiciliada no Brasil a pessoa jurídica estrangeira",
+      "tipo": "regra",
+      "importancia": "alta",
+      "anotacao": "Empresa estrangeira instalada aqui é tratada como domiciliada no Brasil."
+    },
+    {
+      "termo": "agência, filial ou sucursal",
+      "tipo": "termoChave",
+      "importancia": "alta",
+      "anotacao": "São as formas de instalação da empresa estrangeira que contam como domicílio aqui."
+    }
+  ],
+  "22": [
+    {
+      "termo": "Compete, ainda, à autoridade judiciária brasileira",
+      "tipo": "regra",
+      "importancia": "essencial",
+      "anotacao": "O ainda mostra que são portas a mais, somadas às do art. 21."
+    },
+    {
+      "termo": "de alimentos",
+      "tipo": "termoChave",
+      "importancia": "essencial",
+      "anotacao": "Ações de alimentos têm portas próprias de competência brasileira."
+    },
+    {
+      "termo": "o credor tiver domicílio ou residência no Brasil",
+      "tipo": "condicao",
+      "importancia": "essencial",
+      "anotacao": "Quem deve receber os alimentos morando aqui pode pedir aqui."
+    },
+    {
+      "termo": "o réu mantiver vínculos no Brasil",
+      "tipo": "condicao",
+      "importancia": "alta",
+      "anotacao": "Bens, renda ou benefícios econômicos do réu no Brasil abrem a porta."
+    },
+    {
+      "termo": "decorrentes de relações de consumo",
+      "tipo": "termoChave",
+      "importancia": "essencial",
+      "anotacao": "Compra e serviço de consumo entram na competência brasileira pela condição seguinte."
+    },
+    {
+      "termo": "o consumidor tiver domicílio ou residência no Brasil",
+      "tipo": "condicao",
+      "importancia": "essencial",
+      "anotacao": "Consumidor morando aqui processa aqui, mesmo contra fornecedor de fora."
+    },
+    {
+      "termo": "expressa ou tacitamente, se submeterem à jurisdição nacional",
+      "tipo": "condicao",
+      "importancia": "alta",
+      "anotacao": "Partes que aceitam o juiz brasileiro, por escrito ou pelo comportamento, respondem aqui."
+    }
+  ],
+  "23": [
+    {
+      "termo": "Compete à autoridade judiciária brasileira, com exclusão de qualquer outra",
+      "tipo": "regra",
+      "importancia": "essencial",
+      "anotacao": "Competência exclusiva: nenhum juiz estrangeiro decide no lugar do brasileiro."
+    },
+    {
+      "termo": "ações relativas a imóveis situados no Brasil",
+      "tipo": "termoChave",
+      "importancia": "essencial",
+      "anotacao": "Imóvel situado aqui é discutido perante a autoridade brasileira."
+    },
+    {
+      "termo": "em matéria de sucessão hereditária",
+      "tipo": "termoChave",
+      "importancia": "alta",
+      "anotacao": "Herança com bens no Brasil entra na competência exclusiva."
+    },
+    {
+      "termo": "inventário e à partilha de bens situados no Brasil",
+      "tipo": "regra",
+      "importancia": "essencial",
+      "anotacao": "Levantar e dividir os bens daqui é tarefa do juiz brasileiro."
+    },
+    {
+      "termo": "em divórcio, separação judicial ou dissolução de união estável",
+      "tipo": "condicao",
+      "importancia": "alta",
+      "anotacao": "O fim do casamento ou da união atrai a partilha dos bens daqui."
+    },
+    {
+      "termo": "ainda que o titular seja de nacionalidade estrangeira",
+      "tipo": "alcance",
+      "importancia": "alta",
+      "anotacao": "Titular estrangeiro ou morando fora não tira a partilha daqui."
+    }
+  ],
+  "24": [
+    {
+      "termo": "A ação proposta perante tribunal estrangeiro não induz litispendência",
+      "tipo": "regra",
+      "importancia": "essencial",
+      "anotacao": "Processo lá fora não trava a mesma causa no Brasil por litispendência."
+    },
+    {
+      "termo": "não obsta a que a autoridade judiciária brasileira conheça da mesma causa",
+      "tipo": "regra",
+      "importancia": "essencial",
+      "anotacao": "O juiz brasileiro pode conhecer da mesma causa e das conexas."
+    },
+    {
+      "termo": "ressalvadas as disposições em contrário de tratados internacionais e acordos bilaterais",
+      "tipo": "excecao",
+      "importancia": "essencial",
+      "anotacao": "Tratado ou acordo em vigor no Brasil pode trazer regra diferente."
+    },
+    {
+      "termo": "A pendência de causa perante a jurisdição brasileira não impede a homologação de sentença judicial estrangeira",
+      "tipo": "alcance",
+      "importancia": "alta",
+      "anotacao": "Causa andando aqui não impede homologar a sentença de fora exigida para efeitos no Brasil."
+    }
+  ]
+}

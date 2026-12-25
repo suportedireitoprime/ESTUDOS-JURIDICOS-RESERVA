@@ -1,0 +1,314 @@
+name: 📱 Build Android APK e AAB - aplicativo
+# Numero de build proprio e igual nos dois workflows, regra de Mason em 2026-12-17:
+# aplicativo e desktop sobem juntos com o mesmo numero, gravado em BUILD_NUMERO
+# e na variavel BUILD_NUMERO do repositorio. O contador interno do GitHub e por
+# workflow e nao muda. A cada rodada, subir os dois juntos.
+run-name: '#${{ vars.BUILD_NUMERO }} ${{ inputs.titulo }}'
+
+on:
+  # Android so manual, depois do Pages verde, ordem de Mason:
+  # push disparava os dois juntos e duplicava a build.
+  workflow_dispatch:
+    inputs:
+      titulo:
+        description: 'Funcoes e correcoes que entram nesta build Android'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  # Job separado, pedido de Mason em 2026-12-22: se APK, AAB, Release
+  # ou R2 falhar, o Re-run failed jobs repete so o job build, sem
+  # analyze e sem a suite inteira de testes de novo. Correcao de
+  # codigo e commit novo e rodada nova, com cache de Flutter, pub e
+  # Gradle acelerando a volta.
+  conferir:
+    name: Conferir codigo e testes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.4
+          channel: stable
+          cache: true
+          pub-cache: true
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      # Concurrency 2 igual ao Pages verde: com 4, a rodada Android
+      # 169 foi cancelada com SIGTERM aos 6min33 e 394 testes.
+      - run: flutter test --concurrency=2 --reporter=compact --timeout=45s --dart-define=ESTUDOS_TESTE_SEM_LOGIN=true
+
+  build:
+    needs: conferir
+    runs-on: ubuntu-latest
+    env:
+      HAS_R2: ${{ secrets.R2_ACCESS_KEY_ID != '' && secrets.R2_SECRET_ACCESS_KEY != '' && secrets.R2_ENDPOINT != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      # Nome dos artefatos pela versao que aparece para a pessoa, ordem
+      # de Mason em 2026-12-19: estudos-juridicos-<versao>, por exemplo
+      # estudos-juridicos-1.42-apk e estudos-juridicos-1.42-play-aab.
+      # A versao nasce do pubspec e precisa bater com a versao mostrada
+      # na tela Sobre, senao a build para antes de gerar nome errado.
+      - name: Ler versao visivel do aplicativo
+        run: |
+          VERSAO=$(sed -n 's/^version:[[:space:]]*\([0-9][0-9]*\.[0-9][0-9]*\).*/\1/p' pubspec.yaml | head -1)
+          VERSAO_TELA=$(sed -n "s/.*versaoAppVacatio = '\([0-9][0-9]*\.[0-9][0-9]*\)'.*/\1/p" lib/versao_app.dart | head -1)
+          test -n "$VERSAO"
+          test "$VERSAO" = "$VERSAO_TELA"
+          echo "VERSAO_APP=$VERSAO" >> "$GITHUB_ENV"
+          echo "Versao visivel do aplicativo: $VERSAO"
+      - name: Liberar disco do runner
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost /opt/hostedtoolcache/CodeQL
+          sudo docker image prune -af || true
+          sudo apt-get clean || true
+          df -h /
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.4
+          channel: stable
+          cache: true
+          pub-cache: true
+      - name: Cache do Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-cleanup: on-success
+      - name: Preparar assinatura fixa de release
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          # Sem os secrets a build para aqui. Nunca mais entregar APK
+          # assinado com chave debug nova, que impede atualizar por cima.
+          test -n "$ANDROID_KEYSTORE_BASE64"
+          test -n "$ANDROID_KEYSTORE_PASSWORD"
+          test -n "$ANDROID_KEY_ALIAS"
+          test -n "$ANDROID_KEY_PASSWORD"
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/estudos-juridicos-flutter-release.p12"
+          {
+            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/estudos-juridicos-flutter-release.p12"
+            echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD"
+            echo "ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS"
+            echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+      - name: Preparar Firebase do Android para push
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          # Preparo de 2026-12-24: sem este arquivo o Firebase nao
+          # inicializa, token nenhum nasce e push nao chega. Sem o
+          # secret a build segue e avisa, com o secret o pacote do
+          # arquivo precisa ser o oficial, senao a build para aqui.
+          # Dois nomes aceitos: GOOGLE_SERVICES_JSON_BASE64 com o
+          # arquivo em base64, ou GOOGLE_SERVICES_JSON com o
+          # conteudo inteiro do arquivo colado direto no secret,
+          # que e o caminho simples para Wesley. Valor nunca sai
+          # no log, so projeto e pacotes.
+          python3 - <<'PY'
+          import base64, json, os, pathlib
+          bruto = os.environ.get('GOOGLE_SERVICES_JSON_BASE64', '').strip()
+          nome = 'GOOGLE_SERVICES_JSON_BASE64'
+          if not bruto:
+              bruto = os.environ.get('GOOGLE_SERVICES_JSON', '').strip()
+              nome = 'GOOGLE_SERVICES_JSON'
+          if not bruto:
+              print('AVISO: secret GOOGLE_SERVICES_JSON ausente no repositorio, build sem Firebase e sem push.')
+              raise SystemExit(0)
+          if bruto.startswith('{'):
+              dados = bruto.encode()
+          else:
+              dados = base64.b64decode(''.join(bruto.split()), validate=True)
+          d = json.loads(dados)
+          pacotes = [c.get('client_info', {}).get('android_client_info', {}).get('package_name') for c in d.get('client', [])]
+          projeto = d.get('project_info', {}).get('project_id')
+          print('secret usado:', nome)
+          print('projeto Firebase:', projeto)
+          print('pacotes no arquivo:', pacotes)
+          assert projeto, 'google-services.json sem project_id'
+          assert 'br.com.app.gpu2675756.gpu0e7509bfb7bde52aef412888bb17a456' in pacotes, 'google-services.json sem o pacote oficial'
+          destino = pathlib.Path('android/app/google-services.json')
+          destino.write_bytes(dados)
+          destino.chmod(0o600)
+          print('google-services.json pronto para o plugin, pacote oficial conferido.')
+          PY
+      - run: flutter pub get
+      # Analyze e testes ja rodaram no job conferir deste mesmo commit.
+      # versionCode sempre crescente pelo número da execução, para o
+      # Android aceitar como atualização mesmo se esquecer de subir o pubspec.
+      # APK direto fora da Play: so 1 arquivo normal arm64-v8a, ordem de
+      # Mason em 2026-12-19. O --target-platform limita a compilacao ao
+      # android-arm64 e o --split-per-abi mantem o versionCode arm64 ja
+      # usado, sem gerar armeabi-v7a nem x86_64. Para a Play Store sobe
+      # so o AAB unico abaixo, com a versao visivel no nome.
+      - run: flutter build apk --release --split-per-abi --target-platform android-arm64 --build-number=$((1000 + ${{ vars.BUILD_NUMERO }})) --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }} --dart-define=BUILD_NUMERO=${{ vars.BUILD_NUMERO }} --dart-define=GOOGLE_MAPS_API_KEY=${{ secrets.GOOGLE_MAPS_API_KEY }}
+        env:
+          GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+      - name: Conferir assinatura do APK unico
+        run: |
+          APKSIGNER=$(find /usr/local/lib/android /opt/android-sdk "$HOME/Android" -name apksigner 2>/dev/null | sort -V | tail -1 || true)
+          APK_ORIGINAL=build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          APK=build/app/outputs/flutter-apk/estudos-juridicos-${{ env.VERSAO_APP }}.apk
+          test -s "$APK_ORIGINAL"
+          # Trava de quantidade: exatamente 1 APK gerado, nunca 3.
+          test "$(find build/app/outputs/flutter-apk -maxdepth 1 -name '*.apk' | wc -l)" -eq 1
+          mv "$APK_ORIGINAL" "$APK"
+          ls -lh "$APK"
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --print-certs "$APK" > /tmp/certs.txt
+            grep -E "(Signer #1|V2 Signer): certificate (DN|SHA-256)" /tmp/certs.txt || cat /tmp/certs.txt
+          fi
+          # Prova direta no APK unico: certificado fixo presente,
+          # debug ausente e pacote antigo da Play.
+          python3 - "$APK" <<'PY'
+          import sys, zipfile
+          pacote = 'br.com.app.gpu2675756.gpu0e7509bfb7bde52aef412888bb17a456'
+          data = open(sys.argv[1], 'rb').read()
+          assert b'Direito Prime' in data, 'certificado fixo nao encontrado no APK'
+          assert b'Android Debug' not in data, 'APK assinado com chave debug'
+          manifesto = zipfile.ZipFile(sys.argv[1]).read('AndroidManifest.xml')
+          assert pacote.encode() in manifesto or pacote.encode('utf-16le') in manifesto, 'pacote errado no APK: ' + pacote
+          print('Pacote Play e assinatura fixa conferidos, sem Android Debug:', sys.argv[1])
+          PY
+      # Para a Play Store sobe so este AAB unico, mesma assinatura fixa
+      # e mesmo versionCode do APK desta execucao, com a versao no nome
+      # do arquivo e do artefato para nao confundir com AAB antigo.
+      - run: flutter build appbundle --release --build-number=$((1000 + ${{ vars.BUILD_NUMERO }})) --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }} --dart-define=BUILD_NUMERO=${{ vars.BUILD_NUMERO }} --dart-define=GOOGLE_MAPS_API_KEY=${{ secrets.GOOGLE_MAPS_API_KEY }}
+        env:
+          GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+      - name: Conferir assinatura do AAB
+        run: |
+          AAB=build/app/outputs/bundle/release/app-release.aab
+          test -s "$AAB"
+          jarsigner -verify "$AAB" > /tmp/aab-verify.txt 2>&1 || true
+          tail -3 /tmp/aab-verify.txt
+          # AAB guarda o certificado codificado, nao em texto puro como
+          # o APK: conferir pelo keytool, que le o jar assinado.
+          keytool -printcert -jarfile "$AAB" > /tmp/aab-cert.txt 2>&1 || true
+          grep -E "Owner:|SHA256:" /tmp/aab-cert.txt || cat /tmp/aab-cert.txt
+          grep -q "Direito Prime" /tmp/aab-cert.txt
+          ! grep -q "Android Debug" /tmp/aab-cert.txt
+          # Trava do pacote antigo da Play: a build para se o AAB nao
+          # trouxer exatamente este nome no manifesto. O arquivo do
+          # artefato sai com a versao no nome para nao confundir com
+          # app-release.aab antigo baixado antes.
+          python3 - "$AAB" <<'PY'
+          import sys, zipfile
+          pacote = b'br.com.app.gpu2675756.gpu0e7509bfb7bde52aef412888bb17a456'
+          manifesto = zipfile.ZipFile(sys.argv[1]).read('base/manifest/AndroidManifest.xml')
+          assert pacote in manifesto, 'pacote errado no AAB, esperado ' + pacote.decode()
+          print('Pacote Play conferido no AAB:', pacote.decode())
+          PY
+          mv "$AAB" "build/app/outputs/bundle/release/estudos-juridicos-${{ env.VERSAO_APP }}-play.aab"
+          echo "Assinatura fixa Direito Prime conferida no AAB, sem Android Debug"
+      # Topicos 15 e 16 do checklist oficial: medir tamanho com
+      # analyze-size e guardar o JSON para o DevTools app size,
+      # treemap e diff entre builds. Etapa separada depois do APK
+      # e do AAB de entrega ja conferidos e renomeados, porque a
+      # compilacao de analise registra uso de codigo e nao deve
+      # virar o arquivo entregue. Ela recria so o app-release.aab
+      # generico, sem tocar no APK nem no AAB com versao no nome.
+      - name: Medir tamanho analyze-size topicos 15 e 16
+        run: |
+          flutter build appbundle --release --analyze-size --target-platform android-arm64 --build-number=$((1000 + ${{ vars.BUILD_NUMERO }})) --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }} --dart-define=BUILD_NUMERO=${{ vars.BUILD_NUMERO }} --dart-define=GOOGLE_MAPS_API_KEY=${{ secrets.GOOGLE_MAPS_API_KEY }}
+          JSON=$(find build "$HOME/.flutter-devtools" -maxdepth 2 -name '*code-size-analysis*.json' 2>/dev/null | sort | tail -1)
+          test -n "$JSON"
+          test -s "$JSON"
+          cp "$JSON" "$RUNNER_TEMP/tamanho-android-build-${{ vars.BUILD_NUMERO }}.json"
+          ls -lh "$RUNNER_TEMP/tamanho-android-build-${{ vars.BUILD_NUMERO }}.json"
+          {
+            echo '## Tamanho Android, topicos 15 e 16'
+            echo ''
+            echo 'JSON de analyze-size guardado no artefato desta rodada.'
+            echo 'DevTools: dart devtools, Open app size tool, abrir o JSON.'
+            echo 'Diff: abrir o JSON desta build e o da build anterior na aba Diff.'
+          } >> "$GITHUB_STEP_SUMMARY"
+        env:
+          GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+      - name: Guardar JSON de tamanho Android
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: tamanho-android-build-${{ vars.BUILD_NUMERO }}
+          path: ${{ runner.temp }}/tamanho-android-build-${{ vars.BUILD_NUMERO }}.json
+          if-no-files-found: ignore
+          retention-days: 90
+      # Artefatos unicos e com a versao visivel no nome, para Mason
+      # controlar pela versao que a pessoa ve: 1 APK normal para
+      # instalar direto e 1 AAB para subir na Play Store.
+      # Entrega sem artefato do GitHub, ordem de Mason em 2026-12-21:
+      # nada de artefato do Actions, a cota estourou e derrubou a 164.
+      # APK e AAB vao direto para o Cloudflare R2, ordem de Mason em
+      # 2026-12-21 no lugar do Drive, e para a Release da build,
+      # mantendo so as 3 builds recentes.
+      - name: Publicar APK e AAB na Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="build-${{ vars.BUILD_NUMERO }}-v${{ env.VERSAO_APP }}"
+          APK="build/app/outputs/flutter-apk/estudos-juridicos-${{ env.VERSAO_APP }}.apk"
+          AAB="build/app/outputs/bundle/release/estudos-juridicos-${{ env.VERSAO_APP }}-play.aab"
+          sha256sum "$APK" "$AAB" > /tmp/SHA256SUMS.txt
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Estudos Jurídicos ${{ env.VERSAO_APP }} build ${{ vars.BUILD_NUMERO }}" --notes "APK arm64 e AAB Play da build ${{ vars.BUILD_NUMERO }}."
+          gh release upload "$TAG" "$APK" "$AAB" /tmp/SHA256SUMS.txt --clobber
+          echo "APK_RELEASE_URL=https://github.com/${{ github.repository }}/releases/download/$TAG/$(basename "$APK")" >> "$GITHUB_ENV"
+          echo "AAB_RELEASE_URL=https://github.com/${{ github.repository }}/releases/download/$TAG/$(basename "$AAB")" >> "$GITHUB_ENV"
+          { echo '## Entrega Android'; echo "- APK: https://github.com/${{ github.repository }}/releases/download/$TAG/$(basename "$APK")"; echo "- AAB: https://github.com/${{ github.repository }}/releases/download/$TAG/$(basename "$AAB")"; } >> "$GITHUB_STEP_SUMMARY"
+          # Retencao decidida: manter so as 3 Releases de build recentes.
+          gh release list --limit 100 --json tagName --jq '.[].tagName' | grep '^build-' | tail -n +4 | while read -r antiga; do gh release delete "$antiga" --yes --cleanup-tag || true; done
+      # Direto no Cloudflare R2, ordem de Mason em 2026-12-21, no lugar
+      # do Drive: APK, AAB e SHA256SUMS em builds/estudos-juridicos/
+      # <numero>/ no bucket do secret R2_BUCKET, prova de volta por
+      # tamanho remoto igual ao local e so as 3 builds recentes.
+      # Falha do R2 com secret presente deixa a rodada vermelha,
+      # ninguem finge subida.
+      - name: Publicar APK e AAB direto no Cloudflare R2
+        if: ${{ env.HAS_R2 == 'true' }}
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: |
+          BUCKET="${R2_BUCKET:-aplicativo-midias}"
+          PREFIXO="builds/estudos-juridicos/${{ vars.BUILD_NUMERO }}"
+          APK="build/app/outputs/flutter-apk/estudos-juridicos-${{ env.VERSAO_APP }}.apk"
+          AAB="build/app/outputs/bundle/release/estudos-juridicos-${{ env.VERSAO_APP }}-play.aab"
+          for f in "$APK" "$AAB" /tmp/SHA256SUMS.txt; do
+            aws s3 cp "$f" "s3://$BUCKET/$PREFIXO/$(basename "$f")" --endpoint-url "$R2_ENDPOINT"
+          done
+          # Prova de volta: tamanho remoto igual ao local, arquivo a arquivo.
+          for f in "$APK" "$AAB" /tmp/SHA256SUMS.txt; do
+            LOCAL=$(stat -c%s "$f")
+            REMOTO=$(aws s3api head-object --bucket "$BUCKET" --key "$PREFIXO/$(basename "$f")" --endpoint-url "$R2_ENDPOINT" --query ContentLength --output text)
+            echo "$(basename "$f"): local $LOCAL remoto $REMOTO"
+            test "$LOCAL" = "$REMOTO"
+          done
+          aws s3 ls "s3://$BUCKET/$PREFIXO/" --endpoint-url "$R2_ENDPOINT"
+          APK_R2_URL="https://pub-2253df1d9e164219b3c862e4877c6f3f.r2.dev/$PREFIXO/$(basename "$APK")"
+          echo "APK_R2_URL=$APK_R2_URL" >> "$GITHUB_ENV"
+          { echo '## Cloudflare R2'; echo "- APK direto: $APK_R2_URL"; echo "- Pasta: $BUCKET/$PREFIXO com APK, AAB e SHA256SUMS conferidos por tamanho"; } >> "$GITHUB_STEP_SUMMARY"
+          # So as 3 builds recentes: apaga prefixo numerico mais antigo.
+          aws s3 ls "s3://$BUCKET/builds/estudos-juridicos/" --endpoint-url "$R2_ENDPOINT" | awk '{print $2}' | sed 's:/$::' | grep -E '^[0-9]+$' | sort -rn | tail -n +4 | while read -r antiga; do
+            aws s3 rm "s3://$BUCKET/builds/estudos-juridicos/$antiga/" --recursive --endpoint-url "$R2_ENDPOINT"
+            echo "R2: build antiga $antiga removida, ficam as 3 recentes"
+          done
+      # Sem os secrets a etapa do R2 nao roda, mas o aviso fica visivel
+      # no resumo e no log, nunca pulado em silencio.
+      - name: Avisar R2 sem secrets
+        if: ${{ env.HAS_R2 != 'true' }}
+        run: |
+          echo "::warning::Secrets R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY e R2_ENDPOINT ausentes: APK e AAB NAO subiram para o Cloudflare R2 nesta rodada. A Release da build segue como entrega e o link do APK vai para o WhatsApp."
+          { echo '## Cloudflare R2 pendente'; echo '- Secrets do R2 ausentes, nada subiu para builds/estudos-juridicos nesta rodada. Cadastrar os secrets uma vez para ligar a subida direta.'; } >> "$GITHUB_STEP_SUMMARY"

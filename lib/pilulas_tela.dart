@@ -1,0 +1,1396 @@
+// Parte de pilulas.dart, regra 598: arquivo gigante quebrado por
+// tela, lista, player e dados, mesma biblioteca, sem mudar
+// comportamento. Nao importar direto, importar pilulas.dart.
+
+part of 'pilulas.dart';
+
+/// Tela Pílulas nova, rota /pilulas do Vacatio real.
+///
+/// Sem [leiInicialId] abre na lista de leis. Tocar uma pílula pronta
+/// toca a fila da lei no player global e abre a folha completa com a
+/// tabela Cornell. Fechar a folha mantém o áudio no miniplayer cápsula
+/// no rodapé desta tela.
+class TelaPilulasVacatio extends StatefulWidget {
+  const TelaPilulasVacatio({
+    super.key,
+    this.player,
+    this.pessoais,
+    this.leiInicialId,
+  });
+
+  final PlayerGlobalVacatio? player;
+  final PilulasPessoaisVacatio? pessoais;
+  final String? leiInicialId;
+
+  @override
+  State<TelaPilulasVacatio> createState() => _TelaPilulasVacatioState();
+}
+
+class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
+  final _rolagem = ScrollController();
+  final _buscaCtrl = TextEditingController();
+  final _buscaFoco = FocusNode();
+  late final PilulasPessoaisVacatio _pessoais =
+      widget.pessoais ?? PilulasPessoaisVacatio();
+
+  String _busca = '';
+  LeiPilulas? _lei;
+  String _tituloId = '';
+  int _limite = 60;
+  List<ArtigoPilulas> _artigos = const [];
+  bool _carregandoArtigos = false;
+  List<PilulaSnapshotVacatio> _favoritos = const [];
+  List<PilulaSnapshotVacatio> _recentes = const [];
+  // Progresso da estrutura na conta, funcao pilulas, chave
+  // leiId:numero, a mesma do favorito e da faixa do player.
+  // Campos novos preguiçosos, regra 432.
+  Map<String, ProgressoEstruturaEstudos>? _progressoEstruturaCache;
+  Map<String, ProgressoEstruturaEstudos> get _progressoEstrutura =>
+      _progressoEstruturaCache ??= {};
+  set _progressoEstrutura(Map<String, ProgressoEstruturaEstudos> v) =>
+      _progressoEstruturaCache = v;
+  String? _ultimaChavePosicaoCache;
+  int? _ultimoPercentualSalvoCache;
+  bool? _ouvindoPlayerCache;
+
+  PlayerGlobalVacatio get _player =>
+      widget.player ?? PlayerGlobalVacatio.instancia;
+  AreaPilulas? get _area => _lei == null ? null : areaDaLeiPilulas(_lei!.id);
+  TituloPilulas? get _tituloAtual {
+    final area = _area;
+    if (area == null || area.titulos.isEmpty) return null;
+    for (final titulo in area.titulos) {
+      if (titulo.id == _tituloId) return titulo;
+    }
+    return area.titulos.first;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // Regra 607: a capsula propria do rodape esconde a global
+    // so enquanto Pilulas e a rota atual descoberta, pelo
+    // OcultarMiniplayerEnquantoRotaAtualEstudos no build.
+    _player.addListener(_aoMudarPlayerPilulas);
+    _ouvindoPlayerCache = true;
+    _carregarPessoais();
+    unawaited(_carregarProgressoEstrutura());
+    final inicial = widget.leiInicialId;
+    if (inicial != null) {
+      final lei = _leiPorId(inicial);
+      if (lei != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _abrirLei(lei));
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _salvarPosicaoPilula(forcado: true);
+    if (_ouvindoPlayerCache ?? false) {
+      _player.removeListener(_aoMudarPlayerPilulas);
+    }
+    _rolagem.dispose();
+    _buscaCtrl.dispose();
+    _buscaFoco.dispose();
+    super.dispose();
+  }
+
+  LeiPilulas? _leiPorId(String id) {
+    if (ehConstituicaoAntiga(id: id)) return null;
+    for (final lei in catalogoLeisPilulas) {
+      if (lei.id == id) return lei;
+    }
+    return null;
+  }
+
+  Future<void> _carregarPessoais() async {
+    final resultado = await _pessoais.carregar();
+    if (!mounted) return;
+    setState(() {
+      _favoritos = resultado.favoritos;
+      _recentes = resultado.recentes;
+    });
+  }
+
+  /// Progresso da conta, funcao pilulas. Favorito que so
+  /// existia no aparelho sobe para a estrutura e favorito da
+  /// conta volta para a lista pessoal, sem apagar nenhum lado.
+  Future<void> _carregarProgressoEstrutura() async {
+    final progresso = await ServicoEstruturaProgressoEstudos.ler('pilulas');
+    if (!mounted) return;
+    setState(() => _progressoEstrutura = progresso);
+    for (final favorito in _favoritos) {
+      if (progresso[favorito.pilulaId]?.favorito != true) {
+        unawaited(
+          ServicoEstruturaProgressoEstudos.registrar(
+            'pilulas',
+            favorito.pilulaId,
+            favorito: true,
+          ),
+        );
+      }
+    }
+  }
+
+  /// Posicao real do player global vira percentual na conta,
+  /// concluida aos 95 por cento, sem apagar conclusao anterior
+  /// quando a pessoa ouve de novo do inicio.
+  void _aoMudarPlayerPilulas() {
+    final faixa = _player.faixaAtual;
+    if (faixa == null) return;
+    final partes = faixa.id.split(':');
+    if (partes.length != 2) return;
+    final lei = _leiPorId(partes[0]);
+    final area = lei == null ? null : areaDaLeiPilulas(lei.id);
+    final numero = int.tryParse(partes[1]);
+    if (lei == null || area == null || numero == null) return;
+    if (pilulaDisponivelDe(area.id, numero) == null) return;
+    final duracao = _player.duracao?.inMilliseconds ?? 0;
+    if (duracao <= 0) return;
+    final percentual =
+        ((_player.posicao.inMilliseconds / duracao) * 100).round().clamp(0, 100);
+    final anterior = _progressoEstrutura[faixa.id];
+    final concluida = (anterior?.concluida ?? false) || percentual >= 95;
+    if (anterior?.percentual != percentual ||
+        anterior?.concluida != concluida) {
+      if (mounted) {
+        setState(
+          () => _progressoEstrutura = {
+            ..._progressoEstrutura,
+            faixa.id: ProgressoEstruturaEstudos(
+              percentual: percentual,
+              concluida: concluida,
+              favorito: anterior?.favorito ?? _ehFavorita(faixa.id),
+              aberturas: anterior?.aberturas ?? 0,
+            ),
+          },
+        );
+      }
+    }
+    _salvarPosicaoPilula();
+  }
+
+  void _salvarPosicaoPilula({bool forcado = false}) {
+    final faixa = _player.faixaAtual;
+    if (faixa == null) return;
+    final progresso = _progressoEstrutura[faixa.id];
+    if (progresso == null) return;
+    final ultimo = _ultimoPercentualSalvoCache;
+    final mesmaFaixa = _ultimaChavePosicaoCache == faixa.id;
+    if (!forcado &&
+        mesmaFaixa &&
+        ultimo != null &&
+        _player.tocando &&
+        (progresso.percentual - ultimo).abs() < 5 &&
+        !(progresso.concluida && ultimo < 95)) {
+      return;
+    }
+    _ultimaChavePosicaoCache = faixa.id;
+    _ultimoPercentualSalvoCache = progresso.percentual;
+    unawaited(
+      ServicoEstruturaProgressoEstudos.registrar(
+        'pilulas',
+        faixa.id,
+        percentual: progresso.percentual,
+        concluida: progresso.concluida,
+      ),
+    );
+  }
+
+  bool _ehFavorita(String pilulaId) =>
+      _favoritos.any((f) => f.pilulaId == pilulaId);
+
+  Future<void> _alternarFavorita(PilulaSnapshotVacatio snapshot) async {
+    await _pessoais.alternarFavorita(snapshot);
+    final favoritos = await _pessoais.lerFavoritosLocais();
+    final favorita = favoritos.any((f) => f.pilulaId == snapshot.pilulaId);
+    final anterior = _progressoEstrutura[snapshot.pilulaId];
+    if (mounted) {
+      setState(() {
+        _favoritos = favoritos;
+        _progressoEstrutura = {
+          ..._progressoEstrutura,
+          snapshot.pilulaId: ProgressoEstruturaEstudos(
+            percentual: anterior?.percentual ?? 0,
+            concluida: anterior?.concluida ?? false,
+            favorito: favorita,
+            aberturas: anterior?.aberturas ?? 0,
+          ),
+        };
+      });
+    }
+    unawaited(
+      ServicoEstruturaProgressoEstudos.registrar(
+        'pilulas',
+        snapshot.pilulaId,
+        favorito: favorita,
+      ),
+    );
+  }
+
+  PilulaSnapshotVacatio _snapshotDe(
+      LeiPilulas lei, PilulaDisponivel pilula, Color cor) {
+    return PilulaSnapshotVacatio(
+      pilulaId: '${lei.id}:${pilula.numero}',
+      leiId: lei.id,
+      leiNome: lei.nome,
+      artigoNumero: '${pilula.numero}',
+      artigoRotulo: pilula.artigo,
+      titulo: pilula.titulo,
+      cor: cor,
+      duracao: pilula.duracao,
+      audioUrl: pilula.audioUrl,
+    );
+  }
+
+  FaixaPlayerGlobal _faixaDe(
+      LeiPilulas lei, AreaPilulas area, PilulaDisponivel pilula) {
+    return FaixaPlayerGlobal(
+      id: '${lei.id}:${pilula.numero}',
+      titulo: '${pilula.artigo} · ${pilula.titulo}',
+      subtitulo: '${lei.nome} · Pílulas',
+      url: pilula.audioUrl,
+      cor: area.cor,
+      icone: iconesLeiPilulas[lei.id] ?? Icons.headphones,
+      rotuloArtigo: pilula.artigo,
+      cornell: pilula.cornell,
+      resumo: pilula.resumo,
+    );
+  }
+
+  bool _ehFavoritaFaixa(FaixaPlayerGlobal faixa) => _ehFavorita(faixa.id);
+
+  Future<void> _alternarFavoritoFaixa(FaixaPlayerGlobal faixa) async {
+    final partes = faixa.id.split(':');
+    if (partes.length != 2) return;
+    final lei = _leiPorId(partes[0]);
+    final area = lei == null ? null : areaDaLeiPilulas(lei.id);
+    final numero = int.tryParse(partes[1]);
+    if (lei == null || area == null || numero == null) return;
+    final pilula = pilulaDisponivelDe(area.id, numero);
+    if (pilula == null) return;
+    await _alternarFavorita(_snapshotDe(lei, pilula, area.cor));
+  }
+
+  /// Toca a pílula com a fila inteira da lei e abre a folha completa.
+  Future<void> _tocarPilula(
+      LeiPilulas lei, AreaPilulas area, PilulaDisponivel pilula,
+      {bool registrarAbertura = true}) async {
+    if (registrarAbertura) {
+      unawaited(
+        ServicoEstruturaProgressoEstudos.registrar(
+          'pilulas',
+          '${lei.id}:${pilula.numero}',
+          abertura: true,
+        ),
+      );
+    }
+    final fila = pilulasDaArea(area.id);
+    final indice = fila.indexWhere((p) => p.numero == pilula.numero);
+    // Recente e carga do audio em paralelo com a subida da
+    // folha, regra 484: esperar os dois antes de abrir era a
+    // engasgada do toque.
+    unawaited(
+      _pessoais.registrarRecente(_snapshotDe(lei, pilula, area.cor)).then((
+        recentes,
+      ) {
+        if (mounted) setState(() => _recentes = recentes);
+      }),
+    );
+    unawaited(
+      _player.tocarFila(
+        [for (final p in fila) _faixaDe(lei, area, p)],
+        indice: indice < 0 ? 0 : indice,
+      ),
+    );
+    if (!mounted) return;
+    await abrirFolhaPlayerGlobal(
+      context,
+      player: _player,
+      ehFavorita: _ehFavoritaFaixa,
+      aoAlternarFavorito: _alternarFavoritoFaixa,
+    );
+  }
+
+  Future<void> _ouvirArtigo5Penal() async {
+    final lei = _leiPorId('cp');
+    final area = areaDaLeiPilulas('cp');
+    final pilula = pilulaDisponivelDe('penal', 5);
+    if (lei == null || area == null || pilula == null) return;
+    await _tocarPilula(lei, area, pilula);
+  }
+
+  Future<void> _abrirPessoal(PilulaSnapshotVacatio item) async {
+    final lei = _leiPorId(item.leiId);
+    if (lei == null) return;
+    final area = areaDaLeiPilulas(lei.id);
+    final numero = int.tryParse(item.artigoNumero);
+    final pilula = (area != null && numero != null)
+        ? pilulaDisponivelDe(area.id, numero)
+        : null;
+    if (area != null && pilula != null) {
+      await _abrirLei(lei);
+      if (mounted) await _tocarPilula(lei, area, pilula);
+      return;
+    }
+    if (item.audioUrl != null && item.audioUrl!.isNotEmpty) {
+      unawaited(
+        ServicoEstruturaProgressoEstudos.registrar(
+          'pilulas',
+          item.pilulaId,
+          abertura: true,
+        ),
+      );
+      unawaited(
+        _pessoais.registrarRecente(item).then((recentes) {
+          if (mounted) setState(() => _recentes = recentes);
+        }),
+      );
+      unawaited(_player.tocarFaixa(FaixaPlayerGlobal(
+        id: item.pilulaId,
+        titulo: '${item.artigoRotulo} · ${item.titulo}',
+        subtitulo: '${item.leiNome} · Pílulas',
+        url: item.audioUrl!,
+        cor: item.cor,
+        icone: iconesLeiPilulas[lei.id] ?? Icons.headphones,
+        rotuloArtigo: item.artigoRotulo,
+      )));
+      if (!mounted) return;
+      await abrirFolhaPlayerGlobal(
+        context,
+        player: _player,
+        ehFavorita: _ehFavoritaFaixa,
+        aoAlternarFavorito: _alternarFavoritoFaixa,
+      );
+      return;
+    }
+    // Sem áudio confirmado não se inventa URL: abre a lei da pílula.
+    await _abrirLei(lei);
+  }
+
+  Future<void> _abrirLei(LeiPilulas lei) async {
+    final area = areaDaLeiPilulas(lei.id);
+    setState(() {
+      _lei = lei;
+      _tituloId = area?.titulos.firstOrNull?.id ?? '';
+      _limite = 60;
+      _busca = '';
+      _buscaCtrl.clear();
+      _artigos = const [];
+      _carregandoArtigos = area != null;
+    });
+    if (area == null) return;
+    final artigos = await _carregarArtigos(lei.id);
+    if (!mounted || _lei?.id != lei.id) return;
+    setState(() {
+      _artigos = artigos;
+      _carregandoArtigos = false;
+    });
+  }
+
+  /// Artigos da lei no Supabase, em ordem, sem repetir
+  /// número. Na CLT o decreto de aprovação repete os artigos
+  /// 1 e 2 antes do Título I, vale a ocorrência já dentro de
+  /// um título. Nos demais casos de número repetido, como o
+  /// 8-A do ECA gravado como 8, vale a primeira ocorrência,
+  /// que é o artigo do número. Sem rede e sem cache a lista
+  /// volta vazia e a tela mostra o estado de carregamento
+  /// encerrado sem artigo inventado.
+  Future<List<ArtigoPilulas>> _carregarArtigos(String leiId) async {
+    try {
+      final linhas = await buscarArtigosLeiRemota(slug: leiId);
+      final porNumero = <String, ArtigoPilulas>{};
+      var capitulo = '';
+      for (final linha in linhas) {
+        final numeroBruto = '${linha['numero'] ?? ''}'.trim();
+        final texto = '${linha['texto'] ?? ''}'.trim();
+        if (numeroBruto.isEmpty || texto.isEmpty) continue;
+        final capituloLinha = '${linha['capitulo'] ?? ''}'.trim();
+        if (capituloLinha.isNotEmpty) capitulo = capituloLinha;
+        final casamento = RegExp(r'^(\d+)(.*)$').firstMatch(numeroBruto);
+        if (casamento == null) {
+          capitulo = texto.split('\n').join(' · ');
+          continue;
+        }
+        final artigo = ArtigoPilulas(
+          numeroBruto: numeroBruto,
+          numero: int.parse(casamento.group(1)!),
+          sufixo: casamento.group(2)!.trim(),
+          texto: texto,
+          capitulo: capitulo,
+        );
+        final existente = porNumero[numeroBruto];
+        if (existente == null ||
+            (existente.capitulo.isEmpty && capitulo.isNotEmpty)) {
+          porNumero[numeroBruto] = artigo;
+        }
+      }
+      return porNumero.values.toList()
+        ..sort((a, b) {
+          final porNumeroArtigo = a.numero.compareTo(b.numero);
+          return porNumeroArtigo != 0
+              ? porNumeroArtigo
+              : a.sufixo.compareTo(b.sufixo);
+        });
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  void _voltar() {
+    if (_lei != null) {
+      setState(() {
+        _lei = null;
+        _busca = '';
+        _buscaCtrl.clear();
+      });
+    } else {
+      Navigator.of(context).maybePop();
+    }
+  }
+
+  void _aoBuscar(String valor) {
+    setState(() {
+      _busca = valor;
+      _limite = 60;
+      // Na área em breve não há artigo para filtrar: a busca volta para
+      // a lista de leis já filtrada, igual ao real.
+      if (_lei != null && _area == null && valor.trim().isNotEmpty) {
+        _lei = null;
+      }
+    });
+  }
+
+  List<ArtigoPilulas> get _artigosVisiveisFonte {
+    final area = _area;
+    final titulo = _tituloAtual;
+    if (area == null || titulo == null) return const [];
+    final termo = normalizarBuscaPilulas(_busca);
+    if (termo.isNotEmpty) {
+      return _artigos.where((artigo) {
+        final pilula = artigo.sufixo.isEmpty
+            ? pilulaDisponivelDe(area.id, artigo.numero)
+            : null;
+        return normalizarBuscaPilulas(
+                '${artigo.rotulo} ${pilula?.titulo ?? ''}')
+            .contains(termo);
+      }).toList();
+    }
+    return _artigos
+        .where((a) => a.numero >= titulo.inicio && a.numero <= titulo.fim)
+        .toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final largura = MediaQuery.sizeOf(context).width;
+    final margem = largura >= 1024 ? 56.0 : (largura >= 640 ? 32.0 : 24.0);
+    return OcultarMiniplayerEnquantoRotaAtualEstudos(
+      player: _player,
+      child: Scaffold(
+      backgroundColor: _fundo,
+      body: Stack(
+        children: [
+          CustomScrollView(
+            controller: _rolagem,
+            slivers: [
+              SliverToBoxAdapter(child: _painelEBusca(context, margem)),
+              SliverToBoxAdapter(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1360),
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(margem, 0, margem, 0),
+                      child: _lei == null
+                          ? _conteudoLeis(context, margem)
+                          : _conteudoLei(context, margem),
+                    ),
+                  ),
+                ),
+              ),
+              const SliverToBoxAdapter(child: SizedBox(height: 120)),
+            ],
+          ),
+          AcoesFlutuantesVoltarPesquisarEstudos(
+            rolagem: _rolagem,
+            cor: const Color(0xFF5B3DF0),
+            placeholder: 'Digite lei, sigla, artigo ou tema…',
+            chavePrefixo: 'pilulas',
+            onVoltar: _voltar,
+            onPesquisar: () => subirEFocarBuscaEstudos(_rolagem, _buscaFoco),
+          ),
+          BotaoVoltarTopoEstudos(
+            rolagem: _rolagem,
+            cor: const Color(0xFF5B3DF0),
+            chaveBotao: const Key('voltar-topo-pilulas'),
+            inferior: 96,
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 10,
+            child: SafeArea(
+              top: false,
+              child: MiniplayerGlobalVacatio(
+                player: _player,
+                // Capsula propria de Pilulas: ignora a ocultacao que
+                // esconde a global duplicada do overlay.
+                ignorarOcultacaoGlobal: true,
+                ehFavorita: _ehFavoritaFaixa,
+                aoAlternarFavorito: _alternarFavoritoFaixa,
+              ),
+            ),
+          ),
+        ],
+      ),
+      ),
+    );
+  }
+
+  /// Painel padrao do Aprenda em audio, igual Aulas Interativas,
+  /// Lei Seca e Sumulas: capa roxa com bordas arredondadas, busca
+  /// encaixada atras do painel e atalhos so icone e texto. Na lei
+  /// aberta o mesmo painel muda titulo, cor e busca para os
+  /// artigos dela, e o voltar retorna para a lista de leis.
+  Widget _painelEBusca(BuildContext context, double margem) {
+    final lei = _lei;
+    final area = _area;
+    final cor = area?.cor ?? lei?.cor ?? const Color(0xFF8A2BE2);
+    return PainelAprendaAudioEstudos(
+      chave: 'pilulas',
+      tituloPrimeiraLinha: lei?.nome ?? 'Pílulas',
+      tituloSegundaLinha: 'em áudio',
+      descricao: lei != null
+          ? '${lei.descricao} · Pílulas em áudio, um artigo por vez'
+          : 'Um artigo por vez, em áudio curto, para entender hoje e lembrar amanhã.',
+      imagem: 'assets/images/pilulas-painel.webp',
+      cor: cor,
+      corClara: lei == null ? const Color(0xFFC4B5FD) : cor,
+      buscaPlaceholder: lei != null && area != null
+          ? 'Digite o número do artigo…'
+          : 'Digite lei, sigla, artigo ou tema…',
+      buscaSubtitulo: lei != null && area != null
+          ? 'Artigos de ${lei.nome} · busque pelo número ou escolha um título'
+          : 'Busca só das Pílulas, pílula pronta toca play direto',
+      buscaController: _buscaCtrl,
+      buscaFocusNode: _buscaFoco,
+      onBuscaChanged: _aoBuscar,
+      onVoltar: _voltar,
+      // Padrao unico de audio, regra nova de 2026-12-24 a
+      // partir das proprias Pilulas: Em Alta, Favoritos,
+      // Recentes e Desempenho nesta ordem, so na home.
+      acoes: lei != null
+          ? const []
+          : acoesPadraoAudioEstudos(
+              onEmAlta: () => _abrirAtalho('alta'),
+              onFavoritos: () => _abrirAtalho('favoritos'),
+              onRecentes: () => _abrirAtalho('recentes'),
+              onDesempenho: () => _abrirAtalho('desempenho'),
+            ),
+    );
+  }
+
+  /// Folha da lei na estrutura generica: todos os artigos da
+  /// lei, Todos, Concluidos e Favoritos, busca propria e barra
+  /// de progresso. Artigo com pilula pronta abre e toca,
+  /// artigo sem pilula diz aguardando conteudo, sem play falso.
+  Future<void> _abrirFolhaLei(LeiPilulas lei, AreaPilulas area) async {
+    final artigos = _artigos.isNotEmpty
+        ? _artigos
+        : await _carregarArtigos(lei.id);
+    if (!mounted) return;
+    final itens = <ItemEstruturaEstudos>[
+      for (final artigo in artigos)
+        () {
+          final pilula = artigo.sufixo.isEmpty
+              ? pilulaDisponivelDe(area.id, artigo.numero)
+              : null;
+          return ItemEstruturaEstudos(
+            funcao: 'pilulas',
+            chave: '${lei.id}:${artigo.numero}',
+            titulo: pilula == null
+                ? artigo.rotulo
+                : '${artigo.rotulo} · ${pilula.titulo}',
+            subtitulo: pilula == null
+                ? '${lei.nome} · pílula em produção'
+                : '${lei.nome} · ${pilula.duracao}',
+            pronto: pilula != null,
+          );
+        }(),
+    ];
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (contextoFolha) => FolhaEstruturaEstudos(
+        titulo: '${lei.nome} · Pílulas',
+        funcao: 'pilulas',
+        itens: itens,
+        onAbrir: (item) {
+          Navigator.of(contextoFolha).pop();
+          final numero = int.tryParse(item.chave.split(':').last);
+          final pilula = numero == null
+              ? null
+              : pilulaDisponivelDe(area.id, numero);
+          if (pilula != null) {
+            // A folha ja registrou a abertura na conta.
+            unawaited(
+              _tocarPilula(lei, area, pilula, registrarAbertura: false),
+            );
+          }
+        },
+      ),
+    );
+    unawaited(_carregarProgressoEstrutura());
+  }
+
+  /// Resolve a chave leiId:numero do Em Alta e do progresso
+  /// para a pilula pronta conhecida. Chave desconhecida volta
+  /// nula e nao vira item inventado.
+  (LeiPilulas, AreaPilulas, PilulaDisponivel)? _pilulaPorChave(String chave) {
+    final partes = chave.split(':');
+    if (partes.length != 2) return null;
+    final lei = _leiPorId(partes[0]);
+    final area = lei == null ? null : areaDaLeiPilulas(lei.id);
+    final numero = int.tryParse(partes[1]);
+    if (lei == null || area == null || numero == null) return null;
+    final pilula = pilulaDisponivelDe(area.id, numero);
+    if (pilula == null) return null;
+    return (lei, area, pilula);
+  }
+
+  /// Atalhos do painel abrindo tela nova dedicada, igual
+  /// Lei Seca: Em Alta com as pilulas mais ouvidas tocaveis,
+  /// Favoritos e Recentes reais do aparelho e Desempenho com a
+  /// contagem real do catalogo e das pilulas prontas.
+  Future<void> _abrirAtalho(String chave) async {
+    const cor = Color(0xFF8A2BE2);
+    switch (chave) {
+      case 'alta':
+        // Em Alta real da conta de todos os alunos, agregado
+        // por chave. Sem abertura registrada, estado honesto,
+        // nunca lista fixa fingindo ranking.
+        final alta = await ServicoEstruturaProgressoEstudos.emAlta('pilulas');
+        if (!mounted) return;
+        await _abrirTelaAtalhoAprendaAudio(
+          context,
+          chave: 'pilulas-em-alta',
+          titulo: 'Em Alta',
+          descricao: 'As pílulas mais ouvidas por todos os alunos.',
+          icone: Icons.local_fire_department_outlined,
+          cor: cor,
+          textoVazio: 'Ainda sem pílulas ouvidas registradas. O ranking nasce das ouvidas de verdade.',
+          itens: [
+            for (final linha in alta)
+              if (_pilulaPorChave('${linha['chave']}') case final resolvida?)
+                ItemFolhaAtalhoAprendaAudio(
+                  titulo: '${resolvida.$3.artigo} · ${resolvida.$3.titulo}',
+                  subtitulo:
+                      '${resolvida.$1.nome} · ${linha['aberturas']} aberturas · ${linha['pessoas']} alunos',
+                  icone: Icons.local_fire_department_outlined,
+                  cor: resolvida.$2.cor,
+                  onTap: () =>
+                      _tocarPilula(resolvida.$1, resolvida.$2, resolvida.$3),
+                ),
+          ],
+        );
+      case 'favoritos':
+        await _abrirTelaAtalhoAprendaAudio(
+          context,
+          chave: 'pilulas-favoritos',
+          titulo: 'Favoritos',
+          descricao: 'Pílulas que você guardou com o coração.',
+          icone: Icons.favorite_border,
+          cor: cor,
+          textoVazio:
+              'Nenhum favorito ainda. Toque no coração de uma pílula para guardar aqui.',
+          itens: [
+            for (final item in _favoritos)
+              ItemFolhaAtalhoAprendaAudio(
+                titulo: '${item.artigoRotulo} · ${item.titulo}',
+                subtitulo: item.duracao == null
+                    ? item.leiNome
+                    : '${item.leiNome} · ${item.duracao}',
+                icone: Icons.favorite,
+                cor: item.cor,
+                onTap: () => _abrirPessoal(item),
+              ),
+          ],
+        );
+      case 'recentes':
+        await _abrirTelaAtalhoAprendaAudio(
+          context,
+          chave: 'pilulas-recentes',
+          titulo: 'Recentes',
+          descricao: 'O que você ouviu por último nas Pílulas.',
+          icone: Icons.history,
+          cor: cor,
+          textoVazio:
+              'Nada ouvido ainda. Comece pelos códigos principais ou pelo Em Alta.',
+          itens: [
+            for (final item in _recentes)
+              ItemFolhaAtalhoAprendaAudio(
+                titulo: '${item.artigoRotulo} · ${item.titulo}',
+                subtitulo: item.duracao == null
+                    ? item.leiNome
+                    : '${item.leiNome} · ${item.duracao}',
+                icone: Icons.headphones,
+                cor: item.cor,
+                onTap: () => _abrirPessoal(item),
+              ),
+          ],
+        );
+      case 'desempenho':
+        final totalLeis = categoriasPilulas.fold<int>(
+          0,
+          (soma, c) => soma + leisDaCategoriaPilulas(c.id).length,
+        );
+        final concluidas = _progressoEstrutura.values
+            .where((p) => p.concluida)
+            .length;
+        final emAndamento = _progressoEstrutura.values
+            .where((p) => !p.concluida && p.percentual > 0)
+            .length;
+        final aberturas = _progressoEstrutura.values.fold<int>(
+          0,
+          (soma, p) => soma + p.aberturas,
+        );
+        await _abrirTelaAtalhoAprendaAudio(
+          context,
+          chave: 'pilulas-desempenho',
+          titulo: 'Desempenho',
+          descricao: 'Seu avanço nas Pílulas, salvo na sua conta.',
+          icone: Icons.bar_chart_outlined,
+          cor: cor,
+          itens: [
+            ItemFolhaAtalhoAprendaAudio(
+              titulo:
+                  '$concluidas de ${pilulasDisponiveis.length} pílulas concluídas',
+              subtitulo: concluidas == 0
+                  ? 'Ouça uma pílula até 95% para concluir a primeira.'
+                  : 'Concluída é pílula ouvida até 95% ou mais.',
+              icone: Icons.emoji_events_outlined,
+            ),
+            ItemFolhaAtalhoAprendaAudio(
+              titulo: '$emAndamento em andamento',
+              subtitulo: emAndamento == 0
+                  ? 'Pílula começada e não concluída aparece aqui.'
+                  : 'Continue de onde parou pelos Recentes.',
+              icone: Icons.headphones,
+              onTap: () => _abrirAtalho('recentes'),
+            ),
+            ItemFolhaAtalhoAprendaAudio(
+              titulo: '$aberturas aberturas registradas',
+              subtitulo: 'Plays das pílulas salvos na sua conta.',
+              icone: Icons.play_circle_outline,
+            ),
+            ItemFolhaAtalhoAprendaAudio(
+              titulo: '${pilulasDisponiveis.length} pílulas prontas',
+              subtitulo:
+                  'Áudio curto de um artigo por vez, nas leis com área pronta.',
+              icone: Icons.headphones,
+            ),
+            ItemFolhaAtalhoAprendaAudio(
+              titulo: '$totalLeis leis no catálogo',
+              subtitulo:
+                  'Códigos principais primeiro, depois o Explorar Catálogo.',
+              icone: Icons.menu_book_outlined,
+            ),
+            ItemFolhaAtalhoAprendaAudio(
+              titulo: '${_favoritos.length} favoritos',
+              subtitulo: _favoritos.isEmpty
+                  ? 'Toque no coração de uma pílula para guardar.'
+                  : 'Pílulas guardadas para ouvir de novo.',
+              icone: Icons.favorite_border,
+              onTap: () => _abrirAtalho('favoritos'),
+            ),
+            ItemFolhaAtalhoAprendaAudio(
+              titulo: '${_recentes.length} recentes',
+              subtitulo: _recentes.isEmpty
+                  ? 'O que você ouvir aparece aqui.'
+                  : 'Últimas pílulas ouvidas.',
+              icone: Icons.history,
+              onTap: () => _abrirAtalho('recentes'),
+            ),
+          ],
+        );
+    }
+  }
+
+  /// Lista de leis de uma categoria do Explorar Catalogo, ou de
+  /// todas no Ver todos. Tocar na lei volta e abre os artigos
+  /// dela, com audio real onde a pilula ja existe.
+  void _abrirListaLeis(String titulo, List<LeiPilulas> leis) {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (contextoPagina) {
+        final topo = MediaQuery.paddingOf(contextoPagina).top;
+        return Scaffold(
+          backgroundColor: _fundo,
+          body: ListView(
+            padding: EdgeInsets.fromLTRB(16, topo + 8, 16, 28),
+            children: [
+              Row(children: [
+                BotaoVoltarEstudos(onPressed: () => Navigator.of(contextoPagina).maybePop()),
+                Expanded(
+                  child: Text(titulo,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 19,
+                          fontWeight: FontWeight.w700)),
+                ),
+                Text('${leis.length} ${leis.length == 1 ? 'lei' : 'leis'}',
+                    style: TextStyle(
+                        color: Colors.white.withValues(alpha: .55),
+                        fontSize: 12.5)),
+              ]),
+              const SizedBox(height: 12),
+              if (leis.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 32),
+                  child: Text('Nenhuma lei nesta categoria no catálogo.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                          color: Colors.white.withValues(alpha: .55))),
+                )
+              else
+                _gradeLista(contextoPagina, leis, onLei: (lei) {
+                  Navigator.of(contextoPagina).pop();
+                  _abrirLei(lei);
+                }),
+            ],
+          ),
+        );
+      },
+    ));
+  }
+
+  Widget _tituloSecao(String texto, {IconData? icone, Color? corBarra}) {
+    return Row(
+      children: [
+        Container(
+          width: 4,
+          height: 20,
+          decoration: BoxDecoration(
+            color: corBarra ?? _vermelho,
+            borderRadius: BorderRadius.circular(999),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Flexible(
+          child: Text(
+            texto.toUpperCase(),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+              letterSpacing: .4,
+              height: 1.1,
+            ),
+          ),
+        ),
+        if (icone != null) ...[
+          const SizedBox(width: 8),
+          Icon(icone, size: 16, color: const Color(0xFFFBBF24)),
+        ],
+      ],
+    );
+  }
+
+  /// Home das Pilulas, ordem de Wesley em 2026-12-23: sem
+  /// carrossel Em Alta, codigos principais primeiro e Explorar
+  /// Catalogo embaixo igual Vade Mecum e Lei Seca, contagem real
+  /// por categoria. Sem Mais no catalogo e sem Outros codigos,
+  /// porque essas leis ja estao dentro do catalogo. Buscando,
+  /// lista so as leis que casam, em todas as categorias.
+  Widget _conteudoLeis(BuildContext context, double margem) {
+    final buscando = _busca.trim().isNotEmpty;
+    if (buscando) {
+      final resultados = [
+        for (final categoria in categoriasPilulas)
+          ...leisDaCategoriaPilulas(categoria.id)
+              .where((lei) => leiCasaBuscaPilulas(lei, _busca)),
+      ];
+      final pilulasEncontradas =
+          <(LeiPilulas, AreaPilulas, PilulaDisponivel)>[
+        for (final area in areasPilulas)
+          for (final pilula in pilulasDaArea(area.id))
+            if (normalizarBuscaPilulas(
+                    '${pilula.artigo} ${pilula.numero} ${pilula.titulo} '
+                    '${area.lei} ${area.nome}')
+                .contains(normalizarBuscaPilulas(_busca)))
+              if (_leiPorId(leiAreaPilulas.entries
+                      .firstWhere((e) => e.value == area.id)
+                      .key) !=
+                  null)
+                (
+                  _leiPorId(leiAreaPilulas.entries
+                      .firstWhere((e) => e.value == area.id)
+                      .key)!,
+                  area,
+                  pilula,
+                ),
+      ];
+      if (resultados.isEmpty && pilulasEncontradas.isEmpty) {
+        return Container(
+          padding: const EdgeInsets.all(32),
+          decoration: BoxDecoration(
+            color: const Color(0xFF2E3036),
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Column(
+            children: [
+              Icon(Icons.search,
+                  size: 36, color: Colors.white.withValues(alpha: .4)),
+              const SizedBox(height: 12),
+              const Text('Nenhuma lei encontrada',
+                  style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700)),
+              const SizedBox(height: 4),
+              Text('Tente a sigla, o número da lei ou outro tema.',
+                  style: TextStyle(
+                      color: Colors.white.withValues(alpha: .55),
+                      fontSize: 14)),
+              const SizedBox(height: 16),
+              OutlinedButton(
+                onPressed: () {
+                  _buscaCtrl.clear();
+                  _aoBuscar('');
+                },
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(999)),
+                  minimumSize: const Size(0, 44),
+                ),
+                child: const Text('Limpar busca'),
+              ),
+            ],
+          ),
+        );
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (pilulasEncontradas.isNotEmpty) ...[
+            _tituloSecao('Pílulas prontas, toque para ouvir'),
+            const SizedBox(height: 12),
+            for (final (lei, area, pilula) in pilulasEncontradas) ...[
+              ItemListaAudioEstudos(
+                chaveItem: Key('pilulas-busca-${lei.id}-${pilula.numero}'),
+                titulo: '${pilula.artigo} · ${pilula.titulo}',
+                subtitulo: '${lei.nome} · ${pilula.duracao}',
+                cor: area.cor,
+                onTap: () => _tocarPilula(lei, area, pilula),
+              ),
+              const SizedBox(height: 10),
+            ],
+            const SizedBox(height: 14),
+          ],
+          if (resultados.isNotEmpty) ...[
+            _tituloSecao('Leis'),
+            const SizedBox(height: 12),
+            _gradeLista(context, resultados),
+          ],
+        ],
+      );
+    }
+    final principais = [
+      for (final id in codigosPrincipaisPilulas)
+        ...leisDaCategoriaPilulas('codigos').where((lei) => lei.id == id),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _tituloSecao('Códigos principais'),
+        const SizedBox(height: 16),
+        // Mesma grade de bloco de sigla, agora o componente
+        // padrao extraido daqui. Play de destaque so no CP,
+        // rotulo curto e destino iguais aos de antes.
+        GradeCodigosAudioEstudos(
+          itens: [
+            for (final lei in principais)
+              ItemCodigoAudioEstudos(
+                sigla: lei.sigla,
+                rotulo: rotuloCodigoPilulas[lei.id] ?? lei.nome,
+                cor: lei.cor,
+                destaquePlay: lei.id == 'cp',
+                onTap: () => _abrirLei(lei),
+              ),
+          ],
+        ),
+        const SizedBox(height: 32),
+        ExplorarCatalogoVacatio(
+          itens: [
+            for (final item in itensCatalogoPilulas)
+              if (leisDaCategoriaPilulas(
+                      categoriaPilulasPorRotulo[item.nome]!)
+                  .isNotEmpty)
+                item,
+          ],
+          contagens: {
+            for (final item in itensCatalogoPilulas)
+              item.nome: leisDaCategoriaPilulas(
+                      categoriaPilulasPorRotulo[item.nome]!)
+                  .length,
+          },
+          corDestaque: const Color(0xFF8A2BE2),
+          onVerTodos: () {
+            final todas = [
+              for (final categoria in categoriasPilulas)
+                ...leisDaCategoriaPilulas(categoria.id),
+            ]..sort((a, b) => a.nome.compareTo(b.nome));
+            _abrirListaLeis('Todas as leis', todas);
+          },
+          onItem: (item) {
+            final categoria = categoriasPilulas.firstWhere(
+                (c) => c.id == categoriaPilulasPorRotulo[item.nome]);
+            _abrirListaLeis(
+                categoria.rotulo, leisDaCategoriaPilulas(categoria.id));
+          },
+        ),
+      ],
+    );
+  }
+
+  int _colunas(BuildContext context, int base, int medio, int grande) {
+    final largura = MediaQuery.sizeOf(context).width;
+    if (largura >= 1280) return grande;
+    if (largura >= 768) return medio;
+    return base;
+  }
+
+  BoxDecoration _decoracaoCinza({double raio = 16}) => BoxDecoration(
+        color: const Color(0xFF2E3036),
+        borderRadius: BorderRadius.circular(raio),
+      );
+
+  Widget _gradeLista(BuildContext context, List<LeiPilulas> leis,
+      {void Function(LeiPilulas)? onLei}) {
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: leis.length,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: _colunas(context, 1, 2, 2),
+        crossAxisSpacing: 10,
+        mainAxisSpacing: 10,
+        mainAxisExtent: 78,
+      ),
+      itemBuilder: (context, i) {
+        final lei = leis[i];
+        return Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => (onLei ?? _abrirLei)(lei),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: _decoracaoCinza(),
+              child: Row(
+                children: [
+                  Icon(iconesLeiPilulas[lei.id] ?? Icons.menu_book,
+                      size: 24, color: const Color(0xFFE4E4E7)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          lei.nome,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w400,
+                              height: 1.25),
+                        ),
+                        Text(
+                          lei.descricao,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                              color: Colors.white.withValues(alpha: .55),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w400),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.chevron_right,
+                      size: 18, color: Colors.white.withValues(alpha: .35)),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _conteudoLei(BuildContext context, double margem) {
+    final lei = _lei!;
+    final area = _area;
+    final titulo = _tituloAtual;
+    if (area == null || titulo == null) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 48),
+        decoration: BoxDecoration(
+          color: _faixa,
+          borderRadius: BorderRadius.circular(28),
+        ),
+        child: Column(
+          children: [
+            const Icon(Icons.headphones, size: 44, color: _ambar),
+            const SizedBox(height: 16),
+            const Text('Pílulas em breve',
+                style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w900)),
+            const SizedBox(height: 8),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 448),
+              child: Text(
+                'As pílulas de ${lei.nome} (${lei.descricao}) estão em '
+                'produção, um artigo por vez. Enquanto isso, ouça o '
+                'artigo 5º do Código Penal.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    color: Colors.white.withValues(alpha: .6),
+                    fontSize: 14,
+                    height: 1.55),
+              ),
+            ),
+            const SizedBox(height: 24),
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              alignment: WrapAlignment.center,
+              children: [
+                FilledButton.icon(
+                  onPressed: _ouvirArtigo5Penal,
+                  icon: const Icon(Icons.play_arrow, size: 18),
+                  label: const Text('Ouvir o art. 5º do Código Penal'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFFFF2E55),
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(0, 48),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(999)),
+                    textStyle: const TextStyle(
+                        fontSize: 14, fontWeight: FontWeight.w400),
+                  ),
+                ),
+                OutlinedButton(
+                  onPressed: _voltar,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(0, 48),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(999)),
+                    textStyle: const TextStyle(
+                        fontSize: 14, fontWeight: FontWeight.w400),
+                  ),
+                  child: const Text('Todas as leis'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+
+    final fonte = _artigosVisiveisFonte;
+    final visiveis = fonte.take(_limite).toList();
+    final buscando = _busca.trim().isNotEmpty;
+    final prontasLei = pilulasDaArea(area.id);
+    final concluidasLei = prontasLei
+        .where(
+          (p) =>
+              _progressoEstrutura['${lei.id}:${p.numero}']?.concluida ?? false,
+        )
+        .length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Progresso, titulos e lista no padrao unico de
+        // audio extraido daqui, contagens e chaves iguais.
+        ProgressoListaAudioEstudos(
+          key: Key('pilulas-progresso-lei-${lei.id}'),
+          texto:
+              '$concluidasLei de ${prontasLei.length} pílulas concluídas nesta lei',
+          fracao:
+              prontasLei.isEmpty ? 0 : concluidasLei / prontasLei.length,
+          cor: area.cor,
+          rotuloEstrutura: 'Estrutura da lei',
+          chaveEstrutura: Key('pilulas-folha-lei-${lei.id}'),
+          onEstrutura: () => _abrirFolhaLei(lei, area),
+        ),
+        const SizedBox(height: 20),
+        TituloSecaoAudioEstudos(titulo: 'Títulos', cor: area.cor),
+        const SizedBox(height: 12),
+        TitulosCapitulosAudioEstudos(
+          cor: area.cor,
+          margemDireita: margem,
+          itens: [
+            for (final item in area.titulos)
+              ItemTituloAudioEstudos(
+                rotulo: item.rotulo,
+                nome: item.nome,
+                faixa: item.faixa,
+                ativo: item.id == titulo.id && !buscando,
+                onTap: () => setState(() {
+                  _tituloId = item.id;
+                  _busca = '';
+                  _buscaCtrl.clear();
+                  _limite = 60;
+                }),
+              ),
+          ],
+        ),
+        const SizedBox(height: 20),
+        Text(
+          buscando
+              ? 'Artigos encontrados'
+              : '${titulo.rotulo} · ${titulo.nome}',
+          style: const TextStyle(
+              color: Colors.white, fontSize: 16, fontWeight: FontWeight.w400),
+        ),
+        const SizedBox(height: 12),
+        if (_carregandoArtigos)
+          // Esqueleto de lista imediato, ordem de Wesley em
+          // 2026-12-24: clicar ja lista carregando, estrutura
+          // leve na tela e conteudo vindo do banco, sem spinner
+          // sozinho no vazio.
+          const EsqueletoListaAudioEstudos(
+            key: Key('pilulas-esqueleto-artigos'),
+          )
+        else if (visiveis.isEmpty)
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: const Color(0xFF2E3036),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Text(
+              'Nenhum artigo com esse número em ${lei.nome}. Confira o '
+              'número e tente de novo.',
+              style: TextStyle(
+                  color: Colors.white.withValues(alpha: .6), fontSize: 14),
+            ),
+          )
+        else
+          for (var i = 0; i < visiveis.length; i++) ...[
+            _linhaArtigo(lei, area, visiveis[i]),
+            const SizedBox(height: 8),
+          ],
+        if (_limite < fonte.length)
+          OutlinedButton(
+            onPressed: () => setState(() => _limite += 60),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: Colors.white,
+              backgroundColor: Colors.white.withValues(alpha: .05),
+              minimumSize: const Size.fromHeight(48),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16)),
+              textStyle:
+                  const TextStyle(fontSize: 14, fontWeight: FontWeight.w400),
+            ),
+            child: const Text('Mostrar mais artigos'),
+          ),
+      ],
+    );
+  }
+
+  /// Linha do artigo no item padrao de audio: play e Ouvir
+  /// com pilula pronta, relogio e EM BREVE sem toque onde
+  /// ainda nao ha audio, favorito so onde ha pilula. O
+  /// concluido continua no subtitulo e o circulo segue play
+  /// na cor da area, como era antes do componente.
+  Widget _linhaArtigo(
+      LeiPilulas lei, AreaPilulas area, ArtigoPilulas artigo) {
+    final pilula = artigo.sufixo.isEmpty
+        ? pilulaDisponivelDe(area.id, artigo.numero)
+        : null;
+    final disponivel = pilula != null;
+    final snapshot = disponivel ? _snapshotDe(lei, pilula, area.cor) : null;
+    final progresso =
+        snapshot == null ? null : _progressoEstrutura[snapshot.pilulaId];
+    return ItemListaAudioEstudos(
+      titulo:
+          disponivel ? '${artigo.rotulo} · ${pilula.titulo}' : artigo.rotulo,
+      subtitulo: disponivel
+          ? '${pilula.duracao} · Só escutar'
+              '${progresso?.concluida == true ? ' · Concluída' : (progresso?.percentual ?? 0) > 0 ? ' · ${progresso!.percentual}% ouvido' : ''}'
+          : '',
+      cor: area.cor,
+      disponivel: disponivel,
+      progresso: (progresso?.percentual ?? 0) > 0
+          ? progresso!.percentual / 100
+          : null,
+      onTap: disponivel ? () => _tocarPilula(lei, area, pilula) : null,
+      favorito: snapshot == null ? null : _ehFavorita(snapshot.pilulaId),
+      onFavorito:
+          snapshot == null ? null : () => _alternarFavorita(snapshot),
+    );
+  }
+
+}
+
+/// Tela nova dedicada de atalho do Aprenda em audio, ordem de
+/// Wesley em 2026-12-23: atalho abaixo da busca abre tela nova
+/// com titulo, voltar e busca propria, nunca a mesma tela nem
+/// folha. Conteudo e estado vazio honesto vem de quem chama,
+/// com os mesmos dados reais de conta, progresso e player.
+/// Tocar num item volta para a tela de origem e so entao roda
+/// a acao, igual ao comportamento anterior, para o player e a
+/// navegacao de destino nascerem da origem.
+Future<void> _abrirTelaAtalhoAprendaAudio(
+  BuildContext context, {
+  required String chave,
+  required String titulo,
+  required String descricao,
+  required IconData icone,
+  required Color cor,
+  List<ItemFolhaAtalhoAprendaAudio> itens = const [],
+  String textoVazio = '',
+}) {
+  return Navigator.of(context).push<void>(
+    MaterialPageRoute<void>(
+      settings: RouteSettings(name: 'atalho-$chave'),
+      builder: (_) => _TelaAtalhoAprendaAudio(
+        chave: chave,
+        titulo: titulo,
+        descricao: descricao,
+        icone: icone,
+        cor: cor,
+        itens: itens,
+        textoVazio: textoVazio,
+      ),
+    ),
+  );
+}
+
+String _normalizarBuscaTelaAtalho(String texto) {
+  const trocas = {
+    'á': 'a', 'à': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a',
+    'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e',
+    'í': 'i', 'ì': 'i', 'î': 'i', 'ï': 'i',
+    'ó': 'o', 'ò': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'o',
+    'ú': 'u', 'ù': 'u', 'û': 'u', 'ü': 'u',
+    'ç': 'c', 'ñ': 'n',
+  };
+  final limpo = StringBuffer();
+  for (final letra in texto.toLowerCase().split('')) {
+    limpo.write(trocas[letra] ?? letra);
+  }
+  return limpo.toString();
+}
+

@@ -1,0 +1,1415 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Direito Desenhado · Culpabilidade</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Nunito:wght@600;800;900&display=swap" rel="preload" as="style" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet"></noscript>
+<style>
+:root{
+  --board:#10263f; --board2:#081627; --grid:rgba(110,180,255,.20); --grid2:rgba(110,180,255,.30);
+  --ink:#f4f7fb; --muted:#a9bccd; --yellow:#ffd84d; --orange:#ff9f43;
+  --cyan:#4dd8ff; --green:#51e07a; --red:#ff5d5d; --purple:#c39bff; --pink:#ff8fc7;
+  --bar:#081627; --line:rgba(255,255,255,.14);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:auto}
+body{
+  margin:0;color:var(--ink);font-family:Nunito,system-ui,sans-serif;
+  background:
+    radial-gradient(120% 60% at 50% 0%,rgba(77,216,255,.14),transparent 60%),
+    linear-gradient(var(--grid2) 1px,transparent 1px),
+    linear-gradient(90deg,var(--grid2) 1px,transparent 1px),
+    linear-gradient(var(--grid) 1px,transparent 1px),
+    linear-gradient(90deg,var(--grid) 1px,transparent 1px),
+    linear-gradient(180deg,var(--board),var(--board2));
+  background-size:auto,150px 150px,150px 150px,30px 30px,30px 30px,auto;
+  background-attachment:fixed;
+  overflow-x:hidden;
+  padding-bottom:calc(76px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+}
+/* topo */
+header{
+  position:fixed;inset:0 0 auto 0;z-index:40;height:60px;
+  display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;
+  padding:8px max(12px,env(safe-area-inset-right,0px)) 8px calc(64px + env(safe-area-inset-left,0px));
+  background:linear-gradient(180deg,rgba(18,27,40,.97),rgba(12,17,24,.94));
+  backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,216,77,.22);
+  box-shadow:0 10px 28px rgba(0,0,0,.28);
+}
+.head-brand{display:flex;align-items:center;gap:10px;min-width:0}
+.head-mark{flex:none;width:38px;height:38px;border-radius:13px;display:grid;place-items:center;
+  color:#231a00;font-size:21px;font-weight:900;background:linear-gradient(145deg,#ffe066,#ffb703);
+  box-shadow:0 6px 16px rgba(255,183,3,.25),inset 0 1px 0 rgba(255,255,255,.55)}
+.head-mid{min-width:0;text-align:left}
+.head-mid b{color:var(--yellow);font-size:15px;display:block;line-height:1.08;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.head-mid span{color:var(--muted);font-size:11px;font-weight:800;white-space:nowrap;display:block;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+#headInfo{flex:none;text-align:left;color:var(--muted);font-size:11px;font-weight:800;line-height:1.2;white-space:nowrap;
+  padding-left:12px;border-left:1px solid var(--line)}
+#headInfo b{color:var(--ink);font-size:13px;display:block;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+#btnPartes{
+  min-height:44px;border:1px solid rgba(255,216,77,.55);
+  background:linear-gradient(180deg,rgba(255,216,77,.18),rgba(255,159,67,.10));
+  color:#fff;border-radius:999px;padding:9px 17px;font:900 15px Nunito;cursor:pointer;flex:none;
+  box-shadow:0 6px 18px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.14)}
+#btnPartes:active{transform:scale(.97)}
+@media (max-width:560px){
+  header{gap:8px;padding-left:10px;padding-right:10px}
+  .head-mark{width:34px;height:34px;border-radius:11px;font-size:19px}
+  .head-mid b{font-size:14px}.head-mid span{font-size:10.5px}
+  #headInfo{display:none}
+  #btnPartes{min-height:44px;padding:9px 14px;font-size:14px}
+}
+@media (max-width:360px){
+  .head-mid span{display:none}
+  #btnPartes{padding:9px 12px}
+}
+/* folga no fim: ate a ultima conclusao consegue chegar ao meio da tela */
+main{max-width:620px;margin:0 auto;padding:56px 16px calc(30px + 45dvh)}
+/* capa */
+#cover{min-height:calc(100dvh - 215px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px 4px 8px}
+#cover .kicker{color:var(--cyan);font-weight:900;letter-spacing:.14em;font-size:13px;text-transform:uppercase}
+#cover h1{font-family:Caveat,cursive;font-size:clamp(44px,11.5vw,84px);line-height:.95;margin:6px 0 2px;color:#fff}
+#cover h1 .hl{color:var(--yellow)}
+#cover .sub{font-family:Caveat,cursive;font-size:clamp(26px,7vw,36px);color:var(--muted);margin:0}
+#coverSvg{width:min(440px,94vw);height:auto;margin:10px 0 4px}
+#btnStart{
+  margin-top:14px;min-height:60px;border:0;border-radius:999px;cursor:pointer;
+  background:linear-gradient(180deg,#ffe066,#ffc61a);color:#231a00;
+  font:900 21px Nunito;padding:14px 38px;box-shadow:0 10px 26px rgba(255,198,26,.28);
+}
+#btnStart:active{transform:scale(.98)}
+.cover-meta{color:var(--muted);font-weight:800;font-size:14px;margin-top:12px}
+.cover-meta b{color:var(--ink)}
+/* cenas */
+.scene{
+  min-height:calc(100dvh - 140px);
+  display:flex;flex-direction:column;justify-content:center;
+  padding:26px 6px 18px;position:relative;
+  border-bottom:1px dashed rgba(255,255,255,var(--sep,0));
+}
+.tag{align-self:flex-start;font-weight:900;font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;
+  padding:5px 12px;border-radius:999px;border:1.5px solid currentColor;margin-bottom:8px}
+.scene h2{font-family:Caveat,cursive;font-size:clamp(34px,8.8vw,46px);line-height:1.02;margin:0 0 4px;color:#fff}
+.lines{font-family:Caveat,cursive;font-size:clamp(25px,6.6vw,33px);line-height:1.28;font-weight:700}
+.lines .ln{display:block;margin:2px 0}
+/* texto nasce atras da ponta: mascara progressiva, sem palavra inteira surgindo */
+.w{opacity:0;display:inline-block;clip-path:inset(-48% 112% -48% -14%)}
+.tag{transition:opacity .3s}
+.draw{width:min(92%,520px);height:auto;display:block;margin:8px auto 2px}
+.draw text{font-family:Caveat,cursive;font-weight:700}
+.concl{
+  --ca:0;
+  margin-top:10px;border:2px solid rgba(255,216,77,calc(var(--ca)*.55));border-radius:16px;
+  padding:10px 16px;font-family:Caveat,cursive;font-size:clamp(24px,6.2vw,31px);
+  line-height:1.15;font-weight:700;background:rgba(255,216,77,calc(var(--ca)*.06));text-align:center;
+}
+.u{text-decoration:underline wavy;text-decoration-thickness:2px;text-underline-offset:5px}
+/* lapis: a origem do wrap e exatamente a ponta grafite; gira em torno dela */
+#pencilWrap{position:fixed;left:0;top:0;z-index:39;width:0;height:0;pointer-events:none;
+  opacity:0;transition:opacity .25s;will-change:transform}
+#pencilWrap.show{opacity:1}
+#pencil{position:absolute;left:-74px;top:-183px;width:148px;height:191px;
+  transform-origin:74px 183px;will-change:transform;
+  filter:drop-shadow(7px 10px 7px rgba(0,0,0,.5))}
+.pBodyFill{transition:fill .35s}
+#pencilShadow{position:absolute;left:0;top:4px;width:38px;height:11px;border-radius:50%;
+  background:radial-gradient(ellipse,rgba(0,0,0,.6),rgba(0,0,0,0) 70%);
+  transform:translate(-50%,-50%);opacity:0}
+#tipDot{position:absolute;left:0;top:0;width:5px;height:5px;border-radius:50%;
+  transform:translate(-50%,-50%);opacity:0;box-shadow:0 0 7px currentColor}
+.dust{position:fixed;left:0;top:0;z-index:34;border-radius:50%;pointer-events:none;
+  opacity:0;will-change:transform,opacity}
+/* player */
+#player{
+  position:fixed;left:0;right:0;bottom:0;z-index:40;background:rgba(12,17,24,.95);
+  backdrop-filter:blur(8px);border-top:1px solid var(--line);
+  padding:5px 10px calc(7px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+}
+#track{height:10px;display:flex;align-items:center;cursor:pointer;max-width:580px;margin:0 auto}
+#trackBar{height:5px;flex:1;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden}
+#trackFill{height:100%;width:0;background:linear-gradient(90deg,var(--yellow),var(--orange));border-radius:99px}
+.prow{max-width:580px;margin:1px auto 0;display:flex;gap:10px;align-items:center}
+#btnPlay{flex:1;min-height:44px;border:0;border-radius:999px;cursor:pointer;
+  background:linear-gradient(180deg,#ffe066,#ffc61a);color:#231a00;font:900 16px Nunito}
+#btnRestart{min-height:44px;border:1px solid var(--line);border-radius:999px;cursor:pointer;
+  background:#1b2635;color:var(--ink);font:800 14px Nunito;padding:0 15px}
+#timeLbl{flex:none;color:var(--muted);font-weight:800;font-size:12.5px;font-variant-numeric:tabular-nums}
+@media (max-width:420px){#btnRestart{padding:0 11px}#timeLbl{font-size:11.5px}.prow{gap:7px}}
+/* voltar */
+#btnBack{
+  position:fixed;right:14px;bottom:calc(92px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  z-index:39;border:1px solid var(--line);background:#1e2c3f;color:#fff;border-radius:999px;
+  min-height:46px;padding:10px 18px;font:900 15px Nunito;cursor:pointer;display:none;
+  box-shadow:0 10px 24px rgba(0,0,0,.45);
+}
+#btnBack.show{display:block}
+/* gaveta partes */
+#scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;opacity:0;pointer-events:none;transition:opacity .25s}
+#scrim.open{opacity:1;pointer-events:auto}
+#drawer{
+  position:fixed;top:0;left:0;bottom:0;width:min(340px,88vw);z-index:51;
+  background:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px),linear-gradient(180deg,#10263f,#081627);background-size:30px 30px,30px 30px,auto;border-right:1px solid var(--line);transform:translateX(-105%);
+  visibility:hidden;transition:transform .28s ease,visibility 0s .28s;display:flex;flex-direction:column;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+}
+#drawer.open{transform:none;visibility:visible;transition:transform .28s ease}
+.drawer-head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.drawer-head b{flex:1;font-size:18px}
+.drawer-head span{color:var(--muted);font-weight:800;font-size:13px}
+#btnCloseDrawer{min-width:44px;min-height:44px;border-radius:50%;border:1px solid var(--line);
+  background:#1b2635;color:#fff;font-size:18px;cursor:pointer}
+#partsList{overflow-y:auto;padding:8px}
+.part{display:flex;gap:10px;align-items:center;width:100%;text-align:left;cursor:pointer;
+  background:transparent;border:0;border-radius:14px;padding:10px 10px;color:var(--ink);font-family:Nunito;min-height:52px}
+.part:active{background:#1b2635}
+.part .num{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+  border:2px solid currentColor;font-weight:900;font-size:14px}
+.part .tt{flex:1;min-width:0}
+.part .tt b{display:block;font-size:15px;line-height:1.2}
+.part .tt span{color:var(--muted);font-size:12.5px;font-weight:700}
+.part .chk{flex:none;color:var(--green);font-weight:900;font-size:18px;width:22px;text-align:center}
+.part.now{background:rgba(255,216,77,.12);outline:1.5px solid rgba(255,216,77,.5)}
+@media (prefers-reduced-motion:reduce){.w{transition:none}#drawer{transition:none}}
+
+.coverImg{width:min(300px,74vw);height:230px;object-fit:contain;margin:8px 0 2px;filter:drop-shadow(0 14px 22px rgba(0,0,0,.45))}
+.drawwrap{position:relative;display:flex;flex-direction:column;align-items:center}
+.vazada{display:block;width:min(300px,74vw);height:230px;object-fit:contain;margin:6px auto 0;clip-path:inset(0 100% 0 0);filter:drop-shadow(0 12px 18px rgba(0,0,0,.5));pointer-events:none}
+.drawwrap .draw{margin-top:2px}
+.w.hl{font-weight:700;color:#fff;padding:0 .07em;margin:0 -.07em;border-radius:.2em;
+  background:linear-gradient(180deg,transparent 52%,color-mix(in srgb,var(--lc,#ffd84d) 48%,transparent) 52%,color-mix(in srgb,var(--lc,#ffd84d) 48%,transparent) 94%,transparent 94%)}
+/* virada de capitulo dentro da propria descida: divisoria desenhada,
+   titulo em cor propria e respiro, alternando direita e esquerda */
+.chapter{--cq:0;min-height:42dvh;display:flex;flex-direction:column;justify-content:center;
+  padding:34px 8px 10px}
+.chapter .ch-inner{clip-path:inset(0 calc((1 - var(--cq))*100%) 0 0)}
+.chapter.alt{text-align:right}
+.chapter.alt .ch-inner{clip-path:inset(0 0 0 calc((1 - var(--cq))*100%))}
+.chapter .ch-line{height:3px;border-radius:99px;background:currentColor;opacity:.85;
+  transform:scaleX(var(--cq));transform-origin:left center;margin-bottom:18px}
+.chapter.alt .ch-line{transform-origin:right center}
+.chapter .ch-area{font-weight:900;letter-spacing:.14em;text-transform:uppercase;font-size:13px;color:var(--muted)}
+.chapter .ch-area b{color:var(--yellow)}
+.chapter .ch-name{font-family:Caveat,cursive;font-weight:700;font-size:clamp(46px,12vw,68px);
+  line-height:1.02;margin:4px 0 2px}
+.chapter .ch-tema{font-weight:900;font-size:14px;color:var(--muted)}
+.chapter .ch-tema b{color:#fff}
+.scene{padding-left:8px;padding-right:38px}
+.scene.alt{text-align:right;padding-left:38px;padding-right:8px}
+.scene.alt .tag{align-self:flex-end}
+.scene.alt .lines,.scene.alt h2{text-align:right}
+
+/* texto nunca sai do card: caixa contem, palavra longa quebra dentro */
+.scene,.lines,.lines .ln,.concl,.tag,.scene h2,#chapterCard .ct,#chapterCard .ck,#chapterCard .cs,.part .tt,.part .tt b,.part .tt span{max-width:100%;min-width:0;overflow-wrap:anywhere;word-break:break-word}
+.scene{overflow:hidden}
+.lines .ln,.concl{width:100%;box-sizing:border-box}
+.w{max-width:100%}
+.tag{white-space:normal;text-align:left}
+.concl{padding-left:14px;padding-right:14px}
+#chapterCard{overflow:hidden}
+#chapterCard .ct,#chapterCard .ck,#chapterCard .cs{width:100%}
+.part{overflow:hidden}
+@media (max-width:420px){.lines{font-size:clamp(25px,7vw,34px)}.concl{font-size:clamp(24px,6.4vw,31px)}.scene h2{font-size:clamp(34px,9.4vw,48px)}}
+
+/* Mancha propria atras da imagem vazada: tinta organica na cor da cena,
+   com os mesmos quadrados da lousa, mesma tonalidade e proporcao 1 para 5.
+   Ela nasce atras da ponta e disfarca a franja do recorte sem virar caixa. */
+:root{--grid-cell:clamp(26px,8vw,32px);--grid-major:calc(var(--grid-cell)*5);
+  --grid:rgba(110,180,255,.19);--grid2:rgba(110,180,255,.29)}
+body{background-size:auto,var(--grid-major) var(--grid-major),var(--grid-major) var(--grid-major),var(--grid-cell) var(--grid-cell),var(--grid-cell) var(--grid-cell),auto}
+#drawer{background-size:var(--grid-cell) var(--grid-cell),var(--grid-cell) var(--grid-cell),auto}
+.mancha{--stain-q:1;--stain:#ffd84d;position:relative;isolation:isolate;display:grid;place-items:center;
+  width:min(340px,86vw);min-height:238px;margin:8px auto 2px;padding:10px 8px}
+.mancha::before,.mancha::after{content:"";position:absolute;pointer-events:none;
+  clip-path:ellipse(calc(var(--stain-q)*82%) calc(var(--stain-q)*82%) at 50% 50%);
+  opacity:var(--stain-q)}
+.mancha::before{inset:1% -3% 2% -2%;z-index:0;transform:rotate(-2deg);
+  border-radius:57% 43% 49% 51%/46% 59% 41% 54%;
+  background:
+    linear-gradient(rgba(110,180,255,.19) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(110,180,255,.19) 1px,transparent 1px),
+    radial-gradient(ellipse at 34% 28%,color-mix(in srgb,var(--stain) 38%,transparent),transparent 58%),
+    radial-gradient(ellipse at 72% 76%,color-mix(in srgb,var(--stain) 24%,transparent),transparent 62%),
+    linear-gradient(145deg,rgba(38,76,116,.88),rgba(18,43,72,.72));
+  background-size:var(--grid-cell) var(--grid-cell),var(--grid-cell) var(--grid-cell),auto,auto,auto;
+  box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--stain) 34%,transparent),inset 0 -18px 34px rgba(0,0,0,.24),0 18px 34px rgba(0,0,0,.28)}
+.mancha::after{inset:8% 5% 7% 8%;z-index:0;transform:rotate(4deg);
+  border-radius:44% 56% 58% 42%/58% 42% 57% 43%;
+  background:radial-gradient(ellipse at 50% 42%,color-mix(in srgb,var(--stain) 20%,transparent),transparent 68%);
+  box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--stain) 28%,transparent)}
+.mancha>img{position:relative;z-index:1}
+.imgfig{--stain-q:0;--stain:#ffd84d;isolation:isolate}
+.imgfig .glow{inset:2% -2% 12% -2%;z-index:0;border-radius:57% 43% 49% 51%/46% 59% 41% 54%;
+  transform:rotate(-2deg);filter:none;opacity:var(--stain-q);
+  clip-path:ellipse(calc(var(--stain-q)*82%) calc(var(--stain-q)*82%) at 50% 50%);
+  background:
+    linear-gradient(rgba(110,180,255,.19) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(110,180,255,.19) 1px,transparent 1px),
+    radial-gradient(ellipse at 34% 28%,color-mix(in srgb,var(--stain) 38%,transparent),transparent 58%),
+    radial-gradient(ellipse at 72% 76%,color-mix(in srgb,var(--stain) 24%,transparent),transparent 62%),
+    linear-gradient(145deg,rgba(38,76,116,.88),rgba(18,43,72,.72));
+  background-size:var(--grid-cell) var(--grid-cell),var(--grid-cell) var(--grid-cell),auto,auto,auto;
+  box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--stain) 34%,transparent),inset 0 -18px 34px rgba(0,0,0,.24),0 18px 34px rgba(0,0,0,.28)}
+.imgfig .imgs,.imgfig .imgcap,.imgfig .imgbadge{position:relative;z-index:1}
+.imgfig img{filter:drop-shadow(0 10px 16px rgba(0,0,0,.42))}
+/* Tipografia com respiro: Caveat nao corta O, E, acento, subida nem descida. */
+#cover h1,.scene h2,.lines,.concl,.imgcap,.chapter .ch-name{overflow:visible;padding:.10em .14em;margin-left:-.14em;margin-right:-.14em}
+#cover h1{line-height:1.08}.scene h2{line-height:1.14}.lines{line-height:1.34}
+.concl{line-height:1.24}.imgcap{line-height:1.22}.chapter .ch-name{line-height:1.12}
+.w{padding:.07em .11em;margin:-.07em -.11em;clip-path:inset(-48% 112% -48% -14%)}
+.scene{overflow-x:clip;overflow-y:visible}
+.tag{padding:7px 14px;line-height:1.25}
+/* Alinhamento sempre a esquerda, nunca a direita. */
+#cover,.scene,.scene.alt,.chapter,.chapter.alt,.concl,.imgcap,.lines,.scene h2{text-align:left}
+#cover{align-items:flex-start}
+.scene.alt{padding-left:8px;padding-right:38px}
+.scene.alt .tag{align-self:flex-start}
+.scene.alt .lines,.scene.alt h2{text-align:left}
+.chapter.alt .ch-inner{clip-path:inset(0 calc((1 - var(--cq))*100%) 0 0)}
+.chapter.alt .ch-line{transform-origin:left center}
+#cover.gone{display:none!important}
+
+/* Texto e elementos grandes e proporcionais para enxergar de longe:
+   sobe fonte, imagem, desenho, capa, capitulo e player na mesma escala,
+   sem cortar letra e sem empurrar texto para fora da lousa. */
+#cover .kicker{font-size:15px}
+#cover h1{font-size:clamp(56px,14vw,98px)}
+#cover .sub{font-size:clamp(34px,8.6vw,46px)}
+#btnStart{min-height:64px;font-size:23px;padding:16px 42px}
+.cover-meta{font-size:16px}
+.scene{padding-left:8px;padding-right:24px}
+.scene.alt{padding-left:8px;padding-right:24px}
+.tag{font-size:15px;padding:8px 16px}
+.scene h2{font-size:clamp(44px,11vw,62px);line-height:1.14}
+.lines{font-size:clamp(33px,8.4vw,44px);line-height:1.32}
+.concl{font-size:clamp(31px,7.8vw,40px);line-height:1.24;padding:14px 18px}
+.imgcap{font-size:clamp(31px,7.8vw,40px)}
+.imgbadge{font-size:18px;padding:8px 18px}
+.chapter .ch-area{font-size:15px}
+.chapter .ch-name{font-size:clamp(58px,14vw,84px)}
+.chapter .ch-tema{font-size:16px}
+.mancha{width:min(384px,92vw);min-height:272px}
+.vazada,.coverImg{width:min(344px,84vw);height:262px}
+#coverImg{width:min(444px,94vw)}
+.imgfig,.imgfig.pair{width:min(444px,100%)}
+.imgfig .imgs{max-height:42dvh}
+.draw{width:min(100%,560px)}
+.head-mid b{font-size:16px}.head-mid span{font-size:12px}
+#btnPartes{font-size:16px;min-height:48px}
+#btnPlay{font-size:18px;min-height:50px}
+#btnRestart{font-size:16px;min-height:50px}
+#timeLbl{font-size:14px}
+.part .tt b{font-size:17px}.part .tt span{font-size:14px}
+.drawer-head b{font-size:20px}
+@media (max-width:420px){
+  .scene h2{font-size:clamp(42px,11.4vw,54px)}
+  .lines{font-size:clamp(32px,8.6vw,40px)}
+  .concl,.imgcap{font-size:clamp(30px,8vw,37px)}
+  .mancha{min-height:252px}
+  .vazada,.coverImg{height:242px}
+}
+
+/* Fundo novo do capitulo: mancha grande na cor do titulo, com os
+   quadrados da lousa na mesma tonalidade e proporcao, titulo na cor
+   do capitulo sempre a esquerda e fundo nascendo na virada. */
+.chapter{--cq:0;--ch:#ffd84d;position:relative;isolation:isolate;
+  min-height:46dvh;display:flex;flex-direction:column;justify-content:center;
+  margin:30px -6px;padding:46px 24px 40px;text-align:left}
+.chapter::before,.chapter::after{content:"";position:absolute;pointer-events:none;
+  clip-path:ellipse(calc(var(--cq)*86%) calc(var(--cq)*86%) at 18% 50%);
+  opacity:var(--cq)}
+.chapter::before{inset:0;z-index:0;transform:rotate(-1.2deg);
+  border-radius:58% 42% 46% 54%/38% 56% 44% 62%;
+  background:
+    linear-gradient(rgba(110,180,255,.19) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(110,180,255,.19) 1px,transparent 1px),
+    radial-gradient(ellipse at 22% 24%,color-mix(in srgb,var(--ch) 46%,transparent),transparent 58%),
+    radial-gradient(ellipse at 82% 82%,color-mix(in srgb,var(--ch) 28%,transparent),transparent 62%),
+    linear-gradient(145deg,color-mix(in srgb,var(--ch) 30%,#10263f),rgba(8,22,39,.92));
+  background-size:var(--grid-cell) var(--grid-cell),var(--grid-cell) var(--grid-cell),auto,auto,auto;
+  box-shadow:inset 0 0 0 2.5px color-mix(in srgb,var(--ch) 58%,transparent),inset 0 -22px 40px rgba(0,0,0,.30),0 22px 42px rgba(0,0,0,.32)}
+.chapter::after{inset:7% 4% 6% 7%;z-index:0;transform:rotate(2.4deg);
+  border-radius:44% 56% 58% 42%/58% 42% 57% 43%;
+  background:radial-gradient(ellipse at 34% 38%,color-mix(in srgb,var(--ch) 24%,transparent),transparent 68%);
+  box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ch) 36%,transparent)}
+.chapter .ch-line,.chapter .ch-inner{position:relative;z-index:1}
+.chapter .ch-line{height:5px;border-radius:99px;margin-bottom:22px;
+  background:linear-gradient(90deg,var(--ch),transparent 92%);opacity:.95;
+  transform:scaleX(var(--cq));transform-origin:left center}
+.chapter .ch-inner{clip-path:inset(0 calc((1 - var(--cq))*100%) 0 0)}
+.chapter .ch-area{font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#dbe7f3}
+.chapter .ch-area b{color:var(--ch)}
+.chapter .ch-name{font-family:Caveat,cursive;font-weight:700;color:var(--ch);
+  text-shadow:0 3px 18px color-mix(in srgb,var(--ch) 42%,transparent)}
+.chapter .ch-tema{font-weight:900;color:#c7d5e4}
+.chapter .ch-tema b{color:#fff}
+
+/* PROPORCIONAL-20261223: escala fluida mobile, tablet e desktop.
+   Nada com largura fixa maior que a tela: conteudo, imagem, mancha,
+   card, tabela, capitulo, lapis, topo e player acompanham a largura. */
+:root{--ps:.74;--col:min(100%,620px);--pad:clamp(12px,4vw,24px)}
+html,body{width:100%;max-width:100%;overflow-x:hidden}
+main{width:var(--col);max-width:var(--col);margin-inline:auto;padding-inline:var(--pad)}
+.scene,.chapter,#cover{width:100%;max-width:100%;min-width:0}
+.scene{padding-inline:clamp(2px,1.5vw,10px)}
+.scene h2{font-size:clamp(32px,9vw,46px);overflow-wrap:break-word}
+.lines{font-size:clamp(24px,6.8vw,34px);overflow-wrap:break-word}
+.concl,.imgcap{font-size:clamp(23px,6.4vw,32px);max-width:100%;overflow-wrap:break-word}
+.tag{max-width:100%;white-space:normal;overflow-wrap:break-word}
+.drawwrap,.imgfig{width:100%;max-width:100%;min-width:0}
+.mancha{width:min(100%,430px)!important;max-width:100%;min-height:0!important;aspect-ratio:1.45;margin-inline:auto}
+.vazada,.coverImg{width:min(82%,350px)!important;height:auto!important;aspect-ratio:1.3;max-width:100%;object-fit:contain}
+.draw,#coverSvg{width:min(100%,520px)!important;max-width:100%;height:auto}
+.chapter .ch-name{font-size:clamp(40px,11vw,76px);overflow-wrap:break-word}
+.chapter .ch-tema,.chapter .ch-area{max-width:100%;overflow-wrap:break-word}
+table,#ficha{width:100%;max-width:100%;table-layout:fixed}
+td,th{overflow-wrap:break-word}
+header{width:100%;max-width:100vw}
+#player{width:100%;max-width:100vw}
+.prow,#track{width:100%;max-width:620px}
+#drawer{width:min(340px,92vw)}
+#pencil{width:calc(148px*var(--ps));height:calc(191px*var(--ps));left:calc(-74px*var(--ps));top:calc(-183px*var(--ps));transform-origin:calc(74px*var(--ps)) calc(183px*var(--ps))}
+@media (min-width:600px){
+ :root{--ps:.9;--col:min(100%,700px)}
+ .scene h2{font-size:clamp(42px,7vw,54px)}
+ .lines{font-size:clamp(31px,5.2vw,40px)}
+ .concl,.imgcap{font-size:clamp(29px,4.8vw,37px)}
+ .mancha{width:min(100%,520px)!important}
+ .vazada,.coverImg{width:min(78%,430px)!important}
+}
+@media (min-width:1024px){
+ :root{--ps:1;--col:min(100%,780px)}
+ .scene h2{font-size:54px}.lines{font-size:40px}.concl,.imgcap{font-size:37px}
+ .mancha{width:min(100%,560px)!important}
+ .vazada,.coverImg{width:min(72%,460px)!important}
+ .prow,#track{max-width:700px}
+}
+@media (max-width:380px){
+ :root{--ps:.66}
+ .scene h2{font-size:clamp(29px,8.8vw,34px)}
+ .lines{font-size:clamp(22px,6.6vw,26px)}
+ .concl,.imgcap{font-size:clamp(21px,6.2vw,25px)}
+ #btnPartes{padding-inline:11px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="head-brand"><span class="head-mark" aria-hidden="true">✎</span><div class="head-mid"><b>Direito Desenhado</b><span>Culpabilidade</span></div></div>
+  <div id="headInfo"><b id="sceneLbl">Abertura</b><span id="partLbl">8min15</span></div>
+  <button id="btnPartes" aria-label="Abrir menu de partes">☰ <span>Partes</span></button>
+</header>
+
+<main id="board">
+  <section id="cover">
+    <div class="kicker">Direito Desenhado · Noções Gerais</div>
+    <h1><span class="hl">Culpabilidade</span></h1>
+    <p class="sub">Quem pode ser reprovado pelo que fez</p>
+    <span class="mancha" style="--stain-q:1"><img class="coverImg" src="https://pub-2253df1d9e164219b3c862e4877c6f3f.r2.dev/direito-desenhado/penal-nocoes-gerais/aula-10/abertura.png" alt="Balança com cérebro e coração, pessoa pensando"></span>
+    <button id="btnStart">▶ Iniciar aula</button>
+    <p class="cover-meta"><b>8min15</b> · 9 capítulos · o lápis desenha tudo na sua frente</p>
+  </section>
+  <div id="scenes"></div>
+</main>
+
+<div id="pencilWrap" aria-hidden="true">
+  <div id="pencilShadow"></div>
+  <svg id="pencil" viewBox="-72 -178 144 186">
+    <defs>
+      <linearGradient id="gWood" x1="0" x2="1">
+        <stop offset="0" stop-color="#f8e5ba"/><stop offset=".55" stop-color="#eec98f"/>
+        <stop offset="1" stop-color="#d3a158"/>
+      </linearGradient>
+      <linearGradient id="gGraphite" x1="0" x2="1">
+        <stop offset="0" stop-color="#7a828e"/><stop offset=".5" stop-color="#2b2f36"/>
+        <stop offset="1" stop-color="#0e1013"/>
+      </linearGradient>
+      <linearGradient id="gFerrule" x1="0" x2="1">
+        <stop offset="0" stop-color="#eef3f8"/><stop offset=".35" stop-color="#9fb0bf"/>
+        <stop offset=".65" stop-color="#dbe5ee"/><stop offset="1" stop-color="#7e93a6"/>
+      </linearGradient>
+      <linearGradient id="gEraser" x1="0" x2="1">
+        <stop offset="0" stop-color="#ffc9d8"/><stop offset=".6" stop-color="#ff9db8"/>
+        <stop offset="1" stop-color="#e87d9c"/>
+      </linearGradient>
+    </defs>
+    <!-- borracha -->
+    <path d="M-11 -150 v-13 q0 -9 9 -9 h4 q9 0 9 9 v13 Z" fill="url(#gEraser)"/>
+    <rect x="-11" y="-166" width="5" height="16" fill="rgba(255,255,255,.35)"/>
+    <!-- virola metalica com frisos -->
+    <rect x="-11" y="-152" width="22" height="17" fill="url(#gFerrule)"/>
+    <path d="M-6 -152 v17 M0 -152 v17 M6 -152 v17" stroke="rgba(20,30,40,.28)" stroke-width="1.4"/>
+    <path d="M-11 -148.5 h22 M-11 -138.5 h22" stroke="rgba(20,30,40,.35)" stroke-width="1.6"/>
+    <!-- corpo hexagonal facetado, cor magica da tinta -->
+    <rect class="pBodyFill" x="-11" y="-135" width="22" height="101" fill="#ffd84d"/>
+    <rect x="-11" y="-135" width="7" height="101" fill="rgba(255,255,255,.38)"/>
+    <rect x="-4" y="-135" width="7" height="101" fill="rgba(255,255,255,.10)"/>
+    <rect x="3" y="-135" width="8" height="101" fill="rgba(0,0,0,.26)"/>
+    <path d="M-4 -135 v101 M3 -135 v101" stroke="rgba(0,0,0,.18)" stroke-width="1"/>
+    <path d="M-8.2 -132 v94" stroke="rgba(255,255,255,.65)" stroke-width="1.6" stroke-linecap="round"/>
+    <text x="0" y="-86" transform="rotate(90 0 -86)" text-anchor="middle"
+      font-family="Nunito,sans-serif" font-size="8.5" font-weight="900" letter-spacing="2.5"
+      fill="rgba(20,20,20,.45)">PENAL</text>
+    <!-- madeira apontada, borda ondulada onde a pintura acaba -->
+    <path d="M-11 -34 Q-7.5 -41 -3.8 -35.5 Q0 -42 3.8 -35.5 Q7.5 -41 11 -34 L0 0 Z" fill="url(#gWood)"/>
+    <path d="M0 -38 L11 -34 L0 0 Z" fill="rgba(0,0,0,.15)"/>
+    <path d="M-7 -35 L-1.8 -9 M-3.5 -37 L-0.8 -12 M4 -37 L1.2 -13 M7.5 -35 L2.2 -10"
+      stroke="rgba(146,96,38,.45)" stroke-width="1" fill="none"/>
+    <!-- grafite: ponta exatamente em 0,0 -->
+    <path d="M-3.6 -12.5 Q0 -15.2 3.6 -12.5 L0 0 Z" fill="url(#gGraphite)"/>
+    <path d="M-1.7 -11.5 L-0.35 -2" stroke="rgba(255,255,255,.6)" stroke-width="1.1" stroke-linecap="round"/>
+  </svg>
+  <div id="tipDot"></div>
+</div>
+
+<button id="btnBack">↓ Retomar a aula</button>
+
+<div id="player">
+  <div id="track" role="slider" aria-label="Progresso da aula"><div id="trackBar"><div id="trackFill"></div></div></div>
+  <div class="prow">
+    <button id="btnPlay">▶ Continuar</button>
+    <button id="btnRestart">↺ Recomeçar</button>
+    <span id="timeLbl">0:00 / 8:15</span>
+  </div>
+</div>
+
+<div id="scrim"></div>
+<aside id="drawer" aria-label="Partes da aula" aria-hidden="true" inert>
+  <div class="drawer-head"><b>Partes da aula</b><span>9 capítulos</span>
+    <button id="btnCloseDrawer" aria-label="Fechar menu">✕</button></div>
+  <div id="partsList"></div>
+</aside>
+
+<audio id="audio" preload="metadata" src="https://pub-2253df1d9e164219b3c862e4877c6f3f.r2.dev/direito-desenhado/penal-nocoes-gerais/aula-10/audio.mp3"></audio>
+
+<script>
+"use strict";
+/* ===== dados: tempos medidos por cena (cenas.json) ===== */
+var DUR = 494.742; /* Droll Barge, cenas.json */
+var C = {ink:"#f4f7fb",muted:"#a9bccd",yellow:"#ffd84d",orange:"#ff9f43",cyan:"#4dd8ff",
+         green:"#51e07a",red:"#ff5d5d",purple:"#c39bff",pink:"#ff8fc7",blue:"#6db3ff"};
+/* tag, titulo, inicio, fim, desenho, linhas[[texto,cor]], conclusao */
+var SCENES = [
+["Abertura","Punir quem não entende?",0.0,18.48,"img:abertura",
+ [["Criança de <b>dez anos</b> furtando?",C.yellow],
+  ["Sem <b>entender</b> o que faz?",C.cyan],
+  ["Punir <b>do mesmo jeito</b>?",C.orange]],
+ "A resposta mora na culpabilidade."],
+["Abertura","Culpabilidade",18.48,32.24,"img:abertura",
+ [["<b>Culpabilidade</b>",C.yellow],
+  ["Pode ser <b>reprovada</b> pelo que fez?",C.green],
+  ["Sem ela, <b>sem pena</b>.",C.red]],
+ "Reprovabilidade pessoal, guarda isso."],
+["Abertura","O caminho desta aula",32.24,46.08,"mapa",
+ [["Crime · <b>imputabilidade</b>",C.yellow],
+  ["Consciência · <b>exigibilidade</b>",C.purple],
+  ["Coação · questões · frase",C.green]],
+ "Um caminho só, do começo ao fim."],
+["Elemento do crime","Agora, onde ela fica",46.08,62.44,"tripartida",
+ [["Crime: <b>típico, ilícito e culpável</b>.",C.yellow],
+  ["Culpável: poder <b>reprovar a pessoa</b>.",C.green]],
+ "Três degraus, culpabilidade é o terceiro."],
+["Elemento do crime","Três perguntas dela",62.44,82.04,"tresperguntas",
+ [["<b>Capacidade</b> de entender e controlar?",C.cyan],
+  ["Podia <b>saber</b> da proibição?",C.orange],
+  ["Dava para exigir <b>outra conduta</b>?",C.purple]],
+ "Capacidade, saber e exigência."],
+["Elemento do crime","Sem culpa, sem pena",82.04,99.44,"sempena",
+ [["<b>Não há pena sem culpabilidade.</b>",C.yellow],
+  ["Podia entender, saber e <b>agir diferente</b>.",C.green]],
+ "Pena exige poder de escolha."],
+["Imputabilidade","Agora, imputabilidade",99.44,115.28,"img:imputabilidade",
+ [["<b>Imputabilidade</b>: capacidade psíquica.",C.cyan],
+  ["<b>Entender</b> e <b>se controlar</b>.",C.green]],
+ "Entendimento mais autocontrole."],
+["Imputabilidade","Artigo 26: inimputável",115.28,134.32,"art26",
+ [["<b>Art. 26</b>: isento de pena.",C.orange],
+  ["<b>Inteiramente incapaz</b> ao tempo do fato.",C.red]],
+ "Incapacidade inteira, isenção."],
+["Imputabilidade","Semi-imputável",134.32,150.88,"semi",
+ [["<b>Semi-imputável</b>: capacidade reduzida.",C.purple],
+  ["Pena reduzida de <b>1/3 a 2/3</b>.",C.orange]],
+ "Capacidade menor, pena menor."],
+["Imputabilidade","Menoridade: artigo 27",150.88,170.0,"menoridade",
+ [["<b>Art. 27</b>: menores de <b>18 anos</b>.",C.orange],
+  ["Legislação <b>especial</b>, medidas próprias.",C.cyan]],
+ "Menor de dezoito, outro regime."],
+["Imputabilidade","Emoção, paixão e embriaguez",170.0,189.56,"art28",
+ [["Emoção e paixão: <b>não excluem</b>.",C.red],
+  ["Embriaguez voluntária: <b>não exclui</b>.",C.orange],
+  ["Fortuita e completa: <b>isenta</b>.",C.green]],
+ "Quem se embriaga por querer responde."],
+["Consciência","Agora, consciência da ilicitude",189.56,207.96,"img:consciencia",
+ [["<b>Potencial</b> consciência da ilicitude.",C.yellow],
+  ["Basta <b>poder saber</b>, não saber de fato.",C.cyan]],
+ "Poder saber já reprova."],
+["Consciência","Erro de proibição: artigo 21",207.96,226.84,"art21",
+ [["<b>Art. 21</b>: erro de proibição.",C.orange],
+  ["Inevitável <b>isenta</b>, evitável <b>diminui</b>.",C.green]],
+ "Erro inevitável isenta, evitável reduz."],
+["Consciência","Exemplo do erro",226.84,244.32,"exemploerro",
+ [["Sem chance de saber: <b>inevitável</b>.",C.green],
+  ["Não procurou saber: <b>evitável</b>.",C.orange]],
+ "Chance real de saber decide."],
+["Exigibilidade","Agora, exigibilidade",244.32,262.0,"exigibilidade",
+ [["<b>Exigibilidade</b> de conduta diversa.",C.purple],
+  ["Situação aperta, <b>sem reprovação</b>.",C.green]],
+ "Dava para agir diferente?"],
+["Exigibilidade","Coação moral irresistível",262.0,280.24,"img:coacao",
+ [["<b>Art. 22</b>: coação moral <b>irresistível</b>.",C.orange],
+  ["Só pune o <b>autor da coação</b>.",C.red]],
+ "Ameaça sem saída, sem culpa."],
+["Exigibilidade","Obediência hierárquica",280.24,298.12,"obediencia",
+ [["Ordem <b>não manifestamente ilegal</b>.",C.cyan],
+  ["Só responde <b>quem ordenou</b>.",C.yellow]],
+ "Ordem absurda não se cumpre."],
+["Exigibilidade","Coação resistível",298.12,314.64,"resistivel",
+ [["Coação <b>resistível</b>: culpa continua.",C.orange],
+  ["Pode <b>atenuar</b>, não apaga.",C.yellow]],
+ "Irresistível apaga, resistível só atenua."],
+["Exemplo completo","Agora, um caso completo",314.64,334.2,"caso",
+ [["Ameaça <b>imediata</b> à família.",C.red],
+  ["Sem <b>exigibilidade</b>, sem culpabilidade.",C.green]],
+ "Coagido não é culpável."],
+["Exemplo completo","Outro caso, semi-imputável",334.2,351.8,"caso2",
+ [["Entende <b>em parte</b>: semi-imputável.",C.purple],
+  ["Responde com pena <b>reduzida</b>.",C.orange]],
+ "Meia capacidade, pena reduzida."],
+["Pegadinhas","Agora, pegadinhas",351.8,371.08,"pegadinha1",
+ [["Culpabilidade não é <b>dolo nem culpa</b>.",C.red],
+  ["É <b>reprovação</b> sobre a pessoa.",C.yellow]],
+ "Dolo no tipo, reprovação na culpabilidade."],
+["Pegadinhas","Pegadinha da embriaguez",371.08,390.48,"pegadinha2",
+ [["Embriaguez voluntária: <b>responde</b>.",C.orange],
+  ["Paixão forte: <b>não exclui</b>.",C.red]],
+ "Artigo 28, guarda as exceções."],
+["Questões","Agora, duas questões",390.48,410.6,"questao1",
+ [["A) imputável, pena reduzida",C.ink],
+  ["B) <b>inimputável, lei especial</b>",C.ink],
+  ["C) semi-imputável",C.ink],
+  ["D) erro de proibição",C.ink]],
+ "Pensa no artigo 27."],
+["Questões","Gabarito da primeira",410.6,426.84,"gabarito1",
+ [["Certa: <b>B</b>, art. 27.",C.green],
+  ["Outro <b>regime</b>, não redução.",C.cyan]],
+ "Dezoito anos é a fronteira."],
+["Questões","Segunda questão",426.84,446.28,"questao2",
+ [["A) inimputabilidade",C.ink],
+  ["B) erro de proibição",C.ink],
+  ["C) <b>coação moral irresistível</b>",C.ink],
+  ["D) insignificância",C.ink]],
+ "Pensa na exigibilidade."],
+["Questões","Gabarito da segunda",446.28,459.32,"gabarito2",
+ [["Certa: <b>C</b>, art. 22.",C.green],
+  ["Sem <b>exigibilidade</b>, sem culpa.",C.yellow]],
+ "Ameaça irresistível, artigo 22."],
+["Fechamento","Agora, flashcards de fechamento",459.32,479.2,"flash",
+ [["Três elementos? <b>Capacidade, saber, exigência.</b>",C.yellow],
+  ["Menoridade? <b>Art. 27.</b>",C.orange],
+  ["Coação? <b>Art. 22.</b>",C.red]],
+ "Três respostas na ponta da língua."],
+["Fechamento","Frase para guardar",479.2,494.742,"img:abertura",
+ [["<b>Não há pena sem culpabilidade.</b>",C.yellow],
+  ["Entender, saber e <b>agir diferente</b>.",C.green]],
+ "Aula fechada, frase guardada."]
+];
+var PART_COLOR = {"Abertura":C.yellow,"Elemento do crime":C.orange,"Imputabilidade":C.cyan,"Consciência":C.purple,"Exigibilidade":C.green,"Exemplo completo":C.pink,"Pegadinhas":C.red,"Questões":C.red,"Fechamento":C.yellow};
+
+/* ===== helpers de desenho SVG (viewBox 400x290) ===== */
+function P(d,color,fill,w){return {k:"p",d:d,c:color||C.ink,f:fill||"none",w:w||2.6};}
+function T(txt,x,y,size,color,anchor){return {k:"t",txt:txt,x:x,y:y,s:size||19,c:color||C.ink,a:anchor||"middle"};}
+function poly(pts,cx,cy,s,close){
+  var d=pts.map(function(p,i){return (i?"L":"M")+(cx+p[0]*s).toFixed(1)+" "+(cy+p[1]*s).toFixed(1);}).join(" ");
+  return d+(close===false?"":" Z");
+}
+var BRASIL=[[-48,-26],[-34,-42],[-14,-38],[4,-50],[22,-42],[40,-34],[56,-22],[58,-8],[44,4],[38,20],[24,32],[8,50],[-6,36],[-24,24],[-40,10],[-54,-6],[-46,-16]];
+function brasil(cx,cy,s,color,fill){return P(poly(BRASIL,cx,cy,s),color,fill||"none",2.8);}
+function circulo(cx,cy,r,color,fill){
+  return P("M"+(cx-r)+" "+cy+" a"+r+" "+r+" 0 1 0 "+(2*r)+" 0 a"+r+" "+r+" 0 1 0 "+(-2*r)+" 0",color,fill||"none",2.6);
+}
+function ret(x,y,w,h,color,fill,r){
+  r=r||6;
+  return P("M"+(x+r)+" "+y+" H"+(x+w-r)+" Q"+(x+w)+" "+y+" "+(x+w)+" "+(y+r)+
+    " V"+(y+h-r)+" Q"+(x+w)+" "+(y+h)+" "+(x+w-r)+" "+(y+h)+" H"+(x+r)+
+    " Q"+x+" "+(y+h)+" "+x+" "+(y+h-r)+" V"+(y+r)+" Q"+x+" "+y+" "+(x+r)+" "+y+" Z",color,fill||"none",2.6);
+}
+function linha(x1,y1,x2,y2,color,w){return P("M"+x1+" "+y1+" L"+x2+" "+y2,color,"none",w||2.6);}
+function seta(x1,y1,x2,y2,color){
+  var a=Math.atan2(y2-y1,x2-x1),L=13;
+  var p1=[x2-L*Math.cos(a-0.45),y2-L*Math.sin(a-0.45)],p2=[x2-L*Math.cos(a+0.45),y2-L*Math.sin(a+0.45)];
+  return [P("M"+x1+" "+y1+" Q"+((x1+x2)/2)+" "+((y1+y2)/2-14)+" "+x2+" "+y2,color,"none",2.8),
+          P("M"+p1[0].toFixed(1)+" "+p1[1].toFixed(1)+" L"+x2+" "+y2+" L"+p2[0].toFixed(1)+" "+p2[1].toFixed(1),color,"none",2.8)];
+}
+function check(x,y,s,color){return P("M"+(x-11*s)+" "+y+" L"+(x-3*s)+" "+(y+9*s)+" L"+(x+13*s)+" "+(y-11*s),color||C.green,"none",4);}
+function xmark(x,y,s,color){
+  return [P("M"+(x-10*s)+" "+(y-10*s)+" L"+(x+10*s)+" "+(y+10*s),color||C.red,"none",4),
+          P("M"+(x+10*s)+" "+(y-10*s)+" L"+(x-10*s)+" "+(y+10*s),color||C.red,"none",4)];
+}
+function ondas(x,y,w,color,n){
+  var out=[],i,j,d;
+  for(i=0;i<(n||2);i++){d="M"+x+" "+(y+i*16);
+    for(j=0;j<w/26;j++){d+=" q13 -9 26 0";}
+    out.push(P(d,color||C.cyan,"none",2.4));}
+  return out;
+}
+function aviao(cx,cy,s,color,fill){
+  var corpo=[[-58,6],[-30,-4],[28,-8],[58,-2],[62,4],[30,10],[-34,12],[-52,16]];
+  var asa=[[-2,4],[16,-26],[30,-26],[18,6]];
+  var cauda=[[-52,8],[-64,-16],[-50,-16],[-40,4]];
+  return [P(poly(cauda,cx,cy,s),color,fill||"none",2.6),
+          P(poly(corpo,cx,cy,s),color,fill||"none",2.8),
+          P(poly(asa,cx,cy,s),color,fill||"none",2.6),
+          circulo(cx+34*s,cy+1*s,4.5*s,color),circulo(cx+20*s,cy+1*s,4.5*s,color),
+          circulo(cx+6*s,cy+1*s,4.5*s,color)];
+}
+function navio(cx,cy,s,color,flagColor,fill){
+  var casco=[[-62,0],[62,0],[46,26],[-44,26]];
+  var out=[P(poly(casco,cx,cy,s),color,fill||"none",2.8),
+    ret(cx-34*s,cy-24*s,52*s,24*s,color,fill,3),
+    ret(cx-24*s,cy-40*s,30*s,17*s,color,fill,3),
+    linha(cx+30*s,cy, cx+30*s,cy-52*s,color,2.6),
+    P(poly([[0,0],[30,7],[0,15]],cx+31*s,cy-52*s,s),flagColor||C.green,flagColor||C.green,2.2)];
+  return out;
+}
+function bandeiraBR(x,y,s){
+  return [linha(x,y,x,y+44*s,C.ink,2.6),
+    ret(x,y,52*s,34*s,C.green,"rgba(81,224,122,.25)",3),
+    P(poly([[26,4],[46,17],[26,30],[6,17]],x,y,s),C.yellow,"rgba(255,216,77,.35)",2.2),
+    circulo(x+26*s,y+17*s,7*s,C.blue,"rgba(109,179,255,.5)")];
+}
+function predio(x,y,w,h,color,flagColor){
+  var out=[ret(x,y,w,h,color,"none",4),linha(x-8,y,x+w+8,y,color,3),
+    ret(x+w/2-13,y+h-42,26,42,color,"none",3)];
+  for(var i=0;i<3;i++)for(var j=0;j<2;j++)
+    out.push(ret(x+14+i*(w-40)/2,y+16+j*34,16,20,C.yellow,"rgba(255,216,77,.18)",2));
+  out.push(linha(x+w/2,y,x+w/2,y-34,C.ink,2.6));
+  out.push(P(poly([[0,0],[34,8],[0,17]],x+w/2,y-34,1),flagColor,flagColor,2.2));
+  return out;
+}
+function pessoa(cx,cy,s,color){
+  return [circulo(cx,cy-34*s,13*s,color),
+    P("M"+cx+" "+(cy-21*s)+" L"+cx+" "+(cy+16*s),color,"none",3),
+    P("M"+(cx-20*s)+" "+(cy-8*s)+" L"+(cx+20*s)+" "+(cy-8*s),color,"none",3),
+    P("M"+cx+" "+(cy+16*s)+" L"+(cx-16*s)+" "+(cy+44*s)+" M"+cx+" "+(cy+16*s)+" L"+(cx+16*s)+" "+(cy+44*s),color,"none",3)];
+}
+function escudo(cx,cy,s,color){
+  var pts=[[-30,-38],[30,-38],[30,2],[16,30],[0,42],[-16,30],[-30,2]];
+  return [P(poly(pts,cx,cy,s),color,"rgba(77,216,255,.12)",3),
+          check(cx,cy-2*s,1.1*s,color)];
+}
+function globo(cx,cy,r,color){
+  return [circulo(cx,cy,r,color),
+    P("M"+cx+" "+(cy-r)+" C"+(cx-r*0.55)+" "+(cy-r*0.4)+" "+(cx-r*0.55)+" "+(cy+r*0.4)+" "+cx+" "+(cy+r),color,"none",2.2),
+    P("M"+cx+" "+(cy-r)+" C"+(cx+r*0.55)+" "+(cy-r*0.4)+" "+(cx+r*0.55)+" "+(cy+r*0.4)+" "+cx+" "+(cy+r),color,"none",2.2),
+    P("M"+(cx-r)+" "+cy+" H"+(cx+r),color,"none",2.2)];
+}
+function nuvem(cx,cy,s,color){
+  return [P("M"+(cx-44*s)+" "+(cy+12*s)+" a16 "+16*s+" 0 0 1 6 "+(-26*s)+
+    " a20 "+20*s+" 0 0 1 38 "+(-6*s)+" a15 "+15*s+" 0 0 1 22 "+(12*s)+
+    " a13 "+13*s+" 0 0 1 -8 "+(20*s)+" Z",color,"rgba(255,255,255,.06)",2.6)];
+}
+function porto(x,y,color){
+  return [linha(x,y,x+120,y,color,3),
+    linha(x+16,y,x+16,y-70,color,3),linha(x+16,y-70,x+86,y-70,color,3),
+    linha(x+80,y-70,x+80,y-38,color,2.4),ret(x+68,y-38,24,18,C.orange,"rgba(255,159,67,.2)",2)];
+}
+function caixaFluxo(x,y,w,h,txt,sub,color){
+  return [ret(x,y,w,h,color,"rgba(255,255,255,.04)",14),
+          T(txt,x+w/2,y+34,23,color),T(sub,x+w/2,y+60,18,C.muted)];
+}
+
+/* desenhos por cena: ordem dos itens segue a ordem da fala */
+
+function caixa(x,y,w,h,txt,sub,color){return caixaFluxo(x,y,w,h,txt,sub,color);}
+function imgframe(cap,color){return function(){return [T(cap,200,30,21,color)];};}
+function dois(a,sa,ca,b,sb,cb){var o=[];o=o.concat(caixa(34,86,156,96,a,sa,ca));o=o.concat(caixa(210,86,156,96,b,sb,cb));return o;}
+function gab(letra,txt){var o=[];o.push(circulo(200,124,66,C.green,"rgba(81,224,122,.10)"));o.push(T(letra,200,146,58,C.green));o=o.concat(check(200,226,1.6,C.green));o.push(T(txt,200,286,23,C.green));return o;}
+function mapaGen(n){var o=[];n.forEach(function(t,i){var x=36+(i%2)*176,y=18+Math.floor(i/2)*54;var col=i===0?C.yellow:C.muted;o.push(ret(x,y,164,42,col,i===0?"rgba(255,216,77,.14)":"rgba(255,255,255,.03)",12));o.push(T(t,x+82,y+28,19,col));});o=o.concat(check(352,40,1.1,C.green));return o;}
+function flashGen(n){var o=[];n.forEach(function(t,i){var y=30+i*84;o.push(ret(44,y,312,68,t[2],"rgba(255,255,255,.04)",14));o.push(T(t[0],200,y+30,21,C.muted));o.push(T(t[1],200,y+58,23,t[2]));});return o;}
+function negado(txt,sub){var o=[];o.push(T(txt,200,88,28,C.red));o.push(linha(62,78,338,78,C.red,4));o=o.concat(xmark(200,150,1.5,C.red));o.push(T(sub,200,240,30,C.green));o=o.concat(check(200,278,1.2,C.green));return o;}
+
+var DRAW = {
+"img:abertura":imgframe("pode ser reprovada?",C.yellow),
+"img:imputabilidade":imgframe("entender e se controlar",C.cyan),
+"img:consciencia":imgframe("podia saber da proibição?",C.orange),
+"img:coacao":imgframe("ameaça sem saída real",C.red),
+mapa:function(){return mapaGen(["Elemento","Imputabilidade","Consciência","Exigibilidade","Exemplo","Pegadinhas","Questões","Fechamento"]);},
+tripartida:function(){var o=[];[["TÍPICO","encaixa na lei",C.yellow],["ILÍCITO","sem autorização",C.orange],["CULPÁVEL","reprovar a pessoa",C.green]].forEach(function(t,i){var y=26+i*84;o=o.concat(caixa(76,y,248,68,t[0],t[1],t[2]));});return o;},
+tresperguntas:function(){var o=[];[["CAPACIDADE?","entender e controlar",C.cyan],["SABER?","podia saber",C.orange],["EXIGIR?","outra conduta",C.purple]].forEach(function(t,i){var y=26+i*84;o=o.concat(caixa(76,y,248,68,t[0],t[1],t[2]));});return o;},
+sempena:function(){var o=[];o.push(T("SEM CULPABILIDADE",200,110,32,C.yellow));o.push(T("SEM PENA",200,170,40,C.red));o.push(linha(80,196,320,196,C.red,4));o.push(T("podia agir diferente?",200,258,25,C.green));return o;},
+art26:function(){var o=[];o=o.concat(caixa(56,36,288,84,"ART. 26","doença ou desenvolvimento",C.orange));o=o.concat(seta(200,124,200,162,C.ink));o.push(T("INTEIRAMENTE INCAPAZ",200,212,27,C.red));o.push(T("isento de pena",200,256,25,C.green));return o;},
+semi:function(){var o=[];o.push(ret(60,110,280,54,C.muted,"rgba(255,255,255,.04)",12));o.push(ret(60,110,150,54,C.purple,"rgba(195,155,255,.25)",12));o.push(T("capacidade reduzida",200,96,24,C.purple));o.push(T("pena menor: 1/3 a 2/3",200,232,27,C.orange));return o;},
+menoridade:function(){var o=[];o.push(circulo(200,126,76,C.cyan,"rgba(77,216,255,.08)"));o.push(T("18",200,140,48,C.cyan));o.push(T("menor: legislação especial",200,262,25,C.yellow));return o;},
+art28:function(){var o=[];[["emoção e paixão","não excluem",C.red],["embriaguez voluntária","não exclui",C.orange],["fortuita e completa","isenta",C.green]].forEach(function(t,i){var y=30+i*80;o=o.concat(caixa(56,y,288,64,t[0],t[1],t[2]));});return o;},
+art21:function(){var o=dois("INEVITÁVEL","isenta de pena",C.green,"EVITÁVEL","diminui 1/6 a 1/3",C.orange);o.push(T("art. 21: erro de proibição",200,252,25,C.yellow));return o;},
+exemploerro:function(){var o=dois("SEM CHANCE","erro inevitável",C.green,"NÃO PROCUROU","erro evitável",C.orange);o.push(T("chance real de saber",200,252,25,C.cyan));return o;},
+exigibilidade:function(){var o=[];o.push(T("Dava para agir",200,110,32,C.purple));o.push(T("de outro jeito?",200,156,32,C.purple));o=o.concat(seta(200,186,200,228,C.green));o.push(T("sem isso, sem culpa",200,270,25,C.green));return o;},
+obediencia:function(){var o=dois("ORDEM COMUM","cumpre, sem culpa",C.cyan,"ORDEM CRIMINOSA","desobedece",C.red);o.push(T("art. 22: só pune quem ordenou",200,252,23,C.yellow));return o;},
+resistivel:function(){var o=dois("IRRESISTÍVEL","apaga a culpa",C.green,"RESISTÍVEL","só atenua",C.orange);o.push(T("tamanho da ameaça decide",200,252,24,C.yellow));return o;},
+caso:function(){var o=[];["ameaça imediata","sem saída real","sem exigibilidade"].forEach(function(t,i){var y=42+i*66;o=o.concat(check(76,y+18,1.1,C.green));o.push(T(t,232,y+28,24,[C.red,C.orange,C.green][i]));});o.push(T("sem culpabilidade",200,272,27,C.green));return o;},
+caso2:function(){var o=[];o.push(T("entende em parte",200,100,30,C.purple));o=o.concat(seta(200,128,200,170,C.ink));o.push(T("SEMI-IMPUTÁVEL",200,216,30,C.orange));o.push(T("pena reduzida, art. 26",200,262,24,C.yellow));return o;},
+pegadinha1:function(){return negado("culpabilidade = dolo?","reprovação da pessoa");},
+pegadinha2:function(){return negado("bêbado sempre escapa?","voluntária responde");},
+questao1:function(){var o=[];o.push(T("menor de 17 anos?",200,110,32,C.cyan));o.push(T("qual regime se aplica?",200,190,25,C.orange));return o;},
+gabarito1:function(){return gab("B","inimputável, art. 27");},
+questao2:function(){var o=[];o.push(T("ameaça irresistível?",200,110,30,C.red));o.push(T("qual elemento falta?",200,190,25,C.orange));return o;},
+gabarito2:function(){return gab("C","coação, art. 22");},
+flash:function(){return flashGen([["Três elementos?","capacidade, saber, exigir",C.yellow],["Menoridade?","art. 27",C.orange],["Coação?","art. 22",C.red]]);}
+};
+
+
+/* capa com imagem vazada */
+/* capa com imagem vazada */
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+function svgItem(it){
+  if(it.k==="p")return '<path d="'+it.d+'" fill="'+it.f+'" stroke="'+it.c+'" stroke-width="'+it.w+
+    '" stroke-linecap="round" stroke-linejoin="round"/>';
+  return '<text x="'+it.x+'" y="'+it.y+'" font-size="'+it.s+'" fill="'+it.c+
+    '" text-anchor="'+it.a+'">'+esc(it.txt)+'</text>';
+}
+
+/* ===== monta cenas ===== */
+function wordsHTML(html){
+  /* quebra em palavras preservando <b> simples */
+  var tmp=document.createElement("div");tmp.innerHTML=html;
+  function walk(node,strong){
+    var out="";
+    node.childNodes.forEach(function(n){
+      if(n.nodeType===3){
+        n.textContent.split(/(\s+)/).forEach(function(w){
+          if(!w)return;
+          if(/^\s+$/.test(w)){out+=" ";return;}
+          out+='<span class="w'+(strong?" hl":"")+'">'+esc(w)+"</span>";
+        });
+      }else if(n.nodeType===1){
+        out+=walk(n,strong||n.tagName==="B");
+      }
+    });
+    return out;
+  }
+  return walk(tmp,false);
+}
+var scenesEl=document.getElementById("scenes");
+var sceneObjs=[];
+var SVGNS="http://www.w3.org/2000/svg";
+function clamp01(v){return v<0?0:v>1?1:v;}
+/* velocidade de mao: acelera e freia de leve, sem nunca voltar nem saltar */
+function easeWrite(q){return q-0.10*Math.sin(2*Math.PI*q)/(2*Math.PI);}
+var chapterIdx=-1,prevTag=null;
+SCENES.forEach(function(sc,i){
+  var tag=sc[0],title=sc[1],ini=sc[2],fim=sc[3],draw=sc[4],concl=sc[6];
+  /* As linhas vinham aninhadas um nivel a mais ([[[texto,cor],...]]),
+     e a cor vazava como texto na lousa. Desaninha uma vez, aqui. */
+  var lines=sc[5];
+  if(lines.length===1&&Array.isArray(lines[0])&&Array.isArray(lines[0][0]))lines=lines[0];
+  var color=PART_COLOR[tag]||C.yellow;
+  var isImg=draw.indexOf("img:")===0;
+  var newChapter=tag!==prevTag;prevTag=tag;
+  if(newChapter)chapterIdx++;
+  var chapterEl=null;
+  if(newChapter&&chapterIdx>0){
+    chapterEl=document.createElement("div");
+    chapterEl.className="chapter"+(chapterIdx%2?" alt":"");
+    chapterEl.style.color=color;chapterEl.style.setProperty("--ch",color);
+    chapterEl.innerHTML='<div class="ch-line"></div><div class="ch-inner">'+
+      '<div class="ch-area">Área · <b>Direito Penal</b> · Aula 10</div>'+
+      '<div class="ch-name">'+esc(tag)+"</div>"+
+      '<div class="ch-tema">Tema · <b>Noções Gerais de Direito Penal</b></div></div>';
+    scenesEl.appendChild(chapterEl);
+  }
+  var sec=document.createElement("section");
+  sec.className="scene"+(chapterIdx%2?" alt":"");sec.id="cena-"+(i+1);
+  sec.style.setProperty("--lc",color);
+  var linesHTML=lines.map(function(l){
+    return '<span class="ln" style="color:'+l[1]+';--lc:'+l[1]+'">'+wordsHTML(l[0])+"</span>";
+  }).join("");
+  sec.innerHTML=
+    '<span class="tag" style="color:'+color+'">'+esc(tag)+"</span>"+
+    "<h2>"+wordsHTML(title)+"</h2>"+
+    '<div class="lines">'+linesHTML+"</div>"+
+    '<div class="drawwrap">'+
+    (isImg?'<span class="mancha" style="--stain-q:0;--stain:'+color+'"><img class="vazada" alt="" src="https://pub-2253df1d9e164219b3c862e4877c6f3f.r2.dev/direito-desenhado/penal-nocoes-gerais/aula-10/'+draw.slice(4)+'.png"></span>':"")+
+    '<svg class="draw" viewBox="0 0 400 '+(isImg?44:300)+'" aria-hidden="true"></svg></div>'+
+    '<div class="concl" style="--lc:'+C.yellow+'">'+wordsHTML(concl)+"</div>";
+  scenesEl.appendChild(sec);
+  var svg=sec.querySelector("svg.draw");
+  var items=DRAW[draw]();
+  svg.innerHTML=items.map(svgItem).join("");
+  var nodes=Array.prototype.slice.call(svg.childNodes);
+  /* Cada contorno vira trechos curtos com pressao propria: curva lenta
+     engrossa e escurece o risco, reta rapida afina, comeco e fim afinam
+     como pouso e retirada da ponta. O no original fica so para
+     preenchimento e medicao exata do caminho. */
+  var drawItems=items.map(function(it,j){
+    var node=nodes[j],len=0,segments=[];
+    if(it.k==="p"){
+      try{len=node.getTotalLength();}catch(e){len=0;}
+      node.setAttribute("stroke","none");
+      if(it.f&&it.f!=="none")node.style.fillOpacity=0;
+      var nSeg=Math.max(1,Math.ceil(len/15)),anchor=node;
+      for(var si=0;si<nSeg;si++){
+        var s0=len*si/nSeg,s1=len*(si+1)/nSeg,pts=[],step=Math.max(2,(s1-s0)/6),ss;
+        for(ss=s0;ss<s1;ss+=step)pts.push(node.getPointAtLength(ss));
+        pts.push(node.getPointAtLength(s1));
+        var segLen=0,d="";
+        pts.forEach(function(pt,k){
+          d+=(k?"L":"M")+pt.x.toFixed(2)+" "+pt.y.toFixed(2);
+          if(k)segLen+=Math.hypot(pt.x-pts[k-1].x,pt.y-pts[k-1].y);
+        });
+        var pa=node.getPointAtLength(Math.max(0,s0-7)),pb=node.getPointAtLength(s0);
+        var pc=node.getPointAtLength(s1),pd=node.getPointAtLength(Math.min(len,s1+7));
+        var curv=Math.abs(Math.atan2(pd.y-pc.y,pd.x-pc.x)-Math.atan2(pb.y-pa.y,pb.x-pa.x));
+        if(curv>Math.PI)curv=2*Math.PI-curv;
+        var taper=nSeg>2?(si===0?0.86:(si===nSeg-1?0.84:1)):1;
+        var pressure=Math.min(1.22,Math.max(0.80,
+          0.88+Math.min(0.26,curv*0.30)+0.05*Math.sin(s0*0.13+j*1.7)))*taper;
+        var seg=document.createElementNS(SVGNS,"path");
+        seg.setAttribute("d",d);seg.setAttribute("fill","none");
+        seg.setAttribute("stroke",it.c);
+        seg.setAttribute("stroke-width",(it.w*pressure).toFixed(2));
+        seg.setAttribute("stroke-linecap","round");
+        seg.setAttribute("stroke-linejoin","round");
+        seg.setAttribute("opacity",Math.min(1,Math.max(0.82,0.84+0.38*(pressure-0.80))).toFixed(2));
+        seg.style.strokeDasharray=segLen;
+        seg.style.strokeDashoffset=segLen;
+        seg.style.visibility="hidden"; /* ponta redonda nao vira pontinho antes da hora */
+        svg.insertBefore(seg,anchor.nextSibling);anchor=seg;
+        segments.push({el:seg,s0:s0,s1:s1,segLen:segLen,pressure:pressure});
+      }
+    }else{
+      node.style.clipPath="inset(-48% 112% -48% -14%)";
+      node.style.opacity=0;
+    }
+    return {it:it,node:node,len:len,segments:segments,f0:0,f1:0};
+  });
+  var titleW=Array.prototype.slice.call(sec.querySelectorAll("h2 .w"));
+  var lineWs=Array.prototype.slice.call(sec.querySelectorAll(".lines .ln")).map(function(ln){
+    return Array.prototype.slice.call(ln.querySelectorAll(".w"));
+  });
+  var conclW=Array.prototype.slice.call(sec.querySelectorAll(".concl .w"));
+  /* Coreografia unica do lapis: titulo, linha, trecho do desenho,
+     proxima linha, resto do desenho, conclusao. Entre acoes, um vao
+     curto em que o lapis levanta e viaja ate o proximo inicio.
+     Nada e desenhado por dois lugares ao mesmo tempo. */
+  var actions=[];
+  function pushAction(a){
+    if(actions.length)actions.push({k:"gap",w:a.gapBefore||0.22});
+    actions.push(a);
+  }
+  function pushWords(arr,col,gapFirst){
+    arr.forEach(function(el,k){
+      pushAction({k:"word",el:el,color:col,
+        w:0.55+el.textContent.length*0.34,gapBefore:k===0?gapFirst:0.16});
+    });
+  }
+  pushWords(titleW,"#ffffff",0);
+  var imgEl0=sec.querySelector(".vazada");
+  var chunk=Math.max(1,Math.ceil(drawItems.length/Math.max(1,lines.length)));
+  lines.forEach(function(l,li){
+    pushWords(lineWs[li]||[],l[1],0.34);
+    if(isImg&&li===0)
+      pushAction({k:"img",el:imgEl0,color:color,w:3.4,gapBefore:0.30});
+    drawItems.slice(li*chunk,(li+1)*chunk).forEach(function(d){
+      pushAction({k:"draw",d:d,color:d.it.c,gapBefore:0.30,
+        w:d.it.k==="p"?0.5+d.len/48:0.5+d.it.txt.length*0.30});
+    });
+  });
+  if(drawItems.length>chunk*lines.length){
+    drawItems.slice(chunk*lines.length).forEach(function(d){
+      pushAction({k:"draw",d:d,color:d.it.c,gapBefore:0.30,
+        w:d.it.k==="p"?0.5+d.len/48:0.5+d.it.txt.length*0.30});
+    });
+  }
+  var conclFirstIdx=actions.length;
+  pushWords(conclW,C.yellow,0.38);
+  var totalW=actions.reduce(function(sum,a){return sum+a.w;},0);
+  var cursor=0.008,span=0.947; /* fim em 0,955: sobra a viagem p/ proxima cena */
+  actions.forEach(function(a){
+    a.f0=cursor;a.f1=cursor+span*a.w/totalW;cursor=a.f1;
+    if(a.k==="draw"){a.d.f0=a.f0;a.d.f1=a.f1;}
+  });
+  var prevA=null;
+  actions.forEach(function(a,ai){
+    if(a.k==="gap"){
+      a.prev=prevA;
+      for(var k=ai+1;k<actions.length;k++)if(actions[k].k!=="gap"){a.next=actions[k];break;}
+    }else prevA=a;
+  });
+  var conclStart=actions[conclFirstIdx+1]?actions[conclFirstIdx+1].f0:0.85;
+  sceneObjs.push({sec:sec,svg:svg,ini:ini,fim:fim,title:title,tag:tag,color:color,
+    items:drawItems,actions:actions,conclStart:conclStart,chapterIdx:chapterIdx,
+    chapterEl:chapterEl,vbH:isImg?44:300,
+    tagEl:sec.querySelector(".tag"),conclEl:sec.querySelector(".concl"),imgEl:sec.querySelector(".vazada"),state:-1});
+});
+/* a virada do proximo capitulo nasce na viagem do lapis, no fim da
+   cena anterior, sem tela seca e sem parar a descida */
+sceneObjs.forEach(function(s,i){
+  var nx=sceneObjs[i+1];
+  s.nextChapterEl=nx&&nx.chapterEl?nx.chapterEl:null;
+});
+
+/* menu de partes */
+function fmt(t){t=Math.max(0,Math.floor(t));return Math.floor(t/60)+":"+("0"+(t%60)).slice(-2);}
+var partsList=document.getElementById("partsList");
+var chapters=[];
+sceneObjs.forEach(function(s,i){
+  var last=chapters[chapters.length-1];
+  if(!last||last.tag!==s.tag)
+    chapters.push({tag:s.tag,color:s.color,ini:s.ini,fim:s.fim,first:i,count:1});
+  else{last.fim=s.fim;last.count++;}
+});
+var partBtns=chapters.map(function(ch,i){
+  var b=document.createElement("button");b.className="part";b.style.color=ch.color;
+  b.innerHTML='<span class="num">'+(i+1)+'</span><span class="tt"><b style="color:var(--ink)">'+
+    esc(ch.tag)+"</b><span>começa em "+fmt(ch.ini)+" · dura "+
+    Math.round(ch.fim-ch.ini)+"s · "+ch.count+" cenas</span></span><span class=\"chk\"></span>";
+  b.addEventListener("click",function(){seekTo(ch.ini+0.02,true);closeDrawer();});
+  partsList.appendChild(b);return b;
+});
+
+/* ===== motor de sincronia ===== */
+var audio=document.getElementById("audio");
+audio.playbackRate=1; /* Droll Barge, mesma voz da lousa anterior */
+var pencilWrap=document.getElementById("pencilWrap");
+var pencilSvg=document.getElementById("pencil");
+var pencilShadow=document.getElementById("pencilShadow");
+var tipDot=document.getElementById("tipDot");
+var pencilFills=Array.prototype.slice.call(document.querySelectorAll(".pBodyFill"));
+var started=false,following=true,currentIdx=-1;
+/* camera continua: a ponta do lapis e a referencia, sempre perto do
+   meio da area visivel. camY e a rolagem suavizada por mola. */
+var camY=null,camVel=0,camSnap=false,tipVelY=0,prevTipDocY=null,lastPtDocY=null,anchorY=null;
+var pencilAngle=38,pencilColor="",lastTip=null,lastDustAt=0,auditing=false;
+var reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+var btnPlay=document.getElementById("btnPlay"),btnBack=document.getElementById("btnBack");
+
+/* poeira de grafite: piscina fixa de particulas, sem criar no por quadro */
+var dustPool=[];
+for(var di=0;di<36;di++){
+  var dd=document.createElement("div");dd.className="dust";document.body.appendChild(dd);
+  dustPool.push({el:dd,life:0,x:0,y:0,vx:0,vy:0,size:2});
+}
+var dustIdx=0;
+function spawnDust(x,y,color,pressure){
+  if(reducedMotion||auditing)return;
+  var n=pressure>1.02?2:1;
+  for(var k=0;k<n;k++){
+    var d=dustPool[dustIdx++%dustPool.length];
+    d.life=1;d.x=x+(Math.random()-0.5)*5;d.y=y+(Math.random()-0.5)*3;
+    d.vx=(Math.random()-0.5)*14;d.vy=8+Math.random()*16;
+    d.size=1.6+Math.random()*1.8;
+    d.el.style.width=d.size+"px";d.el.style.height=d.size+"px";
+    d.el.style.background=color;
+  }
+}
+function updateDust(dt){
+  dustPool.forEach(function(d){
+    if(d.life<=0)return;
+    d.life-=dt/0.55;d.x+=d.vx*dt;d.y+=d.vy*dt;d.vy+=26*dt;
+    if(d.life<=0){d.el.style.opacity=0;return;}
+    d.el.style.opacity=(0.5*d.life).toFixed(2);
+    d.el.style.transform="translate("+d.x+"px,"+d.y+"px)";
+  });
+}
+function clearDust(){dustPool.forEach(function(d){d.life=0;d.el.style.opacity=0;});}
+
+function applyScene(s,p){
+  /* p: progresso 0..1 na cena. Tinta e ponta usam o mesmo q suavizado,
+     logo a ponta fica exatamente no fim visivel de cada traco. */
+  s.sec.style.setProperty("--sep",p>0.002?0.08:0);
+  s.tagEl.style.opacity=clamp01(p/0.012);
+  if(s.nextChapterEl)
+    s.nextChapterEl.style.setProperty("--cq",clamp01((p-0.955)/0.045).toFixed(3));
+  s.conclEl.style.setProperty("--ca",clamp01((p-(s.conclStart-0.02))/0.03).toFixed(3));
+  s.actions.forEach(function(a){
+    if(a.k==="gap")return;
+    var qe=easeWrite(clamp01((p-a.f0)/(a.f1-a.f0)));
+    if(a.k==="word"){
+      a.el.style.opacity=qe<=0?0:1;
+      a.el.style.clipPath="inset(-48% "+(112-112*qe).toFixed(2)+"% -48% -14%)";
+    }else if(a.k==="img"){
+      if(a.el.parentElement)a.el.parentElement.style.setProperty("--stain-q",Math.min(1,qe*1.28).toFixed(3));
+      var iq=clamp01((qe-0.08)/0.92);
+      a.el.style.clipPath="inset(0 "+(100-100*iq).toFixed(2)+"% 0 0)";
+    }else if(a.d.it.k==="p"){
+      var drawn=a.d.len*qe;
+      a.d.segments.forEach(function(seg){
+        var qs=clamp01((drawn-seg.s0)/Math.max(0.001,seg.s1-seg.s0));
+        seg.el.style.strokeDashoffset=seg.segLen*(1-qs);
+        seg.el.style.visibility=qs<=0?"hidden":"visible";
+      });
+      if(a.d.it.f&&a.d.it.f!=="none")
+        a.d.node.style.fillOpacity=qe<0.55?0:(qe-0.55)/0.45;
+    }else{
+      a.d.node.style.opacity=qe<=0?0:1;
+      a.d.node.style.clipPath="inset(-48% "+(112-112*qe).toFixed(2)+"% -48% -14%)";
+    }
+  });
+}
+sceneObjs.forEach(function(s){applyScene(s,0);s.state=0;});
+function setSceneState(idx,t){
+  sceneObjs.forEach(function(s,i){
+    var p;
+    if(t>=s.fim)p=1;else if(t<=s.ini)p=0;else p=(t-s.ini)/(s.fim-s.ini);
+    if(i===idx||s.state!==p){applyScene(s,p);s.state=p;}
+  });
+}
+function sceneAt(t){
+  for(var i=0;i<sceneObjs.length;i++)if(t<sceneObjs[i].fim)return i;
+  return sceneObjs.length-1;
+}
+function actionAt(s,p){
+  for(var i=0;i<s.actions.length;i++)
+    if(p>=s.actions[i].f0&&p<s.actions[i].f1)return s.actions[i];
+  return null;
+}
+/* Ponto exato da ponta para uma acao no progresso qe, em px da tela.
+   Traco: getPointAtLength do comprimento real ja desenhado.
+   Texto: borda da mascara, com sobe e desce de letra em letra. */
+function actionPoint(s,a,qe){
+  if(a.k==="img"){
+    var ri=a.el.getBoundingClientRect();
+    return {x:ri.left+ri.width*qe,
+      y:ri.top+ri.height*(0.5+0.34*Math.sin(qe*Math.PI*2.2)),
+      theta:Math.cos(qe*Math.PI*2.2)*0.7,pressure:0.85,color:a.color};
+  }
+  if(a.k==="word"){
+    var r=a.el.getBoundingClientRect();
+    var chars=Math.max(1,a.el.textContent.length);
+    var wig=Math.abs(Math.sin(qe*chars*Math.PI));
+    return {x:r.left+r.width*(-0.03+1.03*qe),
+      y:r.bottom-r.height*0.20-wig*r.height*0.20,
+      theta:-0.55*Math.cos(qe*chars*Math.PI),
+      pressure:0.72+0.30*wig,color:a.color};
+  }
+  var d=a.d,r2=s.svg.getBoundingClientRect();
+  if(d.it.k==="p"){
+    var at=d.len*qe,pt=d.node.getPointAtLength(at);
+    var p1=d.node.getPointAtLength(Math.max(0,at-2));
+    var p2=d.node.getPointAtLength(Math.min(d.len,at+2));
+    var pressure=0.9;
+    d.segments.forEach(function(seg){if(at>=seg.s0&&at<=seg.s1)pressure=seg.pressure;});
+    return {x:r2.left+pt.x/400*r2.width,y:r2.top+pt.y/s.vbH*r2.height,
+      theta:Math.atan2(p2.y-p1.y,p2.x-p1.x),pressure:pressure,color:a.color};
+  }
+  var bb=d.node.getBBox(),chars2=Math.max(1,d.it.txt.length);
+  var wig2=Math.abs(Math.sin(qe*chars2*Math.PI));
+  return {x:r2.left+(bb.x+bb.width*(-0.03+1.03*qe))/400*r2.width,
+    y:r2.top+(bb.y+bb.height*0.80-wig2*bb.height*0.20)/s.vbH*r2.height,
+    theta:-0.5*Math.cos(qe*chars2*Math.PI),
+    pressure:0.72+0.30*wig2,color:a.color};
+}
+function travelPoint(from,to,u){
+  var ue=u*u*(3-2*u);
+  var dist=Math.hypot(to.x-from.x,to.y-from.y);
+  var liftH=Math.min(44,Math.max(12,dist*0.18));
+  return {x:from.x+(to.x-from.x)*ue,
+    y:from.y+(to.y-from.y)*ue-Math.sin(Math.PI*u)*liftH,
+    theta:0,pressure:0.6,color:to.color,lift:Math.sin(Math.PI*u)};
+}
+function positionPencil(idx,p,dt){
+  var s=sceneObjs[idx],acts=s.actions;
+  var first=acts[0],last=acts[acts.length-1],pt;
+  if(p<first.f0){
+    pt=actionPoint(s,first,0);pt.lift=clamp01(1-p/Math.max(0.001,first.f0));
+  }else if(p>=last.f1){
+    if(idx<sceneObjs.length-1){
+      var u=clamp01((p-last.f1)/Math.max(0.001,1-last.f1));
+      var ns=sceneObjs[idx+1];
+      pt=travelPoint(actionPoint(s,last,1),actionPoint(ns,ns.actions[0],0),u);
+    }else{
+      pt=actionPoint(s,last,1);
+      pt.lift=clamp01((p-last.f1)/0.03);
+    }
+  }else{
+    var a=actionAt(s,p)||last;
+    if(a.k==="gap"){
+      var u2=clamp01((p-a.f0)/(a.f1-a.f0));
+      pt=travelPoint(actionPoint(s,a.prev,1),actionPoint(s,a.next,0),u2);
+    }else{
+      pt=actionPoint(s,a,easeWrite(clamp01((p-a.f0)/(a.f1-a.f0))));
+      pt.lift=0;
+    }
+  }
+  /* inclinacao segue a tangente, girando em torno da ponta: nao descola */
+  var target=38+17*Math.sin(pt.theta||0);
+  target=Math.min(57,Math.max(19,target));
+  if(pt.x>window.innerWidth-120)target=Math.min(target,24);
+  target=target+(33-target)*pt.lift*0.7;
+  pencilAngle+=(target-pencilAngle)*(1-Math.exp(-Math.max(0.001,dt)*11));
+  pencilWrap.style.transform="translate("+pt.x.toFixed(2)+"px,"+pt.y.toFixed(2)+"px)";
+  pencilSvg.style.transform="rotate("+pencilAngle.toFixed(2)+"deg) translateY("+
+    (-pt.lift*13).toFixed(2)+"px) scale("+(1+pt.lift*0.035).toFixed(3)+")";
+  pencilShadow.style.transform="translate(-50%,-50%) scale("+
+    (1+pt.lift*0.55).toFixed(2)+","+(1+pt.lift*0.30).toFixed(2)+")";
+  pencilShadow.style.opacity=Math.max(0.06,0.30+0.16*pt.pressure-pt.lift*0.22).toFixed(2);
+  tipDot.style.opacity=pt.lift<0.15?0.55:0;
+  /* corpo na cor da tinta; titulo e linha em branco usam a cor do capitulo */
+  if(pt.color==="#ffffff"||pt.color===C.ink)pt.color=s.color;
+  if(pt.color!==pencilColor){
+    pencilColor=pt.color;
+    pencilFills.forEach(function(f){f.setAttribute("fill",pt.color);});
+    tipDot.style.background=pt.color;tipDot.style.color=pt.color;
+  }
+  var now=performance.now();
+  if(!audio.paused&&pt.lift<0.2&&now-lastDustAt>65&&
+     (!lastTip||Math.hypot(pt.x-lastTip.x,pt.y-lastTip.y)>2)){
+    lastDustAt=now;spawnDust(pt.x,pt.y,pt.color,pt.pressure);
+  }
+  lastTip={x:pt.x,y:pt.y};
+  pencilWrap.classList.add("show");
+  return pt;
+}
+function updatePencil(idx,t,dt){
+  if(!started){pencilWrap.classList.remove("show");return null;}
+  var s=sceneObjs[idx];
+  return positionPencil(idx,clamp01((t-s.ini)/(s.fim-s.ini)),dt);
+}
+/* Meio da area livre entre o topo fixo e o player: a referencia. */
+function camRefY(){return 60+(window.innerHeight-60-76)/2;}
+function showBackBtn(){
+  var below=lastPtDocY==null||lastPtDocY>window.scrollY+camRefY();
+  btnBack.textContent=(below?"↓":"↑")+" Retomar a aula";
+  btnBack.classList.add("show");
+}
+/* Camera que acompanha o desenho sem pular de cena em cena:
+   - o alvo e a ponta do lapis no meio da tela, nao o fim da cena;
+   - um adiantamento proporcional a velocidade de descida faz a tela
+     comecar a descer junto com o lapis, sem esperar ele chegar embaixo;
+   - mola criticamente amortecida move a rolagem devagar, sem tranco,
+     e a subida (volta para a proxima linha) e bem mais lenta que a
+     descida, para a tela nao ficar balancando atras de cada traco. */
+function followCamera(pt,dt){
+  if(!pt)return;
+  var docY=pt.y+window.scrollY;
+  lastPtDocY=docY;
+  if(!following){
+    /* rolagem livre da pessoa: camera dorme onde ela deixou e a
+       velocidade zera, para retomar deslizando sem salto. */
+    camY=window.scrollY;camVel=0;tipVelY=0;prevTipDocY=docY;anchorY=null;
+    return;
+  }
+  var rawVel=prevTipDocY==null||dt<=0?0:(docY-prevTipDocY)/dt;
+  prevTipDocY=docY;
+  rawVel=Math.max(-900,Math.min(900,rawVel));
+  tipVelY+=(rawVel-tipVelY)*(1-Math.exp(-dt*4.5));
+  /* ancora suavizada: o elemento sendo montado fica perto do meio,
+     mas traco que sobe e desce dentro do desenho nao balanca a tela.
+     Desce mais rapido do que sobe, sempre em movimento continuo. */
+  if(anchorY==null||camSnap)anchorY=docY;
+  else if(docY>anchorY)anchorY+=(docY-anchorY)*(1-Math.exp(-dt*1.7));
+  var lead=reducedMotion?0:(tipVelY>0?Math.min(80,tipVelY*0.36)
+                                      :0);
+  var maxY=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
+  var desired=Math.max(0,Math.min(maxY,anchorY+lead-camRefY()));
+  if(camSnap||camY==null||reducedMotion){
+    camY=desired;camVel=0;camSnap=false;
+  }else{
+    var diff=desired-camY,omega=2.3;
+    camVel+=(omega*omega*diff-2*omega*camVel)*dt;
+    /* perto da ponta, devagar; longe (abertura, voltar), alcanca
+       deslizando sem salto e volta ao ritmo calmo ao aproximar */
+    var cap=280+Math.min(620,Math.abs(diff)*0.9);
+    camVel=diff<=0?Math.max(0,camVel*Math.exp(-dt*7)):Math.max(0,Math.min(cap,camVel));
+    camY=Math.max(0,Math.min(maxY,camY+camVel*dt));
+  }
+  var before=window.scrollY;
+  if(Math.abs(camY-before)>0.05)window.scrollTo(0,camY);
+  /* a ponta foi medida antes da rolagem deste quadro: compensa o
+     deslocamento para o lapis nao tremer um quadro atras da tela */
+  var delta=window.scrollY-before;
+  if(delta)pencilWrap.style.transform=
+    "translate("+pt.x.toFixed(2)+"px,"+(pt.y-delta).toFixed(2)+"px)";
+}
+var lastTs=0;
+function tick(ts){
+  var dt=lastTs?Math.min(0.05,(ts-lastTs)/1000):0.016;lastTs=ts;
+  var t=audio.currentTime||0;
+  var idx=sceneAt(t);
+  if(started){
+    setSceneState(idx,t);
+    if(idx!==currentIdx){
+      currentIdx=idx;
+      document.getElementById("sceneLbl").textContent=sceneObjs[idx].tag;
+      document.getElementById("partLbl").textContent=fmt(sceneObjs[idx].ini)+" de "+fmt(DUR);
+      partBtns.forEach(function(b,i){
+        b.classList.toggle("now",i===sceneObjs[idx].chapterIdx);
+        b.querySelector(".chk").textContent=i<sceneObjs[idx].chapterIdx?"✓":"";
+      });
+    }
+    /* sem salto de cena: a camera desce o tempo todo atras da ponta,
+       inclusive na viagem do lapis de uma cena para a proxima */
+    followCamera(updatePencil(idx,t,dt),dt);
+  }
+  updateDust(dt);
+  document.getElementById("trackFill").style.width=(100*t/DUR)+"%";
+  document.getElementById("timeLbl").textContent=fmt(t)+" / "+fmt(Math.round(DUR));
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+/* ===== controles ===== */
+function seekTo(t,play,glide){
+  started=true;following=true;btnBack.classList.remove("show");var coverEl=document.getElementById("cover");if(coverEl&&!coverEl.classList.contains("gone")){coverEl.classList.add("gone");void document.body.offsetHeight;}
+  clearDust();lastTip=null;
+  /* salto de tempo corta direto para a ponta no meio; saindo da capa,
+     desliza da posicao atual ate ela, no mesmo movimento da camera */
+  camSnap=!glide;camVel=0;tipVelY=0;prevTipDocY=null;anchorY=null;
+  if(glide)camY=window.scrollY;
+  audio.currentTime=Math.min(Math.max(t,0),DUR-0.05);
+  currentIdx=-1;
+  var idx=sceneAt(audio.currentTime);
+  setSceneState(idx,audio.currentTime);
+  if(play)audio.play();
+  syncPlayBtn();
+}
+function syncPlayBtn(){
+  btnPlay.textContent=audio.paused?"▶ Continuar":"⏸ Pausar";
+}
+document.getElementById("btnStart").addEventListener("click",function(){seekTo(0,true,false);});
+btnPlay.addEventListener("click",function(){
+  if(audio.ended){seekTo(0,true);return;}
+  if(!started){seekTo(0,true,false);return;}
+  if(audio.paused)audio.play();else audio.pause();
+  syncPlayBtn();
+});
+document.getElementById("btnRestart").addEventListener("click",function(){seekTo(0,true);});
+audio.addEventListener("play",syncPlayBtn);
+audio.addEventListener("pause",syncPlayBtn);
+audio.addEventListener("ended",function(){
+  syncPlayBtn();clearDust();
+  partBtns.forEach(function(b){b.querySelector(".chk").textContent="✓";});
+});
+document.getElementById("track").addEventListener("click",function(e){
+  var r=this.getBoundingClientRect();
+  seekTo(DUR*Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),!audio.paused||!started);
+});
+
+/* gaveta */
+var drawer=document.getElementById("drawer"),scrim=document.getElementById("scrim");
+function openDrawer(){drawer.classList.add("open");scrim.classList.add("open");
+  drawer.removeAttribute("inert");drawer.setAttribute("aria-hidden","false");}
+function closeDrawer(){drawer.classList.remove("open");scrim.classList.remove("open");
+  drawer.setAttribute("inert","");drawer.setAttribute("aria-hidden","true");}
+document.getElementById("btnPartes").addEventListener("click",openDrawer);
+document.getElementById("btnCloseDrawer").addEventListener("click",closeDrawer);
+scrim.addEventListener("click",closeDrawer);
+
+/* Rolagem livre sem pausar: gesto da pessoa solta a camera na hora,
+   sem ela brigar puxando de volta. Gaveta, topo e player nao contam. */
+["wheel","touchmove"].forEach(function(ev){
+  window.addEventListener(ev,function(e){
+    if(!started||!following||audio.ended)return;
+    if(e.target&&e.target.closest&&e.target.closest("#drawer,#player,header"))return;
+    following=false;showBackBtn();
+  },{passive:true});
+});
+window.addEventListener("scroll",function(){
+  if(!started||audio.ended){btnBack.classList.remove("show");return;}
+  if(following){
+    /* rolagem que a camera nao fez (barra, teclado): solta tambem */
+    if(camY!=null&&Math.abs(window.scrollY-camY)>28){
+      following=false;showBackBtn();
+    }
+  }else showBackBtn();
+},{passive:true});
+btnBack.addEventListener("click",function(){
+  /* retoma deslizando de onde a pessoa esta ate a ponta no meio */
+  following=true;btnBack.classList.remove("show");
+  camY=window.scrollY;camVel=0;camSnap=false;anchorY=null;
+});
+
+/* Estado da camera para conferencia: ponta, meio de referencia e
+   distancia entre os dois em px da tela. */
+window.__cameraState=function(){
+  return {following:following,camY:camY==null?null:+camY.toFixed(1),
+    scrollY:+window.scrollY.toFixed(1),refY:+camRefY().toFixed(1),
+    pontaTelaY:lastPtDocY==null?null:+(lastPtDocY-window.scrollY).toFixed(1),
+    desvioDoMeio:lastPtDocY==null?null:
+      +(lastPtDocY-window.scrollY-camRefY()).toFixed(1),
+    velPonta:+tipVelY.toFixed(1),cena:currentIdx+1,
+    tempo:+(audio.currentTime||0).toFixed(2),pausado:audio.paused};
+};
+/* Auditoria da ponta: em instantes intermediarios de todas as cenas,
+   mede a distancia entre a ponta grafite e o fim visivel do traco
+   (pelo dashoffset real do trecho) ou a borda da mascara do texto. */
+window.__pencilAudit=function(){
+  var maxPath=0,maxWord=0,nP=0,nW=0,wasStarted=started;
+  var frag=0,checks=0;
+  auditing=true;started=true;
+  /* zero, meio e final: nada visivel antes da hora, tudo visivel depois */
+  sceneObjs.forEach(function(s){
+    [0,0.5,1].forEach(function(p){
+      applyScene(s,p);
+      s.actions.forEach(function(a){
+        if(a.k==="gap")return;
+        checks++;
+        var shown;
+        if(a.k==="img"){var mm=/inset\(0 ([-\d.]+)%/.exec(a.el.style.clipPath);
+          shown=mm&&parseFloat(mm[1])<99.9;}
+        else if(a.k==="word")shown=parseFloat(a.el.style.opacity)>0;
+        else if(a.d.it.k==="p")shown=a.d.segments.some(function(seg){
+          return seg.el.style.visibility!=="hidden"&&
+            parseFloat(seg.el.style.strokeDashoffset)<seg.segLen-0.01;});
+        else shown=parseFloat(a.d.node.style.opacity)>0;
+        if(p<=a.f0&&shown)frag++;
+        if(p>=a.f1&&!shown)frag++;
+      });
+    });
+  });
+  sceneObjs.forEach(function(s,idx){
+    [0.14,0.30,0.46,0.62,0.78,0.90].forEach(function(p){
+      applyScene(s,p);positionPencil(idx,p,1);
+      var a=actionAt(s,p);
+      if(!a||a.k==="gap")return;
+      var tip=tipDot.getBoundingClientRect();
+      var tx=tip.left+tip.width/2,ty=tip.top+tip.height/2;
+      if(a.k==="draw"&&a.d.it.k==="p"){
+        var seg=null;
+        a.d.segments.forEach(function(sg){
+          if(parseFloat(sg.el.style.strokeDashoffset)<sg.segLen-0.01)seg=sg;
+        });
+        if(!seg)return;
+        var drawnSeg=seg.segLen-parseFloat(seg.el.style.strokeDashoffset);
+        var pt=seg.el.getPointAtLength(Math.min(seg.segLen,Math.max(0,drawnSeg)));
+        var r=s.svg.getBoundingClientRect();
+        var ex=r.left+pt.x/400*r.width,ey=r.top+pt.y/300*r.height;
+        maxPath=Math.max(maxPath,Math.hypot(tx-ex,ty-ey));nP++;
+      }else if(a.k==="word"){
+        var m=/inset\([^ ]+ ([-\d.]+)%/.exec(a.el.style.clipPath);
+        if(!m)return;
+        var r2=a.el.getBoundingClientRect();
+        var ex2=r2.left+r2.width*(1-parseFloat(m[1])/100);
+        maxWord=Math.max(maxWord,Math.abs(tx-ex2));nW++;
+      }
+    });
+    var t=audio.currentTime||0;
+    applyScene(s,t>=s.fim?1:t<=s.ini?0:(t-s.ini)/(s.fim-s.ini));
+  });
+  started=wasStarted;auditing=false;clearDust();
+  if(!started)pencilWrap.classList.remove("show");
+  var txt=document.body.innerText||"";
+  var semObjeto=txt.replace(/objeto material/gi,"");
+  return {cenas:sceneObjs.length,capitulos:chapters.length,
+    hexVisivel:(txt.match(/#[0-9a-f]{6}\b/gi)||[]).length,
+    codigoVisivel:(txt.match(/C\.(cyan|yellow|orange|green|red|purple|pink|ink|muted|blue)\b/g)||[]).length,
+    mencaoLivro:(txt.match(/livro/gi)||[]).length,
+    mencaoPDF:(txt.match(/pdf/gi)||[]).length,
+    mencaoMaterialOrigem:(semObjeto.match(/material|apostila/gi)||[]).length,
+    travessao:(txt.match(/—/g)||[]).length,
+    imagensVazadas:document.querySelectorAll(".vazada").length,
+    amostrasTraco:nP,amostrasTexto:nW,
+    erroMaxTracoPx:+maxPath.toFixed(2),erroMaxTextoPx:+maxWord.toFixed(2),
+    checagensFragmento:checks,fragmentosAdiantados:frag,
+    duracao:DUR,audio:audio.getAttribute("src")};
+};
+syncPlayBtn();
+</script>
+</body>
+</html>

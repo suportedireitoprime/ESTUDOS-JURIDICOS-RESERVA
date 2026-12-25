@@ -1,0 +1,99 @@
+# Teste Codemagic da build 165 do Estudos Jurídicos.
+# Sem gatilho automático: Mason inicia manualmente para não duplicar build nem gastar minutos.
+# Segredos ficam somente nos grupos seguros do Codemagic, nunca neste arquivo.
+workflows:
+  estudos-web-165:
+    name: Estudos Jurídicos Web 165
+    max_build_duration: 120
+    instance_type: mac_mini_m2
+    environment:
+      flutter: 3.50.4
+      java: 17
+      groups:
+        - estudos_app
+    scripts:
+      - name: Conferir segredos necessários sem mostrar valores
+        script: |
+          test -n "$SUPABASE_ANON_KEY"
+          test -n "$GOOGLE_MAPS_API_KEY"
+          BUILD_NUMERO="$(cat BUILD_NUMERO)"
+          test "$BUILD_NUMERO" = "165"
+          echo "Build $BUILD_NUMERO pronta para teste web."
+      - name: Baixar dependências
+        script: flutter pub get
+      - name: Analisar código
+        script: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: Rodar testes
+        script: flutter test --concurrency=4 --reporter=expanded --timeout=45s --dart-define=ESTUDOS_TESTE_SEM_LOGIN=true
+      - name: Compilar site
+        script: |
+          BUILD_NUMERO="$(cat BUILD_NUMERO)"
+          flutter build web --wasm --release --optimization-level=4 --tree-shake-icons --web-content-hash --no-web-resources-cdn \
+            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
+            --dart-define=BUILD_NUMERO="$BUILD_NUMERO" \
+            --dart-define=GOOGLE_MAPS_API_KEY="$GOOGLE_MAPS_API_KEY"
+          find build/web -name '*.symbols' -delete
+          find build/web -name '*.map' -delete
+          test -f build/web/canvaskit/canvaskit.wasm
+          test -f build/web/service_worker.js
+          tar -czf build/estudos-juridicos-web-165.tar.gz -C build/web .
+    artifacts:
+      - build/estudos-juridicos-web-165.tar.gz
+      - build/web/version.json
+
+  estudos-android-165:
+    name: Estudos Jurídicos Android 165
+    max_build_duration: 120
+    instance_type: mac_mini_m2
+    environment:
+      flutter: 3.50.4
+      java: 17
+      groups:
+        - estudos_app
+        - android_signing
+    scripts:
+      - name: Conferir segredos necessários sem mostrar valores
+        script: |
+          test -n "$SUPABASE_ANON_KEY"
+          test -n "$GOOGLE_MAPS_API_KEY"
+          test -n "$ANDROID_KEYSTORE_BASE64"
+          test -n "$ANDROID_KEYSTORE_PASSWORD"
+          test -n "$ANDROID_KEY_ALIAS"
+          test -n "$ANDROID_KEY_PASSWORD"
+          BUILD_NUMERO="$(cat BUILD_NUMERO)"
+          test "$BUILD_NUMERO" = "165"
+          echo "Build $BUILD_NUMERO pronta para teste Android."
+      - name: Preparar assinatura
+        script: |
+          export ANDROID_KEYSTORE_PATH="$CM_BUILD_DIR/estudos-release.p12"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | python3 -c 'import base64,sys; open(sys.argv[1],"wb").write(base64.b64decode(sys.stdin.read()))' "$ANDROID_KEYSTORE_PATH"
+          echo "ANDROID_KEYSTORE_PATH=$ANDROID_KEYSTORE_PATH" >> "$CM_ENV"
+      - name: Baixar dependências
+        script: flutter pub get
+      - name: Analisar código
+        script: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: Rodar testes
+        script: flutter test --concurrency=4 --reporter=expanded --timeout=45s --dart-define=ESTUDOS_TESTE_SEM_LOGIN=true
+      - name: Compilar APK arm64
+        script: |
+          BUILD_NUMERO="$(cat BUILD_NUMERO)"
+          flutter build apk --release --split-per-abi --target-platform android-arm64 \
+            --build-number="$((1000 + BUILD_NUMERO))" \
+            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
+            --dart-define=BUILD_NUMERO="$BUILD_NUMERO" \
+            --dart-define=GOOGLE_MAPS_API_KEY="$GOOGLE_MAPS_API_KEY"
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk build/estudos-juridicos-1.45.apk
+      - name: Compilar AAB Play
+        script: |
+          BUILD_NUMERO="$(cat BUILD_NUMERO)"
+          flutter build appbundle --release \
+            --build-number="$((1000 + BUILD_NUMERO))" \
+            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
+            --dart-define=BUILD_NUMERO="$BUILD_NUMERO" \
+            --dart-define=GOOGLE_MAPS_API_KEY="$GOOGLE_MAPS_API_KEY"
+          cp build/app/outputs/bundle/release/app-release.aab build/estudos-juridicos-1.45-play.aab
+          shasum -a 256 build/estudos-juridicos-1.45.apk build/estudos-juridicos-1.45-play.aab > build/SHA256SUMS.txt
+    artifacts:
+      - build/estudos-juridicos-1.45.apk
+      - build/estudos-juridicos-1.45-play.aab
+      - build/SHA256SUMS.txt

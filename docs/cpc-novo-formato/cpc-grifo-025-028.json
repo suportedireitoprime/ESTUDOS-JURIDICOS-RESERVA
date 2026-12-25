@@ -1,0 +1,148 @@
+{
+ "25": [
+  {
+   "termo": "Não compete à autoridade judiciária brasileira",
+   "tipo": "regra",
+   "importancia": "essencial",
+   "anotacao": "Com a cláusula válida e arguida, o juiz brasileiro não processa nem julga a ação."
+  },
+  {
+   "termo": "cláusula de eleição de foro exclusivo estrangeiro",
+   "tipo": "termoChave",
+   "importancia": "essencial",
+   "anotacao": "As partes escolheram só o foro de outro país para as brigas do contrato."
+  },
+  {
+   "termo": "em contrato internacional",
+   "tipo": "condicao",
+   "importancia": "essencial",
+   "anotacao": "A regra é para contrato que atravessa fronteiras."
+  },
+  {
+   "termo": "arguida pelo réu na contestação",
+   "tipo": "condicao",
+   "importancia": "essencial",
+   "anotacao": "O réu precisa levantar a cláusula na defesa, no momento próprio."
+  },
+  {
+   "termo": "Não se aplica o disposto no caput às hipóteses de competência internacional exclusiva",
+   "tipo": "excecao",
+   "importancia": "essencial",
+   "anotacao": "Imóvel, herança e partilha de bens no Brasil continuam só com juiz brasileiro."
+  }
+ ],
+ "26": [
+  {
+   "termo": "cooperação jurídica internacional será regida por tratado",
+   "tipo": "regra",
+   "importancia": "essencial",
+   "anotacao": "O tratado de que o Brasil faz parte é a base que rege a cooperação."
+  },
+  {
+   "termo": "respeito às garantias do devido processo legal",
+   "tipo": "termoChave",
+   "importancia": "essencial",
+   "anotacao": "Cooperar não pode atropelar as garantias do processo."
+  },
+  {
+   "termo": "igualdade de tratamento entre nacionais e estrangeiros",
+   "tipo": "termoChave",
+   "importancia": "essencial",
+   "anotacao": "Nacionais e estrangeiros, residentes ou não, têm o mesmo acesso à justiça."
+  },
+  {
+   "termo": "assistência judiciária aos necessitados",
+   "tipo": "alcance",
+   "importancia": "alta",
+   "anotacao": "Quem não pode pagar não fica sem assistência na cooperação."
+  },
+  {
+   "termo": "publicidade processual",
+   "tipo": "regra",
+   "importancia": "alta",
+   "anotacao": "A regra é publicidade, com exceção do sigilo previsto em lei."
+  },
+  {
+   "termo": "existência de autoridade central",
+   "tipo": "termoChave",
+   "importancia": "essencial",
+   "anotacao": "Existe canal oficial para recepção e transmissão dos pedidos."
+  },
+  {
+   "termo": "poderá realizar-se com base em reciprocidade",
+   "tipo": "condicao",
+   "importancia": "alta",
+   "anotacao": "Sem tratado, a cooperação pode se apoiar em reciprocidade diplomática."
+  },
+  {
+   "termo": "Ministério da Justiça exercerá as funções de autoridade central",
+   "tipo": "regra",
+   "importancia": "alta",
+   "anotacao": "Sem designação específica, o Ministério da Justiça assume a autoridade central."
+  }
+ ],
+ "27": [
+  {
+   "termo": "citação, intimação e notificação judicial e extrajudicial",
+   "tipo": "regra",
+   "importancia": "essencial",
+   "anotacao": "Comunicar oficialmente a pessoa é o primeiro objeto da cooperação."
+  },
+  {
+   "termo": "colheita de provas e obtenção de informações",
+   "tipo": "regra",
+   "importancia": "essencial",
+   "anotacao": "Ouvir testemunha, juntar documento e buscar informação entram na cooperação."
+  },
+  {
+   "termo": "homologação e cumprimento de decisão",
+   "tipo": "termoChave",
+   "importancia": "essencial",
+   "anotacao": "Decisão estrangeira pode ser homologada e cumprida com a cooperação."
+  },
+  {
+   "termo": "concessão de medida judicial de urgência",
+   "tipo": "termoChave",
+   "importancia": "essencial",
+   "anotacao": "Proteção urgente também é objeto da cooperação internacional."
+  },
+  {
+   "termo": "assistência jurídica internacional",
+   "tipo": "alcance",
+   "importancia": "alta",
+   "anotacao": "Apoio jurídico entre países faz parte do objeto."
+  },
+  {
+   "termo": "qualquer outra medida judicial ou extrajudicial não proibida pela lei brasileira",
+   "tipo": "alcance",
+   "importancia": "essencial",
+   "anotacao": "A lista fecha com outra medida cabível, nunca proibida pela lei brasileira."
+  }
+ ],
+ "28": [
+  {
+   "termo": "Cabe auxílio direto",
+   "tipo": "regra",
+   "importancia": "essencial",
+   "anotacao": "Sem decisão estrangeira a delibar, a via é o auxílio direto."
+  },
+  {
+   "termo": "quando a medida não decorrer diretamente de decisão de autoridade jurisdicional estrangeira",
+   "tipo": "condicao",
+   "importancia": "essencial",
+   "anotacao": "O pedido não nasce de sentença ou decisão de juiz de fora."
+  },
+  {
+   "termo": "a ser submetida a juízo de delibação no Brasil",
+   "tipo": "termoChave",
+   "importancia": "essencial",
+   "anotacao": "Delibação é o exame da decisão estrangeira para valer aqui."
+  },
+  {
+   "termo": "juízo de delibação",
+   "tipo": "termoChave",
+   "importancia": "alta",
+   "anotacao": "Se houvesse decisão a delibar, o caminho seria homologação, não auxílio direto."
+  }
+ ]
+}

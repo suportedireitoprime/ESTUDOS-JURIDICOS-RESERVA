@@ -1,0 +1,807 @@
+{
+  "tema": "Concurso de Crimes",
+  "materia": "Direito Penal",
+  "fonte_pdf": "biblioteca/estudos/direito-penal/19-concurso-de-crimes.pdf",
+  "total": 16,
+  "visuais": [
+    {
+      "categoria": "materias",
+      "item_key": "materia:direito-penal#tema-concurso-de-crimes-1-nocoes-introdutorias",
+      "item_label": "Direito Penal · Concurso de Crimes · 1. Noções Introdutórias",
+      "fonte": "PDF 19. Concurso de Crimes, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 4)",
+      "tipo": "mapa_mental",
+      "titulo": "1. Noções Introdutórias",
+      "conteudo": {
+        "titulo": "1. Noções Introdutórias",
+        "subtitulo": "Mapa clássico do capítulo do PDF. Toque num ramo para abrir os detalhes.",
+        "central": "Concurso de Crimes\nPluralidade delitiva",
+        "ramos": [
+          {
+            "titulo": "Conceito e critérios de análise",
+            "itens": [
+              "Dois ou mais crimes, idênticos ou não",
+              "Uma ou mais condutas, comissivas ou omissivas",
+              "Análise pela unidade ou pluralidade de condutas",
+              "Análise pela unidade ou pluralidade de preceitos penais transgredidos, as espécies de crime"
+            ],
+            "nota": "A pergunta que organiza tudo é quantas condutas houve."
+          },
+          {
+            "titulo": "As três figuras: material, formal e crime continuado",
+            "itens": [
+              "Material: dois ou mais delitos por duas ou mais condutas",
+              "Formal: dois ou mais delitos por uma única conduta",
+              "Continuado: delitos da mesma espécie em contexto de duração continuada",
+              "No continuado, os demais são continuação do primeiro"
+            ],
+            "nota": "Tempo, lugar e maneira de execução são as circunstâncias da continuidade."
+          },
+          {
+            "titulo": "Não confunda",
+            "itens": [
+              "Concurso de crimes não exige crimes diferentes: podem ser idênticos ou não",
+              "Crime continuado não é uma só conduta: exige duas ou mais condutas da mesma espécie"
+            ],
+            "nota": ""
+          },
+          {
+            "titulo": "Pegadinhas da banca",
+            "itens": [
+              "Pluralidade delitiva é o nome do fenômeno, com dois ou mais delitos",
+              "Tempo, lugar e maneira de execução são as circunstâncias da continuidade"
+            ],
+            "nota": ""
+          }
+        ],
+        "fonte": "PDF 19. Concurso de Crimes, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 4)",
+        "personagem": "pluralidade"
+      }
+    },
+    {
+      "categoria": "materias",
+      "item_key": "materia:direito-penal#tema-concurso-de-crimes-1-nocoes-introdutorias",
+      "item_label": "Direito Penal · Concurso de Crimes · 1. Noções Introdutórias",
+      "fonte": "PDF 19. Concurso de Crimes, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 4)",
+      "tipo": "infografico",
+      "titulo": "1. Noções Introdutórias",
+      "conteudo": {
+        "titulo": "1. Noções Introdutórias",
+        "subtitulo": "Infográfico do capítulo do PDF. Toque num cartão para ampliar.",
+        "cards": [
+          {
+            "destaque": "2+",
+            "titulo": "Pluralidade delitiva",
+            "texto": "Dois ou mais crimes, idênticos ou não, por uma ou mais condutas."
+          },
+          {
+            "destaque": "1",
+            "titulo": "Uma só conduta",
+            "texto": "Aponta concurso formal, art. 70 do CP."
+          },
+          {
+            "destaque": "2+",
+            "titulo": "Duas ou mais condutas",
+            "texto": "Aponta concurso material, art. 69 do CP, ou crime continuado."
+          },
+          {
+            "destaque": "Art. 69",
+            "titulo": "Material",
+            "texto": "Penas somadas, cúmulo material."
+          },
+          {
+            "destaque": "Art. 70",
+            "titulo": "Formal",
+            "texto": "Próprio: maior pena mais 1/6 a 1/2. Impróprio: penas somadas."
+          },
+          {
+            "destaque": "Art. 71",
+            "titulo": "Continuado",
+            "texto": "Mesma espécie e circunstâncias semelhantes: continuação do primeiro."
+          }
+        ],
+        "fonte": "PDF 19. Concurso de Crimes, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 4)",
+        "personagem": "pluralidade",
+        "central": "1. Noções Introdutórias"
+      }
+    },
+    {
+      "categoria": "materias",
+      "item_key": "materia:direito-penal#tema-concurso-de-crimes-1-nocoes-introdutorias",
+      "item_label": "Direito Penal · Concurso de Crimes · 1. Noções Introdutórias",
+      "fonte": "PDF 19. Concurso de Crimes, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 4)",
+      "tipo": "fluxograma",
+      "titulo": "1. Noções Introdutórias",
+      "conteudo": {
+        "titulo": "1. Noções Introdutórias",
+        "subtitulo": "Fluxograma do capítulo do PDF. Responda Sim ou Não e avance.",
+        "entrada": "Dois ou mais crimes, idênticos ou não. Conte primeiro as condutas.",
+        "decisoes": [
+          {
+            "pergunta": "Houve uma só conduta?",
+            "seSim": "Concurso formal, art. 70 do CP. Os desígnios decidem o sistema.",
+            "seNao": "Não é formal. Verifique espécie e circunstâncias.",
+            "base": "Capítulo 1, As três figuras"
+          },
+          {
+            "pergunta": "Crimes da mesma espécie em circunstâncias semelhantes de tempo, lugar e maneira de execução?",
+            "seSim": "Crime continuado, art. 71 do CP: os seguintes são continuação do primeiro.",
+            "seNao": "Concurso material, art. 69 do CP: penas somadas.",
+            "base": "Capítulo 1, As três figuras"
+          },
+          {
+            "pergunta": "Apareceu pena de multa?",
+            "seSim": "Multa distinta e integral, sempre somada, art. 72 do CP.",
+            "seNao": "Siga o sistema da modalidade: cúmulo ou exasperação.",
+            "base": "Fluxo de decisão e revisão do PDF"
+          }
+        ],
+        "resultado": "Conte condutas antes de contar crimes. Só depois aplique a fração.",
+        "fonte": "PDF 19. Concurso de Crimes, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 4)",
+        "personagem": "pluralidade",
+        "central": "1. Noções Introdutórias"
+      }
+    },
+    {
+      "categoria": "materias",
+      "item_key": "materia:direito-penal#tema-concurso-de-crimes-1-nocoes-introdutorias",
+      "item_label": "Direito Penal · Concurso de Crimes · 1. Noções Introdutórias",
+      "fonte": "PDF 19. Concurso de Crimes, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 4)",
+      "tipo": "diagrama",
+      "titulo": "1. Noções Introdutórias",
+      "conteudo": {
+        "titulo": "1. Noções Introdutórias",
+        "subtitulo": "Diagrama do capítulo do PDF, da raiz aos grupos. Toque num grupo para abrir.",
+        "raiz": "Concurso de Crimes",
+        "grupos": [
+          {
+            "titulo": "Critério das condutas",
+            "itens": [
+              "Uma conduta: formal",
+              "Duas ou mais condutas: material ou continuado"
+            ],
+            "nota": ""
+          },
+          {
+            "titulo": "Critério das espécies",
+            "itens": [
+              "Idênticos ou não: material e formal admitem",
+              "Mesma espécie: abre a continuidade"
+            ],
+            "nota": ""
+          },
+          {
+            "titulo": "Sistemas de pena",
+            "itens": [
+              "Cúmulo: penas somadas",
+              "Exasperação: uma pena aumentada"
+            ],
+            "nota": ""
+          },
+          {
+            "titulo": "Artigos do livro",
+            "itens": [
+              "69 material, 70 formal, 71 continuado",
+              "72 multa distinta e integral"
+            ],
+            "nota": ""
+          }
+        ],
+        "fonte": "PDF 19. Concurso de Crimes, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 4)",
+        "personagem": "pluralidade",
+        "central": "Concurso de Crimes"
+      }
+    },
+    {
+      "categoria": "materias",
+      "item_key": "materia:direito-penal#tema-concurso-de-crimes-2-concurso-material",
+      "item_label": "Direito Penal · Concurso de Crimes · 2. Concurso Material",
+      "fonte": "PDF 19. Concurso de Crimes, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 4)",
+      "tipo": "mapa_mental",
+      "titulo": "2. Concurso Material",
+      "conteudo": {
+        "titulo": "2. Concurso Material",
+        "subtitulo": "Mapa clássico do capítulo do PDF. Toque num ramo para abrir os detalhes.",
+        "central": "Concurso Material\nArt. 69 do CP",
+        "ramos": [
+          {
+            "titulo": "O que é?",
+            "itens": [
+              "Mais de uma ação ou omissão, dois ou mais crimes, idênticos ou não",
+              "Independência fática: movimentos físicos independentes entre si",
+              "Independência jurídica: autonomia normativa entre os fatos",
+              "Homogêneo: crimes da mesma natureza. Heterogêneo: delitos distintos"
+            ],
+            "nota": "Exemplo do PDF: matar o inimigo e a testemunha, material homogêneo entre homicídios."
+          },
+          {
+            "titulo": "Consequências jurídicas",
+            "itens": [
+              "Penas aplicadas cumulativamente: somam-se as penas",
+              "Dolo ou culpa específicos em cada conduta",
+              "Restritivas compatíveis: simultâneas. Incompatíveis: sucessivas",
+              "Reclusão e detenção: primeiro a reclusão, mais severa"
+            ],
+            "nota": ""
+          },
+          {
+            "titulo": "Concurso material benéfico e pena de multa",
+            "itens": [
+              "Formal e continuado não podem exceder o cálculo do material",
+              "Exemplo do PDF: 6 anos mais 1/6 daria 7 anos",
+              "Somando, 6 anos e 3 meses: aplica-se o mais benéfico",
+              "Multa, art. 72: distinta e integral, somada em qualquer modalidade"
+            ],
+            "nota": "Valores do original: confira a lei vigente."
+          },
+          {
+            "titulo": "Quadro sinóptico das modalidades",
+            "itens": [
+              "Material: cúmulo, penas somadas",
+              "Formal próprio: exasperação de 1/6 a 1/2. Impróprio: cúmulo",
+              "Continuado comum: 1/6 a 2/3. Específico: até o triplo",
+              "Benéfico: teto no material. Multa: soma integral"
+            ],
+            "nota": ""
+          },
+          {
+            "titulo": "Não confunda",
+            "itens": [
+              "Homogêneo é mesma natureza, não mesma pena",
+              "Multa não entra na exasperação: soma integral, art. 72 do CP"
+            ],
+            "nota": ""
+          }
+        ],
+        "fonte": "PDF 19. Concurso de Crimes, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 4)",
+        "personagem": "duas_condutas"
+      }
+    },
+    {
+      "categoria": "materias",
+      "item_key": "materia:direito-penal#tema-concurso-de-crimes-2-concurso-material",
+      "item_label": "Direito Penal · Concurso de Crimes · 2. Concurso Material",
+      "fonte": "PDF 19. Concurso de Crimes, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 4)",
+      "tipo": "infografico",
+      "titulo": "2. Concurso Material",
+      "conteudo": {
+        "titulo": "2. Concurso Material",
+        "subtitulo": "Infográfico do capítulo do PDF. Toque num cartão para ampliar.",
+        "cards": [
+          {
+            "destaque": "Art. 69",
+            "titulo": "Base legal",
+            "texto": "Mais de uma ação ou omissão, dois ou mais crimes."
+          },
+          {
+            "destaque": "Soma",
+            "titulo": "Cúmulo material",
+            "texto": "As penas são aplicadas cumulativamente, somadas uma a uma."
+          },
+          {
+            "destaque": "Homogêneo",
+            "titulo": "Mesma natureza",
+            "texto": "Exemplo do PDF: dois homicídios, o inimigo e a testemunha."
+          },
+          {
+            "destaque": "Heterogêneo",
+            "titulo": "Delitos distintos",
+            "texto": "Crimes de naturezas diferentes, mesma soma."
+          },
+          {
+            "destaque": "6a 3m",
+            "titulo": "Material benéfico",
+            "texto": "6 anos mais 1/6 daria 7 anos. Somando, 6 anos e 3 meses vence."
+          },
+          {
+            "destaque": "Art. 72",
+            "titulo": "Pena de multa",
+            "texto": "Distinta e integralmente somada, em qualquer modalidade."
+          }
+        ],
+        "fonte": "PDF 19. Concurso de Crimes, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 4)",
+        "personagem": "duas_condutas",
+        "central": "2. Concurso Material"
+      }
+    },
+    {
+      "categoria": "materias",
+      "item_key": "materia:direito-penal#tema-concurso-de-crimes-2-concurso-material",
+      "item_label": "Direito Penal · Concurso de Crimes · 2. Concurso Material",
+      "fonte": "PDF 19. Concurso de Crimes, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 4)",
+      "tipo": "fluxograma",
+      "titulo": "2. Concurso Material",
+      "conteudo": {
+        "titulo": "2. Concurso Material",
+        "subtitulo": "Fluxograma do capítulo do PDF. Responda Sim ou Não e avance.",
+        "entrada": "Dois ou mais crimes foram praticados. Verifique condutas, espécie e circunstâncias.",
+        "decisoes": [
+          {
+            "pergunta": "Houve mais de uma ação ou omissão?",
+            "seSim": "Candidato ao material. Verifique independência fática e jurídica.",
+            "seNao": "Uma só conduta: concurso formal, art. 70 do CP.",
+            "base": "Capítulo 2, O que é?"
+          },
+          {
+            "pergunta": "Mesma espécie em circunstâncias semelhantes?",
+            "seSim": "Crime continuado, art. 71 do CP, não material.",
+            "seNao": "Concurso material, art. 69 do CP: penas somadas.",
+            "base": "Capítulo 2, Quadro sinóptico"
+          },
+          {
+            "pergunta": "O cálculo do formal ou do continuado passou do material?",
+            "seSim": "Aplica-se o cálculo mais benéfico do concurso material.",
+            "seNao": "Mantém-se o cálculo da modalidade.",
+            "base": "Capítulo 2, Concurso material benéfico"
+          },
+          {
+            "pergunta": "Há pena de multa?",
+            "seSim": "Some distinta e integralmente, art. 72 do CP.",
+            "seNao": "Cumpra as penas somadas: reclusão antes da detenção.",
+            "base": "Capítulo 2, Consequências jurídicas"
+          }
+        ],
+        "resultado": "Material é soma: cúmulo material, com teto benéfico e multa integral.",
+        "fonte": "PDF 19. Concurso de Crimes, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 4)",
+        "personagem": "duas_condutas",
+        "central": "2. Concurso Material"
+      }
+    },
+    {
+      "categoria": "materias",
+      "item_key": "materia:direito-penal#tema-concurso-de-crimes-2-concurso-material",
+      "item_label": "Direito Penal · Concurso de Crimes · 2. Concurso Material",
+      "fonte": "PDF 19. Concurso de Crimes, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 4)",
+      "tipo": "diagrama",
+      "titulo": "2. Concurso Material",
+      "conteudo": {
+        "titulo": "2. Concurso Material",
+        "subtitulo": "Diagrama do capítulo do PDF, da raiz aos grupos. Toque num grupo para abrir.",
+        "raiz": "Concurso Material",
+        "grupos": [
+          {
+            "titulo": "Conceito",
+            "itens": [
+              "Mais de uma conduta",
+              "Independência fática e jurídica"
+            ],
+            "nota": ""
+          },
+          {
+            "titulo": "Espécies",
+            "itens": [
+              "Homogêneo: mesma natureza",
+              "Heterogêneo: delitos distintos"
+            ],
+            "nota": ""
+          },
+          {
+            "titulo": "Execução",
+            "itens": [
+              "Restritivas compatíveis simultâneas",
+              "Reclusão antes da detenção"
+            ],
+            "nota": ""
+          },
+          {
+            "titulo": "Tetos",
+            "itens": [
+              "Benéfico: formal e continuado não passam do material",
+              "Multa integral, art. 72 do CP"
+            ],
+            "nota": ""
+          }
+        ],
+        "fonte": "PDF 19. Concurso de Crimes, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 4)",
+        "personagem": "duas_condutas",
+        "central": "Concurso Material"
+      }
+    },
+    {
+      "categoria": "materias",
+      "item_key": "materia:direito-penal#tema-concurso-de-crimes-3-concurso-formal",
+      "item_label": "Direito Penal · Concurso de Crimes · 3. Concurso Formal",
+      "fonte": "PDF 19. Concurso de Crimes, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 4)",
+      "tipo": "mapa_mental",
+      "titulo": "3. Concurso Formal",
+      "conteudo": {
+        "titulo": "3. Concurso Formal",
+        "subtitulo": "Mapa clássico do capítulo do PDF. Toque num ramo para abrir os detalhes.",
+        "central": "Concurso Formal\nArt. 70 do CP",
+        "ramos": [
+          {
+            "titulo": "Conceito",
+            "itens": [
+              "Uma só ação ou omissão, dois ou mais crimes, idênticos ou não",
+              "Resultados de uma única exteriorização fática do agente",
+              "Próprio ou perfeito: unidade de desígnios, um único fim",
+              "Impróprio ou imperfeito: pluralidade de desígnios, desígnios autônomos"
+            ],
+            "nota": ""
+          },
+          {
+            "titulo": "Consequências jurídicas",
+            "itens": [
+              "A vontade do agente decide o sistema de pena",
+              "Próprio: mais grave das penas, ou uma só se idênticos, mais 1/6 a 1/2",
+              "Próprio é menos gravoso que o material",
+              "Impróprio: mesma gravidade do material, penas cumulativas"
+            ],
+            "nota": ""
+          },
+          {
+            "titulo": "Como aplicar a pena",
+            "itens": [
+              "Perfeito: exasperação sobre uma só pena, a maior se diferentes",
+              "Frações: 2 crimes 1/6, 3 crimes 1/5, 4 crimes 1/4",
+              "5 crimes 1/3, 6 ou mais crimes 1/2",
+              "Imperfeito: cúmulo material, penas somadas"
+            ],
+            "nota": "O material cita o STJ no HC 159.599: confira a fonte vigente."
+          },
+          {
+            "titulo": "Não confunda",
+            "itens": [
+              "Formal impróprio não exaspera: desígnios autônomos levam ao cúmulo",
+              "No próprio, pena idêntica aplica uma só; diferente, a maior aumentada"
+            ],
+            "nota": ""
+          },
+          {
+            "titulo": "Pegadinhas da banca",
+            "itens": [
+              "Unidade de desígnios é próprio ou perfeito",
+              "Pluralidade de desígnios é impróprio ou imperfeito"
+            ],
+            "nota": ""
+          }
+        ],
+        "fonte": "PDF 19. Concurso de Crimes, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 4)",
+        "personagem": "uma_conduta"
+      }
+    },
+    {
+      "categoria": "materias",
+      "item_key": "materia:direito-penal#tema-concurso-de-crimes-3-concurso-formal",
+      "item_label": "Direito Penal · Concurso de Crimes · 3. Concurso Formal",
+      "fonte": "PDF 19. Concurso de Crimes, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 4)",
+      "tipo": "infografico",
+      "titulo": "3. Concurso Formal",
+      "conteudo": {
+        "titulo": "3. Concurso Formal",
+        "subtitulo": "Infográfico do capítulo do PDF. Toque num cartão para ampliar.",
+        "cards": [
+          {
+            "destaque": "1",
+            "titulo": "Uma só conduta",
+            "texto": "Uma ação ou omissão, dois ou mais crimes, art. 70 do CP."
+          },
+          {
+            "destaque": "Próprio",
+            "titulo": "Unidade de desígnios",
+            "texto": "Exasperação: maior pena aumentada de 1/6 a 1/2."
+          },
+          {
+            "destaque": "Impróprio",
+            "titulo": "Desígnios autônomos",
+            "texto": "Cúmulo material: penas somadas como no material."
+          },
+          {
+            "destaque": "1/6 a 1/2",
+            "titulo": "Frações do próprio",
+            "texto": "2 crimes 1/6, 3 crimes 1/5, 4 crimes 1/4, 5 crimes 1/3, 6 ou mais 1/2."
+          },
+          {
+            "destaque": "1 só",
+            "titulo": "Penas idênticas",
+            "texto": "Aplica-se somente uma delas, aumentada."
+          },
+          {
+            "destaque": "Maior",
+            "titulo": "Penas diferentes",
+            "texto": "Aplica-se a mais grave das penas cabíveis, aumentada."
+          }
+        ],
+        "fonte": "PDF 19. Concurso de Crimes, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 4)",
+        "personagem": "uma_conduta",
+        "central": "3. Concurso Formal"
+      }
+    },
+    {
+      "categoria": "materias",
+      "item_key": "materia:direito-penal#tema-concurso-de-crimes-3-concurso-formal",
+      "item_label": "Direito Penal · Concurso de Crimes · 3. Concurso Formal",
+      "fonte": "PDF 19. Concurso de Crimes, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 4)",
+      "tipo": "fluxograma",
+      "titulo": "3. Concurso Formal",
+      "conteudo": {
+        "titulo": "3. Concurso Formal",
+        "subtitulo": "Fluxograma do capítulo do PDF. Responda Sim ou Não e avance.",
+        "entrada": "Uma só conduta produziu dois ou mais crimes. Pergunte o que o agente queria.",
+        "decisoes": [
+          {
+            "pergunta": "Foi uma só ação ou omissão?",
+            "seSim": "Concurso formal, art. 70 do CP. Verifique os desígnios.",
+            "seNao": "Várias condutas: material ou continuado, arts. 69 e 71 do CP.",
+            "base": "Capítulo 3, Conceito"
+          },
+          {
+            "pergunta": "Havia unidade de desígnios, um único fim?",
+            "seSim": "Formal próprio ou perfeito: exasperação de 1/6 a 1/2.",
+            "seNao": "Desígnios autônomos: formal impróprio, penas somadas.",
+            "base": "Capítulo 3, Consequências jurídicas"
+          },
+          {
+            "pergunta": "As penas dos crimes são idênticas?",
+            "seSim": "Aplica-se somente uma delas, aumentada.",
+            "seNao": "Aplica-se a mais grave das penas cabíveis, aumentada.",
+            "base": "Capítulo 3, Como aplicar a pena"
+          },
+          {
+            "pergunta": "São 6 ou mais crimes?",
+            "seSim": "Fração de 1/2 no formal próprio.",
+            "seNao": "Escada do PDF: 2 crimes 1/6, 3 crimes 1/5, 4 crimes 1/4, 5 crimes 1/3.",
+            "base": "Capítulo 3, Como aplicar a pena"
+          }
+        ],
+        "resultado": "A vontade decide: próprio exaspera, impróprio soma. Nunca acima do material benéfico.",
+        "fonte": "PDF 19. Concurso de Crimes, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 4)",
+        "personagem": "uma_conduta",
+        "central": "3. Concurso Formal"
+      }
+    },
+    {
+      "categoria": "materias",
+      "item_key": "materia:direito-penal#tema-concurso-de-crimes-3-concurso-formal",
+      "item_label": "Direito Penal · Concurso de Crimes · 3. Concurso Formal",
+      "fonte": "PDF 19. Concurso de Crimes, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 4)",
+      "tipo": "diagrama",
+      "titulo": "3. Concurso Formal",
+      "conteudo": {
+        "titulo": "3. Concurso Formal",
+        "subtitulo": "Diagrama do capítulo do PDF, da raiz aos grupos. Toque num grupo para abrir.",
+        "raiz": "Concurso Formal",
+        "grupos": [
+          {
+            "titulo": "Próprio ou perfeito",
+            "itens": [
+              "Unidade de desígnios",
+              "Exasperação de 1/6 a 1/2"
+            ],
+            "nota": ""
+          },
+          {
+            "titulo": "Impróprio ou imperfeito",
+            "itens": [
+              "Desígnios autônomos",
+              "Cúmulo material, penas somadas"
+            ],
+            "nota": ""
+          },
+          {
+            "titulo": "Frações do próprio",
+            "itens": [
+              "2 crimes 1/6, 3 crimes 1/5, 4 crimes 1/4",
+              "5 crimes 1/3, 6 ou mais 1/2"
+            ],
+            "nota": ""
+          },
+          {
+            "titulo": "Qual pena sobe",
+            "itens": [
+              "Idênticas: uma só",
+              "Diferentes: a mais grave"
+            ],
+            "nota": ""
+          }
+        ],
+        "fonte": "PDF 19. Concurso de Crimes, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 4)",
+        "personagem": "uma_conduta",
+        "central": "Concurso Formal"
+      }
+    },
+    {
+      "categoria": "materias",
+      "item_key": "materia:direito-penal#tema-concurso-de-crimes-4-continuidade-delitiva-ou-crime-continuado",
+      "item_label": "Direito Penal · Concurso de Crimes · 4. Continuidade Delitiva ou Crime Continuado",
+      "fonte": "PDF 19. Concurso de Crimes, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 4)",
+      "tipo": "mapa_mental",
+      "titulo": "4. Continuidade Delitiva ou Crime Continuado",
+      "conteudo": {
+        "titulo": "4. Continuidade Delitiva ou Crime Continuado",
+        "subtitulo": "Mapa clássico do capítulo do PDF. Toque num ramo para abrir os detalhes.",
+        "central": "Crime Continuado\nArt. 71 do CP",
+        "ramos": [
+          {
+            "titulo": "O que é?",
+            "itens": [
+              "Mais de uma ação ou omissão, dois ou mais crimes da mesma espécie",
+              "Tempo, lugar, maneira de execução e outras circunstâncias semelhantes",
+              "Os delitos seguintes são havidos como continuação do primeiro",
+              "Ficção jurídica ligada à proporcionalidade"
+            ],
+            "nota": "Uma só conduta não é continuidade: exige duas ou mais condutas."
+          },
+          {
+            "titulo": "Mesma espécie",
+            "itens": [
+              "Posição majoritária do material: mesma tipificação",
+              "Posição divergente citada: mesmo bem jurídico, furto e dano",
+              "Exemplo majoritário: furto simples e furto qualificado"
+            ],
+            "nota": ""
+          },
+          {
+            "titulo": "Continuidade delitiva específica",
+            "itens": [
+              "Crimes dolosos",
+              "Cometidos contra vítimas diferentes",
+              "Com violência ou grave ameaça à pessoa",
+              "As três condições juntas, cumulativamente"
+            ],
+            "nota": ""
+          },
+          {
+            "titulo": "Consequências jurídicas",
+            "itens": [
+              "Comum: uma só pena, ou a mais grave, mais 1/6 a 2/3",
+              "Exemplo do PDF: churrasqueira e bicicleta, sobe a do furto qualificado",
+              "Específico: mais grave aumentada até o triplo, mínimo de 1/6",
+              "Tetos: não exceder o material nem quarenta anos do art. 75"
+            ],
+            "nota": "Limite de quarenta anos citado no material: confira o vigente."
+          },
+          {
+            "titulo": "Não confunda",
+            "itens": [
+              "Continuado exige duas ou mais condutas",
+              "Específico exige as três condições juntas: dolo, vítimas diferentes e violência ou grave ameaça"
+            ],
+            "nota": ""
+          }
+        ],
+        "fonte": "PDF 19. Concurso de Crimes, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 4)",
+        "personagem": "continuacao"
+      }
+    },
+    {
+      "categoria": "materias",
+      "item_key": "materia:direito-penal#tema-concurso-de-crimes-4-continuidade-delitiva-ou-crime-continuado",
+      "item_label": "Direito Penal · Concurso de Crimes · 4. Continuidade Delitiva ou Crime Continuado",
+      "fonte": "PDF 19. Concurso de Crimes, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 4)",
+      "tipo": "infografico",
+      "titulo": "4. Continuidade Delitiva ou Crime Continuado",
+      "conteudo": {
+        "titulo": "4. Continuidade Delitiva ou Crime Continuado",
+        "subtitulo": "Infográfico do capítulo do PDF. Toque num cartão para ampliar.",
+        "cards": [
+          {
+            "destaque": "Art. 71",
+            "titulo": "Base legal",
+            "texto": "Mais de uma conduta, mesma espécie, circunstâncias semelhantes."
+          },
+          {
+            "destaque": "Ficção",
+            "titulo": "Continuação do primeiro",
+            "texto": "Os seguintes são havidos como continuação do primeiro crime."
+          },
+          {
+            "destaque": "1/6 a 2/3",
+            "titulo": "Continuado comum",
+            "texto": "Uma só pena, ou a mais grave, aumentada de um sexto a dois terços."
+          },
+          {
+            "destaque": "Triplo",
+            "titulo": "Continuado específico",
+            "texto": "Dolo, vítimas diferentes e violência ou grave ameaça: até o triplo."
+          },
+          {
+            "destaque": "Mesma",
+            "titulo": "Mesma espécie",
+            "texto": "Majoritária: mesma tipificação. Divergente: mesmo bem jurídico."
+          },
+          {
+            "destaque": "Tetos",
+            "titulo": "Limites do cálculo",
+            "texto": "Não exceder o concurso material nem o limite do art. 75 do CP."
+          }
+        ],
+        "fonte": "PDF 19. Concurso de Crimes, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 4)",
+        "personagem": "continuacao",
+        "central": "4. Continuidade Delitiva ou Crime Continuado"
+      }
+    },
+    {
+      "categoria": "materias",
+      "item_key": "materia:direito-penal#tema-concurso-de-crimes-4-continuidade-delitiva-ou-crime-continuado",
+      "item_label": "Direito Penal · Concurso de Crimes · 4. Continuidade Delitiva ou Crime Continuado",
+      "fonte": "PDF 19. Concurso de Crimes, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 4)",
+      "tipo": "fluxograma",
+      "titulo": "4. Continuidade Delitiva ou Crime Continuado",
+      "conteudo": {
+        "titulo": "4. Continuidade Delitiva ou Crime Continuado",
+        "subtitulo": "Fluxograma do capítulo do PDF. Responda Sim ou Não e avance.",
+        "entrada": "Vários crimes em sequência. Verifique espécie, circunstâncias e as três condições do específico.",
+        "decisoes": [
+          {
+            "pergunta": "Há mais de uma conduta?",
+            "seSim": "Verifique espécie e circunstâncias.",
+            "seNao": "Uma só conduta: concurso formal, art. 70 do CP.",
+            "base": "Capítulo 4, O que é?"
+          },
+          {
+            "pergunta": "Mesma espécie em tempo, lugar e maneira de execução semelhantes?",
+            "seSim": "Crime continuado configurado, art. 71 do CP.",
+            "seNao": "Sem semelhança: concurso material, art. 69 do CP.",
+            "base": "Capítulo 4, O que é?"
+          },
+          {
+            "pergunta": "Doloso, vítimas diferentes e violência ou grave ameaça, tudo junto?",
+            "seSim": "Continuado específico: aumento até o triplo.",
+            "seNao": "Continuado comum: aumento de 1/6 a 2/3.",
+            "base": "Capítulo 4, Consequências jurídicas"
+          },
+          {
+            "pergunta": "O cálculo passou do material ou do limite do art. 75?",
+            "seSim": "Aplique o teto menor e confira o vigente.",
+            "seNao": "Mantenha a pena aumentada calculada.",
+            "base": "Capítulo 4, Consequências jurídicas"
+          }
+        ],
+        "resultado": "Comum sobe de 1/6 a 2/3. Específico sobe até o triplo, sempre abaixo dos tetos.",
+        "fonte": "PDF 19. Concurso de Crimes, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 4)",
+        "personagem": "continuacao",
+        "central": "4. Continuidade Delitiva ou Crime Continuado"
+      }
+    },
+    {
+      "categoria": "materias",
+      "item_key": "materia:direito-penal#tema-concurso-de-crimes-4-continuidade-delitiva-ou-crime-continuado",
+      "item_label": "Direito Penal · Concurso de Crimes · 4. Continuidade Delitiva ou Crime Continuado",
+      "fonte": "PDF 19. Concurso de Crimes, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 4)",
+      "tipo": "diagrama",
+      "titulo": "4. Continuidade Delitiva ou Crime Continuado",
+      "conteudo": {
+        "titulo": "4. Continuidade Delitiva ou Crime Continuado",
+        "subtitulo": "Diagrama do capítulo do PDF, da raiz aos grupos. Toque num grupo para abrir.",
+        "raiz": "Continuidade Delitiva ou Crime Continuado",
+        "grupos": [
+          {
+            "titulo": "Comum",
+            "itens": [
+              "Mesma espécie, circunstâncias semelhantes",
+              "Aumento de 1/6 a 2/3"
+            ],
+            "nota": ""
+          },
+          {
+            "titulo": "Específico",
+            "itens": [
+              "Dolo e vítimas diferentes",
+              "Violência ou grave ameaça, até o triplo"
+            ],
+            "nota": ""
+          },
+          {
+            "titulo": "Mesma espécie",
+            "itens": [
+              "Majoritária: mesma tipificação",
+              "Divergente: mesmo bem jurídico"
+            ],
+            "nota": ""
+          },
+          {
+            "titulo": "Tetos",
+            "itens": [
+              "Não excede o concurso material",
+              "Limite do art. 75 do CP citado no PDF"
+            ],
+            "nota": ""
+          }
+        ],
+        "fonte": "PDF 19. Concurso de Crimes, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 4)",
+        "personagem": "continuacao",
+        "central": "Continuidade Delitiva ou Crime Continuado"
+      }
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /reset-password
+Disallow: /assets/
+Disallow: /canvaskit/
+
+Sitemap: https://direitoprime.com.br/sitemap.xml

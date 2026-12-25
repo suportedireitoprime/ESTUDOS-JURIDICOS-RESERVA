@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<!-- Preview: mudanca estrutural em lib pede hot restart, nao so hot reload. -->
+<html lang="pt-BR">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="Estudos Jurídicos: leis, Vade Mecum, questões, flashcards, biblioteca, audioaulas e mapas mentais para estudar Direito no computador e no celular.">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#07090D">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="Estudos Jurídicos">
+  <meta property="og:title" content="Estudos Jurídicos">
+  <meta property="og:description" content="Leis, Vade Mecum, questões, flashcards, biblioteca, audioaulas e mapas mentais para estudar Direito.">
+  <meta property="og:url" content="https://direitoprime.com.br/">
+  <meta property="og:image" content="https://direitoprime.com.br/icons/Icon-512.png">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Estudos Jurídicos">
+  <meta name="twitter:description" content="Leis, Vade Mecum, questões, flashcards, biblioteca, audioaulas e mapas mentais para estudar Direito.">
+  <meta name="twitter:image" content="https://direitoprime.com.br/icons/Icon-512.png">
+  <link rel="canonical" href="https://direitoprime.com.br/">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Estudos Jurídicos","url":"https://direitoprime.com.br/","inLanguage":"pt-BR"}</script>
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Estudos Jurídicos">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="manifest" href="manifest.json">
+  <link rel="preload" as="image" href="splash-bg.webp" fetchpriority="high">
+  <link rel="preload" as="image" href="splash-logo.webp" fetchpriority="high">
+  <link rel="preconnect" href="https://api-estudos.direitoprime.com.br" crossorigin>
+  <link rel="preconnect" href="https://pub-2253df1d9e164219b3c862e4877c6f3f.r2.dev" crossorigin>
+  <link rel="preconnect" href="https://accounts.google.com" crossorigin>
+  <title>Estudos Jurídicos</title>
+  <style>
+    html,body{margin:0;height:100%;background:#07090D;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+    /* Casca web igual a forma final da splash aprovada em
+       lib/splash.dart, ordem de Mason em 2026-12-23: nada de
+       titulo grande, subtitulo, anel ou texto de carregando
+       antes do primeiro quadro. O navegador pinta a splash na
+       hora, o Flutter assume no flutter-first-frame e a casca
+       some sem fade, sem segunda tela no meio. */
+    #carregando{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px 20px;box-sizing:border-box;background:radial-gradient(circle at 50% 41%,transparent 28%,rgba(0,0,0,.8) 92%),linear-gradient(rgba(0,0,0,.15),rgba(0,0,0,.35) 48%,rgba(7,9,13,.95)),linear-gradient(rgba(7,9,13,.2),rgba(7,9,13,.2)),#07090D url('splash-bg.webp') top center/cover no-repeat;z-index:10;pointer-events:none}
+    #carregando .coluna{display:flex;flex-direction:column;align-items:center;width:min(540px,calc(100vw - 40px))}
+    #carregando .logo-splash{width:148px;height:148px;object-fit:contain;margin:25px 0}
+    #carregando h1{margin:22px 0 0;font-family:Georgia,"Times New Roman",serif;font-style:italic;font-size:31px;line-height:1.08;font-weight:600;text-shadow:0 2px 10px rgba(0,0,0,.95);white-space:nowrap}
+    #carregando .uso{margin-top:7px;font-size:11px;font-weight:700;letter-spacing:3.1px;text-shadow:0 2px 6px rgba(0,0,0,.95);white-space:nowrap}
+    #carregando .fio{margin-top:13px;width:84px;height:1.4px;background:linear-gradient(90deg,transparent,#FBBF24,transparent)}
+    #carregando .citacao{margin-top:17px;border-left:2px solid rgba(251,191,36,.75);padding-left:10px;text-align:left;font-family:Georgia,"Times New Roman",serif;font-style:italic;font-size:13px;line-height:1.25;color:rgba(255,255,255,.92);text-shadow:0 2px 5px rgba(0,0,0,.95)}
+    #carregando .barra{margin-top:30px;width:152px;height:2.4px;border-radius:999px;background:linear-gradient(90deg,#D97706,#FBBF24,#FDE68A);box-shadow:0 0 8px rgba(245,158,11,.4)}
+    #carregando #falha{display:none;margin:18px 0 0;color:#fff;font-size:14px;line-height:1.45;max-width:420px}
+    @media (min-width:640px){#carregando .logo-splash{width:176px;height:176px;margin:30px 0}#carregando h1{font-size:38px}#carregando .uso{font-size:12px;letter-spacing:3.5px}#carregando .fio{width:104px}#carregando .citacao{font-size:14px}#carregando .barra{width:188px}}
+    @media (max-height:559px),(max-width:359px){#carregando .logo-splash{width:118px;height:118px;margin:20px 0}#carregando h1{margin-top:14px}#carregando .citacao{margin-top:12px}#carregando .barra{margin-top:20px}}
+    #nova-versao{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:20;display:none;align-items:center;gap:12px;background:#17181C;color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:10px 12px 10px 18px;box-shadow:0 12px 32px rgba(0,0,0,.35);font-size:14px;max-width:calc(100vw - 32px);box-sizing:border-box}
+    #nova-versao button{border:0;border-radius:999px;background:#E61942;color:#fff;font:inherit;font-weight:700;padding:8px 14px;cursor:pointer}
+  </style>
+</head>
+<body>
+  <main id="carregando" aria-label="Estudos Jurídicos, uso profissional">
+    <div class="coluna">
+      <img class="logo-splash" src="splash-logo.webp" alt="" width="148" height="148" fetchpriority="high">
+      <h1>Estudos Jurídicos</h1>
+      <div class="uso">USO PROFISSIONAL</div>
+      <div class="fio" aria-hidden="true"></div>
+      <div class="citacao">Domine as leis,<br>imponha respeito.</div>
+      <div class="barra" aria-hidden="true"></div>
+      <p id="falha" role="alert"></p>
+    </div>
+  </main>
+  <div id="nova-versao" role="status">
+    <span>Nova versão disponível.</span>
+    <button type="button" id="atualizar-app">Atualizar</button>
+  </div>
+  <noscript>Ative o JavaScript para abrir o Estudos Jurídicos.</noscript>
+  <script>
+    // Medicao da abertura preparada em 2026-12-23, topicos 27 a
+    // 30 e 36 do checklist oficial: marcas e observadores do
+    // proprio navegador, sem enviar nada para a rede e sem
+    // numero inventado. Valor so existe depois de medido nesta
+    // visita. Conferir no console com __estudosMetricasResumo()
+    // e na linha do tempo do DevTools, faixa Timings, marcas
+    // estudos:abertura e estudos:primeiro-quadro.
+    (function () {
+      var metricas = {
+        lcpMs: null, lcpElemento: null, cls: 0,
+        piorInteracaoMs: null, primeiroQuadroMs: null
+      };
+      window.__estudosMetricasResumo = function () {
+        return {
+          lcpMs: metricas.lcpMs, lcpElemento: metricas.lcpElemento,
+          cls: metricas.cls, piorInteracaoMs: metricas.piorInteracaoMs,
+          primeiroQuadroMs: metricas.primeiroQuadroMs
+        };
+      };
+      try { performance.mark('estudos:abertura'); } catch (e) {}
+      function observar(tipo, tratar) {
+        try {
+          new PerformanceObserver(function (lista) {
+            lista.getEntries().forEach(tratar);
+          }).observe({ type: tipo, buffered: true });
+        } catch (e) {}
+      }
+      observar('largest-contentful-paint', function (entrada) {
+        metricas.lcpMs = Math.round(entrada.startTime);
+        metricas.lcpElemento = entrada.element
+          ? (entrada.element.id || entrada.element.tagName) : null;
+      });
+      observar('layout-shift', function (entrada) {
+        if (!entrada.hadRecentInput) metricas.cls += entrada.value;
+      });
+      // INP aproximado local: maior duracao entre interacoes com
+      // interactionId. O numero oficial continua sendo o do
+      // PageSpeed e do trace, este so prepara a conferencia.
+      observar('event', function (entrada) {
+        if (!entrada.interactionId) return;
+        var duracao = Math.round(entrada.duration);
+        if (metricas.piorInteracaoMs === null ||
+            duracao > metricas.piorInteracaoMs) {
+          metricas.piorInteracaoMs = duracao;
+        }
+      });
+      window.addEventListener('flutter-first-frame', function () {
+        try {
+          performance.mark('estudos:primeiro-quadro');
+          performance.measure('estudos:abertura-ate-primeiro-quadro',
+            'estudos:abertura', 'estudos:primeiro-quadro');
+          metricas.primeiroQuadroMs = Math.round(performance.now());
+        } catch (e) {}
+      }, { once: true });
+    })();
+  </script>
+  <script>
+    (function () {
+      var casca = document.getElementById('carregando');
+      function esconder() {
+        if (!casca) return;
+        var elemento = casca;
+        casca = null;
+        // Some no mesmo quadro em que a splash do Flutter
+        // pinta, sem fade: fade mostraria as duas splash
+        // sobrepostas. Nao remove do DOM: titulo removido
+        // antes do fim da medicao deixa de contar como LCP.
+        elemento.style.visibility = 'hidden';
+        elemento.setAttribute('aria-hidden', 'true');
+      }
+      window.addEventListener('flutter-first-frame', esconder, { once: true });
+      function avisarFalha(texto) {
+        if (!casca) return;
+        var falha = document.getElementById('falha');
+        if (falha) {
+          falha.textContent = texto;
+          falha.style.display = 'block';
+        }
+        casca.style.pointerEvents = 'auto';
+        casca.style.cursor = 'pointer';
+        casca.onclick = function () {
+          Promise.all([
+            navigator.serviceWorker ? navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }) : Promise.resolve(),
+            window.caches ? caches.keys().then(function (ns) { return Promise.all(ns.map(function (n) { return caches.delete(n); })); }) : Promise.resolve()
+          ]).finally(function () { location.reload(); });
+        };
+      }
+      window.addEventListener('error', function () {
+        avisarFalha('Falha ao carregar o aplicativo. Toque para limpar o cache e tentar de novo.');
+      }, { once: true });
+      window.addEventListener('unhandledrejection', function () {
+        avisarFalha('Erro ao iniciar o aplicativo. Toque para limpar o cache e tentar de novo.');
+      }, { once: true });
+      setTimeout(function () {
+        avisarFalha('Demorou para abrir. Aguarde mais um pouco ou reinicie o preview pelo bat.');
+      }, 90000);
+    })();
+  </script>
+  <script>
+    {{flutter_bootstrap_js}}
+  </script>
+  <script>
+    (function () {
+      if (!('serviceWorker' in navigator)) return;
+      function registrar() {
+        // So no dominio oficial: previa e preview nao registram
+        // service worker, nao prendem versao velha e nao sujam o
+        // console com sondagem HEAD que responde 404.
+        var oficial =
+          /(^|\.)direitoprime\.com\.br$/.test(location.hostname);
+        if (!oficial) return;
+        navigator.serviceWorker.register('service_worker.js', {
+          scope: './',
+          updateViaCache: 'none'
+        }).then(function (registro) {
+          function mostrarAtualizacao() {
+            var aviso = document.getElementById('nova-versao');
+            var botao = document.getElementById('atualizar-app');
+            if (!aviso || !botao || !registro.waiting) return;
+            // Fase 4: atualizacao limpa automatica, sem esperar
+            // toque. O controllerchange abaixo recarrega uma vez.
+            aviso.style.display = 'flex';
+            botao.textContent = 'Atualizando...';
+            registro.waiting.postMessage({ type: 'SKIP_WAITING' });
+          }
+          registro.addEventListener('updatefound', function () {
+            var novo = registro.installing;
+            if (!novo) return;
+            novo.addEventListener('statechange', function () {
+              if (novo.state === 'installed' && navigator.serviceWorker.controller) {
+                mostrarAtualizacao();
+              }
+            });
+          });
+          mostrarAtualizacao();
+          // Primeira instalacao: clients.claim dispara
+          // controllerchange. Recarregar aqui baixava
+          // main.dart.wasm e CanvasKit de novo, peso dobrado
+          // no PageSpeed. So recarrega em troca de versao,
+          // quando ja havia controlador anterior.
+          var tinhaControlador = !!navigator.serviceWorker.controller;
+          var recarregou = false;
+          navigator.serviceWorker.addEventListener('controllerchange', function () {
+            if (!tinhaControlador) {
+              tinhaControlador = true;
+              return;
+            }
+            if (recarregou) return;
+            recarregou = true;
+            location.reload();
+          });
+        }).catch(function () {});
+      }
+      if (document.readyState === 'complete') {
+        registrar();
+      } else {
+        window.addEventListener('load', function () {
+          registrar();
+        }, { once: true });
+      }
+    })();
+  </script>
+</body>
+</html>

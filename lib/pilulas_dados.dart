@@ -1,0 +1,807 @@
+// Parte de pilulas.dart, regra 598: arquivo gigante quebrado por
+// tela, lista, player e dados, mesma biblioteca, sem mudar
+// comportamento. Nao importar direto, importar pilulas.dart.
+
+part of 'pilulas.dart';
+
+const _fundo = Color(0xFF181819);
+const _faixa = Color(0xFF141416);
+const _vermelho = Color(0xFFE61942);
+const _ambar = Color(0xFFFDE68A);
+
+/// Base pública das pílulas no bucket aplicativo-midias.
+const baseR2Pilulas = r2PilulasCompartilhado;
+
+/// Slug de cada lei no R2, do CATALOGO_R2 de pages/Pilulas.tsx.
+const slugsR2Pilulas = <String, String>{
+  'cp': 'codigo-penal',
+  'cc': 'codigo-civil',
+  'cf88': 'constituicao-federal',
+  'l8112': 'lei-8112',
+  'cpc': 'codigo-processo-civil',
+  'cpp': 'codigo-processo-penal',
+  'clt': 'clt',
+  'ctn': 'codigo-tributario-nacional',
+  'cdc': 'codigo-defesa-consumidor',
+  'eca': 'eca',
+};
+
+/// URL padrão do áudio de um artigo. Null quando a lei não tem slug no
+/// R2. Ter URL não quer dizer pílula pronta: quem decide disponibilidade
+/// é [pilulasDisponiveis], o resto aparece em breve, sem tocar 404.
+String? urlAudioPilula(String leiId, int numero) {
+  final slug = slugsR2Pilulas[leiId];
+  if (slug == null) return null;
+  return '$baseR2Pilulas/$slug/artigo-$numero.mp3';
+}
+
+/// Lei do catálogo embutido, mesmo dado do LEIS_CATALOG real.
+class LeiPilulas {
+  const LeiPilulas({
+    required this.id,
+    required this.nome,
+    required this.sigla,
+    required this.descricao,
+    required this.tipo,
+    required this.cor,
+    this.tags = const [],
+  });
+  final String id;
+  final String nome;
+  final String sigla;
+  final String descricao;
+  final String tipo;
+  final Color cor;
+  final List<String> tags;
+}
+
+/// Título de uma lei na área de pílulas, com a faixa de artigos.
+class TituloPilulas {
+  const TituloPilulas({
+    required this.id,
+    required this.rotulo,
+    required this.nome,
+    required this.faixa,
+    required this.inicio,
+    required this.fim,
+  });
+  final String id;
+  final String rotulo;
+  final String nome;
+  final String faixa;
+  final int inicio;
+  final int fim;
+}
+
+/// Área de pílulas, com cor própria e títulos, de data/pilulas.ts.
+class AreaPilulas {
+  const AreaPilulas({
+    required this.id,
+    required this.nome,
+    required this.lei,
+    required this.cor,
+    required this.titulos,
+  });
+  final String id;
+  final String nome;
+  final String lei;
+  final Color cor;
+  final List<TituloPilulas> titulos;
+}
+
+/// Pílula com áudio confirmado no real, com Cornell e resumo.
+class PilulaDisponivel {
+  const PilulaDisponivel({
+    required this.areaId,
+    required this.numero,
+    required this.titulo,
+    required this.duracao,
+    required this.audioUrl,
+    required this.cornell,
+    required this.resumo,
+  });
+  final String areaId;
+  final int numero;
+  final String titulo;
+  final String duracao;
+  final String audioUrl;
+  final List<ParCornellVacatio> cornell;
+  final String resumo;
+
+  String get artigo => numero <= 9 ? 'Art. $numeroº' : 'Art. $numero';
+}
+
+/// Leis do catálogo que já têm área de pílulas com títulos próprios,
+/// do PILULAS_LEI_AREA real. As demais abrem pílulas em breve.
+const leiAreaPilulas = <String, String>{
+  'cp': 'penal',
+  'cc': 'civil',
+  'cf88': 'constitucional',
+  'l8112': 'administrativo',
+  'cpc': 'processo-civil',
+  'cpp': 'processo-penal',
+  'clt': 'trabalho',
+  'ctn': 'tributario',
+  'cdc': 'consumidor',
+  'eca': 'crianca-adolescente',
+  'lbps': 'previdenciario',
+  'lei-meio-ambiente': 'ambiental',
+};
+
+AreaPilulas? areaDaLeiPilulas(String leiId) {
+  final areaId = leiAreaPilulas[leiId];
+  if (areaId == null) return null;
+  for (final area in areasPilulas) {
+    if (area.id == areaId) return area;
+  }
+  return null;
+}
+
+/// Pílulas prontas de uma área, em ordem de artigo: é a fila da lei.
+List<PilulaDisponivel> pilulasDaArea(String areaId) =>
+    pilulasDisponiveis.where((p) => p.areaId == areaId).toList()
+      ..sort((a, b) => a.numero.compareTo(b.numero));
+
+PilulaDisponivel? pilulaDisponivelDe(String areaId, int numero) {
+  for (final pilula in pilulasDisponiveis) {
+    if (pilula.areaId == areaId && pilula.numero == numero) return pilula;
+  }
+  return null;
+}
+
+/// Busca sem acento e sem pontuação, para 11.343 casar com 11343,
+/// igual ao normalizarBusca do real.
+String normalizarBuscaPilulas(String texto) {
+  const mapa = {
+    'á': 'a',
+    'à': 'a',
+    'â': 'a',
+    'ã': 'a',
+    'ä': 'a',
+    'é': 'e',
+    'è': 'e',
+    'ê': 'e',
+    'ë': 'e',
+    'í': 'i',
+    'ì': 'i',
+    'î': 'i',
+    'ó': 'o',
+    'ò': 'o',
+    'ô': 'o',
+    'õ': 'o',
+    'ö': 'o',
+    'ú': 'u',
+    'ù': 'u',
+    'û': 'u',
+    'ü': 'u',
+    'ç': 'c',
+    'ñ': 'n',
+  };
+  var saida = texto.toLowerCase();
+  mapa.forEach((k, v) => saida = saida.replaceAll(k, v));
+  return saida.replaceAll(RegExp(r'[^a-z0-9]+'), ' ').trim();
+}
+
+bool leiCasaBuscaPilulas(LeiPilulas lei, String busca) {
+  final termos =
+      normalizarBuscaPilulas(busca).split(' ').where((t) => t.isNotEmpty);
+  if (termos.isEmpty) return true;
+  final alvo = normalizarBuscaPilulas(
+      [lei.nome, lei.sigla, lei.descricao, ...lei.tags].join(' '));
+  final compacto = alvo.replaceAll(' ', '');
+  return termos
+      .every((termo) => alvo.contains(termo) || compacto.contains(termo));
+}
+
+const _leisPenaisIds = {
+  'lep',
+  'lmp',
+  'ld',
+  'loc',
+  'laa',
+  'lit',
+  'lat',
+  'lch',
+  'ltort',
+  'lca',
+  'lrac',
+  'llav',
+  'lcsf',
+  'lci',
+  'lcp',
+  'lei-identificacao-criminal',
+  'lei-crimes-responsabilidade',
+  'lei-crimes-tributario',
+  'lei-prisao-temporaria',
+  'lei-pacote-anticrime',
+  'lei-henry-borel',
+  'lei-escuta-protegida',
+  'lpt',
+};
+const _leisEspeciaisIds = {
+  'lgpd',
+  'mci',
+  'lf',
+  'la',
+  'li',
+  'lrp',
+  'lai',
+  'ldb',
+  'lsa',
+  'lpi',
+  'lda',
+  'lcon',
+  'lppp',
+  'lbio',
+  'lsus',
+  'lpsu',
+  'lalp',
+  'lalim',
+  'lcade',
+  'lle',
+  'lei-residuos-solidos',
+  'lei-superendividamento',
+  'lei-greve',
+  'lei-meio-ambiente',
+  'lei-recursos-hidricos',
+  'lei-mediacao',
+  'lei-oscip',
+  'lei-governo-digital',
+};
+
+/// Categoria do Explorar Catálogo, regra única de categoriaCatalogo do
+/// leisCatalog.ts real. Cada lei cai em exatamente uma categoria.
+String categoriaCatalogoPilulas(LeiPilulas lei) {
+  // Regra 465: so a CF tem audio, ela fica em Codigos.
+  if (lei.id == 'cf88') return 'codigos';
+  if (lei.tipo == 'constituicao') return 'constituicoes-antigas';
+  if (lei.tipo == 'codigo') return 'codigos';
+  if (lei.tipo == 'oab') return 'oab';
+  if (lei.tipo == 'estatuto' || lei.nome.startsWith('Estatuto')) {
+    return 'estatutos';
+  }
+  if (_leisPenaisIds.contains(lei.id)) return 'leis-penais';
+  final d = lei.descricao;
+  if (RegExp(r'^LC\b|Lei Complementar', caseSensitive: false).hasMatch(d)) {
+    return 'complementares';
+  }
+  if (d.startsWith('Decreto-Lei')) return 'decretos-leis';
+  if (RegExp(r'^Decreto\b').hasMatch(d)) return 'decretos';
+  if (d.contains('Medida Provisória') || RegExp(r'^MP\b').hasMatch(d)) {
+    return 'medidas-provisorias';
+  }
+  if (_leisEspeciaisIds.contains(lei.id)) return 'leis-especiais';
+  return 'ordinarias';
+}
+
+List<LeiPilulas> leisDaCategoriaPilulas(String categoria) {
+  final lista = catalogoLeisPilulas
+      .where((lei) =>
+          !ehConstituicaoAntiga(id: lei.id, sigla: lei.sigla) &&
+          categoriaCatalogoPilulas(lei) == categoria)
+      .toList();
+  return lista;
+}
+
+/// Categoria da tela, na ordem e no formato do CATEGORIAS real.
+class CategoriaPilulas {
+  const CategoriaPilulas(this.id, this.rotulo, this.icone, this.formato);
+  final String id;
+  final String rotulo;
+  final IconData icone;
+
+  /// quadrado, retangulo ou lista, como no real.
+  final String formato;
+}
+
+const categoriasPilulas = <CategoriaPilulas>[
+  CategoriaPilulas(
+      'codigos', 'Códigos principais', Icons.menu_book, 'quadrado'),
+  CategoriaPilulas('estatutos', 'Estatutos', Icons.receipt_long, 'retangulo'),
+  CategoriaPilulas('leis-penais', 'Leis Penais', Icons.gavel, 'lista'),
+  CategoriaPilulas(
+      'leis-especiais', 'Leis Especiais', Icons.auto_awesome, 'lista'),
+  CategoriaPilulas('ordinarias', 'Leis Ordinárias', Icons.description, 'lista'),
+  CategoriaPilulas(
+      'complementares', 'Leis Complementares', Icons.description, 'lista'),
+  CategoriaPilulas(
+      'decretos-leis', 'Decretos-Leis', Icons.receipt_long, 'lista'),
+  CategoriaPilulas('decretos', 'Decretos', Icons.receipt_long, 'lista'),
+  CategoriaPilulas(
+      'medidas-provisorias', 'Medidas Provisórias', Icons.schedule, 'lista'),
+  CategoriaPilulas('oab', 'OAB', Icons.balance, 'lista'),
+];
+
+/// Cor de cada categoria no Explorar Catálogo, mesma paleta do início.
+const corCategoriaPilulas = <String, Color>{
+  'codigos': Color(0xFF2563EB),
+  'estatutos': Color(0xFFD97706),
+  'leis-penais': Color(0xFFDC2626),
+  'leis-especiais': Color(0xFFE11D48),
+  'ordinarias': Color(0xFF0891B2),
+  'complementares': Color(0xFF4F46E5),
+  'decretos-leis': Color(0xFFEA580C),
+  'decretos': Color(0xFF0D9488),
+  'medidas-provisorias': Color(0xFF7C3AED),
+  'oab': Color(0xFFDB2777),
+};
+
+/// Categorias do Explorar Catalogo das Pilulas, mesma ordem do
+/// Vade Mecum e da Lei Seca, sem Sumulas, que nao e categoria de
+/// leis, e com Medidas Provisorias, que existe no catalogo das
+/// Pilulas. Contagem real vem de leisDaCategoriaPilulas.
+const itensCatalogoPilulas = <ItemCatalogoVacatio>[
+  ItemCatalogoVacatio('Códigos', Icons.menu_book, Color(0xFF2563EB)),
+  ItemCatalogoVacatio('Estatutos', Icons.receipt_long, Color(0xFFD97706)),
+  ItemCatalogoVacatio('Leis Penais', Icons.gavel, Color(0xFFDC2626)),
+  ItemCatalogoVacatio('OAB', Icons.balance, Color(0xFFDB2777)),
+  ItemCatalogoVacatio(
+      'Ordinárias', Icons.description, Color(0xFF0891B2)),
+  ItemCatalogoVacatio(
+      'Complementares', Icons.description, Color(0xFF4F46E5)),
+  ItemCatalogoVacatio('Decretos', Icons.receipt_long, Color(0xFF0D9488)),
+  ItemCatalogoVacatio(
+      'Decretos-Leis', Icons.receipt_long, Color(0xFFEA580C)),
+  ItemCatalogoVacatio(
+      'Leis Especiais', Icons.auto_awesome, Color(0xFFE11D48)),
+  ItemCatalogoVacatio(
+      'Medidas Provisórias', Icons.schedule, Color(0xFF7C3AED)),
+];
+
+/// Rotulo do catalogo para o id da categoria das Pilulas.
+const categoriaPilulasPorRotulo = <String, String>{
+  'Códigos': 'codigos',
+  'Estatutos': 'estatutos',
+  'Leis Penais': 'leis-penais',
+  'OAB': 'oab',
+  'Ordinárias': 'ordinarias',
+  'Complementares': 'complementares',
+  'Decretos': 'decretos',
+  'Decretos-Leis': 'decretos-leis',
+  'Leis Especiais': 'leis-especiais',
+  'Medidas Provisórias': 'medidas-provisorias',
+};
+
+/// Só os códigos principais em destaque colorido, do real.
+const codigosPrincipaisPilulas = [
+  'cf88',
+  'cp',
+  'cc',
+  'cpc',
+  'cpp',
+  'clt',
+  'ctn',
+  'cdc',
+  'ctb',
+];
+
+/// Rótulo curto embaixo do bloco de sigla, igual ao Dia a Dia do Vade Mecum.
+const rotuloCodigoPilulas = <String, String>{
+  'cf88': 'Constituição',
+  'cp': 'Penal',
+  'cc': 'Civil',
+  'cpc': 'Processo Civil',
+  'cpp': 'Processo Penal',
+  'ctn': 'Tributário',
+  'cdc': 'Consumidor',
+  'clt': 'Trabalho',
+  'ctb': 'Trânsito',
+  'ce': 'Eleitoral',
+  'cpm': 'Penal Militar',
+  'cppm': 'Processo Penal Militar',
+  'cflor': 'Florestal',
+  'ccom': 'Comercial',
+  'cba': 'Aeronáutica',
+  'cagua': 'Águas',
+  'cmin': 'Minas',
+  'ctel': 'Telecomunicações',
+};
+
+
+/// Item do carrossel Em Alta, do EM_ALTA real.
+class ItemEmAltaPilulas {
+  const ItemEmAltaPilulas({
+    required this.leiId,
+    required this.artigo,
+    required this.titulo,
+    required this.detalhe,
+    required this.cor,
+    required this.icone,
+    this.numero,
+    this.disponivel = false,
+  });
+  final String leiId;
+  final String artigo;
+  final String titulo;
+  final String detalhe;
+  final Color cor;
+  final IconData icone;
+  final int? numero;
+  final bool disponivel;
+}
+
+const emAltaPilulas = <ItemEmAltaPilulas>[
+  ItemEmAltaPilulas(
+      leiId: 'cp',
+      artigo: 'Art. 5º',
+      titulo: 'Territorialidade',
+      detalhe: 'Código Penal · 2 min 16 s',
+      cor: Color(0xFFFF2E55),
+      icone: Icons.gavel,
+      numero: 5,
+      disponivel: true),
+  ItemEmAltaPilulas(
+      leiId: 'cc',
+      artigo: 'Art. 186',
+      titulo: 'Ato ilícito',
+      detalhe: 'Código Civil · Em breve',
+      cor: Color(0xFF3B82F6),
+      icone: Icons.balance),
+  ItemEmAltaPilulas(
+      leiId: 'cf88',
+      artigo: 'Art. 5º',
+      titulo: 'Direitos e garantias',
+      detalhe: 'Constituição Federal · Em breve',
+      cor: Color(0xFF22C55E),
+      icone: Icons.account_balance),
+  ItemEmAltaPilulas(
+      leiId: 'cdc',
+      artigo: 'Art. 6º',
+      titulo: 'Direitos do consumidor',
+      detalhe: 'Código de Defesa do Consumidor · Em breve',
+      cor: Color(0xFFF97316),
+      icone: Icons.shopping_bag),
+  ItemEmAltaPilulas(
+      leiId: 'clt',
+      artigo: 'Art. 3º',
+      titulo: 'Empregado',
+      detalhe: 'CLT · Em breve',
+      cor: Color(0xFF2DD4BF),
+      icone: Icons.work),
+];
+
+String _hexCor(Color cor) =>
+    '#${(cor.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
+
+Color _corDeHex(Object? valor) {
+  final texto = valor?.toString().replaceAll('#', '') ?? '';
+  final numero = int.tryParse(texto, radix: 16);
+  if (numero == null || texto.length != 6) return const Color(0xFF5B3DF0);
+  return Color(0xFF000000 | numero);
+}
+
+/// Retrato de uma pílula guardada, mesmo formato do PilulaSnapshot real
+/// e das tabelas pilulas_favoritos e pilulas_recentes do Supabase.
+class PilulaSnapshotVacatio {
+  const PilulaSnapshotVacatio({
+    required this.pilulaId,
+    required this.leiId,
+    required this.leiNome,
+    required this.artigoNumero,
+    required this.artigoRotulo,
+    required this.titulo,
+    required this.cor,
+    this.duracao,
+    this.audioUrl,
+    this.momento,
+  });
+
+  final String pilulaId;
+  final String leiId;
+  final String leiNome;
+  final String artigoNumero;
+  final String artigoRotulo;
+  final String titulo;
+  final Color cor;
+  final String? duracao;
+  final String? audioUrl;
+
+  /// criado_em no favorito, ultimo_acesso_em no recente.
+  final DateTime? momento;
+
+  PilulaSnapshotVacatio comMomento(DateTime valor) => PilulaSnapshotVacatio(
+        pilulaId: pilulaId,
+        leiId: leiId,
+        leiNome: leiNome,
+        artigoNumero: artigoNumero,
+        artigoRotulo: artigoRotulo,
+        titulo: titulo,
+        cor: cor,
+        duracao: duracao,
+        audioUrl: audioUrl,
+        momento: valor,
+      );
+
+  Map<String, dynamic> _campos() => {
+        'pilula_id': pilulaId,
+        'lei_id': leiId,
+        'lei_nome': leiNome,
+        'artigo_numero': artigoNumero,
+        'artigo_rotulo': artigoRotulo,
+        'titulo': titulo,
+        'cor': _hexCor(cor),
+        'duracao': duracao,
+        'audio_url': audioUrl,
+      };
+
+  Map<String, dynamic> toJsonFavorito() => {
+        ..._campos(),
+        'criado_em': (momento ?? DateTime.now()).toUtc().toIso8601String(),
+      };
+
+  Map<String, dynamic> toJsonRecente() => {
+        ..._campos(),
+        'ultimo_acesso_em':
+            (momento ?? DateTime.now()).toUtc().toIso8601String(),
+      };
+
+  static PilulaSnapshotVacatio? fromJson(Object? bruto) {
+    if (bruto is! Map) return null;
+    String texto(String chave) => bruto[chave]?.toString() ?? '';
+    if (texto('pilula_id').isEmpty) return null;
+    final momentoBruto = bruto['criado_em'] ?? bruto['ultimo_acesso_em'];
+    return PilulaSnapshotVacatio(
+      pilulaId: texto('pilula_id'),
+      leiId: texto('lei_id'),
+      leiNome: texto('lei_nome'),
+      artigoNumero: texto('artigo_numero'),
+      artigoRotulo: texto('artigo_rotulo'),
+      titulo: texto('titulo'),
+      cor: _corDeHex(bruto['cor']),
+      duracao: bruto['duracao']?.toString(),
+      audioUrl: bruto['audio_url']?.toString(),
+      momento: DateTime.tryParse(momentoBruto?.toString() ?? ''),
+    );
+  }
+}
+
+/// Favoritos e recentes de Pílulas, por pessoa, do pilulasPessoais.ts
+/// real: espelho local sempre, para funcionar sem login e offline, e
+/// Supabase quando logado, nas tabelas pilulas_favoritos e
+/// pilulas_recentes. Qualquer erro de rede ou tabela ausente é engolido
+/// e vale o aparelho, a sincronização tenta de novo depois.
+class PilulasPessoaisVacatio {
+  PilulasPessoaisVacatio({this.sincronizar = true});
+
+  /// Desligar em teste ou prévia sem conta. No aplicativo fica ligado.
+  final bool sincronizar;
+
+  static const chaveFavoritos = 'pilulas_favoritos_v1';
+  static const chaveRecentes = 'pilulas_recentes_v1';
+  static const chaveExcluidos = 'pilulas_favoritos_excluidos_v1';
+  static const limiteRecentes = 30;
+
+  Future<List<PilulaSnapshotVacatio>> _lerLocal(String chave) async {
+    try {
+      final bruto = await lerTextoComDono(chave);
+      if (bruto == null || bruto.isEmpty) return [];
+      final lista = jsonDecode(bruto);
+      if (lista is! List) return [];
+      return lista
+          .map(PilulaSnapshotVacatio.fromJson)
+          .whereType<PilulaSnapshotVacatio>()
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> _gravarLocal(
+      String chave, List<PilulaSnapshotVacatio> lista, bool favorito) async {
+    try {
+      await gravarTextoComDono(
+        chave,
+        jsonEncode([
+          for (final item in lista)
+            favorito ? item.toJsonFavorito() : item.toJsonRecente(),
+        ]),
+      );
+    } catch (_) {
+      // Aparelho sem espaço, a tela segue com o estado em memória.
+    }
+  }
+
+  Future<List<PilulaSnapshotVacatio>> lerFavoritosLocais() =>
+      _lerLocal(chaveFavoritos);
+  Future<List<PilulaSnapshotVacatio>> lerRecentesLocais() =>
+      _lerLocal(chaveRecentes);
+
+  SupabaseClient? get _cliente {
+    if (!sincronizar) return null;
+    try {
+      return Supabase.instance.client;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Carrega favoritos e recentes. Sem login, devolve o aparelho.
+  /// Logado, sobe o que estava no aparelho, busca a conta e junta os
+  /// dois lados sem perder item de nenhum.
+  Future<
+      ({
+        List<PilulaSnapshotVacatio> favoritos,
+        List<PilulaSnapshotVacatio> recentes
+      })> carregar() async {
+    final excluidos =
+        (await lerListaComDono(chaveExcluidos)).toSet();
+    final favLocal = (await lerFavoritosLocais())
+        .where((f) => !excluidos.contains(f.pilulaId))
+        .toList();
+    final recLocal = await lerRecentesLocais();
+    final cliente = _cliente;
+    final usuario = cliente?.auth.currentUser;
+    if (cliente == null || usuario == null) {
+      return (favoritos: favLocal, recentes: recLocal);
+    }
+    try {
+      // Exclusao registrada apaga na conta antes de qualquer subida,
+      // para o favorito apagado sem rede nao ressuscitar.
+      for (final id in excluidos) {
+        await cliente
+            .from('pilulas_favoritos')
+            .delete()
+            .eq('user_id', usuario.id)
+            .eq('pilula_id', id);
+      }
+      if (favLocal.isNotEmpty) {
+        await cliente.from('pilulas_favoritos').upsert(
+          [
+            for (final f in favLocal)
+              {'user_id': usuario.id, ...f.toJsonFavorito()},
+          ],
+          onConflict: 'user_id,pilula_id',
+          ignoreDuplicates: true,
+        );
+      }
+      if (recLocal.isNotEmpty) {
+        await cliente.from('pilulas_recentes').upsert(
+          [
+            for (final r in recLocal)
+              {'user_id': usuario.id, ...r.toJsonRecente()},
+          ],
+          onConflict: 'user_id,pilula_id',
+          ignoreDuplicates: true,
+        );
+      }
+      final favRemoto = await cliente
+          .from('pilulas_favoritos')
+          .select()
+          .eq('user_id', usuario.id)
+          .order('created_at', ascending: false)
+          .limit(200);
+      final recRemoto = await cliente
+          .from('pilulas_recentes')
+          .select()
+          .eq('user_id', usuario.id)
+          .order('ultimo_acesso_em', ascending: false)
+          .limit(limiteRecentes);
+      final favoritos = _juntar(favLocal, [
+        for (final linha in favRemoto as List)
+          if (PilulaSnapshotVacatio.fromJson(_linhaFavorito(linha))
+              case final item?)
+            if (!excluidos.contains(item.pilulaId)) item,
+      ]);
+      final recentes = _juntar(recLocal, [
+        for (final linha in recRemoto as List)
+          if (PilulaSnapshotVacatio.fromJson(linha) case final item?) item,
+      ]).take(limiteRecentes).toList();
+      await _gravarLocal(chaveFavoritos, favoritos, true);
+      await _gravarLocal(chaveRecentes, recentes, false);
+      return (favoritos: favoritos, recentes: recentes);
+    } catch (_) {
+      return (favoritos: favLocal, recentes: recLocal);
+    }
+  }
+
+  Map<String, dynamic> _linhaFavorito(Object? linha) {
+    if (linha is! Map) return const {};
+    return {
+      ...linha.cast<String, dynamic>(),
+      'criado_em': linha['created_at'] ?? linha['criado_em'],
+    };
+  }
+
+  List<PilulaSnapshotVacatio> _juntar(
+      List<PilulaSnapshotVacatio> a, List<PilulaSnapshotVacatio> b) {
+    final mapa = <String, PilulaSnapshotVacatio>{};
+    for (final item in [...a, ...b]) {
+      final atual = mapa[item.pilulaId];
+      if (atual == null ||
+          (item.momento ?? DateTime(0)).isAfter(atual.momento ?? DateTime(0))) {
+        mapa[item.pilulaId] = item;
+      }
+    }
+    return mapa.values.toList()
+      ..sort((x, y) =>
+          (y.momento ?? DateTime(0)).compareTo(x.momento ?? DateTime(0)));
+  }
+
+  /// Alterna o favorito. Retorna true se ficou favoritada.
+  Future<bool> alternarFavorita(PilulaSnapshotVacatio snapshot) async {
+    final local = await lerFavoritosLocais();
+    final existe = local.any((f) => f.pilulaId == snapshot.pilulaId);
+    final agora = DateTime.now();
+    final proxima = existe
+        ? local.where((f) => f.pilulaId != snapshot.pilulaId).toList()
+        : [snapshot.comMomento(agora), ...local];
+    await _gravarLocal(chaveFavoritos, proxima, true);
+    await registrarExclusaoFavorito(chaveExcluidos, snapshot.pilulaId,
+        excluido: existe);
+    final cliente = _cliente;
+    final usuario = cliente?.auth.currentUser;
+    if (cliente != null && usuario != null) {
+      try {
+        if (existe) {
+          await cliente
+              .from('pilulas_favoritos')
+              .delete()
+              .eq('user_id', usuario.id)
+              .eq('pilula_id', snapshot.pilulaId);
+        } else {
+          await cliente.from('pilulas_favoritos').upsert(
+            {
+              'user_id': usuario.id,
+              ...snapshot.comMomento(agora).toJsonFavorito(),
+              'created_at': agora.toUtc().toIso8601String(),
+            },
+            onConflict: 'user_id,pilula_id',
+            ignoreDuplicates: true,
+          );
+        }
+      } catch (_) {
+        // Fica no aparelho e sobe na próxima sincronização.
+      }
+    }
+    return !existe;
+  }
+
+  /// Registra a pílula como ouvida agora, mais nova primeiro, sem
+  /// duplicar, no máximo [limiteRecentes].
+  Future<List<PilulaSnapshotVacatio>> registrarRecente(
+      PilulaSnapshotVacatio snapshot) async {
+    final agora = DateTime.now();
+    final proxima = [
+      snapshot.comMomento(agora),
+      ...(await lerRecentesLocais())
+          .where((r) => r.pilulaId != snapshot.pilulaId),
+    ].take(limiteRecentes).toList();
+    await _gravarLocal(chaveRecentes, proxima, false);
+    final cliente = _cliente;
+    final usuario = cliente?.auth.currentUser;
+    if (cliente != null && usuario != null) {
+      try {
+        await cliente.from('pilulas_recentes').upsert(
+          {
+            'user_id': usuario.id,
+            ...snapshot.comMomento(agora).toJsonRecente(),
+          },
+          onConflict: 'user_id,pilula_id',
+        );
+      } catch (_) {
+        // Fica no aparelho e sobe na próxima sincronização.
+      }
+    }
+    return proxima;
+  }
+}
+
+/// Artigo da lei vindo de vade_mecum_artigos no Supabase.
+class ArtigoPilulas {
+  const ArtigoPilulas({
+    required this.numeroBruto,
+    required this.numero,
+    required this.sufixo,
+    required this.texto,
+    required this.capitulo,
+  });
+  final String numeroBruto;
+  final int numero;
+  final String sufixo;
+  final String texto;
+  final String capitulo;
+
+  String get rotulo =>
+      sufixo.isEmpty && numero <= 9 ? 'Art. $numeroº' : 'Art. $numeroBruto';
+}
+

@@ -1,0 +1,1146 @@
+[
+ {
+  "path": "assets/images/logo-estudos-juridicos.webp",
+  "antes": 32756,
+  "depois": 26342,
+  "dim_antes": [
+   512,
+   512
+  ],
+  "dim_depois": [
+   512,
+   512
+  ]
+ },
+ {
+  "path": "assets/images/splash-estudos-juridicos.webp",
+  "antes": 104236,
+  "depois": 64006,
+  "dim_antes": [
+   768,
+   1376
+  ],
+  "dim_depois": [
+   714,
+   1280
+  ]
+ },
+ {
+  "path": "assets/images/vade-comentado-hero.webp",
+  "antes": 174590,
+  "depois": 119290,
+  "dim_antes": [
+   1600,
+   900
+  ],
+  "dim_depois": [
+   1280,
+   720
+  ]
+ },
+ {
+  "path": "assets/images/tutoriais-hero.webp",
+  "antes": 92806,
+  "depois": 58832,
+  "dim_antes": [
+   1600,
+   900
+  ],
+  "dim_depois": [
+   1280,
+   720
+  ]
+ },
+ {
+  "path": "assets/images/auth/auth-courtroom-scene.webp",
+  "antes": 64254,
+  "depois": 37602,
+  "dim_antes": [
+   1024,
+   1536
+  ],
+  "dim_depois": [
+   720,
+   1080
+  ]
+ },
+ {
+  "path": "assets/images/auth/auth-themis-impact.webp",
+  "antes": 91768,
+  "depois": 54772,
+  "dim_antes": [
+   1024,
+   1536
+  ],
+  "dim_depois": [
+   720,
+   1080
+  ]
+ },
+ {
+  "path": "assets/images/auth/capa-1.webp",
+  "antes": 118372,
+  "depois": 76568,
+  "dim_antes": [
+   960,
+   1440
+  ],
+  "dim_depois": [
+   720,
+   1080
+  ]
+ },
+ {
+  "path": "assets/images/auth/capa-2.webp",
+  "antes": 119476,
+  "depois": 78438,
+  "dim_antes": [
+   810,
+   1440
+  ],
+  "dim_depois": [
+   608,
+   1080
+  ]
+ },
+ {
+  "path": "assets/images/auth/capa-3.webp",
+  "antes": 92446,
+  "depois": 63954,
+  "dim_antes": [
+   813,
+   1440
+  ],
+  "dim_depois": [
+   610,
+   1080
+  ]
+ },
+ {
+  "path": "assets/images/auth/capa-4.webp",
+  "antes": 178028,
+  "depois": 119630,
+  "dim_antes": [
+   960,
+   1440
+  ],
+  "dim_depois": [
+   720,
+   1080
+  ]
+ },
+ {
+  "path": "assets/images/auth/capa-5.webp",
+  "antes": 105700,
+  "depois": 70690,
+  "dim_antes": [
+   720,
+   1440
+  ],
+  "dim_depois": [
+   540,
+   1080
+  ]
+ },
+ {
+  "path": "assets/images/auth/capa-6.webp",
+  "antes": 127470,
+  "depois": 84464,
+  "dim_antes": [
+   960,
+   1440
+  ],
+  "dim_depois": [
+   720,
+   1080
+  ]
+ },
+ {
+  "path": "assets/images/auth/capa-7.webp",
+  "antes": 42130,
+  "depois": 27888,
+  "dim_antes": [
+   720,
+   1440
+  ],
+  "dim_depois": [
+   540,
+   1080
+  ]
+ },
+ {
+  "path": "assets/images/auth/capa-8.webp",
+  "antes": 131770,
+  "depois": 85324,
+  "dim_antes": [
+   720,
+   1440
+  ],
+  "dim_depois": [
+   540,
+   1080
+  ]
+ },
+ {
+  "path": "assets/images/auth/capa-9.webp",
+  "antes": 100738,
+  "depois": 66932,
+  "dim_antes": [
+   960,
+   1440
+  ],
+  "dim_depois": [
+   720,
+   1080
+  ]
+ },
+ {
+  "path": "assets/images/blog/blog-filosofo-roxo.webp",
+  "antes": 85250,
+  "depois": 60882,
+  "dim_antes": [
+   1600,
+   686
+  ],
+  "dim_depois": [
+   1280,
+   549
+  ]
+ },
+ {
+  "path": "assets/images/blog/platao-capa.webp",
+  "antes": 1465106,
+  "depois": 97418,
+  "dim_antes": [
+   1600,
+   900
+  ],
+  "dim_depois": [
+   1280,
+   720
+  ]
+ },
+ {
+  "path": "assets/images/blog/senado-capa.webp",
+  "antes": 383080,
+  "depois": 88616,
+  "dim_antes": [
+   1792,
+   1024
+  ],
+  "dim_depois": [
+   1280,
+   731
+  ]
+ },
+ {
+  "path": "assets/images/blog/senado-plenario.webp",
+  "antes": 747792,
+  "depois": 205412,
+  "dim_antes": [
+   1792,
+   1024
+  ],
+  "dim_depois": [
+   1280,
+   731
+  ]
+ },
+ {
+  "path": "assets/images/blog/senado-sabatina.webp",
+  "antes": 389630,
+  "depois": 91144,
+  "dim_antes": [
+   1792,
+   1024
+  ],
+  "dim_depois": [
+   1280,
+   731
+  ]
+ },
+ {
+  "path": "assets/images/blog/senado-projeto-lei.webp",
+  "antes": 351846,
+  "depois": 75272,
+  "dim_antes": [
+   1792,
+   1024
+  ],
+  "dim_depois": [
+   1280,
+   731
+  ]
+ },
+ {
+  "path": "assets/images/blog/suzane-forum-barra-funda-real.webp",
+  "antes": 85140,
+  "depois": 73864,
+  "dim_antes": [
+   1400,
+   595
+  ],
+  "dim_depois": [
+   1280,
+   544
+  ]
+ },
+ {
+  "path": "assets/images/blog/suzane-tremembe-real.webp",
+  "antes": 49756,
+  "depois": 45728,
+  "dim_antes": [
+   1200,
+   800
+  ],
+  "dim_depois": [
+   1200,
+   800
+  ]
+ },
+ {
+  "path": "assets/images/boletins/fundo-noticiario.webp",
+  "antes": 38262,
+  "depois": 30044,
+  "dim_antes": [
+   1344,
+   756
+  ],
+  "dim_depois": [
+   1280,
+   720
+  ]
+ },
+ {
+  "path": "assets/images/onboarding/triagem-mudanca.webp",
+  "antes": 50338,
+  "depois": 25626,
+  "dim_antes": [
+   1615,
+   831
+  ],
+  "dim_depois": [
+   720,
+   370
+  ]
+ },
+ {
+  "path": "assets/images/onboarding/triagem-origem.webp",
+  "antes": 91586,
+  "depois": 74174,
+  "dim_antes": [
+   952,
+   1439
+  ],
+  "dim_depois": [
+   714,
+   1080
+  ]
+ },
+ {
+  "path": "assets/images/onboarding/triagem-solucao.webp",
+  "antes": 43758,
+  "depois": 20390,
+  "dim_antes": [
+   1565,
+   779
+  ],
+  "dim_depois": [
+   720,
+   358
+  ]
+ },
+ {
+  "path": "assets/images/praticar/mira-arco.webp",
+  "antes": 48738,
+  "depois": 41950,
+  "dim_antes": [
+   768,
+   768
+  ],
+  "dim_depois": [
+   640,
+   640
+  ]
+ },
+ {
+  "path": "assets/images/praticar/mira-arma.webp",
+  "antes": 53884,
+  "depois": 44910,
+  "dim_antes": [
+   768,
+   768
+  ],
+  "dim_depois": [
+   640,
+   640
+  ]
+ },
+ {
+  "path": "assets/images/praticar/mira-erro.webp",
+  "antes": 69382,
+  "depois": 59076,
+  "dim_antes": [
+   768,
+   768
+  ],
+  "dim_depois": [
+   640,
+   640
+  ]
+ },
+ {
+  "path": "assets/images/praticar/praticar-flashcards.webp",
+  "antes": 96142,
+  "depois": 52300,
+  "dim_antes": [
+   1024,
+   1024
+  ],
+  "dim_depois": [
+   640,
+   640
+  ]
+ },
+ {
+  "path": "assets/images/praticar/praticar-questoes.webp",
+  "antes": 86808,
+  "depois": 47772,
+  "dim_antes": [
+   1024,
+   1024
+  ],
+  "dim_depois": [
+   640,
+   640
+  ]
+ },
+ {
+  "path": "assets/images/praticar/praticar-simulados.webp",
+  "antes": 106628,
+  "depois": 55510,
+  "dim_antes": [
+   1024,
+   1024
+  ],
+  "dim_depois": [
+   640,
+   640
+  ]
+ },
+ {
+  "path": "assets/images/praticar/resumos-hero.webp",
+  "antes": 109186,
+  "depois": 55932,
+  "dim_antes": [
+   1024,
+   576
+  ],
+  "dim_depois": [
+   640,
+   360
+  ]
+ },
+ {
+  "path": "assets/images/praticar/mapas-mentais-hero.webp",
+  "antes": 67582,
+  "depois": 32974,
+  "dim_antes": [
+   1024,
+   1024
+  ],
+  "dim_depois": [
+   640,
+   640
+  ]
+ },
+ {
+  "path": "assets/images/praticar/areas/direito-ambiental.webp",
+  "antes": 23562,
+  "depois": 12314,
+  "dim_antes": [
+   1024,
+   1024
+  ],
+  "dim_depois": [
+   640,
+   640
+  ]
+ },
+ {
+  "path": "assets/images/praticar/areas/direito-civil.webp",
+  "antes": 23516,
+  "depois": 13740,
+  "dim_antes": [
+   1024,
+   1024
+  ],
+  "dim_depois": [
+   640,
+   640
+  ]
+ },
+ {
+  "path": "assets/images/praticar/areas/direito-constitucional.webp",
+  "antes": 57484,
+  "depois": 29036,
+  "dim_antes": [
+   1024,
+   1024
+  ],
+  "dim_depois": [
+   640,
+   640
+  ]
+ },
+ {
+  "path": "assets/images/praticar/areas/direito-do-trabalho.webp",
+  "antes": 22002,
+  "depois": 12256,
+  "dim_antes": [
+   1024,
+   1024
+  ],
+  "dim_depois": [
+   640,
+   640
+  ]
+ },
+ {
+  "path": "assets/images/praticar/areas/direito-empresarial.webp",
+  "antes": 13018,
+  "depois": 7612,
+  "dim_antes": [
+   1024,
+   1024
+  ],
+  "dim_depois": [
+   640,
+   640
+  ]
+ },
+ {
+  "path": "assets/images/praticar/areas/direito-processual-civil.webp",
+  "antes": 26706,
+  "depois": 14670,
+  "dim_antes": [
+   1024,
+   1024
+  ],
+  "dim_depois": [
+   640,
+   640
+  ]
+ },
+ {
+  "path": "assets/images/praticar/areas/direito-processual-penal.webp",
+  "antes": 37164,
+  "depois": 19882,
+  "dim_antes": [
+   1024,
+   1024
+  ],
+  "dim_depois": [
+   640,
+   640
+  ]
+ },
+ {
+  "path": "assets/images/praticar/areas/direito-tributario.webp",
+  "antes": 16948,
+  "depois": 9856,
+  "dim_antes": [
+   1024,
+   1024
+  ],
+  "dim_depois": [
+   640,
+   640
+  ]
+ },
+ {
+  "path": "assets/images/praticar/areas/direitos-humanos.webp",
+  "antes": 22896,
+  "depois": 13726,
+  "dim_antes": [
+   1024,
+   1024
+  ],
+  "dim_depois": [
+   640,
+   640
+  ]
+ },
+ {
+  "path": "assets/images/normas/norma-cover-decreto.webp",
+  "antes": 52224,
+  "depois": 31658,
+  "dim_antes": [
+   1600,
+   900
+  ],
+  "dim_depois": [
+   1280,
+   720
+  ]
+ },
+ {
+  "path": "assets/images/normas/norma-cover-lc.webp",
+  "antes": 45612,
+  "depois": 31984,
+  "dim_antes": [
+   1600,
+   900
+  ],
+  "dim_depois": [
+   1280,
+   720
+  ]
+ },
+ {
+  "path": "assets/images/normas/norma-cover-lei.webp",
+  "antes": 29990,
+  "depois": 20628,
+  "dim_antes": [
+   1600,
+   900
+  ],
+  "dim_depois": [
+   1280,
+   720
+  ]
+ },
+ {
+  "path": "assets/images/normas/norma-cover-mp.webp",
+  "antes": 10954,
+  "depois": 7752,
+  "dim_antes": [
+   1600,
+   900
+  ],
+  "dim_depois": [
+   1280,
+   720
+  ]
+ },
+ {
+  "path": "assets/capas-leis/lei-cover-cba.webp",
+  "antes": 91366,
+  "depois": 68608,
+  "dim_antes": [
+   1600,
+   900
+  ],
+  "dim_depois": [
+   1280,
+   720
+  ]
+ },
+ {
+  "path": "assets/capas-leis/lei-cover-cc.webp",
+  "antes": 98738,
+  "depois": 73088,
+  "dim_antes": [
+   1600,
+   900
+  ],
+  "dim_depois": [
+   1280,
+   720
+  ]
+ },
+ {
+  "path": "assets/capas-leis/lei-cover-ccom.webp",
+  "antes": 107142,
+  "depois": 80722,
+  "dim_antes": [
+   1600,
+   900
+  ],
+  "dim_depois": [
+   1280,
+   720
+  ]
+ },
+ {
+  "path": "assets/capas-leis/lei-cover-cdc.webp",
+  "antes": 107792,
+  "depois": 81922,
+  "dim_antes": [
+   1600,
+   900
+  ],
+  "dim_depois": [
+   1280,
+   720
+  ]
+ },
+ {
+  "path": "assets/capas-leis/lei-cover-ce.webp",
+  "antes": 90802,
+  "depois": 67676,
+  "dim_antes": [
+   1600,
+   900
+  ],
+  "dim_depois": [
+   1280,
+   720
+  ]
+ },
+ {
+  "path": "assets/capas-leis/lei-cover-ced1995.webp",
+  "antes": 80180,
+  "depois": 59544,
+  "dim_antes": [
+   1600,
+   900
+  ],
+  "dim_depois": [
+   1280,
+   720
+  ]
+ },
+ {
+  "path": "assets/capas-leis/lei-cover-ced2015.webp",
+  "antes": 75940,
+  "depois": 56558,
+  "dim_antes": [
+   1600,
+   900
+  ],
+  "dim_depois": [
+   1280,
+   720
+  ]
+ },
+ {
+  "path": "assets/capas-leis/lei-cover-ces.webp",
+  "antes": 82742,
+  "depois": 62156,
+  "dim_antes": [
+   1600,
+   900
+  ],
+  "dim_depois": [
+   1280,
+   720
+  ]
+ },
+ {
+  "path": "assets/capas-leis/lei-cover-cf1824.webp",
+  "antes": 134814,
+  "depois": 98538,
+  "dim_antes": [
+   1600,
+   900
+  ],
+  "dim_depois": [
+   1280,
+   720
+  ]
+ },
+ {
+  "path": "assets/capas-leis/lei-cover-cf1934.webp",
+  "antes": 100432,
+  "depois": 76992,
+  "dim_antes": [
+   1600,
+   900
+  ],
+  "dim_depois": [
+   1280,
+   720
+  ]
+ },
+ {
+  "path": "assets/capas-leis/lei-cover-cf1967.webp",
+  "antes": 104870,
+  "depois": 78756,
+  "dim_antes": [
+   1600,
+   900
+  ],
+  "dim_depois": [
+   1280,
+   720
+  ]
+ },
+ {
+  "path": "assets/capas-leis/lei-cover-cf1969.webp",
+  "antes": 107872,
+  "depois": 79574,
+  "dim_antes": [
+   1600,
+   900
+  ],
+  "dim_depois": [
+   1280,
+   720
+  ]
+ },
+ {
+  "path": "assets/capas-leis/lei-cover-cf88.webp",
+  "antes": 93148,
+  "depois": 81312,
+  "dim_antes": [
+   1024,
+   768
+  ],
+  "dim_depois": [
+   960,
+   720
+  ]
+ },
+ {
+  "path": "assets/capas-leis/lei-cover-clt.webp",
+  "antes": 86224,
+  "depois": 63760,
+  "dim_antes": [
+   1600,
+   900
+  ],
+  "dim_depois": [
+   1280,
+   720
+  ]
+ },
+ {
+  "path": "assets/capas-leis/lei-cover-cp.webp",
+  "antes": 76136,
+  "depois": 56530,
+  "dim_antes": [
+   1600,
+   900
+  ],
+  "dim_depois": [
+   1280,
+   720
+  ]
+ },
+ {
+  "path": "assets/capas-leis/lei-cover-cpc.webp",
+  "antes": 101302,
+  "depois": 75332,
+  "dim_antes": [
+   1600,
+   900
+  ],
+  "dim_depois": [
+   1280,
+   720
+  ]
+ },
+ {
+  "path": "assets/capas-leis/lei-cover-cpm.webp",
+  "antes": 87142,
+  "depois": 63310,
+  "dim_antes": [
+   1600,
+   900
+  ],
+  "dim_depois": [
+   1280,
+   720
+  ]
+ },
+ {
+  "path": "assets/capas-leis/lei-cover-cppm.webp",
+  "antes": 84902,
+  "depois": 63624,
+  "dim_antes": [
+   1600,
+   900
+  ],
+  "dim_depois": [
+   1280,
+   720
+  ]
+ },
+ {
+  "path": "assets/capas-leis/lei-cover-ctb.webp",
+  "antes": 142104,
+  "depois": 102926,
+  "dim_antes": [
+   1600,
+   900
+  ],
+  "dim_depois": [
+   1280,
+   720
+  ]
+ },
+ {
+  "path": "assets/capas-leis/lei-cover-ctn.webp",
+  "antes": 92180,
+  "depois": 67688,
+  "dim_antes": [
+   1600,
+   900
+  ],
+  "dim_depois": [
+   1280,
+   720
+  ]
+ },
+ {
+  "path": "assets/capas-leis/lei-cover-default.webp",
+  "antes": 25474,
+  "depois": 18182,
+  "dim_antes": [
+   1792,
+   768
+  ],
+  "dim_depois": [
+   1280,
+   549
+  ]
+ },
+ {
+  "path": "assets/capas-leis/lei-cover-eca.webp",
+  "antes": 94880,
+  "depois": 56608,
+  "dim_antes": [
+   768,
+   1024
+  ],
+  "dim_depois": [
+   540,
+   720
+  ]
+ },
+ {
+  "path": "assets/capas-leis/lei-cover-ed.webp",
+  "antes": 141844,
+  "depois": 104966,
+  "dim_antes": [
+   1600,
+   900
+  ],
+  "dim_depois": [
+   1280,
+   720
+  ]
+ },
+ {
+  "path": "assets/capas-leis/lei-cover-ei.webp",
+  "antes": 138480,
+  "depois": 101390,
+  "dim_antes": [
+   1600,
+   900
+  ],
+  "dim_depois": [
+   1280,
+   720
+  ]
+ },
+ {
+  "path": "assets/capas-leis/lei-cover-eir.webp",
+  "antes": 94028,
+  "depois": 69266,
+  "dim_antes": [
+   1600,
+   900
+  ],
+  "dim_depois": [
+   1280,
+   720
+  ]
+ },
+ {
+  "path": "assets/capas-leis/lei-cover-ej.webp",
+  "antes": 143842,
+  "depois": 106926,
+  "dim_antes": [
+   1600,
+   900
+  ],
+  "dim_depois": [
+   1280,
+   720
+  ]
+ },
+ {
+  "path": "assets/capas-leis/lei-cover-em.webp",
+  "antes": 95262,
+  "depois": 68200,
+  "dim_antes": [
+   1600,
+   900
+  ],
+  "dim_depois": [
+   1280,
+   720
+  ]
+ },
+ {
+  "path": "assets/capas-leis/lei-cover-eme.webp",
+  "antes": 114280,
+  "depois": 81902,
+  "dim_antes": [
+   1600,
+   900
+  ],
+  "dim_depois": [
+   1280,
+   720
+  ]
+ },
+ {
+  "path": "assets/capas-leis/lei-cover-emus.webp",
+  "antes": 119416,
+  "depois": 86800,
+  "dim_antes": [
+   1600,
+   900
+  ],
+  "dim_depois": [
+   1280,
+   720
+  ]
+ },
+ {
+  "path": "assets/capas-leis/lei-cover-eoab.webp",
+  "antes": 79296,
+  "depois": 57504,
+  "dim_antes": [
+   1600,
+   900
+  ],
+  "dim_depois": [
+   1280,
+   720
+  ]
+ },
+ {
+  "path": "assets/capas-leis/lei-cover-epc.webp",
+  "antes": 81412,
+  "depois": 61056,
+  "dim_antes": [
+   1600,
+   900
+  ],
+  "dim_depois": [
+   1280,
+   720
+  ]
+ },
+ {
+  "path": "assets/capas-leis/lei-cover-epd.webp",
+  "antes": 123658,
+  "depois": 91940,
+  "dim_antes": [
+   1600,
+   900
+  ],
+  "dim_depois": [
+   1280,
+   720
+  ]
+ },
+ {
+  "path": "assets/capas-leis/lei-cover-eref.webp",
+  "antes": 97044,
+  "depois": 69234,
+  "dim_antes": [
+   1600,
+   900
+  ],
+  "dim_depois": [
+   1280,
+   720
+  ]
+ },
+ {
+  "path": "assets/capas-leis/lei-cover-et.webp",
+  "antes": 110392,
+  "depois": 81584,
+  "dim_antes": [
+   1600,
+   900
+  ],
+  "dim_depois": [
+   1280,
+   720
+  ]
+ },
+ {
+  "path": "assets/capas-leis/lei-cover-l8112.webp",
+  "antes": 73556,
+  "depois": 52730,
+  "dim_antes": [
+   1600,
+   900
+  ],
+  "dim_depois": [
+   1280,
+   720
+  ]
+ },
+ {
+  "path": "assets/capas-leis/lei-cover-la.webp",
+  "antes": 92182,
+  "depois": 67294,
+  "dim_antes": [
+   1600,
+   900
+  ],
+  "dim_depois": [
+   1280,
+   720
+  ]
+ },
+ {
+  "path": "assets/capas-leis/lei-cover-laa.webp",
+  "antes": 85804,
+  "depois": 63714,
+  "dim_antes": [
+   1600,
+   900
+  ],
+  "dim_depois": [
+   1280,
+   720
+  ]
+ },
+ {
+  "path": "assets/capas-leis/lei-cover-lace.webp",
+  "antes": 72242,
+  "depois": 53050,
+  "dim_antes": [
+   1600,
+   900
+  ],
+  "dim_depois": [
+   1280,
+   720
+  ]
+ },
+ {
+  "path": "assets/videoaulas/areas/direito-consumidor.webp",
+  "antes": 149100,
+  "depois": 88808,
+  "dim_antes": [
+   1086,
+   1448
+  ],
+  "dim_depois": [
+   768,
+   1024
+  ]
+ },
+ {
+  "path": "assets/videoaulas/areas/direito-digital.webp",
+  "antes": 349526,
+  "depois": 270362,
+  "dim_antes": [
+   1024,
+   1024
+  ],
+  "dim_depois": [
+   1024,
+   1024
+  ]
+ }
+]

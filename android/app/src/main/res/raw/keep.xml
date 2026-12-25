@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icones da notificacao de midia fora do corte de recursos
+     da build, regra 586, como a documentacao do audio_service
+     manda para icone proprio de notificacao. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_notificacao_audio,@drawable/audio_service_*" />

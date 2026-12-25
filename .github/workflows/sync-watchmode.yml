@@ -1,0 +1,25 @@
+name: Sync Watchmode (mensal)
+
+on:
+  schedule:
+    # Roda no dia 1 de cada mês às 04:00 UTC (~01:00 BRT)
+    - cron: '0 4 1 * *'
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Sincronizar streamings e metadados BR (Watchmode)
+        env:
+          WATCHMODE_API_KEY: ${{ secrets.WATCHMODE }}
+          SUPABASE_URL: https://api-estudos.direitoprime.com.br
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node docs/scripts/sync_watchmode.mjs

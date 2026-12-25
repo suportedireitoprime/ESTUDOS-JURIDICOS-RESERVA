@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="continuar_leitura"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_leitura"
+        android:shortcutShortLabel="@string/shortcut_continuar_curto"
+        android:shortcutLongLabel="@string/shortcut_continuar_longo">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="vacatio://continuar" />
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="buscar"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_buscar"
+        android:shortcutShortLabel="@string/shortcut_buscar_curto"
+        android:shortcutLongLabel="@string/shortcut_buscar_longo">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="vacatio://buscar" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="chat_juridico"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_chat"
+        android:shortcutShortLabel="@string/shortcut_chat_curto"
+        android:shortcutLongLabel="@string/shortcut_chat_longo">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="vacatio://chat" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="lembretes"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_lembrete"
+        android:shortcutShortLabel="@string/shortcut_lembretes_curto"
+        android:shortcutLongLabel="@string/shortcut_lembretes_longo">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="vacatio://lembretes" />
+    </shortcut>
+</shortcuts>

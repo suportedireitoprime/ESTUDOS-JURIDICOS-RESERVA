@@ -1,0 +1,835 @@
+{
+ "geradoEm": "2026-12-16",
+ "leis": 138,
+ "artigos": 23591,
+ "porLei": {
+  "cf88": {
+   "slug": "cf",
+   "artigos": 535,
+   "bytes": 764231,
+   "sha256": "2c4f4d68289a54e6cd5d48113df4f638c9e9854ee06f1b1183f94f4c6ecfe1cb"
+  },
+  "cf1969": {
+   "slug": "constituicao-1969",
+   "artigos": 259,
+   "bytes": 193850,
+   "sha256": "0a53a24d4af465a9b935df8f524528c65b69a4de3b64a6d849c0a35e2d03aa6c"
+  },
+  "cf1967": {
+   "slug": "constituicao-1967",
+   "artigos": 228,
+   "bytes": 153334,
+   "sha256": "2dae8d5b87ccbe3b8ec588c074538efadf6c4771169cc69504ae005011d663d2"
+  },
+  "cf1946": {
+   "slug": "constituicao-1946",
+   "artigos": 291,
+   "bytes": 177409,
+   "sha256": "674f9f5bac20183adcf3f36cdda71595a434f818b4f6d7f925486a9423a20186"
+  },
+  "cf1937": {
+   "slug": "constituicao-1937",
+   "artigos": 176,
+   "bytes": 95803,
+   "sha256": "f622d0c7e18dafd946b41665feeaba00f3a5329af85ac6662350b7b720c7c482"
+  },
+  "cf1934": {
+   "slug": "constituicao-1934",
+   "artigos": 231,
+   "bytes": 154809,
+   "sha256": "29e535dc98777a6364f5467f0bfcc70e15d57cfc53279ff1546ab5d4e7f691f2"
+  },
+  "cf1891": {
+   "slug": "constituicao-1891",
+   "artigos": 119,
+   "bytes": 75659,
+   "sha256": "41b0143a6270101dd69712fb561132f218e401fe9315b13ccf99886c9721bca1"
+  },
+  "cf1824": {
+   "slug": "constituicao-1824",
+   "artigos": 203,
+   "bytes": 58140,
+   "sha256": "308579646342d30d3e8f067a7f8cebb5cbcc8af74e4a140a94317b4023fa39c7"
+  },
+  "cp": {
+   "slug": "cp",
+   "artigos": 517,
+   "bytes": 280109,
+   "sha256": "7099de9dce28f19feae3784fa4b4040bc6f7171adc13a7359dcf3a556069e4d4"
+  },
+  "cc": {
+   "slug": "cc",
+   "artigos": 2479,
+   "bytes": 680745,
+   "sha256": "6df77979171e3ca41cbd943b90c41ba6e11d8ac7a29bafb6e48a39ef10c40cb5"
+  },
+  "cpc": {
+   "slug": "cpc",
+   "artigos": 1326,
+   "bytes": 623799,
+   "sha256": "c139424e136244585c5ed997405900aad07a79816e926d4592e9432daba9971e"
+  },
+  "cpp": {
+   "slug": "cpp",
+   "artigos": 965,
+   "bytes": 404962,
+   "sha256": "d13fb321d78f33da4320e57060b42fb27b1c8972e8dec0c41ed15e153f9a8bf4"
+  },
+  "ctn": {
+   "slug": "ctn",
+   "artigos": 316,
+   "bytes": 151210,
+   "sha256": "0935c39e4be082fbed60523394f845f15ab12ad6ba1f8dec3e88f1ef2c5a134f"
+  },
+  "cdc": {
+   "slug": "cdc",
+   "artigos": 163,
+   "bytes": 88283,
+   "sha256": "affede6830bdaadc41183588abe253dd09f93bca62d0f79d987de51af8da31cd"
+  },
+  "clt": {
+   "slug": "clt",
+   "artigos": 1220,
+   "bytes": 654640,
+   "sha256": "80f32a02a2129b05274ae2fb7055a771eb9876cd8fea1b099032534bf3a6a6b2"
+  },
+  "ctb": {
+   "slug": "ctb",
+   "artigos": 422,
+   "bytes": 306955,
+   "sha256": "55a4a1bd7bba9d1238fb9406db12f402cc797ce7d4bbea2b06f6f41a12a8013d"
+  },
+  "ce": {
+   "slug": "ce",
+   "artigos": 442,
+   "bytes": 239686,
+   "sha256": "7ada3a5bc758fff9d5fe6c1d60eb8aeaf00456cf3fa54ae277a4fb4f2cd913d7"
+  },
+  "cpm": {
+   "slug": "cpm",
+   "artigos": 485,
+   "bytes": 201328,
+   "sha256": "7058c74a9a4d4eaee13d95e7d9f2b36c855e31d67f9e6cf9cb11b486e68d742d"
+  },
+  "cppm": {
+   "slug": "cppm",
+   "artigos": 847,
+   "bytes": 336877,
+   "sha256": "d11b5a36e194fcccd4e3bb22dcea0a32b3be226bfe0d8205fa45a2ffd20920a3"
+  },
+  "cflor": {
+   "slug": "cflorestal",
+   "artigos": 114,
+   "bytes": 123706,
+   "sha256": "e92ea83c872a7de9d28b94fb6ef92e2d33d4df416e55c3e64e0873bb41defc3d"
+  },
+  "ccom": {
+   "slug": "ccom",
+   "artigos": 520,
+   "bytes": 219174,
+   "sha256": "fe3240809498a7de54f83eda775b382871462980f9e791fc17ea4298fef7538c"
+  },
+  "cba": {
+   "slug": "cba",
+   "artigos": 431,
+   "bytes": 165903,
+   "sha256": "ed09edcaa58dafe8ae52c72b46c1f12c50461d8a6299de48c03612ec96f52c6d"
+  },
+  "cagua": {
+   "slug": "ca",
+   "artigos": 254,
+   "bytes": 85677,
+   "sha256": "75feb23de1999efebca2311f775022d809a0d36cd8739d94bad12f39881df4b8"
+  },
+  "cmin": {
+   "slug": "cdm",
+   "artigos": 109,
+   "bytes": 81704,
+   "sha256": "b29ea3757c5ab44fbd7152517175886f4277d1b98e73b564f92942b90c9d24a2"
+  },
+  "ctel": {
+   "slug": "cbt",
+   "artigos": 114,
+   "bytes": 98837,
+   "sha256": "bad323c135e4aeddd230906c3d71af8367916c66317b5fb25bba8a2c5fe25b62"
+  },
+  "eca": {
+   "slug": "estatuto-eca",
+   "artigos": 402,
+   "bytes": 265583,
+   "sha256": "8cf9929ac7efd1dc4d37f9c72398476833a9d46c9604b745e6c7711fee20714e"
+  },
+  "ei": {
+   "slug": "estatuto-idoso",
+   "artigos": 148,
+   "bytes": 68450,
+   "sha256": "8506c9f76eb9af1e0114c2eb22bfb8cf2c10ee855621fca393b33677d3720129"
+  },
+  "epd": {
+   "slug": "estatuto-pessoa-deficiencia",
+   "artigos": 164,
+   "bytes": 119723,
+   "sha256": "01b59e28b3a25ec62d268501e5df2eb14db5b55f54f2ea6255524e48f35b9a42"
+  },
+  "eir": {
+   "slug": "estatuto-igualdade-racial",
+   "artigos": 86,
+   "bytes": 41189,
+   "sha256": "d495840904ac5227ec94b9a677ad0083f0cb889aceebf6c332c9a724c51dc0c4"
+  },
+  "ec": {
+   "slug": "estatuto-cidade",
+   "artigos": 78,
+   "bytes": 49776,
+   "sha256": "34c8607304fb92c6edb51283d1bc1e29d5ddf5e7a2df1cd983a4b5244f402561"
+  },
+  "ed": {
+   "slug": "estatuto-desarmamento",
+   "artigos": 47,
+   "bytes": 38270,
+   "sha256": "83ac4cefb86e2a0c2bc9c3b02881c991437c33631b2a9a899d3e5188877851ec"
+  },
+  "eoab": {
+   "slug": "estatuto-oab",
+   "artigos": 118,
+   "bytes": 91280,
+   "sha256": "6253145b61bedd1b8547b71637a74010dd0c12ced58ea0035101920a2b85f0a5"
+  },
+  "et": {
+   "slug": "estatuto-torcedor",
+   "artigos": 72,
+   "bytes": 39228,
+   "sha256": "dbe663d5f527906666b9215025b3200bc385bd964deb35a9593465a012a963ee"
+  },
+  "ej": {
+   "slug": "estatuto-juventude",
+   "artigos": 68,
+   "bytes": 36405,
+   "sha256": "47df7ae3b87fd7dbab87e57481bbe1bbbdb34628a45b999b21577e93c889443d"
+  },
+  "em": {
+   "slug": "estatuto-militares",
+   "artigos": 208,
+   "bytes": 128682,
+   "sha256": "362f3b7151e1663fed39899b74c387041aa6699851fee466e69114f23919d9b0"
+  },
+  "eind": {
+   "slug": "estatuto-indio",
+   "artigos": 86,
+   "bytes": 29284,
+   "sha256": "52c9ba3b391414303570cd1409d6054207b3803d9bd38fe9a672b8c4d92bace7"
+  },
+  "eterra": {
+   "slug": "estatuto-terra",
+   "artigos": 170,
+   "bytes": 136280,
+   "sha256": "b6c1d1c3ade34e589df7c82c7e2106663500c3c10c95f0a901e3b69ebc71aa7a"
+  },
+  "emig": {
+   "slug": "estatuto-migracao",
+   "artigos": 168,
+   "bytes": 72257,
+   "sha256": "68112b544aa7f4c703f2d962479be85d65f1a994b4ea0941b0937248baf339e1"
+  },
+  "eref": {
+   "slug": "estatuto-refugiado",
+   "artigos": 77,
+   "bytes": 18664,
+   "sha256": "6af27193666085858f5b52737e45a65b1cdc2b8ec2409b55733a945dee1799ee"
+  },
+  "emet": {
+   "slug": "estatuto-metropole",
+   "artigos": 33,
+   "bytes": 21098,
+   "sha256": "fbb00db0ea1ba4d73afacb1ce34b6cf017f2671ac3bc6f596c509d3975890d0d"
+  },
+  "emus": {
+   "slug": "emus",
+   "artigos": 85,
+   "bytes": 29631,
+   "sha256": "a832b3f6be0d1de7cd87dd759bf8e7dbfae5fb8a6f452881028d6284d4130f1a"
+  },
+  "eme": {
+   "slug": "lc-simples-nacional",
+   "artigos": 183,
+   "bytes": 230907,
+   "sha256": "63fb012d6525fab5d8dace86005976d87d3584e14f3c63dfe97db96b35343537"
+  },
+  "epc": {
+   "slug": "estatuto-cancer",
+   "artigos": 21,
+   "bytes": 11898,
+   "sha256": "5665ad2af5484f5dff8d251bf7bdb6062da35e8d28fe9a974efd6100efa81895"
+  },
+  "lep": {
+   "slug": "lei-lep",
+   "artigos": 291,
+   "bytes": 116029,
+   "sha256": "b4d78a0dc20a7b345c24f4086f469d0ea8cfb3ec203ab419de7c98057154239b"
+  },
+  "lmp": {
+   "slug": "lei-maria-penha",
+   "artigos": 77,
+   "bytes": 46643,
+   "sha256": "bcc4950c37af7d289967b22d65fd51fc2f8c574e98b4cc31899ee2487bb36966"
+  },
+  "ld": {
+   "slug": "lei-drogas",
+   "artigos": 134,
+   "bytes": 83971,
+   "sha256": "842b2b00786941769a51ddd32658f06a627d56c9c5a21879a432b86a703d2d10"
+  },
+  "loc": {
+   "slug": "lei-organizacoes-criminosas",
+   "artigos": 45,
+   "bytes": 36947,
+   "sha256": "7ae6ec7d7ad552d575c7c6cdd4727781fadc52fcd84bf554d67efca8d764b8cf"
+  },
+  "laa": {
+   "slug": "lei-abuso-autoridade",
+   "artigos": 58,
+   "bytes": 26214,
+   "sha256": "17b19a06180e9d7fae22d34b45d6bf0eb25826a48d8be08bce214e131cff0845"
+  },
+  "lit": {
+   "slug": "lei-interceptacao-telefonica",
+   "artigos": 14,
+   "bytes": 7748,
+   "sha256": "5725745646a72d63c0a3b294d3a06a1f76521c47b7345c937d1b0dfb27992367"
+  },
+  "l8112": {
+   "slug": "lei-servidor",
+   "artigos": 356,
+   "bytes": 156398,
+   "sha256": "7fec983db4a38c90d70f880fcc54019ce708b700e65bf80a2297643a884a5085"
+  },
+  "lia": {
+   "slug": "lei-improbidade",
+   "artigos": 42,
+   "bytes": 59832,
+   "sha256": "691889ff6525ca2b3b41ca0b49bf4e015ea77bbcc245ae518ffaf4229a474369"
+  },
+  "nll": {
+   "slug": "lei-licitacoes",
+   "artigos": 263,
+   "bytes": 282655,
+   "sha256": "8b506c9a46748aca80e7b0389a19ef2062efb018215ea5b2a98bb42177f23c81"
+  },
+  "lms": {
+   "slug": "lei-mandado-seguranca",
+   "artigos": 29,
+   "bytes": 16255,
+   "sha256": "46ac67df154aedc25f990463515d1f3fa3e9b50bd073ca5c37767d4cdc9f6b7b"
+  },
+  "lacp": {
+   "slug": "lei-acao-civil-publica",
+   "artigos": 23,
+   "bytes": 12081,
+   "sha256": "c801cd7dcc510f8a3ab77ce2f99abdbfe438091b57d97d947f9ef312895cf22e"
+  },
+  "lje": {
+   "slug": "lje",
+   "artigos": 126,
+   "bytes": 42739,
+   "sha256": "9bada58c105ad900be1dccbda1c5e230478526e39ad2f1e5da8521d3ea46761f"
+  },
+  "lgpd": {
+   "slug": "lei-lgpd",
+   "artigos": 104,
+   "bytes": 84005,
+   "sha256": "5316314eb37f7b0d0b1c77553e9611cebc7532727b465dd0d155ee5e87a1e2d6"
+  },
+  "mci": {
+   "slug": "lei-marco-civil",
+   "artigos": 44,
+   "bytes": 28261,
+   "sha256": "b7a835e6dd32ebb0725d86f114206dc583fc9623d2fe617bf9938b7ca91656dc"
+  },
+  "lf": {
+   "slug": "lei-falencia",
+   "artigos": 295,
+   "bytes": 250808,
+   "sha256": "a91359ab5845c2f438636a067e8621d7006b3a30e7f742747d310bca7a3093f0"
+  },
+  "la": {
+   "slug": "lei-arbitragem",
+   "artigos": 55,
+   "bytes": 28558,
+   "sha256": "06d4c164fbabfcb0e7cab79f94870b132caec14f386b83c1d6bac1877ece3a5a"
+  },
+  "li": {
+   "slug": "lei-inquilinato",
+   "artigos": 113,
+   "bytes": 59102,
+   "sha256": "00504a8cfd753912831f815bf832845cbb8ecb12752fab5f2a04f2b642b97f5d"
+  },
+  "lrp": {
+   "slug": "lei-registros-publicos",
+   "artigos": 357,
+   "bytes": 241163,
+   "sha256": "93dc6bb615abc679da52bc838487c3519badd292a841f2fce7e9edd9962d3a24"
+  },
+  "loman": {
+   "slug": "lc-loman",
+   "artigos": 180,
+   "bytes": 81751,
+   "sha256": "71b8afaf8818df7f5e4130ba9cbf57ba74e74ec0fc1c3916a782d62d619c58f3"
+  },
+  "lat": {
+   "slug": "lei-antiterrorismo",
+   "artigos": 20,
+   "bytes": 10041,
+   "sha256": "2defce26454284fa271df995a171d0f9828dd3452beb66a2df8e12e73424392e"
+  },
+  "lindb": {
+   "slug": "lei-lindb",
+   "artigos": 30,
+   "bytes": 18171,
+   "sha256": "00c4fc6ddecce96cfba667b150c2ae5d5f3167e7671c4a917189a9e0f84841b2"
+  },
+  "lch": {
+   "slug": "lei-crimes-hediondos",
+   "artigos": 19,
+   "bytes": 11964,
+   "sha256": "2c121fa9276386310617a65fb03e81c8ead706d92669a9b7ee679a6cabc00992"
+  },
+  "ltort": {
+   "slug": "lei-tortura",
+   "artigos": 4,
+   "bytes": 2903,
+   "sha256": "1c9b940e8ae8e55f9d0eb5f9a0a9bc80b6c66f7944e26bee7eb77863519385c7"
+  },
+  "lca": {
+   "slug": "lei-crimes-ambientais",
+   "artigos": 100,
+   "bytes": 47296,
+   "sha256": "d53336e140d23dff88703813343f452c37906809024090bb2c12f22e7e6d767a"
+  },
+  "lrac": {
+   "slug": "lrac",
+   "artigos": 27,
+   "bytes": 8890,
+   "sha256": "c9538aebc6c87ee86d950d1eca9f284f46fe99b0aefc0cc23d3c8b337c5a49a3"
+  },
+  "llav": {
+   "slug": "lei-lavagem-dinheiro",
+   "artigos": 39,
+   "bytes": 33570,
+   "sha256": "1a7618416d87f533368adf21ceefcd8b506bcff55fa4e5d816e739b53643ff3f"
+  },
+  "lpaf": {
+   "slug": "lei-processo-administrativo",
+   "artigos": 99,
+   "bytes": 35466,
+   "sha256": "3b1fd5d1ce2dbb7c2cd48cae415e816b824be66edf1457a881495d59bb58b26f"
+  },
+  "lrf": {
+   "slug": "lei-lrf",
+   "artigos": 124,
+   "bytes": 103607,
+   "sha256": "bd0a92cf2ea5b7975e965e2e3f2a661b12750d9f9b63a86e8986216ca7b5f4dc"
+  },
+  "lai": {
+   "slug": "lei-acesso-informacao",
+   "artigos": 62,
+   "bytes": 44030,
+   "sha256": "090b602a4c47a88cfc522f99edf9f43b9574a8c365cd2f2ff0ac3efbf19a5791"
+  },
+  "lap": {
+   "slug": "lei-acao-popular",
+   "artigos": 22,
+   "bytes": 18234,
+   "sha256": "245c63e49fd3649c69aff8a0ca3542351376804e4b78247d1bd0e172d3b38509"
+  },
+  "lcp": {
+   "slug": "lei-contravencoes",
+   "artigos": 73,
+   "bytes": 26660,
+   "sha256": "0d2f849192242b483f7e197fa04f2a3bbbbceef54f366d54d09a7c2e3200e4ac"
+  },
+  "ldb": {
+   "slug": "ldb",
+   "artigos": 142,
+   "bytes": 126889,
+   "sha256": "169db86221f590d2bb5ba685850e87fdcc04228e023bded2fad1047d2d315aa1"
+  },
+  "lomp": {
+   "slug": "lomp",
+   "artigos": 113,
+   "bytes": 59549,
+   "sha256": "8ef1ccf2e56036a4b4ce4c7f95160091c854eefe238d47f773270e3254d03bce"
+  },
+  "lsa": {
+   "slug": "lei-sa",
+   "artigos": 408,
+   "bytes": 309929,
+   "sha256": "e561f18559858fbe9c10f226c2abf2396a5491221a36de5547964dd595fa3f99"
+  },
+  "lpi": {
+   "slug": "cpi",
+   "artigos": 342,
+   "bytes": 117215,
+   "sha256": "6fe1223fab5427c41e19e577de9567459f8e4c0aeb9a01607a6b3bdb9b9cc5c0"
+  },
+  "lda": {
+   "slug": "lda",
+   "artigos": 154,
+   "bytes": 73040,
+   "sha256": "bdd2b9572c35f76c962b09894fc4583b8bec138fb49014c1d0da2cb0fc743c9a"
+  },
+  "lace": {
+   "slug": "lei-anticorrupcao",
+   "artigos": 38,
+   "bytes": 23398,
+   "sha256": "c237eb68d6ffdb05a80caa1a55b95f6a8231c0460b2ec0a715be98c30caf3fda"
+  },
+  "lcon": {
+   "slug": "lei-concessoes",
+   "artigos": 64,
+   "bytes": 43198,
+   "sha256": "6b2c8f2644df1c29f1f2963893602078cc56407100504d8db10056521b2eb029"
+  },
+  "lppp": {
+   "slug": "lei-ppp",
+   "artigos": 39,
+   "bytes": 42926,
+   "sha256": "098b60cb0b11c32859a30554a335cc932ee129ef11322646ee0f274e3a07bab9"
+  },
+  "lhd": {
+   "slug": "lei-habeas-data",
+   "artigos": 23,
+   "bytes": 7421,
+   "sha256": "b89d9f8a1e2226ad2971810bf87b9376e7828bee16cbb81320ebffa681d92129"
+  },
+  "lmi": {
+   "slug": "lmi",
+   "artigos": 19,
+   "bytes": 7868,
+   "sha256": "a84e06e0d1021324ae15d69cd8bef034b6cac614bff727834f5c46dc6d6fda80"
+  },
+  "lpp": {
+   "slug": "lpp",
+   "artigos": 99,
+   "bytes": 72510,
+   "sha256": "308bc76634d5204d563cf4728109c420653ee1c8e59166ea9d3c6aac538ac9b5"
+  },
+  "lele": {
+   "slug": "lele",
+   "artigos": 152,
+   "bytes": 180143,
+   "sha256": "6360b30b5d958d21721f2dc1469067611256182fe1df1f07c40c24a6d15c1194"
+  },
+  "lfl": {
+   "slug": "lei-ficha-limpa",
+   "artigos": 5,
+   "bytes": 12401,
+   "sha256": "eebd1b26d204a775e9269d0dd934a159c18789931eed352c78ac38c2bae3db20"
+  },
+  "lcsf": {
+   "slug": "lei-crimes-financeiro",
+   "artigos": 35,
+   "bytes": 12542,
+   "sha256": "99223621fdca492be6a1b9f8e201885888a7ef9e3221189cbe67ea7201b8e85f"
+  },
+  "lpt": {
+   "slug": "lpt",
+   "artigos": 24,
+   "bytes": 14261,
+   "sha256": "fe7ebff4d1f9d8299bcac59afe84e9482fbc83f4460ddc6deeaa60657e2c7ff5"
+  },
+  "lpsu": {
+   "slug": "lpsu",
+   "artigos": 76,
+   "bytes": 66901,
+   "sha256": "5a6bb6e0d7f72071522a29ea7ff67c2bd334be93c08c3589b62339d32ef33488"
+  },
+  "lalp": {
+   "slug": "lalp",
+   "artigos": 12,
+   "bytes": 7349,
+   "sha256": "086499f0eea94dda2bb93b0a1b86ba94ab60e4238cce85b2a688f013c4c25631"
+  },
+  "lalim": {
+   "slug": "lalim",
+   "artigos": 26,
+   "bytes": 12448,
+   "sha256": "3d63472bded457425724fd7cab0580f7dd6fccdcb078f2066cd9697c4cdac007"
+  },
+  "lcade": {
+   "slug": "lcade",
+   "artigos": 171,
+   "bytes": 102155,
+   "sha256": "3fb5933d515172731d7944fa1ac69675b2e7791b0b80501e431baec6bd8fd70c"
+  },
+  "lsus": {
+   "slug": "lsus",
+   "artigos": 110,
+   "bytes": 70911,
+   "sha256": "2d4b1a96970951ec1b3523d451fcb2ed83736fad0595fee9fc78a1882306dbd0"
+  },
+  "lbio": {
+   "slug": "lbio",
+   "artigos": 51,
+   "bytes": 40941,
+   "sha256": "287fdbc1f5a6e412d4c9ddab972c73b2c065776f79b4d9f4f2eb1c6ef6e08531"
+  },
+  "lci": {
+   "slug": "lci",
+   "artigos": 8,
+   "bytes": 3665,
+   "sha256": "fd1fade10940cfd63600df178b367c9fcabcd4da22312519ad05a82eba3c6e66"
+  },
+  "line": {
+   "slug": "lc-inelegibilidades",
+   "artigos": 33,
+   "bytes": 40968,
+   "sha256": "abda8c8a26099e94a157b5f5eee56306c397c889acc44282ba924ebad367360d"
+  },
+  "lotcu": {
+   "slug": "lotcu",
+   "artigos": 148,
+   "bytes": 67303,
+   "sha256": "089f03b58be820c3a8452b64167d470a7e4bb57673bab1d34913c7477f701f52"
+  },
+  "lle": {
+   "slug": "lle",
+   "artigos": 26,
+   "bytes": 53612,
+   "sha256": "ea943e3c869c4e42a7917f995e7adc57b766941006ca4bc6dbf9157999239ffe"
+  },
+  "ces": {
+   "slug": "decreto-etica",
+   "artigos": 34,
+   "bytes": 17417,
+   "sha256": "2198f3766a7ade1e14fdb9a49feeb840aea941abd9f93d934afe9c1ea43d4ab4"
+  },
+  "lmls": {
+   "slug": "lmls",
+   "artigos": 30,
+   "bytes": 31564,
+   "sha256": "61b22e5cf041e1503089b49abd5a6fa4117633aebcee4c454c50436b4193e2ae"
+  },
+  "lrt": {
+   "slug": "lrt",
+   "artigos": 815,
+   "bytes": 849526,
+   "sha256": "9c9cb8a914e02f3a6c065d1ac7f5dc108a0cebffd8359be8f43734f0a4b2d5d3"
+  },
+  "lei-desapropriacao": {
+   "slug": "lei-desapropriacao",
+   "artigos": 49,
+   "bytes": 31139,
+   "sha256": "f42b136c83784936320ec22cc98c5e5d5de79b46764d6d3c4c5a694c1ce3b2fc"
+  },
+  "lei-identificacao-criminal": {
+   "slug": "lei-identificacao-criminal",
+   "artigos": 13,
+   "bytes": 9496,
+   "sha256": "9c4ee3be41d1d61fb67be4db356de46501765df25c55a1e515a982a3ff0b4cc6"
+  },
+  "lei-adpf": {
+   "slug": "lei-adpf",
+   "artigos": 14,
+   "bytes": 6161,
+   "sha256": "c5f48469b672d68e77f947368dc3d02772be98437d1e98109a84bf564b48247c"
+  },
+  "lei-adi-adc": {
+   "slug": "lei-adi-adc",
+   "artigos": 52,
+   "bytes": 21160,
+   "sha256": "057285e0634305d54af23ca380f35a9c715595cfe0767688ed59c1b5518cb309"
+  },
+  "lei-juizados-fazenda": {
+   "slug": "lei-juizados-fazenda",
+   "artigos": 28,
+   "bytes": 12558,
+   "sha256": "89e4aa3c55678e414c0d60360912ccde05245aaa4fa1544ef10ddb122892c24c"
+  },
+  "lei-juizados-federais": {
+   "slug": "lei-juizados-federais",
+   "artigos": 27,
+   "bytes": 13312,
+   "sha256": "f20ccbe2bcbdf396c640fd18ede264db81f296a1820ae5862e7107e3c5fb8f15"
+  },
+  "lei-crimes-responsabilidade": {
+   "slug": "lei-crimes-responsabilidade",
+   "artigos": 118,
+   "bytes": 41762,
+   "sha256": "6c1eb7b3567d72953b78c1ccc067173e202fce44e0c47b898b92c9a6de7123e4"
+  },
+  "lei-crimes-tributario": {
+   "slug": "lei-crimes-tributario",
+   "artigos": 25,
+   "bytes": 13170,
+   "sha256": "c56ad7fbe35660b63e89d5b599bc37c7a0758b7432a3467ba1c166c8b04bc95a"
+  },
+  "lei-defensoria": {
+   "slug": "lei-defensoria",
+   "artigos": 229,
+   "bytes": 121168,
+   "sha256": "f925879e2cb36e98355c844bc763e803436882ac2ae33e019e1bf870c12d0fc8"
+  },
+  "lei-governo-digital": {
+   "slug": "lei-governo-digital",
+   "artigos": 73,
+   "bytes": 48898,
+   "sha256": "b9f05713fa38e843c8710a723b78632b1ff283f586df3a00ac7ec791820baa13"
+  },
+  "lei-residuos-solidos": {
+   "slug": "lei-residuos-solidos",
+   "artigos": 79,
+   "bytes": 67435,
+   "sha256": "ee76b909efe56ca5a458de20bb0c3fdb028d80011910c9b5a5f5347944f2c7fc"
+  },
+  "lei-superendividamento": {
+   "slug": "lei-superendividamento",
+   "artigos": 5,
+   "bytes": 18670,
+   "sha256": "f023d5369f83f04fe7d31a9e939b5953cda6c9aaccbbb40ee95c91cd1abeaef1"
+  },
+  "lei-greve": {
+   "slug": "lei-greve",
+   "artigos": 19,
+   "bytes": 8270,
+   "sha256": "5ecbb0f836d073a7eeb80a2da345b81e6dee21a0fbdade9e4328b84c1ad06e40"
+  },
+  "lei-prisao-temporaria": {
+   "slug": "lei-prisao-temporaria",
+   "artigos": 7,
+   "bytes": 4899,
+   "sha256": "89e38fb5d88dc74e3f1a5ff0b47c22467916dcbf30a3ff60a4f1fd2072b41471"
+  },
+  "lei-pacote-anticrime": {
+   "slug": "lei-pacote-anticrime",
+   "artigos": 20,
+   "bytes": 98337,
+   "sha256": "28de775ad8e74a722c8737fee89e46077170fc75cf05333188d962515fdfd78e"
+  },
+  "lei-meio-ambiente": {
+   "slug": "lei-meio-ambiente",
+   "artigos": 41,
+   "bytes": 36190,
+   "sha256": "20389920f4aec12bd96395d518d157c53820fbc2c4cd32bc3aa4c197c518c2fb"
+  },
+  "lei-recursos-hidricos": {
+   "slug": "lei-recursos-hidricos",
+   "artigos": 79,
+   "bytes": 33470,
+   "sha256": "865b5269e586c9b51c93eecb0b54d98df40562de17da3ec9d9df619d0323c0a0"
+  },
+  "lei-mediacao": {
+   "slug": "lei-mediacao",
+   "artigos": 62,
+   "bytes": 27346,
+   "sha256": "54d2b9b1740813f5b6059d8a1c6b82acac7aa7e6dc9012ccd671d2bc793d05b1"
+  },
+  "lei-execucao-fiscal": {
+   "slug": "lei-execucao-fiscal",
+   "artigos": 42,
+   "bytes": 24731,
+   "sha256": "ec9390008d11f33bce1a99ae2a6d74aceaed3627953ebed217ea17b379756bd2"
+  },
+  "lei-henry-borel": {
+   "slug": "lei-henry-borel",
+   "artigos": 45,
+   "bytes": 37024,
+   "sha256": "53a3dfe6573a6faaf3b5548b20f69fe1ee73508219992dae861aa2ad6ac7ea6a"
+  },
+  "lei-escuta-protegida": {
+   "slug": "lei-escuta-protegida",
+   "artigos": 40,
+   "bytes": 23232,
+   "sha256": "c657691673ad1ce24f15fba6794d0126f060406dfdcae43092c75fb097627bd7"
+  },
+  "lei-sinase": {
+   "slug": "lei-sinase",
+   "artigos": 113,
+   "bytes": 71936,
+   "sha256": "94c14917655aaf23d4a66ea77c2d5396b87b36f672ca40fee419b01591e7da1e"
+  },
+  "lei-oscip": {
+   "slug": "lei-oscip",
+   "artigos": 25,
+   "bytes": 19718,
+   "sha256": "5976ddefdbd45ab1385ed7446ae04efa916412a1823a03ee35ff53142d4eaede"
+  },
+  "lbps": {
+   "slug": "lei-beneficios",
+   "artigos": 212,
+   "bytes": 175295,
+   "sha256": "780a92f8598dd877e8dd8d3b70c919f7e0ac986f6d3516159d3c334df28bd8e8"
+  },
+  "lcss": {
+   "slug": "lei-custeio",
+   "artigos": 143,
+   "bytes": 152299,
+   "sha256": "4c5ccab17f5e094bfee12ebdb5cef291ea6cd3fcd4b8310f7f52505592393220"
+  },
+  "lpc": {
+   "slug": "complementar",
+   "artigos": 93,
+   "bytes": 56351,
+   "sha256": "c27073b58cc951edb5ef4ef69733d4fe2328f9fa2ada484ad34399fa59cad14c"
+  },
+  "loas": {
+   "slug": "loas",
+   "artigos": 84,
+   "bytes": 71875,
+   "sha256": "902c1d3f46f769b3733a8e366b562e15211c575ead2f3cd7d1d3ece489105b24"
+  },
+  "ced2015": {
+   "slug": "codigo-etica-oab-2015",
+   "artigos": 100,
+   "bytes": 49897,
+   "sha256": "2ec2ad9c9e92b76978c6d585fc9bf71735cfd0b2f60e3a3a38cb263528f1aaa3"
+  },
+  "ced1995": {
+   "slug": "codigo-etica-oab-1995",
+   "artigos": 78,
+   "bytes": 28092,
+   "sha256": "1d205b1040412487a70eacb90e86ee3afe8ef3a7e5c510c7e50e6a76c290714e"
+  },
+  "reg_oab": {
+   "slug": "regulamento-geral-oab",
+   "artigos": 211,
+   "bytes": 119615,
+   "sha256": "45fc9898a76df806499bc917c42c8cb8674d245dfd3af5aa2edb0c426a8fd7fa"
+  },
+  "prov205": {
+   "slug": "provimento-205-2021-oab",
+   "artigos": 13,
+   "bytes": 17264,
+   "sha256": "2292f2172b6647aae9abad2437aedd16b086058127905bd1e553fa77aff2bec7"
+  },
+  "prov188": {
+   "slug": "provimento-188-2018-oab",
+   "artigos": 8,
+   "bytes": 3572,
+   "sha256": "ef4988c4c6bd8391051f168492239fc319b48ba79056081ac60d2574364f1759"
+  },
+  "prov112": {
+   "slug": "provimento-112-2006-oab",
+   "artigos": 14,
+   "bytes": 14439,
+   "sha256": "b5b0895682414afe7b623a781e8e436df035f886eacf14d8a799f3d79dfdedf7"
+  },
+  "prov144": {
+   "slug": "provimento-144-2011-oab",
+   "artigos": 23,
+   "bytes": 10146,
+   "sha256": "934470c48008061a7b952b0a31bec273f4945b33577b358f723a18b5e6cc7f3e"
+  },
+  "res02": {
+   "slug": "resolucao-02-2015-oab",
+   "artigos": 2,
+   "bytes": 547,
+   "sha256": "93bf0832392a28b8ead9db1e8de16ba7d8ea09ef3253165f9e7bad3101103057"
+  },
+  "res01": {
+   "slug": "resolucao-01-2011-oab",
+   "artigos": 3,
+   "bytes": 920,
+   "sha256": "c35eac7ebf130086a23d6fddadf6b7757a4909a6340c11a76501c13cf45794e9"
+  }
+ }
+}

@@ -1,0 +1,2265 @@
+{
+ "tema": "Crimes Contra a Honra",
+ "materia": "Direito Penal",
+ "fonte_pdf": "biblioteca/estudos/direito-penal/28-crimes-contra-a-honra.pdf",
+ "total": 44,
+ "visuais": [
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-1-introducao-aos-crimes-contra-a-honra",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 1. Introdução aos Crimes Contra a Honra",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "1. Introdução aos Crimes Contra a Honra",
+   "tipo": "mapa_mental",
+   "conteudo": {
+    "titulo": "1. Introdução aos Crimes Contra a Honra",
+    "subtitulo": "Mapa do capítulo do PDF. Toque num ramo para abrir os detalhes.",
+    "central": "Crimes Contra a Honra\nArt. 5º, X, da CF",
+    "ramos": [
+     {
+      "titulo": "Os três crimes",
+      "itens": [
+       "Calúnia: imputar falsamente fato definido como crime",
+       "Difamação: imputar fato ofensivo à reputação",
+       "Injúria: ofender dignidade ou decoro"
+      ],
+      "nota": "Exemplos do PDF: furtou, está devendo, chamar de ladrão."
+     },
+     {
+      "titulo": "Fundamento constitucional",
+      "itens": [
+       "Art. 5º, X, da CF protege a honra",
+       "Também intimidade, vida privada e imagem",
+       "Indenização por dano material ou moral"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "O que é honra",
+      "itens": [
+       "Atributos físicos, morais e intelectuais",
+       "Faz a pessoa merecedora de respeito",
+       "Promove a autoestima, conceito de Masson citado"
+      ],
+      "nota": "CP é subsidiário: há previsão no CPM e no Eleitoral."
+     },
+     {
+      "titulo": "Honra objetiva e subjetiva",
+      "itens": [
+       "Objetiva: visão da sociedade sobre a pessoa",
+       "Calúnia e difamação atingem a objetiva",
+       "Subjetiva: julgamento de si mesmo",
+       "Injúria ataca a subjetiva"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Honra comum e especial",
+      "itens": [
+       "Comum: existe em todas as pessoas",
+       "Especial: ligada à profissão exercida"
+      ],
+      "nota": "Ex.: chamar cirurgião de carniceiro, juiz de vendido."
+     },
+     {
+      "titulo": "Não confunda",
+      "itens": [
+       "Calúnia e difamação imputam fato",
+       "Injúria atribui qualidade negativa",
+       "Objetiva é reputação, subjetiva é autoestima"
+      ],
+      "nota": ""
+     }
+    ],
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_introducao"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-1-introducao-aos-crimes-contra-a-honra",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 1. Introdução aos Crimes Contra a Honra",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "1. Introdução aos Crimes Contra a Honra",
+   "tipo": "infografico",
+   "conteudo": {
+    "titulo": "1. Introdução aos Crimes Contra a Honra",
+    "subtitulo": "Infográfico do capítulo do PDF. Toque num cartão para ampliar.",
+    "cards": [
+     {
+      "destaque": "3",
+      "titulo": "Crimes",
+      "texto": "Calúnia, difamação e injúria."
+     },
+     {
+      "destaque": "Art. 5º, X",
+      "titulo": "Fundamento",
+      "texto": "Honra inviolável na CF."
+     },
+     {
+      "destaque": "138",
+      "titulo": "Calúnia",
+      "texto": "Fato definido como crime."
+     },
+     {
+      "destaque": "139",
+      "titulo": "Difamação",
+      "texto": "Fato ofensivo à reputação."
+     },
+     {
+      "destaque": "140",
+      "titulo": "Injúria",
+      "texto": "Dignidade ou decoro."
+     },
+     {
+      "destaque": "2",
+      "titulo": "Tipos de honra",
+      "texto": "Objetiva e subjetiva."
+     }
+    ],
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_introducao",
+    "central": "Crimes Contra a Honra\nArt. 5º, X, da CF"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-1-introducao-aos-crimes-contra-a-honra",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 1. Introdução aos Crimes Contra a Honra",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "1. Introdução aos Crimes Contra a Honra",
+   "tipo": "fluxograma",
+   "conteudo": {
+    "titulo": "1. Introdução aos Crimes Contra a Honra",
+    "subtitulo": "Fluxograma do capítulo do PDF. Responda Sim ou Não e avance.",
+    "entrada": "Ofensa contra a honra. Identifique se há imputação de fato ou xingamento.",
+    "decisoes": [
+     {
+      "pergunta": "Imputa fato definido como crime, falsamente?",
+      "seSim": "Calúnia, art. 138 citado.",
+      "seNao": "Siga para difamação ou injúria.",
+      "base": "Capítulo 1, Tipos de crime"
+     },
+     {
+      "pergunta": "Imputa fato ofensivo à reputação?",
+      "seSim": "Difamação, art. 139 citado.",
+      "seNao": "Sem fato, verifique a injúria.",
+      "base": "Capítulo 1, Tipos de crime"
+     },
+     {
+      "pergunta": "Ofende dignidade ou decoro?",
+      "seSim": "Injúria, art. 140 citado.",
+      "seNao": "Sem ofensa, não há crime contra a honra.",
+      "base": "Capítulo 1, Tipos de crime"
+     }
+    ],
+    "resultado": "Fato criminoso falso é calúnia, fato ofensivo é difamação, xingamento é injúria.",
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_introducao",
+    "central": "Crimes Contra a Honra\nArt. 5º, X, da CF"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-1-introducao-aos-crimes-contra-a-honra",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 1. Introdução aos Crimes Contra a Honra",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "1. Introdução aos Crimes Contra a Honra",
+   "tipo": "diagrama",
+   "conteudo": {
+    "titulo": "1. Introdução aos Crimes Contra a Honra",
+    "subtitulo": "Diagrama do capítulo do PDF, da raiz aos grupos. Toque num grupo para abrir.",
+    "raiz": "Crimes Contra a Honra",
+    "grupos": [
+     {
+      "titulo": "Calúnia",
+      "itens": [
+       "Art. 138",
+       "Honra objetiva"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Difamação",
+      "itens": [
+       "Art. 139",
+       "Honra objetiva"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Injúria",
+      "itens": [
+       "Art. 140",
+       "Honra subjetiva"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Fundamento",
+      "itens": [
+       "Art. 5º, X, da CF",
+       "Indenização cabível"
+      ],
+      "nota": ""
+     }
+    ],
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_introducao",
+    "central": "Crimes Contra a Honra\nArt. 5º, X, da CF"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-2-calunia-tipo-penal",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 2. Calúnia: Tipo Penal",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "2. Calúnia: Tipo Penal",
+   "tipo": "mapa_mental",
+   "conteudo": {
+    "titulo": "2. Calúnia: Tipo Penal",
+    "subtitulo": "Mapa do capítulo do PDF. Toque num ramo para abrir os detalhes.",
+    "central": "Calúnia\nArt. 138 do CP",
+    "ramos": [
+     {
+      "titulo": "Tipo penal",
+      "itens": [
+       "Caluniar imputando falsamente fato definido como crime",
+       "Pena: detenção de 6 meses a 2 anos, e multa",
+       "Menor potencial ofensivo, Lei 9.099 aplicável"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Nomenclatura",
+      "itens": [
+       "Tipo redundante na doutrina citada",
+       "Caluniar já é imputar falsamente crime",
+       "Chamada de difamação qualificada"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Bem jurídico",
+      "itens": [
+       "Honra objetiva da vítima",
+       "Imagem que a sociedade faz dela"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Fato definido como crime",
+      "itens": [
+       "Vítima certa e determinada",
+       "Fato definido como crime na lei",
+       "Contravenção falsa vira difamação",
+       "Circunstâncias determináveis e verossímeis"
+      ],
+      "nota": "Não basta dizer que cometeu crime."
+     },
+     {
+      "titulo": "Elemento falsamente",
+      "itens": [
+       "Fato criminoso verdadeiro não é calúnia",
+       "Quem imaginava ser verdade: erro de tipo",
+       "Sem calúnia nesse erro citado"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Pegadinhas da banca",
+      "itens": [
+       "Contravenção imputada não é calúnia",
+       "Fato verdadeiro afasta o tipo",
+       "Vítima indeterminada não basta"
+      ],
+      "nota": ""
+     }
+    ],
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_calunia_tipo"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-2-calunia-tipo-penal",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 2. Calúnia: Tipo Penal",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "2. Calúnia: Tipo Penal",
+   "tipo": "infografico",
+   "conteudo": {
+    "titulo": "2. Calúnia: Tipo Penal",
+    "subtitulo": "Infográfico do capítulo do PDF. Toque num cartão para ampliar.",
+    "cards": [
+     {
+      "destaque": "Art. 138",
+      "titulo": "Base legal",
+      "texto": "Calúnia no CP."
+     },
+     {
+      "destaque": "6m a 2a",
+      "titulo": "Pena",
+      "texto": "Detenção, e multa."
+     },
+     {
+      "destaque": "Falso",
+      "titulo": "Elemento",
+      "texto": "Falsamente é elementar."
+     },
+     {
+      "destaque": "Crime",
+      "titulo": "Fato imputado",
+      "texto": "Contravenção não basta."
+     },
+     {
+      "destaque": "Objetiva",
+      "titulo": "Honra",
+      "texto": "Reputação perante terceiros."
+     },
+     {
+      "destaque": "9.099",
+      "titulo": "Lei citada",
+      "texto": "Menor potencial ofensivo."
+     }
+    ],
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_calunia_tipo",
+    "central": "Calúnia\nArt. 138 do CP"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-2-calunia-tipo-penal",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 2. Calúnia: Tipo Penal",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "2. Calúnia: Tipo Penal",
+   "tipo": "fluxograma",
+   "conteudo": {
+    "titulo": "2. Calúnia: Tipo Penal",
+    "subtitulo": "Fluxograma do capítulo do PDF. Responda Sim ou Não e avance.",
+    "entrada": "Imputação de fato criminoso a alguém. Confira falsidade e determinação.",
+    "decisoes": [
+     {
+      "pergunta": "O fato é definido como crime?",
+      "seSim": "Siga para a falsidade.",
+      "seNao": "Contravenção: difamação citada.",
+      "base": "Capítulo 2, Fato definido como crime"
+     },
+     {
+      "pergunta": "A imputação é falsa?",
+      "seSim": "Calúnia do art. 138 citada.",
+      "seNao": "Verdadeiro: sem calúnia.",
+      "base": "Capítulo 2, Falsamente"
+     },
+     {
+      "pergunta": "Vítima certa e fato determinável?",
+      "seSim": "Tipo completo citado.",
+      "seNao": "Indeterminado: não caracteriza.",
+      "base": "Capítulo 2, Fato definido como crime"
+     }
+    ],
+    "resultado": "Fato criminoso, falso, vítima certa e circunstâncias determináveis fecham a calúnia.",
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_calunia_tipo",
+    "central": "Calúnia\nArt. 138 do CP"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-2-calunia-tipo-penal",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 2. Calúnia: Tipo Penal",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "2. Calúnia: Tipo Penal",
+   "tipo": "diagrama",
+   "conteudo": {
+    "titulo": "2. Calúnia: Tipo Penal",
+    "subtitulo": "Diagrama do capítulo do PDF, da raiz aos grupos. Toque num grupo para abrir.",
+    "raiz": "Calúnia",
+    "grupos": [
+     {
+      "titulo": "Conduta",
+      "itens": [
+       "Imputar falsamente",
+       "Fato definido como crime"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Vítima",
+      "itens": [
+       "Certa e determinada",
+       "Honra objetiva"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Pena",
+      "itens": [
+       "6 meses a 2 anos",
+       "Detenção e multa"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Limites",
+      "itens": [
+       "Contravenção é difamação",
+       "Erro de tipo afasta"
+      ],
+      "nota": ""
+     }
+    ],
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_calunia_tipo",
+    "central": "Calúnia\nArt. 138 do CP"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-3-calunia-formas-consumacao-e-tentativa",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 3. Calúnia: Formas, Consumação e Tentativa",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "3. Calúnia: Formas, Consumação e Tentativa",
+   "tipo": "mapa_mental",
+   "conteudo": {
+    "titulo": "3. Calúnia: Formas, Consumação e Tentativa",
+    "subtitulo": "Mapa do capítulo do PDF. Toque num ramo para abrir os detalhes.",
+    "central": "Calúnia\nFormas e consumação",
+    "ramos": [
+     {
+      "titulo": "Formas",
+      "itens": [
+       "Inequívoca ou explícita: ofensa direta",
+       "Implícita: velada, mas determinável",
+       "Recíproca: atinge também terceiro"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Consumação",
+      "itens": [
+       "Quando atinge terceiros",
+       "Protege a honra objetiva",
+       "Visão de terceiros sobre a vítima"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Tentativa",
+      "itens": [
+       "Ao vivo não cabe tentativa",
+       "À distância, se o sinal cair",
+       "Entre ausentes, em caso de extravio"
+      ],
+      "nota": "E-mail, carta e SMS citados."
+     },
+     {
+      "titulo": "Figura equiparada",
+      "itens": [
+       "Art. 138, § 1º, do CP",
+       "Divulgar sabendo da falsidade",
+       "Mesmas penas de quem calunia"
+      ],
+      "nota": "Ex.: compartilhar fake news sabendo ser mentira."
+     },
+     {
+      "titulo": "Contra os mortos",
+      "itens": [
+       "Calúnia contra mortos é punível",
+       "Vítima é a família do falecido",
+       "Difere de injúria e difamação"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Calúnia x denunciação",
+      "itens": [
+       "Denunciação caluniosa: art. 339",
+       "Contra a administração da justiça",
+       "Exige instaurar procedimento",
+       "Retratação só na calúnia citada"
+      ],
+      "nota": ""
+     }
+    ],
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_calunia_formas"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-3-calunia-formas-consumacao-e-tentativa",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 3. Calúnia: Formas, Consumação e Tentativa",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "3. Calúnia: Formas, Consumação e Tentativa",
+   "tipo": "infografico",
+   "conteudo": {
+    "titulo": "3. Calúnia: Formas, Consumação e Tentativa",
+    "subtitulo": "Infográfico do capítulo do PDF. Toque num cartão para ampliar.",
+    "cards": [
+     {
+      "destaque": "3",
+      "titulo": "Formas",
+      "texto": "Explícita, implícita e recíproca."
+     },
+     {
+      "destaque": "Terceiros",
+      "titulo": "Consumação",
+      "texto": "Quando atinge terceiros."
+     },
+     {
+      "destaque": "§ 1º",
+      "titulo": "Equiparada",
+      "texto": "Divulgar sabendo ser falso."
+     },
+     {
+      "destaque": "Mortos",
+      "titulo": "Punível",
+      "texto": "Vítima é a família."
+     },
+     {
+      "destaque": "Art. 339",
+      "titulo": "Denunciação",
+      "texto": "Administração da justiça."
+     },
+     {
+      "destaque": "Extravio",
+      "titulo": "Tentativa",
+      "texto": "Entre ausentes citada."
+     }
+    ],
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_calunia_formas",
+    "central": "Calúnia\nFormas e consumação"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-3-calunia-formas-consumacao-e-tentativa",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 3. Calúnia: Formas, Consumação e Tentativa",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "3. Calúnia: Formas, Consumação e Tentativa",
+   "tipo": "fluxograma",
+   "conteudo": {
+    "titulo": "3. Calúnia: Formas, Consumação e Tentativa",
+    "subtitulo": "Fluxograma do capítulo do PDF. Responda Sim ou Não e avance.",
+    "entrada": "Calúnia praticada. Veja forma, alcance a terceiros e divulgação.",
+    "decisoes": [
+     {
+      "pergunta": "A calúnia atingiu terceiros?",
+      "seSim": "Consumada citada.",
+      "seNao": "Verifique tentativa à distância.",
+      "base": "Capítulo 3, Consumação"
+     },
+     {
+      "pergunta": "Divulgou sabendo da falsidade?",
+      "seSim": "Figura equiparada do § 1º.",
+      "seNao": "Sem saber, não é equiparada.",
+      "base": "Capítulo 3, Figura equiparada"
+     },
+     {
+      "pergunta": "Deu causa a inquérito ou processo?",
+      "seSim": "Denunciação caluniosa, art. 339.",
+      "seNao": "Só imputou: calúnia citada.",
+      "base": "Capítulo 3, Comparativo"
+     }
+    ],
+    "resultado": "Consuma ao atingir terceiros e divulgar sabendo ser falso equipara ao caluniador.",
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_calunia_formas",
+    "central": "Calúnia\nFormas e consumação"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-3-calunia-formas-consumacao-e-tentativa",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 3. Calúnia: Formas, Consumação e Tentativa",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "3. Calúnia: Formas, Consumação e Tentativa",
+   "tipo": "diagrama",
+   "conteudo": {
+    "titulo": "3. Calúnia: Formas, Consumação e Tentativa",
+    "subtitulo": "Diagrama do capítulo do PDF, da raiz aos grupos. Toque num grupo para abrir.",
+    "raiz": "Calúnia",
+    "grupos": [
+     {
+      "titulo": "Formas",
+      "itens": [
+       "Explícita",
+       "Implícita",
+       "Recíproca"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Consumação",
+      "itens": [
+       "Atinge terceiros",
+       "Honra objetiva"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Tentativa",
+      "itens": [
+       "À distância",
+       "Extravio entre ausentes"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Especiais",
+      "itens": [
+       "Equiparada § 1º",
+       "Contra mortos punível"
+      ],
+      "nota": ""
+     }
+    ],
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_calunia_formas",
+    "central": "Calúnia\nFormas e consumação"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-4-excecao-da-verdade-na-calunia",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 4. Exceção da Verdade na Calúnia",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "4. Exceção da Verdade na Calúnia",
+   "tipo": "mapa_mental",
+   "conteudo": {
+    "titulo": "4. Exceção da Verdade na Calúnia",
+    "subtitulo": "Mapa do capítulo do PDF. Toque num ramo para abrir os detalhes.",
+    "central": "Exceção da Verdade\nArt. 138, § 3º",
+    "ramos": [
+     {
+      "titulo": "Conceito",
+      "itens": [
+       "Réu prova que a imputação é verdadeira",
+       "Vítima realmente cometeu o crime",
+       "Presunção relativa de falsidade"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Incidente processual",
+      "itens": [
+       "Exceção é incidente no processo",
+       "Trava a análise do mérito",
+       "Só volta após o julgamento dela"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Não cabe: ação privada",
+      "itens": [
+       "Crime de ação penal privada imputado",
+       "Ofendido sem condenação irrecorrível",
+       "Perdão, renúncia ou decadência possíveis"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Não cabe: autoridades",
+      "itens": [
+       "Presidente da República",
+       "Chefe de Estado estrangeiro",
+       "Procedimento próprio e imunidade citados"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Não cabe: absolvido",
+      "itens": [
+       "Ofendido absolvido por sentença irrecorrível",
+       "Inocente não admite exceção"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Foro por prerrogativa",
+      "itens": [
+       "Julgada pelo tribunal competente da vítima",
+       "Ex.: deputado federal, STF citado"
+      ],
+      "nota": ""
+     }
+    ],
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_excecao_verdade"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-4-excecao-da-verdade-na-calunia",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 4. Exceção da Verdade na Calúnia",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "4. Exceção da Verdade na Calúnia",
+   "tipo": "infografico",
+   "conteudo": {
+    "titulo": "4. Exceção da Verdade na Calúnia",
+    "subtitulo": "Infográfico do capítulo do PDF. Toque num cartão para ampliar.",
+    "cards": [
+     {
+      "destaque": "Verdade",
+      "titulo": "Exceção",
+      "texto": "Provar o fato imputado."
+     },
+     {
+      "destaque": "Incidente",
+      "titulo": "Natureza",
+      "texto": "Trava o mérito."
+     },
+     {
+      "destaque": "3",
+      "titulo": "Hipóteses sem cabimento",
+      "texto": "Privada, autoridade, absolvido."
+     },
+     {
+      "destaque": "STF",
+      "titulo": "Exemplo",
+      "texto": "Deputado federal citado."
+     },
+     {
+      "destaque": "Irrecorrível",
+      "titulo": "Sentença",
+      "texto": "Absolvição barra a exceção."
+     },
+     {
+      "destaque": "Presunção",
+      "titulo": "Relativa",
+      "texto": "Falsidade presumida."
+     }
+    ],
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_excecao_verdade",
+    "central": "Exceção da Verdade\nArt. 138, § 3º"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-4-excecao-da-verdade-na-calunia",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 4. Exceção da Verdade na Calúnia",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "4. Exceção da Verdade na Calúnia",
+   "tipo": "fluxograma",
+   "conteudo": {
+    "titulo": "4. Exceção da Verdade na Calúnia",
+    "subtitulo": "Fluxograma do capítulo do PDF. Responda Sim ou Não e avance.",
+    "entrada": "Réu de calúnia quer provar a verdade. Confira as hipóteses de cabimento.",
+    "decisoes": [
+     {
+      "pergunta": "Fato é de ação privada sem condenação irrecorrível?",
+      "seSim": "Não cabe exceção citada.",
+      "seNao": "Siga conferindo as demais.",
+      "base": "Capítulo 4, Quando não cabe"
+     },
+     {
+      "pergunta": "Imputado a Presidente ou chefe estrangeiro?",
+      "seSim": "Não cabe exceção citada.",
+      "seNao": "Siga conferindo absolvição.",
+      "base": "Capítulo 4, Quando não cabe"
+     },
+     {
+      "pergunta": "Ofendido foi absolvido irrecorrivelmente?",
+      "seSim": "Não cabe exceção citada.",
+      "seNao": "Cabe provar a verdade.",
+      "base": "Capítulo 4, Quando não cabe"
+     }
+    ],
+    "resultado": "Exceção prova a verdade, salvo ação privada, autoridade protegida e absolvido.",
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_excecao_verdade",
+    "central": "Exceção da Verdade\nArt. 138, § 3º"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-4-excecao-da-verdade-na-calunia",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 4. Exceção da Verdade na Calúnia",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "4. Exceção da Verdade na Calúnia",
+   "tipo": "diagrama",
+   "conteudo": {
+    "titulo": "4. Exceção da Verdade na Calúnia",
+    "subtitulo": "Diagrama do capítulo do PDF, da raiz aos grupos. Toque num grupo para abrir.",
+    "raiz": "Exceção da Verdade",
+    "grupos": [
+     {
+      "titulo": "Conceito",
+      "itens": [
+       "Provar a verdade",
+       "Incidente processual"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Não cabe",
+      "itens": [
+       "Ação privada",
+       "Presidente e chefe estrangeiro",
+       "Absolvido irrecorrível"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Foro",
+      "itens": [
+       "Tribunal da vítima",
+       "Exemplo STF"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Efeito",
+      "itens": [
+       "Trava o mérito",
+       "Até julgar a exceção"
+      ],
+      "nota": ""
+     }
+    ],
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_excecao_verdade",
+    "central": "Exceção da Verdade\nArt. 138, § 3º"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-5-difamacao",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 5. Difamação",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "5. Difamação",
+   "tipo": "mapa_mental",
+   "conteudo": {
+    "titulo": "5. Difamação",
+    "subtitulo": "Mapa do capítulo do PDF. Toque num ramo para abrir os detalhes.",
+    "central": "Difamação\nArt. 139 do CP",
+    "ramos": [
+     {
+      "titulo": "Tipo penal",
+      "itens": [
+       "Difamar imputando fato ofensivo à reputação",
+       "Pena: detenção de 3 meses a 1 ano, e multa",
+       "Menor potencial ofensivo, Lei 9.099"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Bem jurídico",
+      "itens": [
+       "Honra objetiva",
+       "Forma como a sociedade enxerga a pessoa"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Fato certo",
+      "itens": [
+       "Certo e determinado",
+       "Localizável no tempo e no espaço",
+       "Contrário à reputação, mesmo verdadeiro"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Consumação",
+      "itens": [
+       "Quando atinge terceiros",
+       "Honra objetiva protegida"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Tentativa",
+      "itens": [
+       "Ao vivo não cabe",
+       "À distância, se cair o sinal",
+       "Entre ausentes, por extravio"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Exceção da verdade",
+      "itens": [
+       "Em regra não cabe",
+       "Só funcionário público no exercício",
+       "Interesse público na exceção"
+      ],
+      "nota": ""
+     }
+    ],
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_difamacao"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-5-difamacao",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 5. Difamação",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "5. Difamação",
+   "tipo": "infografico",
+   "conteudo": {
+    "titulo": "5. Difamação",
+    "subtitulo": "Infográfico do capítulo do PDF. Toque num cartão para ampliar.",
+    "cards": [
+     {
+      "destaque": "Art. 139",
+      "titulo": "Base legal",
+      "texto": "Difamação no CP."
+     },
+     {
+      "destaque": "3m a 1a",
+      "titulo": "Pena",
+      "texto": "Detenção, e multa."
+     },
+     {
+      "destaque": "Fato certo",
+      "titulo": "Requisito",
+      "texto": "Tempo e espaço."
+     },
+     {
+      "destaque": "Verdadeiro",
+      "titulo": "Também difama",
+      "texto": "Verdade não afasta em regra."
+     },
+     {
+      "destaque": "Terceiros",
+      "titulo": "Consumação",
+      "texto": "Atinge a reputação."
+     },
+     {
+      "destaque": "Funcionário",
+      "titulo": "Exceção",
+      "texto": "Só no exercício da função."
+     }
+    ],
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_difamacao",
+    "central": "Difamação\nArt. 139 do CP"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-5-difamacao",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 5. Difamação",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "5. Difamação",
+   "tipo": "fluxograma",
+   "conteudo": {
+    "titulo": "5. Difamação",
+    "subtitulo": "Fluxograma do capítulo do PDF. Responda Sim ou Não e avance.",
+    "entrada": "Fato ofensivo imputado. Confira certeza, reputação e alcance.",
+    "decisoes": [
+     {
+      "pergunta": "Fato certo e ofensivo à reputação?",
+      "seSim": "Difamação citada.",
+      "seNao": "Sem fato certo, não fecha.",
+      "base": "Capítulo 5, Fato certo"
+     },
+     {
+      "pergunta": "Atingiu terceiros?",
+      "seSim": "Consumada citada.",
+      "seNao": "Verifique tentativa.",
+      "base": "Capítulo 5, Consumação"
+     },
+     {
+      "pergunta": "Ofendido é funcionário no exercício?",
+      "seSim": "Exceção da verdade admitida.",
+      "seNao": "Em regra, exceção não cabe.",
+      "base": "Capítulo 5, Exceção da verdade"
+     }
+    ],
+    "resultado": "Fato certo ofensivo à reputação consuma ao atingir terceiros, mesmo se verdadeiro.",
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_difamacao",
+    "central": "Difamação\nArt. 139 do CP"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-5-difamacao",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 5. Difamação",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "5. Difamação",
+   "tipo": "diagrama",
+   "conteudo": {
+    "titulo": "5. Difamação",
+    "subtitulo": "Diagrama do capítulo do PDF, da raiz aos grupos. Toque num grupo para abrir.",
+    "raiz": "Difamação",
+    "grupos": [
+     {
+      "titulo": "Tipo",
+      "itens": [
+       "Art. 139",
+       "Fato ofensivo"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Bem jurídico",
+      "itens": [
+       "Honra objetiva",
+       "Reputação"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Consumação",
+      "itens": [
+       "Atinge terceiros",
+       "Tentativa à distância"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Exceção",
+      "itens": [
+       "Regra: não cabe",
+       "Funcionário no exercício"
+      ],
+      "nota": ""
+     }
+    ],
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_difamacao",
+    "central": "Difamação\nArt. 139 do CP"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-6-injuria-parte-i",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 6. Injúria: Parte I",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "6. Injúria: Parte I",
+   "tipo": "mapa_mental",
+   "conteudo": {
+    "titulo": "6. Injúria: Parte I",
+    "subtitulo": "Mapa do capítulo do PDF. Toque num ramo para abrir os detalhes.",
+    "central": "Injúria\nArt. 140 do CP",
+    "ramos": [
+     {
+      "titulo": "Distinção",
+      "itens": [
+       "Calúnia e difamação: fato, honra objetiva",
+       "Injúria: qualidade negativa, honra subjetiva",
+       "Fala o que a pessoa é, não o que fez"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Tipo penal",
+      "itens": [
+       "Injuriar ofendendo dignidade ou decoro",
+       "Pena: detenção de 1 a 6 meses, ou multa",
+       "Menor potencial ofensivo em regra",
+       "Queixa detalha as palavras ofensivas"
+      ],
+      "nota": "Sem detalhe, inépcia da inicial citada."
+     },
+     {
+      "titulo": "Formas",
+      "itens": [
+       "Imediata: na presença da vítima",
+       "Mediata: ausente, terceiro leva a ela",
+       "Direta: só a vítima",
+       "Indireta ou reflexa: atinge terceiro"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Consumação",
+      "itens": [
+       "Quando chega ao conhecimento da vítima",
+       "Honra subjetiva atingida"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Tentativa",
+      "itens": [
+       "Ao vivo não cabe",
+       "À distância, se cair o sinal",
+       "Entre ausentes, por extravio"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Exceção da verdade",
+      "itens": [
+       "Nunca cabe na injúria",
+       "Xingamento não se prova verdadeiro"
+      ],
+      "nota": ""
+     }
+    ],
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_injuria_1"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-6-injuria-parte-i",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 6. Injúria: Parte I",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "6. Injúria: Parte I",
+   "tipo": "infografico",
+   "conteudo": {
+    "titulo": "6. Injúria: Parte I",
+    "subtitulo": "Infográfico do capítulo do PDF. Toque num cartão para ampliar.",
+    "cards": [
+     {
+      "destaque": "Art. 140",
+      "titulo": "Base legal",
+      "texto": "Injúria no CP."
+     },
+     {
+      "destaque": "1 a 6m",
+      "titulo": "Pena",
+      "texto": "Detenção, ou multa."
+     },
+     {
+      "destaque": "Subjetiva",
+      "titulo": "Honra",
+      "texto": "Dignidade e decoro."
+     },
+     {
+      "destaque": "4",
+      "titulo": "Formas",
+      "texto": "Imediata, mediata, direta, reflexa."
+     },
+     {
+      "destaque": "Vítima",
+      "titulo": "Consumação",
+      "texto": "Ao saber da ofensa."
+     },
+     {
+      "destaque": "Nunca",
+      "titulo": "Exceção",
+      "texto": "Verdade não se prova."
+     }
+    ],
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_injuria_1",
+    "central": "Injúria\nArt. 140 do CP"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-6-injuria-parte-i",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 6. Injúria: Parte I",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "6. Injúria: Parte I",
+   "tipo": "fluxograma",
+   "conteudo": {
+    "titulo": "6. Injúria: Parte I",
+    "subtitulo": "Fluxograma do capítulo do PDF. Responda Sim ou Não e avance.",
+    "entrada": "Xingamento ou qualidade negativa. Confira dignidade, decoro e ciência da vítima.",
+    "decisoes": [
+     {
+      "pergunta": "Há imputação de fato?",
+      "seSim": "Calúnia ou difamação citadas.",
+      "seNao": "Sem fato, verifique injúria.",
+      "base": "Capítulo 6, Distinção"
+     },
+     {
+      "pergunta": "Ofende dignidade ou decoro?",
+      "seSim": "Injúria do art. 140 citada.",
+      "seNao": "Sem ofensa, não fecha.",
+      "base": "Capítulo 6, Tipo"
+     },
+     {
+      "pergunta": "Chegou ao conhecimento da vítima?",
+      "seSim": "Consumada citada.",
+      "seNao": "Verifique tentativa.",
+      "base": "Capítulo 6, Consumação"
+     }
+    ],
+    "resultado": "Injúria é qualidade negativa contra dignidade ou decoro e consuma ao chegar à vítima.",
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_injuria_1",
+    "central": "Injúria\nArt. 140 do CP"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-6-injuria-parte-i",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 6. Injúria: Parte I",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "6. Injúria: Parte I",
+   "tipo": "diagrama",
+   "conteudo": {
+    "titulo": "6. Injúria: Parte I",
+    "subtitulo": "Diagrama do capítulo do PDF, da raiz aos grupos. Toque num grupo para abrir.",
+    "raiz": "Injúria",
+    "grupos": [
+     {
+      "titulo": "Natureza",
+      "itens": [
+       "Honra subjetiva",
+       "Sem imputação de fato"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Tipo",
+      "itens": [
+       "Art. 140",
+       "1 a 6 meses ou multa"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Formas",
+      "itens": [
+       "Imediata e mediata",
+       "Direta e reflexa"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Limites",
+      "itens": [
+       "Sem exceção da verdade",
+       "Queixa detalhada"
+      ],
+      "nota": ""
+     }
+    ],
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_injuria_1",
+    "central": "Injúria\nArt. 140 do CP"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-7-injuria-parte-ii",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 7. Injúria: Parte II",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "7. Injúria: Parte II",
+   "tipo": "mapa_mental",
+   "conteudo": {
+    "titulo": "7. Injúria: Parte II",
+    "subtitulo": "Mapa do capítulo do PDF. Toque num ramo para abrir os detalhes.",
+    "central": "Injúria\nPerdão e qualificadoras",
+    "ramos": [
+     {
+      "titulo": "Perdão judicial",
+      "itens": [
+       "Extingue a punibilidade",
+       "Sentença declaratória, Súmula 18 do STJ",
+       "Só nos casos previstos em lei"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Hipóteses de perdão",
+      "itens": [
+       "Ofendido provocou de forma reprovável",
+       "Retorsão imediata com outra injúria"
+      ],
+      "nota": "Revide imediato citado."
+     },
+     {
+      "titulo": "Injúria real",
+      "itens": [
+       "Art. 140, § 2º, do CP",
+       "Violência ou vias de fato aviltantes",
+       "Pena de 3 meses a 1 ano, e multa",
+       "Além da pena da violência"
+      ],
+      "nota": "Ex.: tapa no rosto para humilhar."
+     },
+     {
+      "titulo": "Injúria qualificada",
+      "itens": [
+       "Art. 140, § 3º, do CP",
+       "Religião, idoso ou pessoa com deficiência",
+       "Reclusão de 1 a 3 anos, e multa"
+      ],
+      "nota": "Lei 14.532, de 2023, citada."
+     },
+     {
+      "titulo": "Injúria racial",
+      "itens": [
+       "Saiu do art. 140 do CP",
+       "Virou racismo, art. 2º-A da Lei 7.716",
+       "Reclusão de 2 a 5 anos, e multa",
+       "STF já equiparava, HC 154.248"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Não confunda",
+      "itens": [
+       "Real é violência aviltante",
+       "Qualificada é preconceito citado",
+       "Racial hoje é racismo"
+      ],
+      "nota": ""
+     }
+    ],
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_injuria_2"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-7-injuria-parte-ii",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 7. Injúria: Parte II",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "7. Injúria: Parte II",
+   "tipo": "infografico",
+   "conteudo": {
+    "titulo": "7. Injúria: Parte II",
+    "subtitulo": "Infográfico do capítulo do PDF. Toque num cartão para ampliar.",
+    "cards": [
+     {
+      "destaque": "Súmula 18",
+      "titulo": "Perdão",
+      "texto": "Natureza declaratória."
+     },
+     {
+      "destaque": "§ 2º",
+      "titulo": "Injúria real",
+      "texto": "Violência aviltante."
+     },
+     {
+      "destaque": "3m a 1a",
+      "titulo": "Pena real",
+      "texto": "Além da violência."
+     },
+     {
+      "destaque": "§ 3º",
+      "titulo": "Qualificada",
+      "texto": "Religião, idoso, deficiência."
+     },
+     {
+      "destaque": "1 a 3a",
+      "titulo": "Pena qualificada",
+      "texto": "Reclusão, e multa."
+     },
+     {
+      "destaque": "2 a 5a",
+      "titulo": "Racial",
+      "texto": "Racismo na Lei 7.716."
+     }
+    ],
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_injuria_2",
+    "central": "Injúria\nPerdão e qualificadoras"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-7-injuria-parte-ii",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 7. Injúria: Parte II",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "7. Injúria: Parte II",
+   "tipo": "fluxograma",
+   "conteudo": {
+    "titulo": "7. Injúria: Parte II",
+    "subtitulo": "Fluxograma do capítulo do PDF. Responda Sim ou Não e avance.",
+    "entrada": "Injúria com provocação, violência ou preconceito. Separe perdão e qualificadoras.",
+    "decisoes": [
+     {
+      "pergunta": "Houve provocação reprovável ou retorsão?",
+      "seSim": "Perdão judicial possível.",
+      "seNao": "Sem isso, siga qualificadoras.",
+      "base": "Capítulo 7, Perdão judicial"
+     },
+     {
+      "pergunta": "Violência ou vias de fato aviltantes?",
+      "seSim": "Injúria real do § 2º.",
+      "seNao": "Siga para preconceito.",
+      "base": "Capítulo 7, Injúria real"
+     },
+     {
+      "pergunta": "Elemento de religião, idade ou deficiência?",
+      "seSim": "Qualificada do § 3º.",
+      "seNao": "Raça e cor: racismo citado.",
+      "base": "Capítulo 7, Injúria qualificada"
+     }
+    ],
+    "resultado": "Perdão na provocação e retorsão, real na violência, qualificada no preconceito citado.",
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_injuria_2",
+    "central": "Injúria\nPerdão e qualificadoras"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-7-injuria-parte-ii",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 7. Injúria: Parte II",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "7. Injúria: Parte II",
+   "tipo": "diagrama",
+   "conteudo": {
+    "titulo": "7. Injúria: Parte II",
+    "subtitulo": "Diagrama do capítulo do PDF, da raiz aos grupos. Toque num grupo para abrir.",
+    "raiz": "Injúria",
+    "grupos": [
+     {
+      "titulo": "Perdão",
+      "itens": [
+       "Provocação reprovável",
+       "Retorsão imediata"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Real",
+      "itens": [
+       "§ 2º",
+       "Violência aviltante"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Qualificada",
+      "itens": [
+       "§ 3º",
+       "Religião, idoso, deficiência"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Racial",
+      "itens": [
+       "Lei 7.716, art. 2º-A",
+       "Crime de racismo"
+      ],
+      "nota": ""
+     }
+    ],
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_injuria_2",
+    "central": "Injúria\nPerdão e qualificadoras"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-8-sujeitos-nos-crimes-contra-a-honra",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 8. Sujeitos nos Crimes Contra a Honra",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "8. Sujeitos nos Crimes Contra a Honra",
+   "tipo": "mapa_mental",
+   "conteudo": {
+    "titulo": "8. Sujeitos nos Crimes Contra a Honra",
+    "subtitulo": "Mapa do capítulo do PDF. Toque num ramo para abrir os detalhes.",
+    "central": "Sujeitos\nImunidades e vítima",
+    "ramos": [
+     {
+      "titulo": "Regra geral",
+      "itens": [
+       "Crimes comuns, qualquer pessoa pratica",
+       "Imunidades em casos específicos"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Advogados",
+      "itens": [
+       "Invioláveis no exercício da profissão",
+       "Sem imunidade na calúnia",
+       "Imunidade em injúria e difamação",
+       "Art. 142, I, do CP citado"
+      ],
+      "nota": "ADI 1127 e Lei 14.365 citadas."
+     },
+     {
+      "titulo": "Sujeito passivo",
+      "itens": [
+       "Pessoa física certa e determinada",
+       "Características podem aumentar a pena"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Menores de 18",
+      "itens": [
+       "Podem ser vítimas",
+       "Injúria exige capacidade de entender",
+       "Honra subjetiva em jogo"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Mortos",
+      "itens": [
+       "Não são vítimas em regra",
+       "Calúnia punível protege a família",
+       "Memória do falecido preservada"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Pessoa jurídica",
+      "itens": [
+       "Só difamação, pois tem reputação",
+       "Só honra objetiva, sem subjetiva",
+       "Não é vítima dos demais citados"
+      ],
+      "nota": ""
+     }
+    ],
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_sujeitos"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-8-sujeitos-nos-crimes-contra-a-honra",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 8. Sujeitos nos Crimes Contra a Honra",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "8. Sujeitos nos Crimes Contra a Honra",
+   "tipo": "infografico",
+   "conteudo": {
+    "titulo": "8. Sujeitos nos Crimes Contra a Honra",
+    "subtitulo": "Infográfico do capítulo do PDF. Toque num cartão para ampliar.",
+    "cards": [
+     {
+      "destaque": "Comum",
+      "titulo": "Crime",
+      "texto": "Qualquer pessoa pratica."
+     },
+     {
+      "destaque": "Art. 142, I",
+      "titulo": "Advogado",
+      "texto": "Injúria e difamação em juízo."
+     },
+     {
+      "destaque": "Calúnia",
+      "titulo": "Sem imunidade",
+      "texto": "Advogado responde citado."
+     },
+     {
+      "destaque": "Menor",
+      "titulo": "Vítima",
+      "texto": "Injúria exige entender."
+     },
+     {
+      "destaque": "Família",
+      "titulo": "Mortos",
+      "texto": "Calúnia protege a família."
+     },
+     {
+      "destaque": "Empresa",
+      "titulo": "Pessoa jurídica",
+      "texto": "Só difamação citada."
+     }
+    ],
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_sujeitos",
+    "central": "Sujeitos\nImunidades e vítima"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-8-sujeitos-nos-crimes-contra-a-honra",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 8. Sujeitos nos Crimes Contra a Honra",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "8. Sujeitos nos Crimes Contra a Honra",
+   "tipo": "fluxograma",
+   "conteudo": {
+    "titulo": "8. Sujeitos nos Crimes Contra a Honra",
+    "subtitulo": "Fluxograma do capítulo do PDF. Responda Sim ou Não e avance.",
+    "entrada": "Quem praticou e quem sofreu a ofensa. Confira imunidade e tipo de vítima.",
+    "decisoes": [
+     {
+      "pergunta": "Advogado em juízo, injúria ou difamação?",
+      "seSim": "Imunidade do art. 142, I.",
+      "seNao": "Calúnia não tem imunidade.",
+      "base": "Capítulo 8, Imunidades"
+     },
+     {
+      "pergunta": "Vítima é pessoa jurídica?",
+      "seSim": "Só difamação citada.",
+      "seNao": "Pessoa física: regra geral.",
+      "base": "Capítulo 8, Sujeito passivo"
+     },
+     {
+      "pergunta": "Vítima é menor em injúria?",
+      "seSim": "Precisa entender a ofensa.",
+      "seNao": "Sem entender, não fecha.",
+      "base": "Capítulo 8, Sujeito passivo"
+     }
+    ],
+    "resultado": "Advogado tem imunidade limitada e pessoa jurídica só sofre difamação no material.",
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_sujeitos",
+    "central": "Sujeitos\nImunidades e vítima"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-8-sujeitos-nos-crimes-contra-a-honra",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 8. Sujeitos nos Crimes Contra a Honra",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "8. Sujeitos nos Crimes Contra a Honra",
+   "tipo": "diagrama",
+   "conteudo": {
+    "titulo": "8. Sujeitos nos Crimes Contra a Honra",
+    "subtitulo": "Diagrama do capítulo do PDF, da raiz aos grupos. Toque num grupo para abrir.",
+    "raiz": "Sujeitos",
+    "grupos": [
+     {
+      "titulo": "Ativo",
+      "itens": [
+       "Crime comum",
+       "Imunidades específicas"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Advogado",
+      "itens": [
+       "Sem imunidade na calúnia",
+       "Com imunidade citada"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Passivo",
+      "itens": [
+       "Pessoa certa",
+       "Menor que entende"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Especiais",
+      "itens": [
+       "Mortos: família",
+       "Empresa: difamação"
+      ],
+      "nota": ""
+     }
+    ],
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_sujeitos",
+    "central": "Sujeitos\nImunidades e vítima"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-9-concurso-de-crimes-e-causas-de-aumento-pena-nos-crimes-contra-a-honra",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 9. Concurso de Crimes e Causas de Aumento Pena nos Crimes Contra a Honra",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "9. Concurso de Crimes e Causas de Aumento Pena nos Crimes Contra a Honra",
+   "tipo": "mapa_mental",
+   "conteudo": {
+    "titulo": "9. Concurso de Crimes e Causas de Aumento Pena nos Crimes Contra a Honra",
+    "subtitulo": "Mapa do capítulo do PDF. Toque num ramo para abrir os detalhes.",
+    "central": "Aumento de Pena\nArt. 141 do CP",
+    "ramos": [
+     {
+      "titulo": "Concurso de crimes",
+      "itens": [
+       "STJ admite os três no mesmo contexto",
+       "Condutas diferentes exigidas",
+       "Sem bis in idem citado"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Aumento de um terço",
+      "itens": [
+       "Contra Presidente ou chefe estrangeiro",
+       "Funcionário em razão das funções",
+       "Presidentes do Senado, Câmara e STF",
+       "Presença de várias pessoas ou divulgação",
+       "Criança, adolescente, idoso ou deficiência"
+      ],
+      "nota": "Art. 141, I a IV, citado."
+     },
+     {
+      "titulo": "Pena em dobro",
+      "itens": [
+       "Paga ou promessa de recompensa",
+       "Crime mercenário citado",
+       "Quem paga e quem comete"
+      ],
+      "nota": "Art. 141, § 1º, citado."
+     },
+     {
+      "titulo": "Pena em triplo",
+      "itens": [
+       "Crime ou divulgação em redes sociais",
+       "Rede mundial de computadores"
+      ],
+      "nota": "Art. 141, § 2º, citado."
+     },
+     {
+      "titulo": "Funcionário x desacato",
+      "itens": [
+       "No exercício da função: desacato",
+       "Fora, mas em razão dela: honra"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Pegadinhas da banca",
+      "itens": [
+       "Redes sociais é triplo, não terço",
+       "Paga é dobro",
+       "Injúria qualificada sem majorante do IV"
+      ],
+      "nota": ""
+     }
+    ],
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_aumento"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-9-concurso-de-crimes-e-causas-de-aumento-pena-nos-crimes-contra-a-honra",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 9. Concurso de Crimes e Causas de Aumento Pena nos Crimes Contra a Honra",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "9. Concurso de Crimes e Causas de Aumento Pena nos Crimes Contra a Honra",
+   "tipo": "infografico",
+   "conteudo": {
+    "titulo": "9. Concurso de Crimes e Causas de Aumento Pena nos Crimes Contra a Honra",
+    "subtitulo": "Infográfico do capítulo do PDF. Toque num cartão para ampliar.",
+    "cards": [
+     {
+      "destaque": "1/3",
+      "titulo": "Aumento",
+      "texto": "Incisos I a IV."
+     },
+     {
+      "destaque": "Dobro",
+      "titulo": "Paga",
+      "texto": "Promessa de recompensa."
+     },
+     {
+      "destaque": "Triplo",
+      "titulo": "Redes sociais",
+      "texto": "Art. 141, § 2º."
+     },
+     {
+      "destaque": "STJ",
+      "titulo": "Concurso",
+      "texto": "Três crimes simultâneos."
+     },
+     {
+      "destaque": "141, II",
+      "titulo": "Funcionário",
+      "texto": "Em razão das funções."
+     },
+     {
+      "destaque": "Desacato",
+      "titulo": "Diferença",
+      "texto": "No exercício da função."
+     }
+    ],
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_aumento",
+    "central": "Aumento de Pena\nArt. 141 do CP"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-9-concurso-de-crimes-e-causas-de-aumento-pena-nos-crimes-contra-a-honra",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 9. Concurso de Crimes e Causas de Aumento Pena nos Crimes Contra a Honra",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "9. Concurso de Crimes e Causas de Aumento Pena nos Crimes Contra a Honra",
+   "tipo": "fluxograma",
+   "conteudo": {
+    "titulo": "9. Concurso de Crimes e Causas de Aumento Pena nos Crimes Contra a Honra",
+    "subtitulo": "Fluxograma do capítulo do PDF. Responda Sim ou Não e avance.",
+    "entrada": "Crime contra a honra com circunstância especial. Confira o aumento do art. 141.",
+    "decisoes": [
+     {
+      "pergunta": "Cometido ou divulgado em redes sociais?",
+      "seSim": "Pena em triplo citada.",
+      "seNao": "Confira paga e incisos.",
+      "base": "Capítulo 9, Art. 141, § 2º"
+     },
+     {
+      "pergunta": "Mediante paga ou promessa?",
+      "seSim": "Pena em dobro citada.",
+      "seNao": "Confira aumento de um terço.",
+      "base": "Capítulo 9, Art. 141, § 1º"
+     },
+     {
+      "pergunta": "Contra autoridade, funcionário ou vulnerável citado?",
+      "seSim": "Aumento de um terço.",
+      "seNao": "Sem circunstância, pena base.",
+      "base": "Capítulo 9, Causas de aumento"
+     }
+    ],
+    "resultado": "Terço nos incisos, dobro na paga e triplo nas redes sociais.",
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_aumento",
+    "central": "Aumento de Pena\nArt. 141 do CP"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-9-concurso-de-crimes-e-causas-de-aumento-pena-nos-crimes-contra-a-honra",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 9. Concurso de Crimes e Causas de Aumento Pena nos Crimes Contra a Honra",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "9. Concurso de Crimes e Causas de Aumento Pena nos Crimes Contra a Honra",
+   "tipo": "diagrama",
+   "conteudo": {
+    "titulo": "9. Concurso de Crimes e Causas de Aumento Pena nos Crimes Contra a Honra",
+    "subtitulo": "Diagrama do capítulo do PDF, da raiz aos grupos. Toque num grupo para abrir.",
+    "raiz": "Aumento de Pena",
+    "grupos": [
+     {
+      "titulo": "Concurso",
+      "itens": [
+       "Três crimes",
+       "Condutas diferentes"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Um terço",
+      "itens": [
+       "Autoridades",
+       "Divulgação",
+       "Vulneráveis citados"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Dobro",
+      "itens": [
+       "Paga",
+       "Promessa de recompensa"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Triplo",
+      "itens": [
+       "Redes sociais",
+       "Divulgação online"
+      ],
+      "nota": ""
+     }
+    ],
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_aumento",
+    "central": "Aumento de Pena\nArt. 141 do CP"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-10-excludentes-de-ilicitude-e-retratacao",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 10. Excludentes de Ilicitude e Retratação",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "10. Excludentes de Ilicitude e Retratação",
+   "tipo": "mapa_mental",
+   "conteudo": {
+    "titulo": "10. Excludentes de Ilicitude e Retratação",
+    "subtitulo": "Mapa do capítulo do PDF. Toque num ramo para abrir os detalhes.",
+    "central": "Excludentes e Retratação\nArts. 142 e 143",
+    "ramos": [
+     {
+      "titulo": "Regra do art. 142",
+      "itens": [
+       "Só injúria e difamação",
+       "Calúnia não tem excludente citada",
+       "Interesse em apurar o crime imputado"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Ofensa em juízo",
+      "itens": [
+       "Inciso I do art. 142",
+       "Parte ou procurador na discussão",
+       "Quem dá publicidade responde"
+      ],
+      "nota": "Excessos: civil ou administrativo citado."
+     },
+     {
+      "titulo": "Crítica",
+      "itens": [
+       "Inciso II do art. 142",
+       "Literária, artística ou científica",
+       "Salvo intenção inequívoca de ofender"
+      ],
+      "nota": "Liberdade de expressão citada."
+     },
+     {
+      "titulo": "Funcionário público",
+      "itens": [
+       "Inciso III do art. 142",
+       "Conceito no dever do ofício",
+       "Quem dá publicidade responde"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Retratação",
+      "itens": [
+       "Art. 143 do CP, antes da sentença",
+       "Só calúnia ou difamação",
+       "Isenta de pena quem se retrata",
+       "Injúria não admite retratação"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Efeitos da retratação",
+      "itens": [
+       "Natureza pessoal e subjetiva",
+       "Independe de aceitação da vítima",
+       "Mesmo meio se ofendido desejar"
+      ],
+      "nota": ""
+     }
+    ],
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_excludentes"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-10-excludentes-de-ilicitude-e-retratacao",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 10. Excludentes de Ilicitude e Retratação",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "10. Excludentes de Ilicitude e Retratação",
+   "tipo": "infografico",
+   "conteudo": {
+    "titulo": "10. Excludentes de Ilicitude e Retratação",
+    "subtitulo": "Infográfico do capítulo do PDF. Toque num cartão para ampliar.",
+    "cards": [
+     {
+      "destaque": "Art. 142",
+      "titulo": "Excludentes",
+      "texto": "Só injúria e difamação."
+     },
+     {
+      "destaque": "I",
+      "titulo": "Em juízo",
+      "texto": "Parte ou procurador."
+     },
+     {
+      "destaque": "II",
+      "titulo": "Crítica",
+      "texto": "Arte, literatura, ciência."
+     },
+     {
+      "destaque": "III",
+      "titulo": "Funcionário",
+      "texto": "Dever do ofício."
+     },
+     {
+      "destaque": "Art. 143",
+      "titulo": "Retratação",
+      "texto": "Antes da sentença."
+     },
+     {
+      "destaque": "Injúria",
+      "titulo": "Sem retratação",
+      "texto": "Não imputa fato."
+     }
+    ],
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_excludentes",
+    "central": "Excludentes e Retratação\nArts. 142 e 143"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-10-excludentes-de-ilicitude-e-retratacao",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 10. Excludentes de Ilicitude e Retratação",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "10. Excludentes de Ilicitude e Retratação",
+   "tipo": "fluxograma",
+   "conteudo": {
+    "titulo": "10. Excludentes de Ilicitude e Retratação",
+    "subtitulo": "Fluxograma do capítulo do PDF. Responda Sim ou Não e avance.",
+    "entrada": "Ofensa em juízo, crítica, dever do ofício ou retratação. Confira o art. 142 e o 143.",
+    "decisoes": [
+     {
+      "pergunta": "É calúnia?",
+      "seSim": "Sem excludente do art. 142.",
+      "seNao": "Injúria ou difamação: confira incisos.",
+      "base": "Capítulo 10, Excludentes"
+     },
+     {
+      "pergunta": "Ofensa em juízo, crítica ou dever do ofício?",
+      "seSim": "Não é punível citada.",
+      "seNao": "Sem hipótese, responde pelo crime.",
+      "base": "Capítulo 10, Art. 142"
+     },
+     {
+      "pergunta": "Retratou antes da sentença, calúnia ou difamação?",
+      "seSim": "Isento de pena citado.",
+      "seNao": "Injúria ou depois: sem efeito.",
+      "base": "Capítulo 10, Retratação"
+     }
+    ],
+    "resultado": "Excludente só em injúria e difamação e retratação só em calúnia e difamação.",
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_excludentes",
+    "central": "Excludentes e Retratação\nArts. 142 e 143"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-10-excludentes-de-ilicitude-e-retratacao",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 10. Excludentes de Ilicitude e Retratação",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "10. Excludentes de Ilicitude e Retratação",
+   "tipo": "diagrama",
+   "conteudo": {
+    "titulo": "10. Excludentes de Ilicitude e Retratação",
+    "subtitulo": "Diagrama do capítulo do PDF, da raiz aos grupos. Toque num grupo para abrir.",
+    "raiz": "Excludentes e Retratação",
+    "grupos": [
+     {
+      "titulo": "Art. 142, I",
+      "itens": [
+       "Ofensa em juízo",
+       "Publicidade responde"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Art. 142, II",
+      "itens": [
+       "Crítica",
+       "Sem intenção de ofender"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Art. 142, III",
+      "itens": [
+       "Funcionário",
+       "Dever do ofício"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Art. 143",
+      "itens": [
+       "Retratação",
+       "Antes da sentença"
+      ],
+      "nota": ""
+     }
+    ],
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_excludentes",
+    "central": "Excludentes e Retratação\nArts. 142 e 143"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-11-pedido-de-explicacoes-de-acao-penal",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 11. Pedido de Explicações de Ação Penal",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "11. Pedido de Explicações de Ação Penal",
+   "tipo": "mapa_mental",
+   "conteudo": {
+    "titulo": "11. Pedido de Explicações de Ação Penal",
+    "subtitulo": "Mapa do capítulo do PDF. Toque num ramo para abrir os detalhes.",
+    "central": "Pedido de Explicações\nArt. 144 do CP",
+    "ramos": [
+     {
+      "titulo": "Pedido de explicações",
+      "itens": [
+       "Art. 144 do CP",
+       "Referências, alusões ou frases",
+       "Ofendido pede explicações em juízo",
+       "Recusa ou resposta ruim: responde"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Quando não cabe",
+      "itens": [
+       "Ofensa explícita",
+       "Manifestamente sem ofensa",
+       "Só antes da ação penal"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Efeitos do pedido",
+      "itens": [
+       "Não interrompe prescrição ou decadência",
+       "Torna prevento o juízo",
+       "Rito das notificações avulsas",
+       "Juiz não decide o mérito"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Ação penal regra",
+      "itens": [
+       "Privada, por queixa-crime",
+       "Exceções citadas no capítulo"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Exceções públicas",
+      "itens": [
+       "Injúria real com lesão grave: incondicionada",
+       "Lesão leve: condicionada à representação",
+       "Presidente: requisição do Ministro",
+       "Funcionário: Súmula 714 do STF"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Injúria qualificada",
+      "itens": [
+       "Religião, idoso ou deficiência",
+       "Exceção citada à regra privada"
+      ],
+      "nota": ""
+     }
+    ],
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_acao_penal"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-11-pedido-de-explicacoes-de-acao-penal",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 11. Pedido de Explicações de Ação Penal",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "11. Pedido de Explicações de Ação Penal",
+   "tipo": "infografico",
+   "conteudo": {
+    "titulo": "11. Pedido de Explicações de Ação Penal",
+    "subtitulo": "Infográfico do capítulo do PDF. Toque num cartão para ampliar.",
+    "cards": [
+     {
+      "destaque": "Art. 144",
+      "titulo": "Explicações",
+      "texto": "Alusões e frases."
+     },
+     {
+      "destaque": "Antes",
+      "titulo": "Momento",
+      "texto": "Antes da ação penal."
+     },
+     {
+      "destaque": "Prevento",
+      "titulo": "Juízo",
+      "texto": "Pedido torna prevento."
+     },
+     {
+      "destaque": "Privada",
+      "titulo": "Regra",
+      "texto": "Queixa-crime."
+     },
+     {
+      "destaque": "Súmula 714",
+      "titulo": "Funcionário",
+      "texto": "Legitimidade concorrente."
+     },
+     {
+      "destaque": "Ministro",
+      "titulo": "Presidente",
+      "texto": "Requisição citada."
+     }
+    ],
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_acao_penal",
+    "central": "Pedido de Explicações\nArt. 144 do CP"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-11-pedido-de-explicacoes-de-acao-penal",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 11. Pedido de Explicações de Ação Penal",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "11. Pedido de Explicações de Ação Penal",
+   "tipo": "fluxograma",
+   "conteudo": {
+    "titulo": "11. Pedido de Explicações de Ação Penal",
+    "subtitulo": "Fluxograma do capítulo do PDF. Responda Sim ou Não e avance.",
+    "entrada": "Frase ambígua ou ofensa praticada. Veja explicações e tipo de ação penal.",
+    "decisoes": [
+     {
+      "pergunta": "Ofensa está só em alusão ou frase?",
+      "seSim": "Pedido de explicações do art. 144.",
+      "seNao": "Explícita: ação direta citada.",
+      "base": "Capítulo 11, Pedido de explicações"
+     },
+     {
+      "pergunta": "Injúria real com lesão corporal?",
+      "seSim": "Ação pública citada.",
+      "seNao": "Regra privada por queixa.",
+      "base": "Capítulo 11, Ação penal"
+     },
+     {
+      "pergunta": "Contra funcionário em razão da função?",
+      "seSim": "Súmula 714, legitimidade concorrente.",
+      "seNao": "Queixa do ofendido em regra.",
+      "base": "Capítulo 11, Ação penal"
+     }
+    ],
+    "resultado": "Alusão pede explicações e a ação é privada em regra, com exceções públicas citadas.",
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_acao_penal",
+    "central": "Pedido de Explicações\nArt. 144 do CP"
+   }
+  },
+  {
+   "categoria": "materias",
+   "item_key": "materia:direito-penal#tema-crimes-contra-a-honra-11-pedido-de-explicacoes-de-acao-penal",
+   "item_label": "Direito Penal · Crimes Contra a Honra · 11. Pedido de Explicações de Ação Penal",
+   "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+   "titulo": "11. Pedido de Explicações de Ação Penal",
+   "tipo": "diagrama",
+   "conteudo": {
+    "titulo": "11. Pedido de Explicações de Ação Penal",
+    "subtitulo": "Diagrama do capítulo do PDF, da raiz aos grupos. Toque num grupo para abrir.",
+    "raiz": "Pedido de Explicações",
+    "grupos": [
+     {
+      "titulo": "Explicações",
+      "itens": [
+       "Art. 144",
+       "Antes da ação"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Limites",
+      "itens": [
+       "Explícita não cabe",
+       "Sem ofensa não cabe"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Regra",
+      "itens": [
+       "Ação privada",
+       "Queixa-crime"
+      ],
+      "nota": ""
+     },
+     {
+      "titulo": "Exceções",
+      "itens": [
+       "Lesão corporal",
+       "Presidente e funcionário"
+      ],
+      "nota": ""
+     }
+    ],
+    "fonte": "PDF 28. Crimes Contra a Honra, Direito Penal, Biblioteca Estudos Jurídicos (sumário e capítulos 1 a 11)",
+    "personagem": "honra_acao_penal",
+    "central": "Pedido de Explicações\nArt. 144 do CP"
+   }
+  }
+ ]
+}
