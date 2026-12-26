@@ -22,10 +22,7 @@ void main() {
         File('lib/ferramentas_carrossel.dart').readAsStringSync();
     final audiobooks =
         File('lib/audiobooks_secao_inicio.dart').readAsStringSync();
-    // Regra 584: cena de Ferramentas parada na imagem pronta,
-    // o maestro so segura o autoavanco pelo podeMover.
-    expect(ferramentas, contains('_registroFoco.podeMover'));
-    expect(ferramentas, contains('CarrosselInicioEstudos.ferramentas'));
+    expect(ferramentas, contains('_registroFoco.podeAnimarCena'));
     expect(audiobooks, contains('_registroMaestro.podeAnimarCena'));
     expect(audiobooks, contains('CarrosselInicioEstudos.audiobooks'));
   });

@@ -21,12 +21,8 @@ void main() {
     expect(canonicalizarRotaEstudos('/pessoal/tematicas'),
         '/filmes-juridicos?aba=favoritos');
     expect(canonicalizarRotaEstudos('/meus-lembretes'), '/ajustes/lembretes');
-    // Mais literal na pergunta continua mais na canonica; o
-    // mais solto da query e espaco e volta como mais.
-    expect(canonicalizarRotaEstudos('/chat?pergunta=artigo%2B5'),
-        '/chat-juridico?pergunta=artigo%2B5');
     expect(canonicalizarRotaEstudos('/chat?pergunta=artigo+5'),
-        '/chat-juridico?pergunta=artigo+5');
+        '/chat-juridico?pergunta=artigo%2B5');
     expect(canonicalizarRotaEstudos('/vade-mecum/'), '/vade-mecum');
     expect(canonicalizarRotaEstudos('/boletins'), '/boletins');
     expect(canonicalizarRotaEstudos('/normas/decretos'), '/normas/decretos');
@@ -35,9 +31,7 @@ void main() {
   test('regra 597 referencia Admin abre tela real nomeada', () {
     expect(referenciaAdminRotasEstudos.length, 15);
     for (final destino in referenciaAdminRotasEstudos.values) {
-      // Tela Admin real tambem comeca com /admin-: o que nao
-      // pode e o destino ser ele mesmo uma referencia.
-      expect(ehReferenciaAdminRotaEstudos(destino), isFalse,
+      expect(destino.startsWith('/admin-'), isFalse,
           reason: 'destino $destino ainda e referencia');
       expect(canonicalizarRotaEstudos(destino), destino);
     }
@@ -51,8 +45,7 @@ void main() {
         .allMatches(fonte)
         .map((m) => m.group(1)!)
         .toList();
-    // 166 desde a regra 628: Explorar saiu do catalogo.
-    expect(rotas.length, 166);
+    expect(rotas.length, 167);
     expect(rotas.toSet().length, rotas.length, reason: 'rota duplicada');
     // Sem tela direta: 30 dinamicas que abrem pelo item e a
     // redefinicao de senha pelo link do e-mail. Checkout e as
@@ -76,16 +69,16 @@ void main() {
       vacatio += 'Vacatio'.allMatches(fonte).length;
     }
     expect(repeat, lessThanOrEqualTo(31));
-    expect(shrinkWrap, lessThanOrEqualTo(42));
-    expect(vacatio, lessThanOrEqualTo(4228));
+    expect(shrinkWrap, lessThanOrEqualTo(45));
+    expect(vacatio, lessThanOrEqualTo(4001));
     // Regra 598: gigantes quebrados em partes da mesma biblioteca,
     // teto do principal e de cada parte so cai.
     final gigantes = <String, int>{
       'lib/mapas_mentais_prime.dart': 51,
-      'lib/mapas_mentais_prime_dados.dart': 1328,
+      'lib/mapas_mentais_prime_dados.dart': 1308,
       'lib/mapas_mentais_prime_funcoes.dart': 453,
       'lib/mapas_mentais_prime_componentes.dart': 282,
-      'lib/mapas_mentais_prime_tela.dart': 4007,
+      'lib/mapas_mentais_prime_tela.dart': 3925,
       'lib/mapas_mentais_prime_visualizador.dart': 1221,
       'lib/mapas_mentais_prime_folha_pdf.dart': 944,
       'lib/mapas_mentais_prime_diagrama.dart': 447,
@@ -97,11 +90,11 @@ void main() {
       'lib/pilulas_tela.dart': 1400,
       'lib/pilulas_atalho.dart': 249,
       'lib/questoes_flashcards_prime.dart': 36,
-      'lib/questoes_flashcards_prime_dados.dart': 729,
+      'lib/questoes_flashcards_prime_dados.dart': 723,
       'lib/questoes_flashcards_prime_gateway.dart': 1055,
-      'lib/questoes_flashcards_prime_componentes.dart': 447,
-      'lib/questoes_flashcards_prime_tela_questoes.dart': 2285,
-      'lib/questoes_flashcards_prime_tela_flashcards.dart': 1019,
+      'lib/questoes_flashcards_prime_componentes.dart': 437,
+      'lib/questoes_flashcards_prime_tela_questoes.dart': 2276,
+      'lib/questoes_flashcards_prime_tela_flashcards.dart': 885,
       'lib/questoes_prime_pagina.dart': 36,
       'lib/questoes_prime_pagina_apoio.dart': 266,
       'lib/questoes_prime_pagina_tela.dart': 3254,

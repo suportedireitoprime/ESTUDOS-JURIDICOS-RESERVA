@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 
 import 'main.dart'
     show corBorda, corCard, corMuted, corMutedTexto, corPrincipal, corTexto;
+import 'motion_navegacao_estudos.dart';
 import 'radar_comum.dart';
 import 'radar_dados.dart';
 import 'radar_resenha.dart';
@@ -474,13 +475,17 @@ class _TelaRadarLegislativoState extends State<TelaRadarLegislativo> {
             ],
           ),
           const SizedBox(height: 2),
-          Text(
-            _valorEstatistica(valor),
+          ValoresAnimadosMotion(
+            valores: [valor.toDouble()],
+            deZero: true,
+            construir: (context, valores) => Text(
+            _valorEstatistica(valores.first.round()),
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w400,
               color:
                   rotulo == 'Altera Leis' ? const Color(0xFFFCD34D) : corTexto,
+            ),
             ),
           ),
         ],

@@ -3,26 +3,16 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-// Regra 598: arquivo gigante quebrado em partes da mesma
-// biblioteca. A trava le a biblioteca inteira, cabecalho mais
-// partes, nunca so o arquivo principal.
-String _lerComPartes(String caminho) {
-  final fonte = File(caminho).readAsStringSync();
-  final buffer = StringBuffer(fonte);
-  for (final parte
-      in RegExp(r"^part '([^']+)';", multiLine: true).allMatches(fonte)) {
-    buffer.writeln(
-      File('${File(caminho).parent.path}/${parte.group(1)}')
-          .readAsStringSync(),
-    );
-  }
-  return buffer.toString();
-}
-
   test('regra 558 desafio hoje sem continuar sem chips', () {
-    final padrao = _lerComPartes('lib/praticar_padrao_estudos.dart');
-    final flash = _lerComPartes('lib/flashcards_prime_pagina.dart');
-    final questoes = _lerComPartes('lib/questoes_prime_pagina.dart');
+    final padrao = File('lib/praticar_padrao_estudos.dart').readAsStringSync();
+    final flash = File('lib/flashcards_prime_pagina.dart').readAsStringSync();
+    // Biblioteca inteira com as partes, regra 598 e 624.
+    final questoes = [
+      'lib/questoes_prime_pagina.dart',
+      'lib/questoes_prime_pagina_apoio.dart',
+      'lib/questoes_prime_pagina_tela.dart',
+      'lib/questoes_prime_pagina_filtro.dart',
+    ].map((p) => File(p).readAsStringSync()).join('\n');
     expect(padrao, contains('DesafioHojePraticarEstudos'));
     expect(padrao, contains('Desafio de hoje'));
     expect(padrao, contains('Fazer desafio'));

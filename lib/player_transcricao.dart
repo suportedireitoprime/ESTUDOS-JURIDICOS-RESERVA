@@ -6,6 +6,7 @@
 // texto corrido da faixa. Sem texto nenhum, estado honesto.
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
+import 'motion_estudo_estudos.dart';
 
 import 'artigo_texto_vacatio.dart'
     show linhasArtigoVacatio, spansLinhaArtigoVacatio;
@@ -685,7 +686,73 @@ class _SecaoTranscricaoPlayerEstudosState
           ),
           const SizedBox(height: 14),
         ],
-        if (_temFrases)
+        if (_temFrases) ...[
+          // Motion studio: legenda palavra a palavra da frase
+          // atual e onda com a duracao real de cada frase,
+          // arrastar busca o mesmo segundo do toque na frase.
+          ValueListenableBuilder<double>(
+            valueListenable: widget.segundos,
+            builder: (contexto, posicao, _) {
+              final total = widget.frases.last.fim;
+              final atual = widget.frases.lastWhere(
+                (f) => posicao >= f.inicio,
+                orElse: () => widget.frases.first,
+              );
+              final palavras = atual.texto.split(RegExp(r'\s+'));
+              final fatia = palavras.isEmpty
+                  ? Duration.zero
+                  : Duration(
+                      milliseconds: (((atual.fim - atual.inicio) /
+                                  palavras.length) *
+                              1000)
+                          .round());
+              return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    LinhaLegendaMotion(
+                      palavras: [
+                        for (var i = 0; i < palavras.length; i++)
+                          PalavraLegendaEstudos(
+                            palavras[i],
+                            Duration(
+                                milliseconds:
+                                    (atual.inicio * 1000).round()) +
+                                fatia * i,
+                            Duration(
+                                    milliseconds:
+                                        (atual.inicio * 1000).round()) +
+                                fatia * (i + 1),
+                          ),
+                      ],
+                      posicao:
+                          Duration(milliseconds: (posicao * 1000).round()),
+                      cor: Colors.white70,
+                      corAtiva: widget.cor,
+                      estilo: const TextStyle(
+                          fontSize: 17, height: 1.45, color: Colors.white),
+                    ),
+                    const SizedBox(height: 10),
+                    OndaAudioMotion(
+                      amostras: [
+                        for (final f in widget.frases)
+                          total <= 0
+                              ? 0.0
+                              : ((f.fim - f.inicio) / total)
+                                  .clamp(0.05, 1.0)
+                                  .toDouble(),
+                      ],
+                      posicao: total <= 0 ? 0 : posicao / total,
+                      onBuscar: (v) =>
+                          widget.aoBuscarSegundos?.call(v * total),
+                      altura: 56,
+                      cor: Colors.white24,
+                      corTocada: widget.cor,
+                      rotuloSemantico: 'Posição da transcrição',
+                    ),
+                    const SizedBox(height: 14),
+                  ]);
+            },
+          ),
           Container(
             height: (MediaQuery.sizeOf(context).height * 0.7).clamp(
               500.0,
@@ -704,8 +771,8 @@ class _SecaoTranscricaoPlayerEstudosState
               aoTocarFrase: (frase) =>
                   widget.aoBuscarSegundos?.call(frase.inicio),
             ),
-          )
-        else if (_temTexto)
+          ),
+        ] else if (_temTexto)
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(16),

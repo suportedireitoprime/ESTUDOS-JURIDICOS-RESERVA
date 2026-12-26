@@ -559,7 +559,7 @@ void main() {
     },
   );
 
-  testWidgets('sem Estrutura da lei e com Ver metas, regra 634', (
+  testWidgets('metas por etapas e Ver todas, regras 634 e 642', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({
@@ -585,7 +585,10 @@ void main() {
     );
     await tester.pump();
     expect(find.byKey(const Key('pilulas-progresso-lei-cp')), findsOneWidget);
-    expect(find.textContaining('Você ouviu 1 de 10 pílulas'), findsOneWidget);
+    expect(find.text('Suas metas'), findsOneWidget);
+    expect(find.textContaining('Meta '), findsOneWidget);
+    expect(find.text('Ver todas'), findsOneWidget);
+    expect(find.textContaining('Você ouviu'), findsNothing);
     expect(find.text('Estrutura da lei'), findsNothing);
     expect(find.byKey(const Key('pilulas-folha-lei-cp')), findsNothing);
     await tester.tap(find.byKey(const Key('pilulas-metas-lei-cp')));

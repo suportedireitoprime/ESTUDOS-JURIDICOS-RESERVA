@@ -40,6 +40,7 @@ class ArtigoCornellCp {
     required this.pegadinhas,
     required this.sintese,
     required this.fraseGuardar,
+    this.rotuloArtigo,
   });
   final int numero;
   final String titulo;
@@ -50,7 +51,11 @@ class ArtigoCornellCp {
   final String sintese;
   final String fraseGuardar;
 
-  String get rotulo => 'Art. $numeroº';
+  /// Rotulo publicado da Lei Seca, por exemplo Art. 121-A.
+  /// Sem ele, o piloto CP continua Art. numero com ordinal.
+  final String? rotuloArtigo;
+
+  String get rotulo => rotuloArtigo ?? 'Art. $numeroº';
 }
 
 const artigosCornellCodigoPenal = <ArtigoCornellCp>[
@@ -323,8 +328,13 @@ class SecaoCornellCodigoPenal extends StatelessWidget {
 /// Folha Cornell escura do artigo, igual ao piloto aprovado,
 /// com modo revisao que esconde as anotacoes ate tocar.
 class FolhaCornellArtigoCp extends StatefulWidget {
-  const FolhaCornellArtigoCp({super.key, required this.artigo});
+  const FolhaCornellArtigoCp(
+      {super.key, required this.artigo, this.leiNome = 'Código Penal'});
   final ArtigoCornellCp artigo;
+
+  /// Lei da folha, regra 656: o piloto CP e o padrao e a Lei
+  /// Seca de qualquer lei reaproveita a mesma folha.
+  final String leiNome;
 
   @override
   State<FolhaCornellArtigoCp> createState() => _FolhaCornellArtigoCpState();
@@ -348,7 +358,7 @@ class _FolhaCornellArtigoCpState extends State<FolhaCornellArtigoCp> {
             : null,
         backgroundColor: _azulEscuroCornell,
         foregroundColor: Colors.white,
-        title: Text('Cornell, Código Penal ${artigo.rotulo}',
+        title: Text('Cornell, ${widget.leiNome} ${artigo.rotulo}',
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w400)),
         actions: [
           IconButton(
@@ -377,7 +387,8 @@ class _FolhaCornellArtigoCpState extends State<FolhaCornellArtigoCp> {
               ),
               onPressed: () => exportarPdfCornellCp(context, [artigo],
                   nomeArquivo:
-                      'Resumo Cornell - Codigo Penal - Artigo ${artigo.numero}.pdf'),
+                      'Resumo Cornell - ${widget.leiNome} - ${artigo.rotulo}.pdf',
+                  leiNome: widget.leiNome),
               icon: const Icon(Icons.picture_as_pdf_outlined, size: 16),
               label: const Text('Exportar PDF'),
             ),
@@ -412,7 +423,7 @@ class _FolhaCornellArtigoCpState extends State<FolhaCornellArtigoCp> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('CÓDIGO PENAL, ${artigo.rotulo.toUpperCase()}',
+                        Text('${widget.leiNome.toUpperCase()}, ${artigo.rotulo.toUpperCase()}',
                             style: const TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
@@ -622,9 +633,10 @@ Future<void> exportarPdfCornellCp(
   BuildContext context,
   List<ArtigoCornellCp> artigos, {
   required String nomeArquivo,
+  String leiNome = 'Código Penal',
 }) async {
   try {
-    final bytes = gerarPdfCornellCp(artigos);
+    final bytes = gerarPdfCornellCp(artigos, leiNome: leiNome);
     await SharePlus.instance.share(
       ShareParams(
         files: [
@@ -685,7 +697,8 @@ String _escaparPdf(String texto) => _limparPdf(texto)
 /// azul clara, perguntas em azul, anotacoes, pegadinhas em caixa
 /// vermelha e sintese em caixa ambar, uma folha por artigo,
 /// quebrando de pagina sem cortar caixa no meio da linha.
-Uint8List gerarPdfCornellCp(List<ArtigoCornellCp> artigos) {
+Uint8List gerarPdfCornellCp(List<ArtigoCornellCp> artigos,
+    {String leiNome = 'Código Penal'}) {
   // Linha: texto, tamanho, negrito, cor rgb, fundo rgb ou null,
   // espaco antes.
   final paginas = <List<(String, int, bool, String, String?, double)>>[];
@@ -709,7 +722,7 @@ Uint8List gerarPdfCornellCp(List<ArtigoCornellCp> artigos) {
     const fundoPegadinha = '1.00 0.95 0.95';
     const fundoSintese = '1.00 0.98 0.92';
 
-    add('METODO CORNELL, CODIGO PENAL, ART. ${artigo.numero}',
+    add('METODO CORNELL, ${leiNome.toUpperCase()}, ${artigo.rotulo.toUpperCase()}',
         10, true, azul, null, 0, 92);
     add(artigo.titulo, 20, true, azulEscuro, null, 6, 46);
     add('Texto da lei', 11, true, azulEscuro, fundoLei, 14, 88);

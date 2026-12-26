@@ -101,14 +101,14 @@ void main() {
     expect(design, contains('.66 + i.left * .28'));
     const paineis = [
       'lib/boletins.dart',
-      // Audiobooks e Resumos usam PainelAprendaAudioEstudos,
-      // que ja protege o titulo por dentro em design_vacatio.
+      'lib/audiobooks_telas.dart',
       'lib/aulas_interativas.dart',
       'lib/biblioteca.dart',
       'lib/blog.dart',
       'lib/dicionario.dart',
       'lib/filmes_juridicos.dart',
-      'lib/mapas_mentais_prime_tela.dart',
+      'lib/mapas_mentais_prime.dart',
+      'lib/resumos.dart',
       'lib/tela_lei_aberta.dart',
       'lib/tutoriais.dart',
     ];
@@ -119,11 +119,11 @@ void main() {
       total += 'protegerTituloEsquerda: true'.allMatches(fonte).length;
     }
     // design_vacatio tem PainelHeroVacatio e PainelAprendaAudioEstudos,
-    // videoaulas tem area e trilhas: 9 arquivos mais 2 mais 2.
+    // videoaulas tem area e trilhas: 11 arquivos mais 2 mais 2.
     total += 'protegerTituloEsquerda: true'.allMatches(design).length;
     final videoaulas = File('lib/videoaulas.dart').readAsStringSync();
     total += 'protegerTituloEsquerda: true'.allMatches(videoaulas).length;
-    expect(total, 13);
+    expect(total, 15);
   });
 
   test('boletim sem brasao repetido e saudacao uma vez, regra 530', () {
@@ -288,7 +288,7 @@ void main() {
     final fonte = File('lib/boletins.dart').readAsStringSync();
     // Os 3 horarios no alternador, selo no painel da aba aberta
     // e horario do proximo no estado vazio.
-    expect(fonte, contains("'às \${horarioBoletimPorTipo(b.tipo)}'"));
+    expect(fonte, contains("'às \${horarioBoletimPorTipo(t.\$1)}'"));
     expect(fonte, contains("Key('boletins-selo-horario')"));
     expect(fonte, contains('seloHorarioBoletimPorTipo(_tipo)'));
     expect(fonte, contains('horarioBoletimPorTipo(tipo)'));
@@ -411,7 +411,7 @@ void main() {
     expect(fonte, isNot(contains("Key('aviso-boletim-tag-tipo')")));
     expect(fonte, isNot(contains("Key('aviso-boletim-fechar')")));
     expect(fonte, isNot(contains('Icons.close')));
-    expect(fonte, contains("'aviso-boletim-ver-reflexo'"));
+    expect(fonte, contains("Key('aviso-boletim-ver-reflexo')"));
     expect(fonte, isNot(contains('horariosAvisoBoletins')));
     expect(fonte, contains("Key('aviso-boletim-play')"));
     expect(fonte, contains("Key('aviso-boletim-horus')"));
@@ -810,7 +810,7 @@ void main() {
     expect(fonte, contains('!_tocando'));
     expect(fonte, contains('_reduzirMovimento'));
     final aviso = File('lib/aviso_boletim_novo.dart').readAsStringSync();
-    expect(aviso, contains("'aviso-boletim-deck-zoom'"));
+    expect(aviso, contains("Key('aviso-boletim-deck-zoom')"));
     expect(aviso, contains('9000'));
   });
 }

@@ -41,13 +41,12 @@ void main() {
 
   test('simulados sem juncao embutida que falhava no banco', () {
     final fonte = File('lib/simulados_prime_pagina.dart').readAsStringSync();
-    // Regra 502: catalogo numa RPC so, sem juncao embutida.
-    expect(fonte, contains("db.rpc('simulados_catalogo')"));
+    expect(fonte, contains("'id, titulo, year"));
+    expect(fonte, contains("from('simulado_exams')"));
     expect(fonte, isNot(contains('exam:simulado_exams')));
     expect(fonte, isNot(contains('simulado_questions(count)')));
-    // Regra 503: lista agrupada por cargo, busca dentro do cargo.
-    expect(fonte, contains('agruparSimuladosPorCargo(_provas)'));
-    expect(fonte, contains("Key('simulado-cargo-card-"));
-    expect(fonte, contains("Key('simulado-cargo-busca')"));
+    expect(fonte, contains("Key('simulado-cargo-todos')"));
+    expect(fonte, contains("Key('simulado-destaque-busca')"));
+    expect(fonte, contains('_provasDestaque'));
   });
 }

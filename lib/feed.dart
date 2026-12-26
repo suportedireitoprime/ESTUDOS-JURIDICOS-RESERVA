@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/painting.dart' show WebHtmlElementStrategy;
 import 'package:material_ui/material_ui.dart';
+import 'motion_navegacao_estudos.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -713,7 +714,12 @@ class _TelaFeedState extends State<TelaFeed> {
         );
   }
 
-  Widget _esqueleto() => Column(children: [
+  Widget _esqueleto() => EsqueletoBrilhoMotion(
+        carregando: true,
+        corBase: corMuted,
+        corBrilho: corMutedTexto,
+        filho: const SizedBox.shrink(),
+        esqueleto: Column(children: [
         for (var i = 0; i < 4; i++) ...[
           Container(
             padding: const EdgeInsets.all(12),
@@ -753,7 +759,8 @@ class _TelaFeedState extends State<TelaFeed> {
           ),
           const SizedBox(height: 12),
         ],
-      ]);
+        ]),
+      );
 
   Widget _estadoErro() => Container(
         width: double.infinity,
@@ -791,10 +798,19 @@ class _TelaFeedState extends State<TelaFeed> {
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 14, color: corMutedTexto)),
           const SizedBox(height: 12),
-          OutlinedButton.icon(
-            onPressed: _carregar,
-            icon: const Icon(Icons.refresh, size: 16),
-            label: const Text('Tentar novamente'),
+          BotaoMagneticoMotion(
+            aoTocar: _carregar,
+            alcance: 6,
+            cor: corPrincipal,
+            preenchimento:
+                const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+            rotuloSemantico: 'Tentar novamente',
+            filho: const Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.refresh, size: 16, color: Colors.white),
+              SizedBox(width: 8),
+              Text('Tentar novamente',
+                  style: TextStyle(color: Colors.white)),
+            ]),
           ),
         ]),
       );
@@ -1841,12 +1857,21 @@ class _FolhaComentariosState extends State<_FolhaComentarios> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  FilledButton.icon(
-                    onPressed: _enviando ? null : _enviar,
-                    icon: const Icon(Icons.send, size: 14),
-                    label: const Text('Enviar'),
-                    style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, 44)),
+                  BotaoMagneticoMotion(
+                    aoTocar: _enviando ? null : _enviar,
+                    alcance: 4,
+                    cor: corPrincipal,
+                    preenchimento: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 13),
+                    rotuloSemantico: 'Enviar',
+                    filho: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.send, size: 14, color: Colors.white),
+                          SizedBox(width: 8),
+                          Text('Enviar',
+                              style: TextStyle(color: Colors.white)),
+                        ]),
                   ),
                 ])
               else
@@ -1859,7 +1884,7 @@ class _FolhaComentariosState extends State<_FolhaComentarios> {
                 const Padding(
                   padding: EdgeInsets.all(16),
                   child: Center(
-                      child: CircularProgressIndicator(color: corPrincipal)),
+                      child: CarregandoGotasMotion(tamanho: 44, cor: corPrincipal)),
                 )
               else if (_comentarios.isEmpty)
                 const Padding(

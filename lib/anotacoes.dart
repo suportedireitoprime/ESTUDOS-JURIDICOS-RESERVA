@@ -1,4 +1,5 @@
 import 'registro_erros.dart';
+import 'motion_estudo_estudos.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
@@ -396,13 +397,41 @@ class _TelaAnotacoesVacatioState extends State<TelaAnotacoesVacatio> {
                       ),
                     ),
                     const SizedBox(height: 16),
+                    // Motion studio: paragrafos em foco com os
+                    // textos reais das anotacoes filtradas.
+                    if (filtradas.any((a) => a.texto.isNotEmpty)) ...[
+                      ParagrafosFocoMotion(
+                        paragrafos: [
+                          for (final a in filtradas
+                              .where((a) => a.texto.isNotEmpty)
+                              .take(8))
+                            a.texto,
+                        ],
+                        atual: null,
+                        onFocar: (_) {},
+                        altura: 260,
+                        estilo: const TextStyle(
+                            fontSize: 15, height: 1.55, color: Colors.white),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
                     if (filtradas.isEmpty)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 80),
                         child: Column(children: [
-                          Icon(Icons.sticky_note_2_outlined,
-                              size: 48,
-                              color: corMutedTexto.withValues(alpha: .4)),
+                          // Motion studio: pasta recebendo as
+                          // anotacoes que ainda vao chegar.
+                          PastaRecebendoMotion(
+                            itens: const [
+                              Icon(Icons.sticky_note_2_outlined,
+                                  size: 40, color: Color(0xFFF59E0B)),
+                              Icon(Icons.menu_book_outlined,
+                                  size: 40, color: Colors.white70),
+                            ],
+                            rotulo: const Text('Suas anotações',
+                                style: TextStyle(color: Colors.white)),
+                            rotuloSemantico: 'Pasta de anotações',
+                          ),
                           const SizedBox(height: 12),
                           const Text('Nenhuma anotação ainda.',
                               style: TextStyle(color: corMutedTexto)),
@@ -613,6 +642,22 @@ class _FolhaNovaAnotacaoVacatioState
                           fontSize: 14,
                           fontWeight: FontWeight.w400,
                           color: corMutedTexto)),
+                  const SizedBox(height: 12),
+                  // Motion studio: bolhas das mesmas categorias,
+                  // toque segue o mesmo passo da folha.
+                  BolhasTemasMotion(
+                    altura: 200,
+                    raio: 38,
+                    temas: [
+                      for (final (tipo, rotulo) in categorias)
+                        TemaBolhaEstudos(rotulo, const Color(0xFFF59E0B)),
+                    ],
+                    selecionados: const {},
+                    onAlternar: (i) => setState(() {
+                      _categoria = categorias[i].$1;
+                      _passo = 'lei';
+                    }),
+                  ),
                   const SizedBox(height: 12),
                   for (final (tipo, rotulo) in categorias)
                     Padding(

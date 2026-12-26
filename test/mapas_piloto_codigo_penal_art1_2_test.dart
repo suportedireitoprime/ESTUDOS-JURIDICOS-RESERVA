@@ -16,15 +16,6 @@ import 'package:estudos_juridicos_flutter/conteudo_remoto.dart';
 /// todos os 429 artigos no mesmo estilo versao 2 dos pilotos,
 /// 4 formatos por artigo, 1716 visuais, sem narracao.
 /// A chave e a mesma que _linhaArtigo monta via chaveMapaPrime.
-// Regra 598: mapas_mentais_prime.dart virou biblioteca em
-// partes; a trava de fonte le a biblioteca inteira.
-String _fonteMapasPrime() => Directory('lib')
-    .listSync()
-    .whereType<File>()
-    .where((f) => f.path.split('/').last.startsWith('mapas_mentais_prime'))
-    .map((f) => f.readAsStringSync())
-    .join('\n');
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -68,7 +59,7 @@ void main() {
     );
     expect(art4, isNotNull);
     expect(art4!.itemKey, 'lei:cp#art-4');
-    final fonteMapas = _fonteMapasPrime();
+    final fonteMapas = File('lib/mapas_mentais_prime.dart').readAsStringSync();
     expect(fonteMapas, contains('abrirMapaMentalArtigoPrime'));
     expect(
       fonteMapas,
@@ -94,7 +85,7 @@ void main() {
     // para a lista e a reserva do banco traz o texto junto para
     // a descricao nao sumir; o texto de um artigo so continua
     // sendo buscado ao tocar em Gerar.
-    final fonte = _fonteMapasPrime();
+    final fonte = File('lib/mapas_mentais_prime.dart').readAsStringSync();
     expect(
       fonte,
       contains('buscarArtigosLeiRemota'),

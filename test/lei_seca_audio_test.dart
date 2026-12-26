@@ -9,19 +9,6 @@ import 'package:estudos_juridicos_flutter/inicio_personagens.dart'
 import 'package:estudos_juridicos_flutter/lei_seca_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-
-// Regra 598: biblioteca quebrada em parts da mesma
-// biblioteca. A trava le o arquivo principal mais as
-// parts dele, senao procura no arquivo errado.
-String _fonteBiblioteca(String caminho) {
-  final principal = File(caminho).readAsStringSync();
-  final pasta = caminho.substring(0, caminho.lastIndexOf('/') + 1);
-  final partes = RegExp(r"^part '([^']+)';", multiLine: true)
-      .allMatches(principal)
-      .map((m) => File('$pasta${m.group(1)}').readAsStringSync());
-  return [principal, ...partes].join('\n');
-}
-
 void main() {
   pilotoLeiSecaCpArt1();
   test('leis da lei seca em audio, mais cobradas primeiro', () {
@@ -203,10 +190,7 @@ void pilotoLeiSecaCpArt1() {
     expect(tela, contains("fonteTitulo: 'Artigo'"));
     expect(tela, contains('fonteEhArtigo: true'));
     expect(player, contains('linhasArtigoVacatio'));
-    // Regra 604: folha branca proibida na tela, o
-    // Cornell do player usa a superficie escura padrao.
-    expect(player, isNot(contains('folhaBranca')));
-    expect(player, contains('corSuperficieLista'));
+    expect(player, contains('folhaBranca: true'));
     // CP 1 a 5 com sete abas e Formula no Vade Mecum no
     // lugar de Pegadinhas, ordem de Mason em 2026-12-23.
     final cp1a5 = File('lib/lei_seca_cp1a5.dart').readAsStringSync();
@@ -303,13 +287,9 @@ void pilotoLeiSecaCpArt1() {
       'lib/audiobooks_telas.dart',
     ]) {
       final fonte = File(arquivo).readAsStringSync();
-      // Atalho abre tela dedicada propria de cada funcao,
-      // com os itens da folha de atalho do Aprenda em audio.
-      expect(fonte, contains('_abrirAtalho'), reason: arquivo);
       expect(
-        fonte.contains('ItemFolhaAtalhoAprendaAudio') ||
-            fonte.contains('_ItemAtalhoAudiobooks'),
-        isTrue,
+        fonte,
+        contains('abrirFolhaAtalhoAprendaAudioEstudos'),
         reason: arquivo,
       );
       expect(fonte, contains("'desempenho'"), reason: arquivo);
@@ -438,8 +418,7 @@ void pilotoLeiSecaCpArt1() {
     expect(leiSeca, contains("chave: 'lei-seca-audio'"));
     expect(leiSeca, contains('GradeDiaADia'));
     expect(leiSeca, contains('ExplorarCatalogoVacatio'));
-    expect(leiSeca, contains('_abrirAtalhoLeiSeca'));
-    expect(leiSeca, contains('_abrirTelaAtalhoAprendaAudio'));
+    expect(leiSeca, contains('abrirFolhaAtalhoAprendaAudioEstudos'));
     expect(leiSeca, contains('carregarLeiSecaConta'));
     expect(leiSeca, contains('registrarPlayLeiSecaConta'));
     expect(leiSeca, contains('gravarFavoritoLeiSecaConta'));
@@ -463,8 +442,7 @@ void pilotoLeiSecaCpArt1() {
     expect(leiSeca, contains("chave: 'lei-seca-audio'"));
     expect(leiSeca, contains('GradeDiaADia'));
     expect(leiSeca, contains('ExplorarCatalogoVacatio'));
-    expect(leiSeca, contains('_abrirAtalhoLeiSeca'));
-    expect(leiSeca, contains('_abrirTelaAtalhoAprendaAudio'));
+    expect(leiSeca, contains('abrirFolhaAtalhoAprendaAudioEstudos'));
     expect(leiSeca, contains('carregarLeiSecaConta'));
     expect(leiSeca, contains('registrarPlayLeiSecaConta'));
     expect(leiSeca, contains('gravarFavoritoLeiSecaConta'));
@@ -536,7 +514,7 @@ void pilotoLeiSecaCpArt1() {
     final conta = File('lib/lei_seca_conta.dart').readAsStringSync();
     expect(conta, contains('lei_seca_audio_registrar_progresso'));
     expect(conta, contains('carregarProgressoLeiSecaConta'));
-    final pilulas = _fonteBiblioteca('lib/pilulas.dart');
+    final pilulas = File('lib/pilulas.dart').readAsStringSync();
     expect(pilulas, isNot(contains("ItemCatalogoVacatio(\n      'Constituições'")));
     expect(pilulas, contains("'cf88',\n  'cp'"));
     expect(pilulas, contains('Pílulas prontas, toque para ouvir'));
@@ -544,8 +522,7 @@ void pilotoLeiSecaCpArt1() {
     expect(materias, contains('_aoBuscarMaterias'));
     expect(materias, isNot(contains("key: const Key('aba-audio-pesquisar'),\n                      readOnly: true")));
     final sumulas = File('lib/sumulas_audio.dart').readAsStringSync();
-    expect(sumulas, contains("titulo: 'Súmulas com áudio'"));
-    expect(sumulas, contains("subtitulo: 'Toque para ouvir'"));
+    expect(sumulas, contains('Súmulas com áudio, toque para ouvir'));
     expect(sumulas, contains('_tocarDireto'));
     final audiobooks = File('lib/audiobooks_telas.dart').readAsStringSync();
     expect(audiobooks, contains('Capítulos, toque para ouvir'));

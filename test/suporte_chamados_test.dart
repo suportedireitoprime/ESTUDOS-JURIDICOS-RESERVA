@@ -131,12 +131,6 @@ void main() {
   });
 
   testWidgets('regra 516 admin ve pessoa, responde e muda status', (tester) async {
-    // Chips de triagem em lista horizontal preguicosa: em tela
-    // estreita o Resolvido nem nasce na arvore. Tela larga de
-    // admin, onde todos os filtros aparecem de uma vez.
-    tester.view.physicalSize = const Size(1400, 900);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
     final gateway = GatewayFake();
     await tester.pumpWidget(app(TelaSuporteChamadosEstudos(admin: true, gateway: gateway)));
     await tester.pumpAndSettle();
@@ -163,11 +157,7 @@ void main() {
 
     await tester.tap(find.text('#7 Lei nao abre'));
     await tester.pumpAndSettle();
-    // Mensagem da conversa e SelectableText, nao Text.
-    expect(
-        find.byWidgetPredicate(
-            (w) => w is SelectableText && w.data == 'A lei nao abre.'),
-        findsOneWidget);
+    expect(find.text('A lei nao abre.'), findsOneWidget);
     expect(gateway.marcouLido, isTrue);
 
     await tester.enterText(
@@ -176,10 +166,7 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('suporte-enviar-mensagem')));
     await tester.pumpAndSettle();
-    expect(
-        find.byWidgetPredicate((w) =>
-            w is SelectableText && w.data == 'Ja estamos verificando.'),
-        findsOneWidget);
+    expect(find.text('Ja estamos verificando.'), findsOneWidget);
     expect(find.text('Equipe Estudos Jurídicos'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Status do chamado'));

@@ -3,6 +3,7 @@ import 'registro_erros.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
+import 'motion_navegacao_estudos.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pdfrx/pdfrx.dart';
@@ -1626,13 +1627,13 @@ class _TelaBuscaLeiAbertaState extends State<TelaBuscaLeiAberta> {
                     // igual a busca geral de leis. Artigo exato
                     // abre direto, sem exato traz os artigos
                     // que comecam com os digitos.
-                    AnimatedSize(
-                      duration: MediaQuery.disableAnimationsOf(context)
+                    TamanhoMovimentoMotion(
+                      duracao: MediaQuery.disableAnimationsOf(context)
                           ? Duration.zero
                           : const Duration(milliseconds: 220),
-                      curve: Curves.easeOutCubic,
-                      alignment: Alignment.topCenter,
-                      child: _busca.isEmpty
+                      curva: Curves.easeOutCubic,
+                      alinhamento: Alignment.topCenter,
+                      filho: _busca.isEmpty
                           ? const SizedBox(width: double.infinity, height: 0)
                           : Padding(
                               padding:

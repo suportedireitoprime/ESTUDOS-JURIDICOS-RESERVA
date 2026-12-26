@@ -17,6 +17,7 @@ import 'design_vacatio.dart'
         alturaPainelImagemEstudos,
         topoBuscaEncaixadaPainelEstudos;
 import 'gravador_tela_tutorial.dart';
+import 'motion_navegacao_estudos.dart';
 import 'tema_estudos.dart' show corTutoriais;
 import 'zoom_entrada_capa.dart';
 
@@ -454,11 +455,23 @@ class _TelaTutoriaisState extends State<TelaTutoriais> {
                             style: TextStyle(color: _muted)),
                       ),
                     if (mostrarIntroducao) ...[
-                      _cartaoIntroducao(context),
+                      MolaNumeroMotion(
+                        valor: 1,
+                        de: 0.97,
+                        filho: _cartaoIntroducao(context),
+                        construir: (context, escala, filho) =>
+                            Transform.scale(scale: escala, child: filho),
+                      ),
                       const SizedBox(height: 12),
                     ],
                     if (mostrarVade) ...[
-                      _cartaoVadeMecum(context),
+                      MolaNumeroMotion(
+                        valor: 1,
+                        de: 0.97,
+                        filho: _cartaoVadeMecum(context),
+                        construir: (context, escala, filho) =>
+                            Transform.scale(scale: escala, child: filho),
+                      ),
                       const SizedBox(height: 12),
                     ],
                     for (final t in listaPassoAPasso) ...[
@@ -758,16 +771,8 @@ class _AcaoTutorial {
   final IconData? iconeAlvo;
 }
 
-// Mesma ordem das etapas atuais de _etapasIntroducao, uma
-// lista de acoes por etapa: Cinco atalhos, Busca universal,
-// Ferramentas, Pratique e fixe, Vade Mecum, Aulas, Sino e
-// Tutoriais. A ordem antiga tinha Ferramentas logo depois do
-// rodape e etapas que nao existem mais, entao o dedo e a
-// rolagem andavam numa secao diferente da narrada.
 const _acoesIntroducao = <List<_AcaoTutorial>>[
-  // Cinco atalhos: o dedo toca aba por aba do rodape, na
-  // ordem falada, Inicio, Vade Mecum, Aulas, Biblioteca e
-  // Tutoriais.
+  // Rodape: o dedo toca aba por aba, na ordem falada.
   [
     _AcaoTutorial(0.12, 0.24, _TipoAcaoTutorial.tocar, 0,
         alvo: Offset(0.10, 0.925), textoAlvo: 'Início'),
@@ -779,15 +784,6 @@ const _acoesIntroducao = <List<_AcaoTutorial>>[
         alvo: Offset(0.70, 0.925), textoAlvo: 'Biblioteca'),
     _AcaoTutorial(0.76, 0.88, _TipoAcaoTutorial.tocar, 0,
         alvo: Offset(0.90, 0.925), textoAlvo: 'Tutoriais'),
-  ],
-  // Busca universal: o dedo toca na busca do topo e depois
-  // no campo dela, sem descer a tela, porque a busca abre
-  // limpa ali em cima.
-  [
-    _AcaoTutorial(0.15, 0.35, _TipoAcaoTutorial.tocar, 0,
-        alvo: Offset(0.78, 0.35)),
-    _AcaoTutorial(0.55, 0.80, _TipoAcaoTutorial.tocar, 0,
-        alvo: Offset(0.50, 0.20)),
   ],
   // Ferramentas: desce ate o carrossel e desliza ele para o
   // lado em tres empurroes, um para cada grupo de funcoes
@@ -805,6 +801,15 @@ const _acoesIntroducao = <List<_AcaoTutorial>>[
     _AcaoTutorial(0.56, 0.76, _TipoAcaoTutorial.carrossel, 1),
     _AcaoTutorial(0.82, 0.92, _TipoAcaoTutorial.tocar, 0),
   ],
+  // Inicio por partes: desce e desliza cada carrossel
+  // quando ele e citado na narracao.
+  [
+    _AcaoTutorial(0.06, 0.22, _TipoAcaoTutorial.rolar, 430),
+    _AcaoTutorial(0.28, 0.44, _TipoAcaoTutorial.carrossel, 0.6),
+    _AcaoTutorial(0.50, 0.66, _TipoAcaoTutorial.rolar, 830),
+    _AcaoTutorial(0.72, 0.88, _TipoAcaoTutorial.carrossel, 0.6,
+        grupo: 1),
+  ],
   // Vade Mecum: desce ate Favoritos, Recentes e Radar,
   // toca neles e segue descendo pelo catalogo.
   [
@@ -819,14 +824,13 @@ const _acoesIntroducao = <List<_AcaoTutorial>>[
     _AcaoTutorial(0.38, 0.52, _TipoAcaoTutorial.tocar, 0),
     _AcaoTutorial(0.60, 0.82, _TipoAcaoTutorial.rolar, 820),
   ],
-  // Sino: o dedo toca no sino do topo e a tela desce ate os
-  // boletins e noticias citados, tocando num deles.
+  // Biblioteca: desce ate os livros, toca num e desce ate
+  // o catalogo organizado.
   [
-    _AcaoTutorial(0.10, 0.30, _TipoAcaoTutorial.tocar, 0,
-        alvo: Offset(0.90, 0.10)),
-    _AcaoTutorial(0.38, 0.58, _TipoAcaoTutorial.rolar, 380),
-    _AcaoTutorial(0.68, 0.88, _TipoAcaoTutorial.tocar, 0,
-        alvo: Offset(0.25, 0.45)),
+    _AcaoTutorial(0.08, 0.26, _TipoAcaoTutorial.rolar, 380),
+    _AcaoTutorial(0.34, 0.46, _TipoAcaoTutorial.tocar, 0),
+    _AcaoTutorial(0.54, 0.74, _TipoAcaoTutorial.rolar, 650),
+    _AcaoTutorial(0.82, 0.92, _TipoAcaoTutorial.tocar, 0),
   ],
   // Tutoriais: o dedo vai ate a aba e toca nela.
   [
@@ -2020,11 +2024,6 @@ class _TelaTutorialIntroducaoState extends State<TelaTutorialIntroducao>
     if (!_posicoesDescobertas &&
         _tentativasDescoberta < 8 &&
         (_ultimaDescobertaT == null ||
-            // Build 176 erro 4: em movimento reduzido t e
-            // fixo, entao esperar t mudar nunca repetia a
-            // descoberta e a tela viva ficava parada se a
-            // primeira tentativa pegasse o molde sem layout.
-            reduzido ||
             (t - _ultimaDescobertaT!).abs() > 0.025)) {
       _ultimaDescobertaT = t;
       _tentativasDescoberta++;

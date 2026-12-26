@@ -25,14 +25,12 @@ void main() {
     ]) {
       expect(padrao, contains(trecho), reason: trecho);
     }
-    for (final trecho in [
-      'licoes-fechar-trilha',
-      'licoes-trilha-voltar-topo',
-      'maxChildSize: .98',
-      'indiceLista == 0',
-    ]) {
+    // Regra 650 substitui a folha da trilha: lei em tela
+    // inteira com voltar, sem fechar flutuante de folha.
+    for (final trecho in ['licoes-titulos', 'BotaoVoltarEstudos']) {
       expect(licoes, contains(trecho), reason: trecho);
     }
+    expect(licoes, isNot(contains('licoes-fechar-trilha')));
     // Regra 637 substitui o fechar da Trilhas: so o voltar.
     for (final trecho in ['trilha-praticar-voltar-topo', '_aoRolar']) {
       expect(trilha, contains(trecho), reason: trecho);

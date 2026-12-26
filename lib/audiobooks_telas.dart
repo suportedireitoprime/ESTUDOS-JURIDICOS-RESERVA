@@ -12,6 +12,7 @@ import 'tema_estudos.dart'
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'motion_estudo_estudos.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'biblioteca_modelo.dart'
@@ -549,6 +550,43 @@ class _TelaAudiobooksTodosInicioState extends State<TelaAudiobooksTodosInicio> {
                   cor: principalAudiobooksInicio,
                   chaveBarra: const Key('audiobooks-progresso-lista'),
                 ),
+              ),
+            ),
+          if (_busca.isEmpty && _estadoCarregado && total > 0)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(margem, 0, margem, 14),
+                child: Column(children: [
+                  // Motion studio: carimbos dos audiobooks
+                  // concluidos, nivel pelos iniciados e torre com
+                  // os titulos reais ja terminados.
+                  CartaoCarimbosMotion(
+                    espacos: total,
+                    carimbados: concluidos,
+                    colunas: 6,
+                    tamanhoCarimbo: 40,
+                    corCartao: const Color(0xFF232428),
+                    corLinha: Colors.white24,
+                    rotuloSemantico: 'Audiobooks concluídos',
+                  ),
+                  const SizedBox(height: 12),
+                  BarraNivelMotion(
+                      pontos: iniciados, pontosPorNivel: 5),
+                  if (itens.any((e) => _progressoDe(e.$2) >= .99)) ...[
+                    const SizedBox(height: 12),
+                    TorreLivrosMotion(
+                      livros: [
+                        for (final e in itens
+                            .where((e) => _progressoDe(e.$2) >= .99)
+                            .take(8))
+                          LivroTorreEstudos(
+                              e.$2.titulo, principalAudiobooksInicio),
+                      ],
+                      altura: 240,
+                      rotuloSemantico: 'Audiobooks terminados',
+                    ),
+                  ],
+                ]),
               ),
             ),
           if (capitulosBusca.isNotEmpty)

@@ -11,6 +11,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'motion_navegacao_estudos.dart';
 import 'offline_downloads.dart';
 import 'tema_estudos.dart'
     show
@@ -1080,10 +1081,10 @@ class _TelaOfflineVacatioState extends State<TelaOfflineVacatio> {
             aoVoltar: widget.aoVoltar,
           ),
           Expanded(
-            child: RefreshIndicator(
-              color: _principal,
-              onRefresh: _carregar,
-              child: ListView(
+            child: AtualizarLiquidoMotion(
+              cor: _principal,
+              aoAtualizar: _carregar,
+              filho: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
                 children: [
                   const _HeroOffline(),
@@ -1200,14 +1201,14 @@ class _TelaOfflineVacatioState extends State<TelaOfflineVacatio> {
                           ],
                         ),
                         const SizedBox(height: 12),
-                        LinearProgressIndicator(
-                            value: stats?.fracaoUso ?? 0,
-                            minHeight: 8,
-                            backgroundColor: _muted,
-                            valueColor:
-                                const AlwaysStoppedAnimation(_principal),
-                                borderRadius: BorderRadius.circular(999),
-                              ),
+                        Center(
+                          child: ProgressoOndaMotion(
+                            valor: stats?.fracaoUso ?? 0,
+                            tamanho: 96,
+                            cor: _principal,
+                            corFundo: _muted,
+                          ),
+                        ),
                         const SizedBox(height: 12),
                         Row(
                           children: [
@@ -1506,10 +1507,10 @@ class _TelaOfflineLeisVacatioState extends State<TelaOfflineLeisVacatio> {
             icone: Icons.local_library_outlined,
           ),
           Expanded(
-            child: RefreshIndicator(
-              color: _principal,
-              onRefresh: _carregar,
-              child: ListView(
+            child: AtualizarLiquidoMotion(
+              cor: _principal,
+              aoAtualizar: _carregar,
+              filho: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
                 children: [
                   Container(
@@ -1699,7 +1700,7 @@ class _TelaOfflineLeisVacatioState extends State<TelaOfflineLeisVacatio> {
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 32),
                       child: Center(
-                        child: CircularProgressIndicator(color: _principal),
+                        child: CarregandoGotasMotion(tamanho: 44, cor: _principal),
                       ),
                     )
                   else if (leis.isEmpty)
@@ -2037,7 +2038,8 @@ class _FolhaAudiosLeiOfflineState extends State<_FolhaAudiosLeiOffline> {
           Expanded(
             child: _carregando
                 ? const Center(
-                    child: CircularProgressIndicator(color: _principal))
+                    child: CarregandoGotasMotion(
+                        tamanho: 56, cor: _principal))
                 : _erroCarregar
                     ? Padding(
                         padding: const EdgeInsets.symmetric(
@@ -2131,15 +2133,14 @@ class _FolhaAudiosLeiOfflineState extends State<_FolhaAudiosLeiOffline> {
                                         ),
                                       if (pct != null) ...[
                                         const SizedBox(height: 4),
-                                        LinearProgressIndicator(
-                                            value: pct / 100,
-                                            minHeight: 4,
-                                            backgroundColor: _muted,
-                                            valueColor:
-                                                const AlwaysStoppedAnimation(
-                                                    _principal),
-                                                    borderRadius: BorderRadius.circular(999),
-                                                  ),
+                                        BarraFluxoMotion(
+                                            valor: pct / 100,
+                                            altura: 4,
+                                            cor: _principal,
+                                            corCompleta: _principal,
+                                            corTrilha: _muted,
+                                            mostrarRotulo: false,
+                                          ),
                                       ],
                                     ],
                                   ),
@@ -2821,12 +2822,13 @@ class _CartaoPrefetchOffline extends StatelessWidget {
           if (status == StatusPrefetchOffline.baixando &&
               progresso.total > 0) ...[
             const SizedBox(height: 12),
-            LinearProgressIndicator(
-                value: progresso.fracao,
-                minHeight: 6,
-                backgroundColor: _muted,
-                valueColor: const AlwaysStoppedAnimation(_principal),
-                borderRadius: BorderRadius.circular(999),
+            BarraFluxoMotion(
+                valor: progresso.fracao,
+                altura: 6,
+                cor: _principal,
+                corCompleta: _principal,
+                corTrilha: _muted,
+                mostrarRotulo: false,
               ),
             const SizedBox(height: 4),
             Text(

@@ -1,5 +1,5 @@
 // Base visual comum das telas do Radar, nas cores e medidas do
-// Aplicativo real: fundo escuro, cartao, borda suave, principal vermelho
+// Vacatio real: fundo escuro, cartao, borda suave, principal vermelho
 // e os acentos roxo, azul, verde e ambar das tags do Radar 360.
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -202,36 +202,23 @@ class TagRadar extends StatelessWidget {
         borderRadius: BorderRadius.circular(6),
         border: Border.all(color: cor.withValues(alpha: .35)),
       ),
-      // Largura finita (Wrap, coluna): rotulo quebra em vez de
-      // estourar a linha. Largura livre (linha rolavel): tamanho
-      // natural, sem Flexible, que exige largura limitada.
-      child: LayoutBuilder(
-        builder: (context, caixa) {
-          final rotulo = Text(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icone != null) ...[
+            Icon(icone, size: 12, color: cor),
+            const SizedBox(width: 4),
+          ],
+          Text(
             maiusculas ? texto.toUpperCase() : texto,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 10.5,
               fontWeight: FontWeight.w600,
               letterSpacing: maiusculas ? .6 : 0,
               color: cor,
             ),
-          );
-          return Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icone != null) ...[
-                Icon(icone, size: 12, color: cor),
-                const SizedBox(width: 4),
-              ],
-              if (caixa.maxWidth.isFinite)
-                Flexible(fit: FlexFit.loose, child: rotulo)
-              else
-                rotulo,
-            ],
-          );
-        },
+          ),
+        ],
       ),
     );
   }
@@ -276,63 +263,47 @@ class ChipFiltroRadar extends StatelessWidget {
               color: ativo ? corAtivo : Colors.white.withValues(alpha: .10),
             ),
           ),
-          // Build 176 erro 2: chip longo (Emenda Constitucional)
-          // estourava 24px, e 159px com fonte ampliada. Em largura
-          // finita o rotulo quebra em ate 2 linhas com Flexible
-          // solto, sem forcar o chip a largura toda do Wrap e sem
-          // perder a contagem. Na linha rolavel a largura e livre,
-          // entao vai o texto natural, sem Flexible.
-          child: LayoutBuilder(
-            builder: (context, caixa) {
-              final rotulo = Text(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icone != null) ...[
+                Icon(
+                  icone,
+                  size: 14,
+                  color: ativo ? Colors.white : corTextoInativo,
+                ),
+                const SizedBox(width: 6),
+              ],
+              Text(
                 texto,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: fonte,
                   fontWeight: FontWeight.w400,
                   color: ativo ? Colors.white : corTextoInativo,
                 ),
-              );
-              return Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (icone != null) ...[
-                    Icon(
-                      icone,
-                      size: 14,
-                      color: ativo ? Colors.white : corTextoInativo,
+              ),
+              if (contagem != null) ...[
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 1,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: .3),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    '$contagem',
+                    style: const TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w400,
+                      color: Colors.white,
                     ),
-                    const SizedBox(width: 6),
-                  ],
-                  if (caixa.maxWidth.isFinite)
-                    Flexible(fit: FlexFit.loose, child: rotulo)
-                  else
-                    rotulo,
-                  if (contagem != null) ...[
-                    const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 1,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: .3),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        '$contagem',
-                        style: const TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w400,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              );
-            },
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
       ),
@@ -467,8 +438,7 @@ class CarregandoRadar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final coluna = Column(
-      mainAxisSize: MainAxisSize.min,
+    return Column(
       children: [
         if (texto != null) ...[
           const SizedBox(height: 24),
@@ -489,15 +459,6 @@ class CarregandoRadar extends StatelessWidget {
             ),
           ),
       ],
-    );
-    // Build 176 erro 2: em area curta (Expanded com 95px livres)
-    // as barras fixas estouravam 335px embaixo. Com altura finita
-    // a coluna rola dentro da area; dentro de lista, onde a
-    // altura e livre, vai a coluna direta, sem rolagem aninhada.
-    return LayoutBuilder(
-      builder: (context, caixa) => caixa.maxHeight.isFinite
-          ? SingleChildScrollView(child: coluna)
-          : coluna,
     );
   }
 }

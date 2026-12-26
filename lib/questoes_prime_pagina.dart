@@ -32,5 +32,4 @@ import 'trilha_praticar.dart';
 // questoes_prime_pagina.dart, parte nao se importa direto.
 part 'questoes_prime_pagina_apoio.dart';
 part 'questoes_prime_pagina_tela.dart';
-part 'questoes_prime_pagina_tela_apoio.dart';
 part 'questoes_prime_pagina_filtro.dart';

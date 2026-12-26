@@ -81,15 +81,7 @@ class _FolhaAtalhoEstudosState extends State<_FolhaAtalhoEstudos> {
     // A rolagem do conteudo e propria de cada atalho, com
     // busca e voltar ao topo preservados. O arrasto que
     // abaixa a folha mora no topo dela.
-    // Build 176 erro 4: o controlador da folha so anexa se
-    // algum Scrollable usar rolagemFolha. Sem isso
-    // isAttached fica falso para sempre e arrastar o topo
-    // nao fazia nada. Este Scrollable parado so anexa o
-    // controlador, quem rola continua sendo o conteudo.
-    builder: (contextoFolha, rolagemFolha) => Scrollable(
-      controller: rolagemFolha,
-      physics: const NeverScrollableScrollPhysics(),
-      viewportBuilder: (contextoViewport, _) => Container(
+    builder: (contextoFolha, rolagemFolha) => Container(
       key: const Key('folha-atalho-90'),
       decoration: BoxDecoration(
         color: widget.fundo,
@@ -147,7 +139,6 @@ class _FolhaAtalhoEstudosState extends State<_FolhaAtalhoEstudos> {
             Expanded(child: widget.builder(contextoFolha)),
           ],
         ),
-      ),
       ),
     ),
   );

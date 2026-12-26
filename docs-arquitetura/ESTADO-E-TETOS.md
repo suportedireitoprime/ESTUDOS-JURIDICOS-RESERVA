@@ -28,13 +28,13 @@ da trava `test/arquitetura_leve_test.dart`, que foi apertada em
 | `IntrinsicHeight` | 14 | 15 | Ok |
 | `MediaQuery.of(` | 6 | 6 | Ok, no teto |
 | `shrinkWrap: true` | 42 | 42 | Ok, no teto |
-| `Timer.periodic` | 17 | 18 | Ok, folga de 1, regra 623 sobre a base verde |
+| `Timer.periodic` | 18 | 18 | Ok, no teto, regra 623 |
 | `.select()` sem coluna | 22 | 22 | Ok, no teto, subiu de 20 |
 | `setState` | 1.560 | Sem teto | Subiu de 1.538 |
 
 `Timer.periodic` voltou ao teto em 2026-12-25, regra 623:
 reenvio do login, reenvio do Horus e contagem do próximo
-desafio dividem o RelogioCompartilhadoEstudos, 17 de 18 sobre a base verde.
+desafio dividem o RelogioCompartilhadoEstudos, 18 de 18.
 Assets, deferred, animações e consultas estão dentro dos tetos,
 vários exatamente no limite, sem folga para código novo nesses
 itens. Sem build disparada, sem ordem de Mason.

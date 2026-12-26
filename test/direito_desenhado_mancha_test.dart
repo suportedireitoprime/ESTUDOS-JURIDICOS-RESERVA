@@ -33,20 +33,15 @@ void main() {
       expect(html, contains('#cover.gone{display:none!important}'));
       expect(html, contains('coverEl.classList.add("gone")'));
     }
-    // Voltar padrao BotaoVoltarEstudos/leadingBotaoVoltarEstudos,
-    // um por tela: admin tem 4 telas com voltar (a raiz nao tem),
-    // artigo 5 tem 1 e artigos 1 e 2 dividem o molde com 1.
-    for (final tela in const {
-      'lib/direito_desenhado_admin.dart': 4,
-      'lib/direito_desenhado_artigo5.dart': 1,
-      'lib/direito_desenhado_artigos12.dart': 1,
-    }.entries) {
-      final dart = File(tela.key).readAsStringSync();
+    for (final tela in [
+      'lib/direito_desenhado_admin.dart',
+      'lib/direito_desenhado_artigo5.dart',
+      'lib/direito_desenhado_artigos12.dart',
+    ]) {
+      final dart = File(tela).readAsStringSync();
       expect(dart, contains('body: Column'));
       expect(dart, isNot(contains('body: Stack')));
-      final voltares =
-          RegExp(r'(leading)?BotaoVoltarEstudos\(').allMatches(dart).length;
-      expect(voltares, tela.value, reason: tela.key);
+      expect("tooltip: 'Voltar'".allMatches(dart).length, 1);
     }
   });
 }

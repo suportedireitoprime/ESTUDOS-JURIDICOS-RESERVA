@@ -6,6 +6,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:estudos_juridicos_flutter/questoes_flashcards_prime.dart';
 
 class _GatewayFake implements QuestoesFlashcardsGateway {
+  @override
+  Future<Map<String, dynamic>> contagensFiltroFlashcards({
+    String? segmento,
+    String? area,
+    String? materia,
+  }) async => const {};
   String? statusCard;
   @override
   Future<List<String>> areasQuestoes() async => const [];
@@ -24,13 +30,6 @@ class _GatewayFake implements QuestoesFlashcardsGateway {
   @override
   Future<List<String>> temasFlashcards(String area) async => const [];
   @override
-  Future<Map<String, dynamic>> contagensFiltroFlashcards({
-    String? segmento,
-    String? area,
-    String? materia,
-  }) async => const {};
-
-  @override
   Future<List<FlashcardPrime>> flashcards(
     FiltroFlashcardsPrime filtro,
   ) async => const [];
@@ -48,24 +47,13 @@ class _GatewayFake implements QuestoesFlashcardsGateway {
   }) async {}
 }
 
-
-// Regra 598: biblioteca quebrada em parts da mesma
-// biblioteca. A trava le o arquivo principal mais as
-// parts dele, senao procura no arquivo errado.
-String _fonteBiblioteca(String caminho) {
-  final principal = File(caminho).readAsStringSync();
-  final pasta = caminho.substring(0, caminho.lastIndexOf('/') + 1);
-  final partes = RegExp(r"^part '([^']+)';", multiLine: true)
-      .allMatches(principal)
-      .map((m) => File('$pasta${m.group(1)}').readAsStringSync());
-  return [principal, ...partes].join('\n');
-}
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('regra 550 tempos da virada, saida e entrada', () {
-    final fonte = _fonteBiblioteca('lib/questoes_flashcards_prime.dart');
+    final fonte = File(
+      'lib/questoes_flashcards_prime.dart',
+    ).readAsStringSync();
     expect(fonte, contains('duracaoViradaFlashcard'));
     expect(fonte, contains('Duration(milliseconds: 500)'));
     expect(fonte, contains('Duration(milliseconds: 260)'));

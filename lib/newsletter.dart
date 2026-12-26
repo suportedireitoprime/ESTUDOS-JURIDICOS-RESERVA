@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'auth_config.dart';
 import 'cabecalho_pagina_vacatio.dart';
+import 'motion_cenas_estudos.dart';
 import 'main.dart'
     show
         Lei,
@@ -325,7 +326,13 @@ class _TelaNewsletterVacatioState extends State<TelaNewsletterVacatio> {
   }
 
   Widget _cartaoAtivo() {
-    return Container(
+    // Fatia decorativa motion: feixe de borda enquanto a
+    // assinatura esta ativa, pausando fora de vista.
+    return CenaPausavelMotion(
+      filho: FeixeBordaMotion(
+        ativo: _ativo,
+        raio: 12,
+        filho: Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: corCard,
@@ -411,6 +418,8 @@ class _TelaNewsletterVacatioState extends State<TelaNewsletterVacatio> {
             ),
           ),
         ],
+        ),
+      ),
       ),
     );
   }

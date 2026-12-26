@@ -2,7 +2,7 @@
 // pages/BoletinsJuridicos.tsx, components/boletim/BoletimPlayer.tsx
 // e lib/boletimMidia.ts. Painel com imagem à direita, sem card
 // duplicado abaixo do toggle, música de fundo news-bg.mp3 com ducking
-// (0.06 em norma / 0.12 em intro e outro), swoosh.mp3 (0.60) e
+// (0.12 em norma / 0.18 em intro e outro, regra 641), swoosh.mp3 (0.60) e
 // cortina com Brasão da República na troca de cena.
 import 'dart:async';
 
@@ -30,6 +30,7 @@ import 'zoom_entrada_capa.dart';
 import 'fase2_conta_local.dart';
 import 'r2_compartilhado.dart';
 import 'registro_erros.dart';
+import 'motion_estudo_estudos.dart';
 
 const _principal = Color(0xFFE61942);
 const _fundo = Color(0xFF181819);
@@ -245,8 +246,8 @@ String capaCartaoBoletim({
               : boletimCapaJuridicoUrl));
 
 // Configurações de áudio idênticas ao BoletimPlayer.tsx do VACATIO-APP.
-const boletimVolumeFundoNorma = 0.06;
-const boletimVolumeFundoIntroOutro = 0.12;
+const boletimVolumeFundoNorma = 0.12;
+const boletimVolumeFundoIntroOutro = 0.18;
 const boletimVolumeSwoosh = 0.60;
 
 /// Volume da trilha de fundo (news-bg.mp3) conforme o tipo de cena.
@@ -2798,6 +2799,31 @@ class _PlayerBoletimState extends State<_PlayerBoletim>
               ),
             ),
           ),
+
+          // Motion studio: regua das cenas reais, tamanho pela
+          // duracao real de cada cena, arrastar vai para a cena.
+          if (widget.boletim.cenas.length > 1)
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: 108,
+              child: ReguaCapitulosMotion(
+                capitulos: [
+                  for (final c in widget.boletim.cenas)
+                    CapituloLeituraEstudos(
+                        c.titulo.isEmpty ? c.tipoLabel : c.titulo,
+                        c.duracaoS <= 0 ? 8 : c.duracaoS),
+                ],
+                posicao: widget.boletim.cenas.length <= 1
+                    ? 0
+                    : _idx / (widget.boletim.cenas.length - 1),
+                onMudar: (v) => _ir(
+                    (v * (widget.boletim.cenas.length - 1)).round()),
+                cor: Colors.white,
+                corTrilha: Colors.white24,
+                rotuloSemantico: 'Cenas do boletim',
+              ),
+            ),
 
           // Rail lateral direita: Curtir / Comentários / Ver fonte
           if (cena != null && cena.kind != 'intro')

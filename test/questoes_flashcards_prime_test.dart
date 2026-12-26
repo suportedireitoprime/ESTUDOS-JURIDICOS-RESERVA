@@ -49,32 +49,6 @@ class GatewayFake implements QuestoesFlashcardsGateway {
       {String descricao = 'Caderno personalizado', String cor = '#8B5CF6'}) async {}
 }
 
-/// Regra 598: biblioteca quebrada em parts, ler todas na ordem
-/// declarada (tela de flashcards por ultimo).
-String _fonteMotor() => [
-      'lib/questoes_flashcards_prime.dart',
-      'lib/questoes_flashcards_prime_dados.dart',
-      'lib/questoes_flashcards_prime_gateway.dart',
-      'lib/questoes_flashcards_prime_componentes.dart',
-      'lib/questoes_flashcards_prime_tela_questoes.dart',
-      'lib/questoes_flashcards_prime_tela_flashcards.dart',
-    ].map((f) => File(f).readAsStringSync()).join('\n');
-
-String _fonteQuestoesPagina() => [
-      'lib/questoes_prime_pagina.dart',
-      'lib/questoes_prime_pagina_apoio.dart',
-      'lib/questoes_prime_pagina_tela.dart',
-      'lib/questoes_prime_pagina_filtro.dart',
-    ].map((f) => File(f).readAsStringSync()).join('\n');
-
-/// Hub tem reflexo em repeat: pumpAndSettle nunca assenta.
-/// Avancar em passos curtos cobre folha e transicao.
-Future<void> _assentar(WidgetTester tester) async {
-  for (var i = 0; i < 10; i++) {
-    await tester.pump(const Duration(milliseconds: 100));
-  }
-}
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -179,14 +153,16 @@ void main() {
   });
 
   test('aprender_blocos opcional e multi-selecao direta travados', () {
-    final fonte = _fonteMotor();
+    final fonte = File(
+      'lib/questoes_flashcards_prime.dart',
+    ).readAsStringSync();
     expect(fonte, contains("inFilter('disciplina', f.disciplinas)"));
     expect(fonte, contains("inFilter('banca', f.bancas)"));
     expect(fonte, contains("inFilter('ano', f.anos)"));
     expect(fonte, contains("inFilter('tema', f.temasEfetivos)"));
     expect(fonte, contains('aprender_blocos opcional'));
     expect(fonte, contains('if (consultaDiretaOk) return const [];'));
-    final pagina = _fonteQuestoesPagina();
+    final pagina = File('lib/questoes_prime_pagina.dart').readAsStringSync();
     expect(pagina, contains('contagensFiltroQuestoesPrime('));
     expect(pagina, contains('.range(inicio, inicio + pagina - 1)'));
   });
@@ -415,7 +391,8 @@ void main() {
   });
 
   test('flashcards nao dependem da coluna tipo e tem flip com revisao', () {
-    final fonte = _fonteMotor();
+    final fonte =
+        File('lib/questoes_flashcards_prime.dart').readAsStringSync();
     // Causa do erro da rota: RPC ausente e flashcards_cards sem tipo.
     expect(fonte, contains("'id,area,tema,subtema,pergunta,resposta'"));
     expect(fonte, contains('_filtrarModoFlashcards'));
@@ -441,12 +418,11 @@ void main() {
     expect(fonteFlashcards, isNot(contains("Text('Anterior')")));
     expect(fonteFlashcards, isNot(contains("Text('Filtros')")));
     expect(fonte, isNot(contains('backgroundColor: const Color(0xFFFACC15)')));
-    // Botao Compreendi verde 16A34A e o padrao atual da sessao.
-    expect(fonte, contains("Key('flashcard-compreendido')"));
+    expect(fonte, isNot(contains('backgroundColor: const Color(0xFF16A34A)')));
     expect(fonte, isNot(contains("verso ? 'RESPOSTA' : 'PERGUNTA'")));
     expect(fonte, isNot(contains('verso ? const Color(0xFF22C55E)')));
     final hubFlashcards = File('lib/flashcards_prime_pagina.dart').readAsStringSync();
-    final hubQuestoes = _fonteQuestoesPagina();
+    final hubQuestoes = File('lib/questoes_prime_pagina.dart').readAsStringSync();
     expect(hubFlashcards, isNot(contains('0xFF09090B')));
     expect(hubQuestoes, isNot(contains('0xFF09090B')));
     expect(hubFlashcards, isNot(contains("Key('flashcards-filtro-rapido')")));
@@ -463,12 +439,8 @@ void main() {
     expect(find.text('REVISADOS'), findsOneWidget);
     expect(find.text('BANCO TOTAL'), findsOneWidget);
     expect(find.text('42.485'), findsOneWidget); // reserva sem chave
-    // Regra 558: sem Continuar no topo, Desafio de hoje no lugar.
-    expect(find.text('Continuar'), findsNothing);
-    expect(find.byKey(const Key('flashcards-desafio-hoje')), findsOneWidget);
-    // Regra 558: Revisao do dia saiu junto com o Continuar.
-    expect(find.text('Revisão do dia'), findsNothing);
-    expect(find.text('Desafio de hoje'), findsWidgets);
+    expect(find.text('Continuar'), findsOneWidget);
+    expect(find.text('Revisão do dia'), findsOneWidget);
     expect(find.byKey(const Key('flashcards-carrossel-decks')), findsOneWidget);
     expect(find.textContaining('Memorize, revise'), findsNothing);
     expect(find.textContaining('Escolha uma matéria'), findsNothing);
@@ -499,9 +471,7 @@ void main() {
       );
       expect(decorados, findsOneWidget); // atalho cinza claro diferenciado do fundo
     }
-    // Trilhas so no botao das Leis mais cobradas, nunca atalho do hub.
-    expect(find.text('Trilhas'), findsWidgets);
-    expect(find.byKey(const Key('flashcards-atalho-trilhas')), findsNothing);
+    expect(find.text('Trilhas'), findsNothing);
     expect(find.text('Cargos'), findsNothing);
     expect(find.text('Desafios'), findsNothing);
     await tester.dragUntilVisible(
@@ -524,20 +494,14 @@ void main() {
     await tester.ensureVisible(
         find.byKey(const Key('flashcards-area-administrativo')));
     await tester.pump(const Duration(milliseconds: 350));
-    // Tocar no titulo do card: o centro dele em 360px cai no
-    // coracao de favorito e o modal da area nunca abre.
-    await tester.tap(find.descendant(
-        of: find.byKey(const Key('flashcards-area-administrativo')),
-        matching: find.text('Administrativo')));
-    await _assentar(tester);
+    await tester.tap(find.byKey(const Key('flashcards-area-administrativo')));
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('flashcards-area-fechar')), findsOneWidget);
     expect(find.text('Filtrar Assuntos'), findsOneWidget);
-    // A lista atras do modal tambem tem botoes Trilhas das Leis
-    // mais cobradas: o do modal e o ultimo da arvore.
-    expect(find.text('Trilhas'), findsWidgets);
+    expect(find.text('Trilhas'), findsOneWidget);
     expect(find.text('Assuntos da matéria'), findsNothing);
-    await tester.tap(find.text('Trilhas').last);
-    await _assentar(tester);
+    await tester.tap(find.text('Trilhas'));
+    await tester.pumpAndSettle();
     expect(find.text('Trilhas · Administrativo'), findsOneWidget);
     // Trilha igual as Licoes: bolinha numerada, estrelas e porcentagem.
     expect(find.byKey(const Key('trilha-praticar-bolinha-1')), findsOneWidget);
@@ -548,8 +512,8 @@ void main() {
     expect(find.byIcon(Icons.star_border), findsWidgets);
     expect(tester.getTopLeft(find.text('1. Crimes')).dy,
         lessThan(tester.getTopLeft(find.text('2. Penas')).dy));
-    await tester.tap(find.byTooltip('Voltar'));
-    await _assentar(tester);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
     expect(find.text('Trilhas · Administrativo'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -569,14 +533,10 @@ void main() {
     await tester.ensureVisible(
         find.byKey(const Key('flashcards-area-administrativo')));
     await tester.pump(const Duration(milliseconds: 350));
-    // Tocar no titulo do card: o centro dele em 360px cai no
-    // coracao de favorito e o modal da area nunca abre.
-    await tester.tap(find.descendant(
-        of: find.byKey(const Key('flashcards-area-administrativo')),
-        matching: find.text('Administrativo')));
-    await _assentar(tester);
+    await tester.tap(find.byKey(const Key('flashcards-area-administrativo')));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Filtrar Assuntos'));
-    await _assentar(tester);
+    await tester.pumpAndSettle();
     expect(find.text('Filtro Flashcards'), findsOneWidget);
     expect(find.text('Segmento'), findsOneWidget);
     expect(find.text('Área'), findsOneWidget);
@@ -587,29 +547,25 @@ void main() {
     expect(find.text('Quantidade'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.tap(find.byKey(const Key('flashcards-filtro-fechar')));
-    await _assentar(tester);
+    await tester.pumpAndSettle();
     expect(find.text('Filtro Flashcards'), findsNothing);
 
     await tester.ensureVisible(
         find.byKey(const Key('flashcards-area-administrativo')));
     await tester.pump(const Duration(milliseconds: 350));
-    // Tocar no titulo do card: o centro dele em 360px cai no
-    // coracao de favorito e o modal da area nunca abre.
-    await tester.tap(find.descendant(
-        of: find.byKey(const Key('flashcards-area-administrativo')),
-        matching: find.text('Administrativo')));
-    await _assentar(tester);
+    await tester.tap(find.byKey(const Key('flashcards-area-administrativo')));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Filtrar Assuntos'));
-    await _assentar(tester);
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('flashcards-filtro-passo-1')));
-    await _assentar(tester);
+    await tester.pumpAndSettle();
     expect(find.text('Todos'), findsNothing);
     await tester.tap(find.text('Matérias'));
     await tester.pump();
     await tester.tap(find.byKey(const Key('flashcards-filtro-confirmar')));
-    await _assentar(tester);
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('flashcards-filtro-passo-2')));
-    await _assentar(tester);
+    await tester.pumpAndSettle();
     await tester.enterText(
         find.byKey(const Key('flashcards-filtro-busca')), 'Penal');
     await tester.pump();
@@ -618,21 +574,21 @@ void main() {
     await tester.tap(find.text('Direito Penal').last);
     await tester.pump();
     await tester.tap(find.byKey(const Key('flashcards-filtro-confirmar')));
-    await _assentar(tester);
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('flashcards-filtro-passo-3')));
-    await _assentar(tester);
+    await tester.pumpAndSettle();
     expect(find.text('Crimes contra o patrimônio'), findsOneWidget);
     await tester.tap(find.text('Crimes contra o patrimônio'));
     await tester.pump();
     await tester.tap(find.byKey(const Key('flashcards-filtro-confirmar')));
-    await _assentar(tester);
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('flashcards-filtro-passo-4')));
-    await _assentar(tester);
+    await tester.pumpAndSettle();
     expect(find.text('Furto'), findsOneWidget);
     await tester.tap(find.text('Furto'));
     await tester.pump();
     await tester.tap(find.byKey(const Key('flashcards-filtro-confirmar')));
-    await _assentar(tester);
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('flashcards-filtro-aplicar')));
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump(const Duration(milliseconds: 500));
@@ -891,10 +847,7 @@ void main() {
       'lib/questoes_comentadas_audio.dart',
       'lib/admin_animacoes_motor1829.dart',
     ]) {
-      // Motor quebrado em parts (regra 598): contar na biblioteca toda.
-      final fonte = arquivo == 'lib/questoes_flashcards_prime.dart'
-          ? _fonteMotor()
-          : File(arquivo).readAsStringSync();
+      final fonte = File(arquivo).readAsStringSync();
       expect(
         'PesoNormalSemNegritoForcadoEstudos'.allMatches(fonte).length,
         greaterThanOrEqualTo(3),
@@ -918,7 +871,8 @@ void main() {
     expect(fonte, contains('Filtro Rápido'));
     expect(fonte, contains('Provas Oficiais'));
     expect(fonte, contains('modoSimulado: true'));
-    final sessao = _fonteMotor();
+    final sessao =
+        File('lib/questoes_flashcards_prime.dart').readAsStringSync();
     expect(sessao, isNot(contains("titulo: widget.praticar ? 'Praticar'")));
   });
 

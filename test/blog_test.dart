@@ -329,8 +329,7 @@ void main() {
     // Titulo e negrito em vermelho claro e resto sempre
     // legivel, sem esmaecer, ordens de Mason em 2026-12-20/21.
     expect(titulo.style?.color, const Color(0xFFFF8FA3));
-    // Regra 603: titulo em w600, destaque pela cor vermelha.
-    expect(titulo.style?.fontWeight, FontWeight.w600);
+    expect(titulo.style?.fontWeight, FontWeight.w800);
     final negrito = spans.firstWhere(
       (s) => (s.text ?? '').contains('aluno de Sócrates'),
     );

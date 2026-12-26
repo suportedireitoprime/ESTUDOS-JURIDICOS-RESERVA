@@ -3,6 +3,7 @@
 // lib/dicionarioCategorias.ts e components/ferramentas/DicionarioTermoSheet.tsx.
 // Colunas reais: letra, palavra, significado, exemplo_pratico.
 import 'registro_erros.dart';
+import 'motion_estudo_estudos.dart';
 import 'tema_estudos.dart' show BotaoVoltarEstudos;
 import 'dart:async';
 import 'dart:convert';
@@ -764,6 +765,29 @@ class _TelaDicionarioState extends State<TelaDicionario> {
               ]),
             ),
             const SizedBox(height: 16),
+            // Motion studio: bolhas das categorias reais, peso pela
+            // contagem real, toque troca a mesma categoria dos chips.
+            BolhasTemasMotion(
+              altura: 240,
+              raio: 34,
+              temas: [
+                for (final c in _categorias.take(10))
+                  TemaBolhaEstudos(
+                    c.$2,
+                    _azul,
+                    peso: 1 + ((contagens[c.$1] ?? 0) / 500).clamp(0, 1),
+                  ),
+              ],
+              selecionados: {
+                for (var i = 0; i < 10 && i < _categorias.length; i++)
+                  if (_categorias[i].$1 == _categoria) i,
+              },
+              onAlternar: (i) => setState(() {
+                _categoria = _categorias[i].$1;
+                _visiveis = _pagina;
+              }),
+            ),
+            const SizedBox(height: 16),
             Text(
                 _carregando && _termos.isEmpty
                     ? 'Carregando termos em lotes... $_lotesCarregados de 5000'
@@ -1124,11 +1148,29 @@ class _FolhaTermo extends StatelessWidget {
                         borderRadius: BorderRadius.circular(18),
                         border:
                             Border.all(color: _azul.withValues(alpha: 0.25))),
-                    child: Text(termo.exemplo,
-                        style: TextStyle(
+                    child: TextoGrifadoMotion(
+                        texto: termo.exemplo,
+                        marcas: [
+                          if (termo.exemplo
+                                  .toLowerCase()
+                                  .indexOf(termo.palavra.toLowerCase()) >=
+                              0)
+                            MarcaTextoEstudos(
+                              termo.exemplo
+                                  .toLowerCase()
+                                  .indexOf(termo.palavra.toLowerCase()),
+                              termo.exemplo
+                                      .toLowerCase()
+                                      .indexOf(termo.palavra.toLowerCase()) +
+                                  termo.palavra.length,
+                              _azulClaro,
+                            ),
+                        ],
+                        estilo: TextStyle(
                             fontSize: 15,
                             height: 1.6,
-                            color: Colors.white.withValues(alpha: 0.88))),
+                            color: Colors.white.withValues(alpha: 0.88)),
+                      ),
                   ),
                 ],
                 if (relacionados.isNotEmpty) ...[

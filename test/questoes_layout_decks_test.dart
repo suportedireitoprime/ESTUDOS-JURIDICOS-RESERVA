@@ -2,22 +2,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-
-// Regra 598: gigante quebrado em arquivos parte da mesma
-// biblioteca. O teste le a biblioteca inteira, arquivo
-// principal mais as partes declaradas nele, na ordem.
-String _lerBiblioteca(String caminho) {
-  final principal = File(caminho).readAsStringSync();
-  final pasta = caminho.substring(0, caminho.lastIndexOf('/'));
-  final partes = RegExp(r"^part '([^']+)';", multiLine: true)
-      .allMatches(principal)
-      .map((m) => File('$pasta/${m.group(1)}').readAsStringSync());
-  return [principal, ...partes].join('\n');
-}
-
 void main() {
   test('Questoes decks de leis antes das materias regra 553', () {
-    final pagina = _lerBiblioteca('lib/questoes_prime_pagina.dart');
+    final pagina = File('lib/questoes_prime_pagina.dart').readAsStringSync();
     expect(pagina, contains("Key('questoes-carrossel-decks')"));
     expect(pagina, contains("'DECKS POR CATEGORIA'"));
     expect(pagina, contains("'Códigos'"));

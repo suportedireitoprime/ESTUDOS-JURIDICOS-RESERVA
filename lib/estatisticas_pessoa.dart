@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'motion_estudo_estudos.dart';
 import 'tema_estudos.dart'
     show
         AlternanciaDesempenhoEstudos,
@@ -486,6 +487,29 @@ class _TelaEstatisticasPessoaState extends State<TelaEstatisticasPessoa> {
           onChanged: (m) => setState(() => _modo = m),
         ),
         const SizedBox(height: 16),
+        // Motion studio em escala: chama da sequencia real, nivel
+        // pelos acertos reais e carimbos dos dias da semana.
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          ChamaSequenciaMotion(
+              acesa: sequencia > 0, quantidade: sequencia, tamanho: 92),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(children: [
+              BarraNivelMotion(pontos: acertos, pontosPorNivel: 50),
+              const SizedBox(height: 12),
+              CartaoCarimbosMotion(
+                espacos: 7,
+                carimbados: diasSemana,
+                colunas: 7,
+                tamanhoCarimbo: 34,
+                rotulos: rotulosSemana,
+                corCartao: const Color(0xFF232428),
+                corLinha: Colors.white24,
+              ),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 16),
         LayoutBuilder(builder: (context, caixa) {
           // Cards compactos, sempre 3 por linha, tambem no celular:
           // os 6 numeros cabem em 2 linhas e o detalhe de cada um
@@ -704,6 +728,16 @@ class _TelaEstatisticasPessoaState extends State<TelaEstatisticasPessoa> {
               height: 300,
               child: GraficoRadarDesempenho(eixos: eixosRadar),
             ),
+          if (_modo == ModoDesempenhoEstudos.graficos &&
+              eixosRadar.length >= 3)
+            Center(
+              child: RadarAreasMotion(
+                eixos: [for (final e in eixosRadar) e.rotulo],
+                valores: [for (final e in eixosRadar) e.valor / 100],
+                cor: _principal,
+                rotuloSemantico: 'Radar das áreas mais usadas',
+              ),
+            ),
           if (areas.isEmpty)
             const _Vazio(
                 'Pratique questões ou flashcards e suas áreas aparecem aqui.')
@@ -791,6 +825,34 @@ class _TelaEstatisticasPessoaState extends State<TelaEstatisticasPessoa> {
           Text(
               '$sequencia dias de sequência · ${dias.length} dias com estudo registrados',
               style: const TextStyle(color: _muted)),
+          const SizedBox(height: 16),
+          GraficoFormaMotion(
+            valores: [for (final v in semana) v.toDouble()],
+            rotulos: rotulosSemana,
+            forma: FormaGraficoEstudos.barras,
+            cor: _principal,
+            altura: 180,
+            rotuloSemantico: 'Atividades por dia da semana',
+          ),
+          const SizedBox(height: 16),
+          GraficoTendenciaMotion(
+            valores: [for (final v in semana) v.toDouble()],
+            rotulos: rotulosSemana,
+            cor: _principal,
+            cabecalho: (contexto, i) => Text(
+              '${rotulosSemana[i]}: ${semana[i]} atividades',
+              style: const TextStyle(color: Colors.white),
+            ),
+            rotuloSemantico: 'Tendência da semana',
+          ),
+          const SizedBox(height: 16),
+          GradeCalorMotion(
+            valores: [for (final v in semana) v / maxSemana],
+            linhas: 1,
+            corBaixa: const Color(0xFF7F1D2D),
+            corAlta: _principal,
+            rotuloSemantico: 'Calor de estudo da semana',
+          ),
         ]),
         if (_modo == ModoDesempenhoEstudos.graficos)
         _bloco('Questões, flashcards e lições', [
@@ -860,6 +922,17 @@ class _TelaEstatisticasPessoaState extends State<TelaEstatisticasPessoa> {
             for (final l in dados.livros)
               _linhaBarra(l.titulo, l.percentual / 100,
                   '${l.percentual.round()}% lido'),
+          if (dados.livros.isNotEmpty)
+            Center(
+              child: TorreLivrosMotion(
+                livros: [
+                  for (final l in dados.livros.take(8))
+                    LivroTorreEstudos(l.titulo, _principal),
+                ],
+                altura: 240,
+                rotuloSemantico: 'Livros que você está lendo',
+              ),
+            ),
         ]),
         _bloco('Funções que você mais usa', [
           if (dados.funcoes.isEmpty)
@@ -878,6 +951,36 @@ class _TelaEstatisticasPessoaState extends State<TelaEstatisticasPessoa> {
             for (final f in dados.funcoes)
               _linhaBarra(f.nome, f.usos / dados.funcoes.first.usos,
                   '${f.usos} usos'),
+          if (_modo == ModoDesempenhoEstudos.graficos &&
+              dados.funcoes.isNotEmpty)
+            Center(
+              child: GraficoRoscaMotion(
+                fatias: [
+                  for (var i = 0; i < dados.funcoes.length; i++)
+                    FatiaGraficoEstudos(
+                      dados.funcoes[i].nome,
+                      dados.funcoes[i].usos.toDouble(),
+                      [
+                        _principal,
+                        const Color(0xFFF472B6),
+                        const Color(0xFF38BDF8),
+                        const Color(0xFFFBBF24),
+                        const Color(0xFF34D399),
+                      ][i % 5],
+                    ),
+                ],
+                selecionada: null,
+                onSelecionar: (_) {},
+                centro: (contexto, fatia) => Text(
+                  fatia == null
+                      ? '${dados.funcoes.fold(0, (s, f) => s + f.usos)} usos'
+                      : '${fatia.rotulo}\n${fatia.valor.round()} usos',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white),
+                ),
+                rotuloSemantico: 'Funções que você mais usa',
+              ),
+            ),
         ]),
         _bloco('Histórico recente', [
           if (recentes.isEmpty)
@@ -1270,18 +1373,10 @@ class _TelaEstatisticasPessoaState extends State<TelaEstatisticasPessoa> {
           Row(children: [
             Expanded(
                 child: Text(rotulo,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                         color: Colors.white, fontWeight: FontWeight.w400))),
-            const SizedBox(width: 10),
-            Flexible(
-              child: Text(detalhe,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.right,
-                  style: const TextStyle(color: _muted, fontSize: 12)),
-            ),
+            Text(detalhe,
+                style: const TextStyle(color: _muted, fontSize: 12)),
           ]),
           const SizedBox(height: 7),
           _barra(fracao),

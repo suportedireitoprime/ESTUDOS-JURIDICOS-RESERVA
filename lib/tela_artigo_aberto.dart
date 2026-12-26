@@ -23,6 +23,7 @@ import 'transicoes_pagina.dart';
 import 'rolagem_fluida.dart';
 import 'artigo_texto_vacatio.dart';
 import 'formula_artefato.dart';
+import 'motion_studio_estudos.dart';
 import 'formula_cp1a5.dart';
 import 'offline_downloads.dart'
     show ServicoDownloadsOfflineVacatio;
@@ -1199,14 +1200,11 @@ class _TelaPdfState extends State<TelaPdf> {
                     padding: const EdgeInsets.fromLTRB(8, 2, 8, 4),
                     child: Row(children: [
                       Expanded(
-                        child: LinearProgressIndicator(
-                            value: _total > 0 ? _pagina / _total : null,
-                            minHeight: 4,
-                            backgroundColor:
-                                Colors.white.withValues(alpha: .12),
-                            color: corPrincipal,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
+                        // Piloto flutter_motion_studio regra 655.
+                        child: BarraProgressoMotionEstudos(
+                          valor: _total > 0 ? _pagina / _total : 0,
+                          cor: corPrincipal,
+                        ),
                       ),
                       const SizedBox(width: 10),
                       Text(
@@ -1228,12 +1226,17 @@ class _TelaPdfState extends State<TelaPdf> {
                                   _controle.goToPage(pageNumber: _pagina - 1),
                           icon: const Icon(Icons.chevron_left),
                         ),
-                        IconButton(
-                          tooltip: _marcador == _pagina
+                        // Piloto flutter_motion_studio regra 655:
+                        // marcador animado do pacote, mesma
+                        // gravacao de antes.
+                        BotaoMarcadorMotionEstudos(
+                          salvo: _marcador == _pagina,
+                          cor: corPrincipal,
+                          rotulo: _marcador == _pagina
                               ? 'Remover marcador'
                               : 'Marcar esta página',
-                          onPressed: () async {
-                            final novo = _marcador == _pagina ? 0 : _pagina;
+                          onChanged: (salvo) async {
+                            final novo = salvo ? _pagina : 0;
                             setState(() => _marcador = novo);
                             final prefs =
                                 await SharedPreferences.getInstance();
@@ -1245,13 +1248,6 @@ class _TelaPdfState extends State<TelaPdf> {
                                   'pdf_marcador_${widget.url}', novo);
                             }
                           },
-                          icon: Icon(
-                              _marcador == _pagina
-                                  ? Icons.bookmark
-                                  : Icons.bookmark_border,
-                              color: _marcador == _pagina
-                                  ? corPrincipal
-                                  : null),
                         ),
                         if (_marcador > 0 && _marcador != _pagina)
                           IconButton(
@@ -2693,15 +2689,13 @@ class _TelaArtigoAbertoState extends State<TelaArtigoAberto> {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(8, 8, 16, 4),
                       child: Row(children: [
-                        IconButton(
-                          icon: Icon(
-                              favorito ? Icons.favorite : Icons.favorite_border,
-                              color: favorito
-                                  ? const Color(0xFFF43F5E)
-                                  : corMutedTexto,
-                              size: 26),
-                          tooltip: 'Favoritar',
-                          onPressed: () async {
+                        // Piloto flutter_motion_studio regra 655:
+                        // coracao de favorito animado do pacote,
+                        // mesma gravacao de antes.
+                        BotaoFavoritoMotionEstudos(
+                          favorito: favorito,
+                          corParado: corMutedTexto,
+                          onChanged: (_) async {
                             final v = await Favoritos.alternar(_idFavorito);
                             if (mounted) setState(() => _favoritos = v);
                             await sincronizarFavoritoArtigoVacatio(

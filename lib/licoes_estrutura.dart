@@ -13,11 +13,20 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
+import 'motion_estudo_estudos.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'artigo_praticar_cp.dart' show TelaLicoesCpTrilha;
-import 'design_vacatio.dart' show PainelAprendaAudioEstudos;
+import 'artigo_praticar_cp.dart'
+    show TelaLicaoCpPlayer, TelaLicoesCpTrilha;
+import 'conteudo_remoto.dart' show buscarArtigosLeiRemota;
+import 'design_vacatio.dart'
+    show
+        ItemTituloAudioEstudos,
+        PainelAprendaAudioEstudos,
+        TituloSecaoAudioEstudos,
+        TitulosCapitulosAudioEstudos;
+import 'licoes_lei_seca_exercicios.dart' show licaoLeiSecaInterativa;
 import 'folha_atalho_estudos.dart';
 import 'transicoes_pagina.dart' show RotaPaginaEstudos;
 import 'registro_erros.dart' show registrarErroEstudos;
@@ -991,228 +1000,181 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
       if (mounted) unawaited(_carregar());
       return;
     }
-    await _folhaEtapas(licao);
+    await _abrirLicaoInterativa(licao);
   }
 
-  /// Atalho tocavel: favorito, recente e Em Alta abrem a
-  /// licao real do catalogo pela chave, sem inventar etapa.
-  /// Piloto CP 1 a 5 abre direto mesmo sem rede, porque a
-  /// trilha real dele ja esta no aplicativo.
+  /// Abrir pela chave real do catalogo, regra 651: Favoritos,
+  /// Recentes, Em Alta e Continuar desafio so guardam a chave
+  /// no progresso, a licao volta de licoes_catalogo por
+  /// itemPorChave e abre pelo mesmo _abrirLicao da lista, Lei
+  /// Seca interativa regra 650. A folha de etapas excluida na
+  /// regra 650 levou este metodo junto e deixou 4 chamadas sem
+  /// definicao, preview nao compilava. Sem licao achada, aviso
+  /// honesto com tentar de novo, nunca toque morto.
   Future<void> _abrirLicaoPorChave(String chave) async {
-    final partes = chave.split(':');
-    if (partes.length >= 3 && partes[0] == 'lei' && partes[1] == 'cp') {
-      final numero = int.tryParse(partes[2]);
-      if (numero != null && numero >= 1 && numero <= 5) {
-        await _abrirLicao(
-          LicaoCatalogo(
-            chave: chave,
-            tipo: 'lei',
-            trilhaSlug: 'lei:cp',
-            trilhaNome: 'Código Penal',
-            titulo: 'Art. $numero',
-            subtitulo: '',
-            ordem: numero,
-            status: 'publicada',
-            etapasProntas: const {},
-            leiSlug: 'cp',
-            artigoNumero: '$numero',
-          ),
-        );
-        return;
-      }
-    }
+    LicaoCatalogo? licao;
     try {
-      final licao = await _servico.itemPorChave(chave);
-      if (!mounted) return;
-      if (licao != null) {
-        await _abrirLicao(licao);
-        return;
-      }
+      licao = await _servico.itemPorChave(chave);
     } catch (erro, stack) {
-      registrarErroEstudos(erro, stack, 'licoes_abrir_chave');
+      registrarErroEstudos(erro, stack, 'licoes_abrir_por_chave');
     }
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Não foi possível abrir esta lição agora.'),
+    if (!mounted) return;
+    if (licao == null) {
+      await showDialog<void>(
+        context: context,
+        builder: (c) => AlertDialog(
+          key: const Key('licoes-chave-sem-licao'),
+          title: const Text('Lição não carregou'),
+          content: Text(
+            'Não consegui abrir ${_nomeChave(chave)} agora. Confira a conexão e tente de novo.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c),
+              child: const Text('Voltar'),
+            ),
+            FilledButton(
+              onPressed: () {
+                Navigator.pop(c);
+                unawaited(_abrirLicaoPorChave(chave));
+              },
+              child: const Text('Tentar de novo'),
+            ),
+          ],
         ),
       );
-    }
-  }
-
-
-  /// Atlas, regra 588: Lição abre direto pela chave real da lei
-  /// e do artigo. Sem lição exata, mostra 0 e não inventa etapa.
-  Future<void> _abrirArtigoAtlas() async {
-    final slugBruto = widget.leiSlugInicial!;
-    final slug = slugBruto == 'cf88' ? 'cf' : slugBruto;
-    final artigo = widget.artigoInicial!;
-    final chave = 'lei:$slug:$artigo';
-    if (slug == 'cp' && artigo >= 1 && artigo <= 5) {
-      await _abrirLicaoPorChave(chave);
       return;
     }
-    try {
-      final licao = await _servico.itemPorChave(chave);
+    await _abrirLicao(licao);
+  }
+
+  /// Atlas, regra 588 com correcao 651: tocar num no do globo
+  /// abre a Licao pela chave real lei:slug:artigo. Constituicao
+  /// chega como cf88 e a trilha dela e lei:cf, os dois jeitos
+  /// sao tentados. Sem licao no catalogo, aviso honesto na
+  /// propria tela em _avisoAtlas, nunca toque morto. Este
+  /// metodo tambem sumiu com a folha de etapas da regra 650.
+  Future<void> _abrirArtigoAtlas() async {
+    final slug = (widget.leiSlugInicial ?? '').trim();
+    final artigo = widget.artigoInicial;
+    if (slug.isEmpty || artigo == null) return;
+    final candidatos = <String>{
+      'lei:$slug:$artigo',
+      if (slug == 'cf88') 'lei:cf:$artigo',
+      if (slug == 'cf') 'lei:cf88:$artigo',
+    };
+    for (final chave in candidatos) {
+      LicaoCatalogo? licao;
+      try {
+        licao = await _servico.itemPorChave(chave);
+      } catch (erro, stack) {
+        registrarErroEstudos(erro, stack, 'licoes_atlas');
+      }
       if (!mounted) return;
       if (licao != null) {
         await _abrirLicao(licao);
         return;
       }
-    } catch (erro, stack) {
-      registrarErroEstudos(erro, stack, 'licoes_atlas_artigo');
     }
-    if (mounted) {
-      setState(() {
-        _avisoAtlas =
-            '0 lições encontradas para o artigo $artigo de ${widget.leiNomeInicial ?? slugBruto.toUpperCase()}. '
-            'Nada de outro artigo entrou aqui.';
-      });
-    }
+    if (!mounted) return;
+    setState(
+      () => _avisoAtlas =
+          'A lição do artigo $artigo de ${widget.leiNomeInicial ?? slug.toUpperCase()} ainda não está no catálogo de Lições. Escolha uma trilha abaixo para praticar.',
+    );
   }
 
-  Future<void> _folhaEtapas(LicaoCatalogo licao) {
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (contextoFolha) => DraggableScrollableSheet(
-        initialChildSize: .78,
-        minChildSize: .45,
-        maxChildSize: .95,
-        expand: false,
-        builder: (_, rolagem) => StatefulBuilder(
-          builder: (contexto, setFolha) {
-            final progresso =
-                _progresso[licao.chave] ?? ProgressoLicao(chave: licao.chave);
-            return Container(
-              key: Key('licoes-etapas-${licao.chave}'),
-              decoration: const BoxDecoration(
-                color: Color(0xFF1F2126),
-                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-              ),
-              child: ListView(
-                controller: rolagem,
-                padding: const EdgeInsets.fromLTRB(20, 10, 20, 32),
-                children: [
-                  Center(
-                    child: Container(
-                      width: 44,
-                      height: 5,
-                      decoration: BoxDecoration(
-                        color: Colors.white24,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${licao.trilhaNome} · ${licao.titulo}',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 20,
-                                fontWeight: FontWeight.w400,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              licao.subtitulo,
-                              maxLines: 3,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Color(0xFFB8BCC6),
-                                height: 1.4,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      IconButton(
-                        key: const Key('licoes-fechar-etapas'),
-                        tooltip: 'Fechar',
-                        constraints: const BoxConstraints(
-                          minWidth: 48,
-                          minHeight: 48,
-                        ),
-                        icon: const Icon(Icons.close, color: Colors.white),
-                        onPressed: () => Navigator.of(contextoFolha).pop(),
-                      ),
-                      IconButton(
-                        key: Key('licoes-favorito-${licao.chave}'),
-                        tooltip: 'Favoritar',
-                        constraints: const BoxConstraints(
-                          minWidth: 48,
-                          minHeight: 48,
-                        ),
-                        icon: Icon(
-                          progresso.favorito
-                              ? Icons.bookmark
-                              : Icons.bookmark_border,
-                          color: corLicoesClaraEstudos,
-                        ),
-                        onPressed: () async {
-                          final novo = progresso.copyWith(
-                            favorito: !progresso.favorito,
-                          );
-                          await _atualizarProgresso(novo);
-                          unawaited(_servico.salvarFavorito(novo));
-                          setFolha(() {});
-                        },
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  _BarraProgressoLicao(
-                    percentual: progresso.percentual,
-                    rotulo:
-                        '${progresso.etapasFeitas.length} de 6 etapas · ${progresso.percentual}%',
-                  ),
-                  const SizedBox(height: 16),
-                  for (final (chave, rotulo, icone) in etapasLicaoEstudos)
-                    _LinhaEtapa(
-                      rotulo: rotulo,
-                      icone: icone,
-                      pronta: licao.etapasProntas.contains(chave),
-                      feita: progresso.etapasFeitas.contains(chave),
-                      onMarcar:
-                          licao.etapasProntas.contains(chave) &&
-                              !progresso.etapasFeitas.contains(chave) &&
-                              (chave != 'conclusao' ||
-                                  progresso.etapasFeitas.length >= 5)
-                          ? () async {
-                              final novo = progresso.copyWith(
-                                etapasFeitas: {
-                                  ...progresso.etapasFeitas,
-                                  chave,
-                                },
-                                ultimoAcesso: DateTime.now(),
-                              );
-                              await _atualizarProgresso(novo);
-                              unawaited(
-                                _servico.registrarEtapa(licao.chave, chave),
-                              );
-                              setFolha(() {});
-                            }
-                          : null,
-                    ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Etapa aguardando conteúdo entra quando o conteúdo for disparado. Seu progresso já fica salvo na conta.',
-                    style: TextStyle(color: Color(0xFFB8BCC6), height: 1.45),
-                  ),
-                ],
-              ),
-            );
-          },
+  /// Licao Lei Seca interativa, regra 650: clicar para fazer
+  /// abre direto os exercicios do artigo, preencher lacunas,
+  /// ligacao de termos, classificar, organizar e caca
+  /// palavra montados do texto oficial vindo de
+  /// vade_mecum_artigos, mesmo player da trilha piloto CP 1
+  /// a 5. Sem texto carregado, aviso honesto com tentar de
+  /// novo, nunca lista de etapas com Marcar feita.
+  Future<void> _abrirLicaoInterativa(LicaoCatalogo licao) async {
+    final slugBruto = (licao.leiSlug ?? '').trim();
+    final slug = slugBruto == 'cf' ? 'cf88' : slugBruto;
+    var texto = '';
+    if (slug.isNotEmpty) {
+      try {
+        final linhas = await buscarArtigosLeiRemota(
+          slug: slug,
+          nome: licao.trilhaNome,
+        );
+        String normalizarNumero(String valor) => valor
+            .trim()
+            .toLowerCase()
+            .replaceAll(RegExp(r'[^a-z0-9-]'), '');
+        final numero = normalizarNumero(licao.artigoNumero ?? '');
+        for (final linha in linhas) {
+          final n = normalizarNumero('${linha['numero'] ?? ''}');
+          if (n == numero && numero.isNotEmpty) {
+            texto = '${linha['texto'] ?? ''}'.trim();
+            break;
+          }
+        }
+      } catch (erro, stack) {
+        registrarErroEstudos(erro, stack, 'licoes_texto_artigo');
+      }
+    }
+    if (texto.length < 80 && licao.subtitulo.trim().length >= 80) {
+      texto = licao.subtitulo.trim();
+    }
+    if (!mounted) return;
+    final montada = licaoLeiSecaInterativa(
+      chave: licao.chave,
+      leiNome: nomeCompletoLeiEstudos(licao.trilhaSlug, licao.trilhaNome),
+      numero: (licao.artigoNumero ?? '').trim(),
+      titulo: licao.titulo,
+      texto: texto,
+    );
+    if (montada == null) {
+      await showDialog<void>(
+        context: context,
+        builder: (c) => AlertDialog(
+          key: const Key('licoes-sem-texto'),
+          title: const Text('Lição ainda sem texto aqui'),
+          content: Text(
+            'Não consegui carregar o texto de ${licao.titulo} agora para montar os exercícios da Lei Seca. Confira a conexão e tente de novo.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c),
+              child: const Text('Voltar'),
+            ),
+            FilledButton(
+              onPressed: () {
+                Navigator.pop(c);
+                unawaited(_abrirLicaoInterativa(licao));
+              },
+              child: const Text('Tentar de novo'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+    final pontuacao = await Navigator.of(context).push<int>(
+      MaterialPageRoute(
+        builder: (_) => TelaLicaoCpPlayer(
+          artigo: montada,
+          rotuloVoltar: 'Voltar à lista',
         ),
       ),
     );
+    if (!mounted || pontuacao == null) return;
+    // Concluiu a licao interativa: progresso da conta marca a
+    // licao feita de verdade, sem Marcar feita manual.
+    final atual = _progresso[licao.chave] ?? ProgressoLicao(chave: licao.chave);
+    final novo = atual.copyWith(
+      etapasFeitas: {
+        for (final etapa in etapasLicaoEstudos) etapa.$1,
+      },
+      ultimoAcesso: DateTime.now(),
+    );
+    await _atualizarProgresso(novo);
+    for (final etapa in etapasLicaoEstudos) {
+      unawaited(_servico.registrarEtapa(licao.chave, etapa.$1));
+    }
   }
 
   Widget _deckCategoriaLicoes({
@@ -1307,44 +1269,78 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
     );
   }
 
-  /// Folha da trilha, regras 568 e 576: primeiro os capitulos
-  /// reais em ordem, com nome, faixa de artigos, contagem,
-  /// estrelas e progresso, carregados pelo resumo leve do
-  /// servidor sem baixar a lei inteira. Tocar no capitulo abre
-  /// folha de baixo para cima ate 90% com os artigos dele.
-  /// Causa do vazio demorando no Codigo Civil: a folha baixava
-  /// as 2.083 licoes em paginas sequenciais antes de mostrar
-  /// qualquer coisa e, enquanto carregava, dizia que nao havia
-  /// nada neste filtro.
+  /// Lei aberta em tela inteira, regra 650, ordem de Wesley
+  /// em 2026-12-25 as 23h20 com prints do Codigo de Processo
+  /// Penal: nada de folha por cima nem tags Todos, Concluidos
+  /// e Favoritos. Menu de alternancia por titulos igual ao
+  /// das Pilulas, Titulo I e demais no carrossel de cards, e
+  /// o titulo selecionado mostra a lista de artigos dele na
+  /// mesma tela para praticar em lista. Busca filtra os
+  /// titulos e a faixa de artigos.
   Future<void> _abrirTrilha(TrilhaLicoes trilha) async {
     List<CapituloTrilhaLicoes> capitulos = const [];
     var estado = 'carregando';
-    var filtro = 'todos';
     var busca = '';
-    var mostrarTopo = false;
+    var selecionado = '';
     var iniciou = false;
     final buscaCtrl = TextEditingController();
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (contextoFolha) => DraggableScrollableSheet(
-        initialChildSize: .92,
-        minChildSize: .5,
-        maxChildSize: .98,
-        expand: false,
-        builder: (_, rolagem) => StatefulBuilder(
-          builder: (contexto, setFolha) {
+    final itensPorCapitulo = <String, List<LicaoCatalogo>>{};
+    final carregandoCapitulo = <String>{};
+    final erroCapitulo = <String>{};
+    var resultadosBusca = const <LicaoCatalogo>[];
+    var termoBuscado = '';
+    Timer? debounceBusca;
+    await Navigator.of(context).push(
+      RotaPaginaEstudos<void>(
+        builder: (contextoPagina) => StatefulBuilder(
+          builder: (contexto, setPagina) {
+            Future<void> carregarItens(CapituloTrilhaLicoes cap) async {
+              if (itensPorCapitulo.containsKey(cap.chave) ||
+                  carregandoCapitulo.contains(cap.chave)) {
+                return;
+              }
+              carregandoCapitulo.add(cap.chave);
+              erroCapitulo.remove(cap.chave);
+              try {
+                itensPorCapitulo[cap.chave] =
+                    await _servico.itensCapitulo(trilha.slug, cap.chave);
+              } catch (erro, stack) {
+                registrarErroEstudos(erro, stack, 'licoes_itens_capitulo');
+                erroCapitulo.add(cap.chave);
+              }
+              carregandoCapitulo.remove(cap.chave);
+              if (contexto.mounted) setPagina(() {});
+            }
+
             Future<void> carregar() async {
-              setFolha(() => estado = 'carregando');
+              setPagina(() => estado = 'carregando');
               try {
                 capitulos = await _servico.capitulosTrilha(trilha.slug);
                 estado = 'pronto';
+                if (capitulos.isNotEmpty && selecionado.isEmpty) {
+                  // Continuar onde parou: titulo com abertura
+                  // mais recente, senao o primeiro titulo.
+                  CapituloTrilhaLicoes? continuarCap;
+                  for (final cap in capitulos) {
+                    if (cap.continuarChave == null) continue;
+                    if (continuarCap == null ||
+                        (cap.ultimoAcesso ?? DateTime(2000)).isAfter(
+                          continuarCap.ultimoAcesso ?? DateTime(2000),
+                        )) {
+                      continuarCap = cap;
+                    }
+                  }
+                  selecionado = (continuarCap ?? capitulos.first).chave;
+                }
               } catch (erro, stack) {
                 registrarErroEstudos(erro, stack, 'licoes_capitulos');
                 estado = 'erro';
               }
-              if (contexto.mounted) setFolha(() {});
+              if (contexto.mounted) setPagina(() {});
+              final atual = capitulos
+                  .where((c) => c.chave == selecionado)
+                  .firstOrNull;
+              if (atual != null) unawaited(carregarItens(atual));
             }
 
             if (!iniciou) {
@@ -1353,463 +1349,326 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
             }
             final termo = busca.trim().toLowerCase();
             final visiveis = capitulos.where((cap) {
-              final passaFiltro = switch (filtro) {
-                'concluidos' => cap.concluidas > 0,
-                'favoritos' => cap.favoritos > 0,
-                _ => true,
-              };
-              if (!passaFiltro) return false;
               if (termo.isEmpty) return true;
               return cap.nome.toLowerCase().contains(termo) ||
                   cap.faixaArtigos.toLowerCase().contains(termo) ||
                   cap.artigoInicio == termo ||
                   cap.artigoFim == termo;
             }).toList();
-            // Continuar onde parou: capitulo com abertura mais
-            // recente nao concluida, senao o primeiro capitulo.
-            CapituloTrilhaLicoes? continuarCap;
-            for (final cap in capitulos) {
-              if (cap.continuarChave == null) continue;
-              if (continuarCap == null ||
-                  (cap.ultimoAcesso ?? DateTime(2000)).isAfter(
-                    continuarCap.ultimoAcesso ?? DateTime(2000),
-                  )) {
-                continuarCap = cap;
-              }
+            final capAtual = capitulos
+                .where((c) => c.chave == selecionado)
+                .firstOrNull;
+            final itens = capAtual == null
+                ? const <LicaoCatalogo>[]
+                : itensPorCapitulo[capAtual.chave] ?? const <LicaoCatalogo>[];
+            // Busca atravessa todos os titulos, igual as
+            // Pilulas: artigo achado em outro titulo aparece
+            // na lista sem trocar de menu na mao.
+            final itensVisiveis = termo.isEmpty
+                ? itens
+                : termoBuscado == termo
+                ? resultadosBusca
+                : itens
+                      .where(
+                        (item) =>
+                            item.titulo.toLowerCase().contains(termo) ||
+                            item.subtitulo.toLowerCase().contains(termo) ||
+                            (item.artigoNumero ?? '').toLowerCase() == termo,
+                      )
+                      .toList();
+            String rotuloTitulo(CapituloTrilhaLicoes cap) {
+              final nome = cap.nome.trim();
+              final corte = nome.indexOf(RegExp(r'\s[-–—]\s'));
+              return corte > 0 ? nome.substring(0, corte).trim() : nome;
             }
-            final comecou = continuarCap != null;
-            continuarCap ??= capitulos.firstOrNull;
-            return Container(
+
+            return Scaffold(
               key: Key('licoes-trilha-${trilha.slug}'),
-              decoration: const BoxDecoration(
-                color: Color(0xFF1F2126),
-                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-              ),
-              child: Stack(
-                children: [
-                  NotificationListener<ScrollNotification>(
-                    onNotification: (notificacao) {
-                      final mostrar =
-                          notificacao.metrics.pixels >
-                          limiteVoltarTopoTrilhaEstudos;
-                      if (mostrar != mostrarTopo) {
-                        setFolha(() => mostrarTopo = mostrar);
-                      }
-                      return false;
-                    },
-                    child: ListView.builder(
-                      key: const Key('licoes-capitulos'),
-                      controller: rolagem,
-                      padding: const EdgeInsets.fromLTRB(20, 10, 20, 96),
-                      itemCount: visiveis.length + 2,
-                      itemBuilder: (_, indiceLista) {
-                        if (indiceLista == 0) {
-                          return Padding(
-                            padding: const EdgeInsets.only(bottom: 4),
+              backgroundColor: const Color(0xFF181819),
+              body: SafeArea(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 900),
+                    child: ListView(
+                      key: const Key('licoes-titulos'),
+                      padding: const EdgeInsets.fromLTRB(20, 10, 20, 48),
+                      children: [
+                        Row(
+                          children: [
+                            BotaoVoltarEstudos(
+                              onPressed: () =>
+                                  Navigator.of(contextoPagina).pop(),
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                nomeCompletoLeiEstudos(
+                                  trilha.slug,
+                                  trilha.nome,
+                                ),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 21,
+                                  fontWeight: FontWeight.w400,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        _BarraProgressoLicao(
+                          percentual: trilha.total == 0
+                              ? 0
+                              : (_concluidasTrilha(trilha.slug) *
+                                        100 /
+                                        trilha.total)
+                                    .round(),
+                          rotulo:
+                              '${_concluidasTrilha(trilha.slug)} de ${trilha.total} lições concluídas nesta trilha',
+                        ),
+                        const SizedBox(height: 14),
+                        TextField(
+                          key: Key('licoes-busca-trilha-${trilha.slug}'),
+                          controller: buscaCtrl,
+                          style: const TextStyle(color: Colors.white),
+                          decoration: InputDecoration(
+                            hintText: 'Buscar título, capítulo ou artigo',
+                            hintStyle: const TextStyle(
+                              color: Color(0xFF8E939F),
+                            ),
+                            prefixIcon: const Icon(
+                              Icons.search,
+                              color: Color(0xFF8E939F),
+                            ),
+                            filled: true,
+                            fillColor: const Color(0xFF0A0A0C),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(999),
+                              borderSide: BorderSide.none,
+                            ),
+                          ),
+                          onChanged: (v) {
+                            setPagina(() => busca = v);
+                            debounceBusca?.cancel();
+                            final t = v.trim();
+                            if (t.length < 2) return;
+                            debounceBusca = Timer(
+                              const Duration(milliseconds: 350),
+                              () async {
+                                try {
+                                  final achados = await _servico.itensTrilha(
+                                    trilha.slug,
+                                    busca: t,
+                                  );
+                                  if (!contexto.mounted ||
+                                      buscaCtrl.text.trim() != t) {
+                                    return;
+                                  }
+                                  setPagina(() {
+                                    resultadosBusca =
+                                        ordenarItensTrilhaLicoes(achados);
+                                    termoBuscado = t.toLowerCase();
+                                  });
+                                } catch (erro, stack) {
+                                  registrarErroEstudos(
+                                    erro,
+                                    stack,
+                                    'licoes_busca_trilha',
+                                  );
+                                }
+                              },
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 20),
+                        if (estado == 'carregando')
+                          const Padding(
+                            padding: EdgeInsets.all(32),
                             child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Center(
-                                  child: Container(
-                                    width: 44,
-                                    height: 5,
-                                    decoration: BoxDecoration(
-                                      color: Colors.white24,
-                                      borderRadius: BorderRadius.circular(999),
-                                    ),
+                                CircularProgressIndicator(
+                                  color: corLicoesClaraEstudos,
+                                ),
+                                SizedBox(height: 14),
+                                Text(
+                                  'Carregando títulos da lei',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: Color(0xFFB8BCC6),
                                   ),
                                 ),
-                                const SizedBox(height: 14),
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        nomeCompletoLeiEstudos(
-                                          trilha.slug,
-                                          trilha.nome,
-                                        ),
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 21,
-                                          fontWeight: FontWeight.w400,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 56),
-                                  ],
-                                ),
-                                const SizedBox(height: 10),
-                                _BarraProgressoLicao(
-                                  percentual: trilha.total == 0
-                                      ? 0
-                                      : (_concluidasTrilha(trilha.slug) *
-                                                100 /
-                                                trilha.total)
-                                            .round(),
-                                  rotulo:
-                                      '${_concluidasTrilha(trilha.slug)} de ${trilha.total} lições concluídas nesta trilha',
-                                ),
-                                if (continuarCap != null &&
-                                    estado == 'pronto') ...[
-                                  const SizedBox(height: 12),
-                                  SizedBox(
-                                    width: double.infinity,
-                                    child: FilledButton.icon(
-                                      key: const Key('licoes-trilha-continuar'),
-                                      onPressed: () => unawaited(
-                                        _abrirCapituloLicoes(
-                                          trilha,
-                                          continuarCap!,
-                                          contextoFolha,
-                                        ),
-                                      ),
-                                      icon: const Icon(Icons.play_arrow),
-                                      label: Text(
-                                        comecou
-                                            ? 'Continuar onde parou · ${continuarCap.continuarTitulo}'
-                                            : 'Começar · ${continuarCap.nome}',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                                const SizedBox(height: 12),
-                                TextField(
-                                  key: Key(
-                                    'licoes-busca-trilha-${trilha.slug}',
-                                  ),
-                                  controller: buscaCtrl,
-                                  style: const TextStyle(color: Colors.white),
-                                  decoration: InputDecoration(
-                                    hintText: 'Buscar capítulo ou artigo',
-                                    hintStyle: const TextStyle(
-                                      color: Color(0xFF8E939F),
-                                    ),
-                                    prefixIcon: const Icon(
-                                      Icons.search,
-                                      color: Color(0xFF8E939F),
-                                    ),
-                                    filled: true,
-                                    fillColor: const Color(0xFF0A0A0C),
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(999),
-                                      borderSide: BorderSide.none,
-                                    ),
-                                  ),
-                                  onChanged: (v) => setFolha(() => busca = v),
-                                ),
-                                const SizedBox(height: 12),
-                                Wrap(
-                                  spacing: 8,
-                                  runSpacing: 8,
-                                  children: [
-                                    for (final (valor, rotulo) in const [
-                                      ('todos', 'Todos'),
-                                      ('concluidos', 'Concluídos'),
-                                      ('favoritos', 'Favoritos'),
-                                    ])
-                                      ChoiceChip(
-                                        key: Key('licoes-filtro-$valor'),
-                                        label: Text(rotulo),
-                                        selected: filtro == valor,
-                                        onSelected: (_) =>
-                                            setFolha(() => filtro = valor),
-                                      ),
-                                  ],
-                                ),
-                                const SizedBox(height: 12),
                               ],
                             ),
-                          );
-                        }
-                        if (indiceLista == visiveis.length + 1) {
-                          if (estado == 'carregando') {
-                            return const Padding(
-                              padding: EdgeInsets.all(32),
-                              child: Column(
-                                children: [
-                                  CircularProgressIndicator(
-                                    color: corLicoesClaraEstudos,
+                          )
+                        else if (estado == 'erro')
+                          Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Column(
+                              children: [
+                                const Text(
+                                  'Não foi possível carregar os títulos agora.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: Color(0xFFB8BCC6),
                                   ),
-                                  SizedBox(height: 14),
-                                  Text(
-                                    'Carregando capítulos da lei',
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(color: Color(0xFFB8BCC6)),
-                                  ),
-                                ],
-                              ),
-                            );
-                          }
-                          if (estado == 'erro') {
-                            return Padding(
-                              padding: const EdgeInsets.all(24),
-                              child: Column(
-                                children: [
-                                  const Text(
-                                    'Não foi possível carregar os capítulos agora.',
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(color: Color(0xFFB8BCC6)),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  FilledButton(
-                                    key: const Key('licoes-capitulos-tentar'),
-                                    onPressed: () => unawaited(carregar()),
-                                    child: const Text('Tentar de novo'),
-                                  ),
-                                ],
-                              ),
-                            );
-                          }
-                          if (visiveis.isEmpty) {
-                            return const Padding(
-                              padding: EdgeInsets.all(24),
-                              child: Text(
-                                'Nada aqui ainda neste filtro.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(color: Color(0xFFB8BCC6)),
-                              ),
-                            );
-                          }
-                          return const SizedBox.shrink();
-                        }
-                        final cap = visiveis[indiceLista - 1];
-                        final indiceReal = capitulos.indexOf(cap);
-                        final anterior = indiceReal > 0
-                            ? capitulos[indiceReal - 1]
-                            : null;
-                        final trancado =
-                            anterior != null &&
-                            cap.fracao == 0 &&
-                            anterior.fracao == 0;
-                        return _CartaoCapituloTrilhaLicoes(
-                          capitulo: cap,
-                          indice: indiceReal,
-                          trancado: trancado,
-                          onTap: () => unawaited(
-                            _abrirCapituloLicoes(trilha, cap, contextoFolha),
+                                ),
+                                const SizedBox(height: 12),
+                                FilledButton(
+                                  key: const Key('licoes-capitulos-tentar'),
+                                  onPressed: () => unawaited(carregar()),
+                                  child: const Text('Tentar de novo'),
+                                ),
+                              ],
+                            ),
+                          )
+                        else if (visiveis.isEmpty)
+                          const Padding(
+                            padding: EdgeInsets.all(24),
+                            child: Text(
+                              'Nenhum título com essa busca.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: Color(0xFFB8BCC6)),
+                            ),
+                          )
+                        else ...[
+                          const TituloSecaoAudioEstudos(
+                            titulo: 'Títulos',
+                            cor: corLicoesClaraEstudos,
                           ),
-                        );
-                      },
+                          const SizedBox(height: 12),
+                          TitulosCapitulosAudioEstudos(
+                            cor: corLicoesEstudos,
+                            margemEsquerda: 20,
+                            margemDireita: 20,
+                            itens: [
+                              for (final cap in visiveis)
+                                ItemTituloAudioEstudos(
+                                  chave: Key(
+                                    'licoes-titulo-${cap.chave}',
+                                  ),
+                                  nome: rotuloTitulo(cap),
+                                  faixa: cap.faixaArtigos,
+                                  ativo: cap.chave == selecionado,
+                                  onTap: () {
+                                    setPagina(
+                                      () => selecionado = cap.chave,
+                                    );
+                                    unawaited(carregarItens(cap));
+                                  },
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 20),
+                          if (capAtual != null) ...[
+                            Text(
+                              termo.isEmpty
+                                  ? capAtual.nome
+                                  : 'Artigos encontrados',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w400,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              termo.isEmpty
+                                  ? '${capAtual.faixaArtigos} · toque num artigo para praticar a Lei Seca'
+                                  : '${itensVisiveis.length} artigos em todos os títulos · toque para praticar a Lei Seca',
+                              style: const TextStyle(
+                                color: Color(0xFFB8BCC6),
+                                fontSize: 13,
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            if (carregandoCapitulo.contains(capAtual.chave))
+                              const Padding(
+                                padding: EdgeInsets.all(28),
+                                child: Column(
+                                  children: [
+                                    CircularProgressIndicator(
+                                      color: corLicoesClaraEstudos,
+                                    ),
+                                    SizedBox(height: 14),
+                                    Text(
+                                      'Carregando artigos do título',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        color: Color(0xFFB8BCC6),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            else if (erroCapitulo.contains(capAtual.chave))
+                              Padding(
+                                padding: const EdgeInsets.all(24),
+                                child: Column(
+                                  children: [
+                                    const Text(
+                                      'Não foi possível carregar os artigos agora.',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        color: Color(0xFFB8BCC6),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    FilledButton(
+                                      key: const Key(
+                                        'licoes-capitulo-tentar',
+                                      ),
+                                      onPressed: () =>
+                                          unawaited(carregarItens(capAtual)),
+                                      child: const Text('Tentar de novo'),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            else if (itensVisiveis.isEmpty)
+                              const Padding(
+                                padding: EdgeInsets.all(24),
+                                child: Text(
+                                  'Nenhum artigo aqui com essa busca.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: Color(0xFFB8BCC6),
+                                  ),
+                                ),
+                              )
+                            else
+                              for (
+                                var i = 0;
+                                i < itensVisiveis.length;
+                                i++
+                              )
+                                _CartaoArtigoTrilhaLicoes(
+                                  licao: itensVisiveis[i],
+                                  progresso:
+                                      _progresso[itensVisiveis[i].chave],
+                                  esquerda: i.isEven,
+                                  trancado: false,
+                                  onTap: () async {
+                                    await _abrirLicao(itensVisiveis[i]);
+                                    if (contexto.mounted) {
+                                      setPagina(() {});
+                                    }
+                                  },
+                                ),
+                          ],
+                        ],
+                      ],
                     ),
                   ),
-                  Positioned(
-                    top: 14,
-                    right: 16,
-                    child: BotaoFecharVermelhoFlutuanteEstudos(
-                      key: const Key('licoes-fechar-trilha'),
-                      onPressed: () => Navigator.of(contextoFolha).pop(),
-                    ),
-                  ),
-                  Positioned(
-                    right: 16,
-                    bottom: 20,
-                    child: BotaoVoltarTopoFlutuanteEstudos(
-                      key: const Key('licoes-trilha-voltar-topo'),
-                      visivel: mostrarTopo,
-                      onPressed: () => rolagem.animateTo(
-                        0,
-                        duration: const Duration(milliseconds: 450),
-                        curve: Curves.easeOutCubic,
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
             );
           },
         ),
       ),
     );
+    debounceBusca?.cancel();
     buscaCtrl.dispose();
-  }
-
-  /// Folha dos artigos do capitulo, regra 576: sobe de baixo
-  /// para cima ate 90% com fundo ofuscado e botao abaixar no
-  /// lado direito, busca dentro do capitulo, cards todos do
-  /// mesmo tamanho com titulo completo, ordem do artigo.
-  Future<void> _abrirCapituloLicoes(
-    TrilhaLicoes trilha,
-    CapituloTrilhaLicoes capitulo,
-    BuildContext contextoTrilha,
-  ) async {
-    List<LicaoCatalogo> itens = const [];
-    var estado = 'carregando';
-    var filtro = 'todos';
-    var busca = '';
-    var iniciou = false;
-    final buscaCtrl = TextEditingController();
-    await abrirFolhaAtalhoEstudos(
-      context,
-      fundo: const Color(0xFF1F2126),
-      builder: (contextoFolha) => StatefulBuilder(
-        builder: (contexto, setFolha) {
-          Future<void> carregar() async {
-            setFolha(() => estado = 'carregando');
-            try {
-              itens = await _servico.itensCapitulo(trilha.slug, capitulo.chave);
-              estado = 'pronto';
-            } catch (erro, stack) {
-              registrarErroEstudos(erro, stack, 'licoes_itens_capitulo');
-              estado = 'erro';
-            }
-            if (contexto.mounted) setFolha(() {});
-          }
-
-          if (!iniciou) {
-            iniciou = true;
-            unawaited(carregar());
-          }
-          final termo = busca.trim().toLowerCase();
-          final visiveis = itens.where((item) {
-            final p = _progresso[item.chave];
-            final passaFiltro = switch (filtro) {
-              'concluidos' => p?.concluida == true,
-              'favoritos' => p?.favorito == true,
-              _ => true,
-            };
-            if (!passaFiltro) return false;
-            if (termo.isEmpty) return true;
-            return item.titulo.toLowerCase().contains(termo) ||
-                item.subtitulo.toLowerCase().contains(termo) ||
-                (item.artigoNumero ?? '').toLowerCase() == termo ||
-                capitulo.nome.toLowerCase().contains(termo);
-          }).toList();
-          return ListView.builder(
-            key: Key('licoes-capitulo-${capitulo.chave}'),
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 40),
-            itemCount: visiveis.length + 2,
-            itemBuilder: (_, indiceLista) {
-              if (indiceLista == 0) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _FaixaCapituloLicoes(
-                      nome: capitulo.nome,
-                      fracao: capitulo.fracao,
-                      trancado: false,
-                      indice: 0,
-                    ),
-                    Text(
-                      capitulo.faixaArtigos,
-                      style: const TextStyle(
-                        color: Color(0xFFB8BCC6),
-                        fontSize: 13,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      key: const Key('licoes-busca-capitulo'),
-                      controller: buscaCtrl,
-                      style: const TextStyle(color: Colors.white),
-                      decoration: InputDecoration(
-                        hintText: 'Buscar artigo neste capítulo',
-                        hintStyle: const TextStyle(color: Color(0xFF8E939F)),
-                        prefixIcon: const Icon(
-                          Icons.search,
-                          color: Color(0xFF8E939F),
-                        ),
-                        filled: true,
-                        fillColor: const Color(0xFF0A0A0C),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(999),
-                          borderSide: BorderSide.none,
-                        ),
-                      ),
-                      onChanged: (v) => setFolha(() => busca = v),
-                    ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final (valor, rotulo) in const [
-                          ('todos', 'Todos'),
-                          ('concluidos', 'Concluídos'),
-                          ('favoritos', 'Favoritos'),
-                        ])
-                          ChoiceChip(
-                            key: Key('licoes-capitulo-filtro-$valor'),
-                            label: Text(rotulo),
-                            selected: filtro == valor,
-                            onSelected: (_) => setFolha(() => filtro = valor),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                  ],
-                );
-              }
-              if (indiceLista == visiveis.length + 1) {
-                if (estado == 'carregando') {
-                  return const Padding(
-                    padding: EdgeInsets.all(32),
-                    child: Column(
-                      children: [
-                        CircularProgressIndicator(color: corLicoesClaraEstudos),
-                        SizedBox(height: 14),
-                        Text(
-                          'Carregando artigos do capítulo',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: Color(0xFFB8BCC6)),
-                        ),
-                      ],
-                    ),
-                  );
-                }
-                if (estado == 'erro') {
-                  return Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      children: [
-                        const Text(
-                          'Não foi possível carregar os artigos agora.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: Color(0xFFB8BCC6)),
-                        ),
-                        const SizedBox(height: 12),
-                        FilledButton(
-                          key: const Key('licoes-capitulo-tentar'),
-                          onPressed: () => unawaited(carregar()),
-                          child: const Text('Tentar de novo'),
-                        ),
-                      ],
-                    ),
-                  );
-                }
-                if (visiveis.isEmpty) {
-                  return const Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Text(
-                      'Nada aqui ainda neste filtro.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Color(0xFFB8BCC6)),
-                    ),
-                  );
-                }
-                return const SizedBox.shrink();
-              }
-              final item = visiveis[indiceLista - 1];
-              return _CartaoArtigoTrilhaLicoes(
-                licao: item,
-                progresso: _progresso[item.chave],
-                esquerda: (indiceLista - 1).isEven,
-                trancado: false,
-                onTap: () {
-                  Navigator.of(contextoFolha).pop();
-                  if (contextoTrilha.mounted) {
-                    Navigator.of(contextoTrilha).pop();
-                  }
-                  unawaited(_abrirLicao(item));
-                },
-              );
-            },
-          );
-        },
-      ),
-    );
-    buscaCtrl.dispose();
+    if (mounted) unawaited(_carregar());
   }
 
   /// Etapas registradas hoje pelo ultimo acesso real da conta.
@@ -2224,6 +2083,34 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
                     rotulo:
                         '$concluidas de $totalLicoes lições concluídas · sequência de $sequencia ${sequencia == 1 ? 'dia' : 'dias'}',
                   ),
+                  const SizedBox(height: respiroBlocoPraticarEstudos),
+                  // Motion studio: sequencia real, nivel pelas
+                  // licoes concluidas e carimbos das etapas de hoje.
+                  Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ChamaSequenciaMotion(
+                            acesa: sequencia > 0,
+                            quantidade: sequencia,
+                            tamanho: 92),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(children: [
+                            BarraNivelMotion(
+                                pontos: concluidas, pontosPorNivel: 25),
+                            const SizedBox(height: 12),
+                            CartaoCarimbosMotion(
+                              espacos: 10,
+                              carimbados: _etapasHoje,
+                              colunas: 5,
+                              tamanhoCarimbo: 40,
+                              corCartao: const Color(0xFF232428),
+                              corLinha: Colors.white24,
+                              rotuloSemantico: 'Etapas de hoje',
+                            ),
+                          ]),
+                        ),
+                      ]),
                   const SizedBox(height: respiroBlocoPraticarEstudos),
                   _CartaoDesafioDiarioLicoes(
                     etapasHoje: _etapasHoje,
@@ -2706,82 +2593,56 @@ class _CartaoDesafioDiarioLicoes extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Build 176 erro 2: data com largura fixa e
-                  // texto que encolhe, mes e dia da semana por
-                  // extenso nunca apertam a coluna da direita.
-                  SizedBox(
-                    width: compacto ? 56 : 66,
-                    child: Column(
-                      children: [
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            '${hoje.day}',
-                            key: const Key('licoes-desafio-data-dia'),
-                            maxLines: 1,
-                            softWrap: false,
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: compacto ? 34 : 38,
-                              height: 1,
-                              fontWeight: FontWeight.w400,
-                            ),
+                  Column(
+                    children: [
+                      Text(
+                        '${hoje.day}',
+                        key: const Key('licoes-desafio-data-dia'),
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: compacto ? 34 : 38,
+                          height: 1,
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
+                      Text(
+                        mesesLicoes[hoje.month - 1],
+                        style: const TextStyle(
+                          color: corLicoesClaraEstudos,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
+                      Text(
+                        semanasLicoes[hoje.weekday - 1],
+                        style: const TextStyle(
+                          color: Color(0xFFB8BCC6),
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: completo
+                              ? const Color(0xFF14532D)
+                              : const Color(0xFF7C2D12),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          completo ? 'Feito' : 'Pendente',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w400,
                           ),
                         ),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            mesesLicoes[hoje.month - 1],
-                            maxLines: 1,
-                            softWrap: false,
-                            style: const TextStyle(
-                              color: corLicoesClaraEstudos,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w400,
-                            ),
-                          ),
-                        ),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            semanasLicoes[hoje.weekday - 1],
-                            maxLines: 1,
-                            softWrap: false,
-                            style: const TextStyle(
-                              color: Color(0xFFB8BCC6),
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w400,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: completo
-                                ? const Color(0xFF14532D)
-                                : const Color(0xFF7C2D12),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              completo ? 'Feito' : 'Pendente',
-                              maxLines: 1,
-                              softWrap: false,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w400,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                   SizedBox(width: compacto ? 9 : 13),
                   Expanded(
@@ -2799,8 +2660,6 @@ class _CartaoDesafioDiarioLicoes extends StatelessWidget {
                             const Expanded(
                               child: Text(
                                 'Desafio diário',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontSize: 15.5,
@@ -2808,18 +2667,14 @@ class _CartaoDesafioDiarioLicoes extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 6),
                             _EstrelasLicoes(estrelasLicoes(feitas / meta)),
                           ],
                         ),
-                        const SizedBox(height: 3),
-                        // Meta honesta e curta, feita de meta na
-                        // mesma frase: frase longa quebrava em
-                        // linha a mais e estourava o card em 6 px.
+                        const SizedBox(height: 5),
                         Text(
                           completo
                               ? 'Meta de hoje cumprida. Sequência de $sequencia ${sequencia == 1 ? 'dia' : 'dias'}.'
-                              : 'Você fez $feitas de $meta etapas hoje.',
+                              : 'Meta de hoje: fazer $meta etapas de uma lição. Você fez $feitas de $meta.',
                           style: const TextStyle(
                             color: Color(0xFFD6DAE6),
                             fontSize: 13.5,
@@ -2827,17 +2682,17 @@ class _CartaoDesafioDiarioLicoes extends StatelessWidget {
                             fontWeight: FontWeight.w400,
                           ),
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 6),
                         _BarraProgressoLicao(
                           compacta: true,
                           percentual: (feitas * 100 / meta).round(),
                           rotulo: '$feitas de $meta etapas hoje',
                         ),
-                        const SizedBox(height: 5),
+                        const SizedBox(height: 7),
                         FaixaSequenciaDesafioEstudos(
                           sequencia: sequenciaDesafio,
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 8),
                         // Regra 564: Continuar e Ver todos na mesma
                         // linha, Continuar grande com reflexo e a
                         // maior parte da largura, Ver todos os
@@ -2845,7 +2700,7 @@ class _CartaoDesafioDiarioLicoes extends StatelessWidget {
                         Row(
                           children: [
                             Expanded(
-                              flex: 5,
+                              flex: 3,
                               child: BotaoDesafioReflexoEstudos(
                                 alturaMinima: 44,
                                 chaveBotao: const Key(
@@ -2860,34 +2715,22 @@ class _CartaoDesafioDiarioLicoes extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 4),
-                            // Ver todos com largura limitada e texto
-                            // que encolhe, build 176 erro 2.
-                            Expanded(
-                              flex: 3,
-                              child: Semantics(
-                                label: 'Ver todos os desafios',
-                                button: true,
-                                child: TextButton(
-                                  key: const Key('licoes-desafio-ver-todos'),
-                                  onPressed: onVerTodos,
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: corLicoesClaraEstudos,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 4,
-                                    ),
-                                    minimumSize: const Size(0, 44),
-                                    tapTargetSize:
-                                        MaterialTapTargetSize.shrinkWrap,
+                            Semantics(
+                              label: 'Ver todos os desafios',
+                              button: true,
+                              child: TextButton(
+                                key: const Key('licoes-desafio-ver-todos'),
+                                onPressed: onVerTodos,
+                                style: TextButton.styleFrom(
+                                  foregroundColor: corLicoesClaraEstudos,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
                                   ),
-                                  child: const FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Text(
-                                      'Ver todos',
-                                      maxLines: 1,
-                                      softWrap: false,
-                                    ),
-                                  ),
+                                  minimumSize: const Size(0, 44),
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
                                 ),
+                                child: const Text('Ver todos'),
                               ),
                             ),
                           ],
@@ -3031,35 +2874,26 @@ class _TelaDesafiosLicoes extends StatelessWidget {
                       ? Border.all(color: corLicoesClaraEstudos, width: 2)
                       : null,
                 ),
-                // Celula quadrada do calendario: dia e pontos
-                // encolhem juntos em fonte grande, nunca estouram
-                // a celula, build 176 erro 4.
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Padding(
-                    padding: const EdgeInsets.all(2),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          '$dia',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w400,
-                          ),
-                        ),
-                        if (a != null)
-                          Text(
-                            '${a.pontos} pts',
-                            style: const TextStyle(
-                              color: Color(0xFFD6DAE6),
-                              fontSize: 9,
-                              fontWeight: FontWeight.w400,
-                            ),
-                          ),
-                      ],
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      '$dia',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w400,
+                      ),
                     ),
-                  ),
+                    if (a != null)
+                      Text(
+                        '${a.pontos} pts',
+                        style: const TextStyle(
+                          color: Color(0xFFD6DAE6),
+                          fontSize: 9,
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
+                  ],
                 ),
               );
             },
@@ -3279,211 +3113,6 @@ class _LinhaTrilha extends StatelessWidget {
 /// Card do capitulo na trilha, regra 576: nome real do
 /// capitulo, faixa de artigos do tal ao tal, contagem,
 /// estrelas e progresso, tocar abre os artigos do capitulo.
-class _CartaoCapituloTrilhaLicoes extends StatelessWidget {
-  const _CartaoCapituloTrilhaLicoes({
-    required this.capitulo,
-    required this.indice,
-    required this.trancado,
-    required this.onTap,
-  });
-  final CapituloTrilhaLicoes capitulo;
-  final int indice;
-  final bool trancado;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final percentual = (capitulo.fracao * 100).round();
-    final reduzir = MediaQuery.disableAnimationsOf(context);
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: reduzir ? 1 : 0, end: 1),
-      duration: Duration(milliseconds: reduzir ? 0 : 420),
-      curve: Curves.easeOutCubic,
-      builder: (_, t, filho) => Opacity(
-        opacity: t.clamp(0, 1),
-        child: Transform.translate(
-          offset: Offset(0, (1 - t) * 14),
-          child: filho,
-        ),
-      ),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        child: Material(
-          color: corSuperficieLista,
-          borderRadius: BorderRadius.circular(18),
-          child: InkWell(
-            key: Key('licoes-capitulo-cartao-${capitulo.chave}'),
-            borderRadius: BorderRadius.circular(18),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        width: 42,
-                        height: 42,
-                        alignment: Alignment.center,
-                        decoration: const BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [Color(0xFF4338CA), Color(0xFF312E81)],
-                          ),
-                          shape: BoxShape.circle,
-                        ),
-                        child: trancado
-                            ? const Icon(
-                                Icons.lock_outline,
-                                color: Colors.white,
-                                size: 20,
-                              )
-                            : Text(
-                                '${indice + 1}',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w400,
-                                ),
-                              ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              capitulo.nome,
-                              softWrap: true,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 15.5,
-                                fontWeight: FontWeight.w400,
-                                height: 1.3,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              capitulo.faixaArtigos,
-                              style: const TextStyle(
-                                color: Color(0xFFB8BCC6),
-                                fontSize: 12.5,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          _EstrelasLicoes(estrelasLicoes(capitulo.fracao)),
-                          const SizedBox(height: 2),
-                          Text(
-                            '$percentual%',
-                            style: const TextStyle(
-                              color: Color(0xFFB8BCC6),
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const Icon(Icons.chevron_right, color: Color(0xFF9E9E9E)),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  _BarraProgressoLicao(
-                    percentual: percentual,
-                    compacta: true,
-                    rotulo:
-                        '${capitulo.concluidas} de ${capitulo.total} concluídas',
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Faixa do capitulo, regra 568: cita o capitulo de forma
-/// animada, entrando deslizando com brilho indigo, estrelas e
-/// porcentagem do trecho, sem descricao de quantidade.
-class _FaixaCapituloLicoes extends StatelessWidget {
-  const _FaixaCapituloLicoes({
-    required this.nome,
-    required this.fracao,
-    required this.trancado,
-    required this.indice,
-  });
-  final String nome;
-  final double fracao;
-  final bool trancado;
-  final int indice;
-  @override
-  Widget build(BuildContext context) {
-    final reduzir = MediaQuery.disableAnimationsOf(context);
-    return TweenAnimationBuilder<double>(
-      key: Key('licoes-faixa-capitulo-$indice'),
-      tween: Tween(begin: reduzir ? 1 : 0, end: 1),
-      duration: Duration(milliseconds: reduzir ? 0 : 450),
-      curve: Curves.easeOutCubic,
-      builder: (_, t, filho) => Opacity(
-        opacity: t.clamp(0, 1),
-        child: Transform.translate(
-          offset: Offset((1 - t) * -24, 0),
-          child: filho,
-        ),
-      ),
-      child: Container(
-        margin: const EdgeInsets.only(top: 18, bottom: 12),
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [Color(0xFF4338CA), Color(0xFF312E81)],
-          ),
-          borderRadius: BorderRadius.circular(18),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              trancado ? Icons.lock_outline : Icons.menu_book_outlined,
-              color: Colors.white,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                nome,
-                softWrap: true,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w400,
-                ),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                _EstrelasLicoes(estrelasLicoes(fracao)),
-                const SizedBox(height: 2),
-                Text(
-                  '${(fracao * 100).round()}%',
-                  style: const TextStyle(color: Colors.white70, fontSize: 12),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 /// Card do artigo na trilha, regra 568 e 574: todos do mesmo
 /// tamanho na mesma tela, altura responsiva que cresce com a
 /// fonte ampliada e em tela estreita para o titulo do artigo
@@ -3681,71 +3310,6 @@ class _LinhaLicao extends StatelessWidget {
       ),
     );
   }
-}
-
-class _LinhaEtapa extends StatelessWidget {
-  const _LinhaEtapa({
-    required this.rotulo,
-    required this.icone,
-    required this.pronta,
-    required this.feita,
-    this.onMarcar,
-  });
-  final String rotulo;
-  final IconData icone;
-  final bool pronta;
-  final bool feita;
-  final VoidCallback? onMarcar;
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 10),
-    child: Material(
-      color: corSuperficieLista,
-      borderRadius: BorderRadius.circular(16),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Row(
-          children: [
-            Icon(
-              feita ? Icons.check_circle : icone,
-              color: feita ? corLicoesClaraEstudos : corLicoesClaraEstudos,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    rotulo,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w400,
-                    ),
-                  ),
-                  Text(
-                    feita
-                        ? 'Feita'
-                        : pronta
-                        ? 'Pronta para fazer'
-                        : 'Aguardando conteúdo',
-                    style: const TextStyle(
-                      color: Color(0xFFB8BCC6),
-                      fontSize: 12.5,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (onMarcar != null)
-              FilledButton(
-                onPressed: onMarcar,
-                child: const Text('Marcar feita'),
-              ),
-          ],
-        ),
-      ),
-    ),
-  );
 }
 
 /// Tela de Desempenho das Licoes, regra 561, com busca propria

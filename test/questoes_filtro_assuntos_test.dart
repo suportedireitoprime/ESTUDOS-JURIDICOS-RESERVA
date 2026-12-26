@@ -4,21 +4,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('regra 583 assuntos limitados sem travar a tela', () {
-    // Regra 598: biblioteca quebrada em parts, ler todas.
-    final pagina = [
-      'lib/questoes_prime_pagina.dart',
-      'lib/questoes_prime_pagina_apoio.dart',
-      'lib/questoes_prime_pagina_tela.dart',
-      'lib/questoes_prime_pagina_filtro.dart',
-    ].map((f) => File(f).readAsStringSync()).join('\n');
+    final pagina = File('lib/questoes_prime_pagina.dart').readAsStringSync();
     final sql = File(
       'docs/sql/questoes_filtro_assuntos_2026_12_24.sql',
     ).readAsStringSync();
 
-    // Auditoria 2026-12-24: assunto principal e tema_central,
-    // nao mais split_part do subtema detalhado.
-    expect(sql, contains('assunto_principal'));
-    expect(sql, contains('q.tema_central'));
+    expect(sql, contains("split_part(assunto, ' > ', 1)"));
     expect(sql, contains('limit 1000'));
     expect(sql, contains('questoes_filtro_disciplina_idx'));
 
@@ -33,13 +24,11 @@ void main() {
     expect(pagina, isNot(contains('const teto = 40000')));
   });
 
-  test('regra 583 leis do Vade no banco com cache e texto na build 611', () {
+  test('regra 583 leis do Vade seguem no banco com cache', () {
     final remoto = File('lib/conteudo_remoto.dart').readAsStringSync();
     final pubspec = File('pubspec.yaml').readAsStringSync();
     expect(remoto, contains('vade_mecum_artigos_v2'));
     expect(remoto, contains('.range(inicio, inicio + tamanhoPagina - 1)'));
-    // Regra 611, ordem de Wesley em 2026-12-24: textos das
-    // 138 leis dentro da build para abrir na hora.
-    expect(pubspec, contains('- assets/leis/'));
+    expect(pubspec, isNot(contains('- assets/leis/')));
   });
 }

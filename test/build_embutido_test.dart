@@ -50,17 +50,7 @@ void main() {
 
   test('midia pesada fora da build regra 486', () {
     final pubspec = File('pubspec.yaml').readAsStringSync();
-    // Regra 611, ordem de Wesley em 2026-12-24, depois da 486:
-    // texto das leis dentro da build para abrir na hora, so
-    // JSON leve. Midia pesada segue fora.
-    expect(pubspec, contains('- assets/leis/'));
-    final leis = Directory('assets/leis').listSync().whereType<File>();
-    expect(leis, isNotEmpty);
-    expect(
-      leis.every((f) => f.path.endsWith('.json')),
-      isTrue,
-      reason: 'assets/leis so pode ter texto JSON, nunca midia pesada',
-    );
+    expect(pubspec, isNot(contains('- assets/leis/')));
     expect(pubspec, isNot(contains('- assets/audiobooks/')));
     expect(pubspec, isNot(contains('- assets/capas/')));
   });

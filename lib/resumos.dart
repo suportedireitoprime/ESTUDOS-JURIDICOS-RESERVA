@@ -41,6 +41,7 @@ import 'design_vacatio.dart'
         TituloSecaoAudioEstudos,
         TituloSecaoVacatio,
         acoesPadraoAudioEstudos,
+        itensCatalogoVacatio,
         voltarEstudos;
 import 'rolagem_fluida.dart'
     show
@@ -54,7 +55,10 @@ import 'resumos_catalogo_prime.dart';
 import 'resumos_cornell_cp.dart';
 import 'resumos_feynman_cp.dart';
 import 'resumos_fluxograma_cp.dart';
+import 'resumos_lei_seca.dart' show SecaoResumosLeiSeca;
 import 'resumos_sq3r_comparativas_cp.dart';
+
+export 'resumos_lei_seca.dart';
 
 /// Verde esmeralda oficial dos Resumos no APP.PRIME.
 

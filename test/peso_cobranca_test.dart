@@ -31,14 +31,9 @@ void main() {
       'lib/questoes_comentadas_audio.dart',
     ]) {
       final fonte = File(arquivo).readAsStringSync();
-      // Barra padrao FiltrosListaAudioEstudos com Todos, Por peso
-      // e Favoritos; favorito mora no item da lista.
-      expect(fonte, contains('FiltrosListaAudioEstudos'), reason: arquivo);
-      expect(fonte, contains("('todos', 'Todos')"), reason: arquivo);
-      expect(fonte, contains("('peso', 'Por peso')"), reason: arquivo);
-      expect(fonte, contains("('favoritos', 'Favoritos')"), reason: arquivo);
+      expect(fonte, contains('BarraOrdenacaoPesoEstudos'), reason: arquivo);
       expect(fonte, contains('TagPesoCobranca'), reason: arquivo);
-      expect(fonte, contains('onFavorito:'), reason: arquivo);
+      expect(fonte, contains('BotaoFavoritoAudioEstudos'), reason: arquivo);
       expect(fonte, contains('FavoritosAudioEstudos'), reason: arquivo);
     }
     final sumulas = File('lib/sumulas_audio.dart').readAsStringSync();
@@ -47,9 +42,9 @@ void main() {
     // nasce ordenada por peso e a folha alterna Todos,
     // Concluidos e Favoritos. Tag, favorito e favoritos ficam.
     final leiSeca = File('lib/lei_seca_audio.dart').readAsStringSync();
-    expect(leiSeca, isNot(contains("('peso', 'Por peso')")));
+    expect(leiSeca, isNot(contains('BarraOrdenacaoPesoEstudos')));
     expect(leiSeca, contains('TagPesoCobranca'));
-    expect(leiSeca, contains('onFavorito:'));
+    expect(leiSeca, contains('BotaoFavoritoAudioEstudos'));
     expect(leiSeca, contains('FavoritosAudioEstudos'));
     expect(leiSeca, contains('b.peso.compareTo(a.peso)'));
     expect(leiSeca, contains('Todos, Concluidos e Favoritos'));

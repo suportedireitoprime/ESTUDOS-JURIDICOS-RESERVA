@@ -6,19 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:estudos_juridicos_flutter/folha_atalho_estudos.dart';
 import 'package:estudos_juridicos_flutter/praticar_padrao_estudos.dart';
 
-
-// Regra 598: biblioteca quebrada em parts da mesma
-// biblioteca. A trava le o arquivo principal mais as
-// parts dele, senao procura no arquivo errado.
-String _fonteBiblioteca(String caminho) {
-  final principal = File(caminho).readAsStringSync();
-  final pasta = caminho.substring(0, caminho.lastIndexOf('/') + 1);
-  final partes = RegExp(r"^part '([^']+)';", multiLine: true)
-      .allMatches(principal)
-      .map((m) => File('$pasta${m.group(1)}').readAsStringSync());
-  return [principal, ...partes].join('\n');
-}
-
 void main() {
   test('regra 569 atalhos das tres telas abrem folha de 90', () {
     for (final arquivo in [
@@ -26,7 +13,7 @@ void main() {
       'lib/flashcards_prime_pagina.dart',
       'lib/questoes_prime_pagina.dart',
     ]) {
-      final fonte = _fonteBiblioteca(arquivo);
+      final fonte = File(arquivo).readAsStringSync();
       expect(
         fonte,
         contains('abrirFolhaAtalhoEstudos'),
@@ -121,12 +108,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Conteudo do atalho'), findsOneWidget);
 
-    // Arrastar para baixo com velocidade fecha: _soltar
-    // fecha acima de 700 ou abaixo de 68% da folha.
-    await tester.fling(
+    await tester.drag(
       find.byKey(const Key('folha-atalho-arrastar')),
       const Offset(0, 320),
-      1200,
     );
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('folha-atalho-90')), findsNothing);

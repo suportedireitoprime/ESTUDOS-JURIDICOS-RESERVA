@@ -6,19 +6,6 @@ import 'dart:io';
 import 'package:estudos_juridicos_flutter/praticar_padrao_estudos.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
-// Regra 598: biblioteca quebrada em parts da mesma
-// biblioteca. A trava le o arquivo principal mais as
-// parts dele, senao procura no arquivo errado.
-String _fonteBiblioteca(String caminho) {
-  final principal = File(caminho).readAsStringSync();
-  final pasta = caminho.substring(0, caminho.lastIndexOf('/') + 1);
-  final partes = RegExp(r"^part '([^']+)';", multiLine: true)
-      .allMatches(principal)
-      .map((m) => File('$pasta${m.group(1)}').readAsStringSync());
-  return [principal, ...partes].join('\n');
-}
-
 void main() {
   test('nome completo da lei pelo slug regra 571', () {
     expect(nomeCompletoLeiEstudos('lei:lei-abuso-autoridade', 'Abuso Aut.'),
@@ -63,7 +50,7 @@ void main() {
       'lib/questoes_prime_pagina.dart',
       'lib/licoes_estrutura.dart',
     ]) {
-      final fonte = _fonteBiblioteca(arquivo);
+      final fonte = File(arquivo).readAsStringSync();
       expect(fonte.toLowerCase(), contains('leis mais cobradas'),
           reason: arquivo);
       expect(fonte, contains('criterioLeisMaisCobradasEstudos'),
@@ -90,7 +77,7 @@ void main() {
       'lib/flashcards_prime_pagina.dart',
       'lib/questoes_prime_pagina.dart',
     ]) {
-      final fonte = _fonteBiblioteca(arquivo);
+      final fonte = File(arquivo).readAsStringSync();
       expect(fonte, contains('compacto: true'), reason: arquivo);
       expect(fonte, contains('maxLines: 1'), reason: arquivo);
     }

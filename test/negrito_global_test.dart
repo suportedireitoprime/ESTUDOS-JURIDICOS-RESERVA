@@ -25,11 +25,11 @@ void main() {
       normal += 'FontWeight.w400'.allMatches(fonte).length;
     }
     // Antes da regra: 1789 fortes e 98 medios em lib. Mescla em
-    // 2026-12-24 sobre a regra 598: 706 fortes, 1 medio, 1393 w400.
+    // 2026-12-24 sobre a regra 598: 706 fortes, 1 medio, 1387 w400.
     expect(forte, lessThanOrEqualTo(706),
         reason: 'peso forte so em titulo ou destaque pontual');
     expect(medio, lessThanOrEqualTo(1));
-    expect(normal, greaterThanOrEqualTo(1393),
+    expect(normal, greaterThanOrEqualTo(1387),
         reason: 'corpo, lista, busca e descricao em w400 explicito');
 
     final main = File('lib/main.dart').readAsStringSync();
@@ -42,7 +42,7 @@ void main() {
 
     final simulados =
         File('lib/simulados_prime_pagina.dart').readAsStringSync();
-    expect(simulados, contains('subtitle: Text(_subtituloHistorico(h)),'));
+    expect(simulados, contains('subtitle: Text(_subtituloHistorico(h),'));
     expect(simulados, contains('Suas sessões salvas, toque para retomar'));
 
     // Ideia Central do Vade em w400, marcador do artigo em

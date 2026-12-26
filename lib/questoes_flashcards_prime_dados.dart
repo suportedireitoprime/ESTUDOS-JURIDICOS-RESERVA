@@ -171,8 +171,7 @@ Map<String, dynamic> contagensFiltroQuestoesPrime(
     for (final m in materias) m.trim().toLowerCase(),
   };
   final assuntosLower = [
-    for (final a in assuntos)
-      if (a.trim().isNotEmpty) a.trim().toLowerCase(),
+    for (final a in assuntos) a.trim().toLowerCase(),
   ];
   final bancasLower = {for (final b in bancas) b.trim().toLowerCase()};
   final anosSet = anos.toSet();
@@ -207,15 +206,9 @@ Map<String, dynamic> contagensFiltroQuestoesPrime(
         disciplinasLower.contains(l.disciplinaLower);
     final okMateria =
         materiasLower.isEmpty || materiasLower.contains(l.materiaLower);
-    // Assunto da gaveta e o principal (tema_central, ex. Crimes
-    // contra a vida) e a linha guarda o detalhe (Crimes contra a
-    // vida > Homicidio): casa por trecho em assunto ou
-    // tema_central, nunca so igualdade exata, senao o total zera.
     final okAssunto =
         assuntosLower.isEmpty ||
-        assuntosLower.any(
-          (a) => l.assuntoLower.contains(a) || l.temaLower.contains(a),
-        );
+        assuntosLower.any((a) => l.assuntoLower == a);
     final okBanca = bancasLower.isEmpty || bancasLower.contains(l.bancaLower);
     final okAno = anosSet.isEmpty || anosSet.contains(l.ano);
     if (okSegmento && okDisciplina && okMateria && okAssunto && okBanca && okAno) {

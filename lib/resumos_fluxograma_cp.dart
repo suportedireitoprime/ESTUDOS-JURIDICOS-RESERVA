@@ -65,6 +65,7 @@ class ArtigoFluxogramaCp {
     required this.exemplo,
     required this.pegadinhas,
     required this.fraseGuardar,
+    this.rotuloArtigo,
   });
   final int numero;
   final String titulo;
@@ -77,7 +78,10 @@ class ArtigoFluxogramaCp {
   final List<String> pegadinhas;
   final String fraseGuardar;
 
-  String get rotulo => 'Art. $numeroº';
+  /// Rotulo publicado da Lei Seca, por exemplo Art. 121-A.
+  final String? rotuloArtigo;
+
+  String get rotulo => rotuloArtigo ?? 'Art. $numeroº';
 }
 
 const artigosFluxogramaCodigoPenal = <ArtigoFluxogramaCp>[
@@ -382,8 +386,12 @@ class SecaoFluxogramaCodigoPenal extends StatelessWidget {
 /// ou NAO, com o caminho acendendo, e embaixo o mapa completo
 /// do fluxo com todas as caixas e setas.
 class FolhaFluxogramaArtigoCp extends StatefulWidget {
-  const FolhaFluxogramaArtigoCp({super.key, required this.artigo});
+  const FolhaFluxogramaArtigoCp(
+      {super.key, required this.artigo, this.leiNome = 'Código Penal'});
   final ArtigoFluxogramaCp artigo;
+
+  /// Lei da folha, regra 656, piloto CP como padrao.
+  final String leiNome;
 
   @override
   State<FolhaFluxogramaArtigoCp> createState() =>
@@ -536,7 +544,7 @@ class _FolhaFluxogramaArtigoCpState extends State<FolhaFluxogramaArtigoCp> {
             : null,
         backgroundColor: _verdeEscuroFluxo,
         foregroundColor: Colors.white,
-        title: Text('Fluxograma, Código Penal ${artigo.rotulo}',
+        title: Text('Fluxograma, ${widget.leiNome} ${artigo.rotulo}',
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
         actions: [
           Padding(
@@ -555,7 +563,8 @@ class _FolhaFluxogramaArtigoCpState extends State<FolhaFluxogramaArtigoCp> {
               ),
               onPressed: () => exportarPdfFluxogramaCp(context, [artigo],
                   nomeArquivo:
-                      'Resumo Fluxograma - Codigo Penal - Artigo ${artigo.numero}.pdf'),
+                      'Resumo Fluxograma - ${widget.leiNome} - ${artigo.rotulo}.pdf',
+                  leiNome: widget.leiNome),
               icon: const Icon(Icons.picture_as_pdf_outlined, size: 16),
               label: const Text('Exportar PDF'),
             ),
@@ -587,7 +596,7 @@ class _FolhaFluxogramaArtigoCpState extends State<FolhaFluxogramaArtigoCp> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('CÓDIGO PENAL, ${artigo.rotulo.toUpperCase()}',
+                        Text('${widget.leiNome.toUpperCase()}, ${artigo.rotulo.toUpperCase()}',
                             style: const TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
@@ -901,9 +910,10 @@ Future<void> exportarPdfFluxogramaCp(
   BuildContext context,
   List<ArtigoFluxogramaCp> artigos, {
   required String nomeArquivo,
+  String leiNome = 'Código Penal',
 }) async {
   try {
-    final bytes = gerarPdfFluxogramaCp(artigos);
+    final bytes = gerarPdfFluxogramaCp(artigos, leiNome: leiNome);
     await SharePlus.instance.share(
       ShareParams(
         files: [
@@ -965,7 +975,8 @@ String _escaparPdf(String texto) => _limparPdf(texto)
 /// caixa com seta comecando direto na decisao, SIM e NAO com o
 /// resultado de cada caminho, exemplo, pegadinhas em caixa
 /// vermelha e frase para guardar.
-Uint8List gerarPdfFluxogramaCp(List<ArtigoFluxogramaCp> artigos) {
+Uint8List gerarPdfFluxogramaCp(List<ArtigoFluxogramaCp> artigos,
+    {String leiNome = 'Código Penal'}) {
   final paginas = <List<(String, int, bool, String, String?, double)>>[];
 
   for (final artigo in artigos) {
@@ -988,7 +999,7 @@ Uint8List gerarPdfFluxogramaCp(List<ArtigoFluxogramaCp> artigos) {
     const fundoNao = '1.00 0.95 0.95';
     const fundoPegadinha = '1.00 0.95 0.95';
 
-    add('FLUXOGRAMA, CODIGO PENAL, ART. ${artigo.numero}', 10, true,
+    add('FLUXOGRAMA, ${leiNome.toUpperCase()}, ${artigo.rotulo.toUpperCase()}', 10, true,
         verdeEscuro, null, 0, 92);
     add(artigo.titulo, 20, true, verdeEscuro, null, 6, 46);
     add('Fluxo de decisao', 12, true, verdeEscuro, null, 16, 88);

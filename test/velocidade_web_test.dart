@@ -183,14 +183,8 @@ void main() {
     expect(workflow, contains('--enable-wasm-deferred-loading'));
     expect(workflow, isNot(contains('--web-content-hash')));
     final main = File('lib/main.dart').readAsStringSync();
-    // Correcao de 2026-12-23: audio_service pede init
-    // completo antes da primeira tela, aguardado com teto
-    // de 1,5 segundo para nao segurar a splash. Sem await
-    // nenhuma notificacao aparecia ao sair do aplicativo.
-    expect(main, contains('await iniciarNotificacaoPlayerGlobal().timeout('));
-    expect(main, contains('Duration(milliseconds: 1500)'));
-    expect(main,
-        isNot(contains('unawaited(iniciarNotificacaoPlayerGlobal())')));
+    expect(main, contains('iniciarNotificacaoPlayerGlobal()'));
+    expect(main, contains('unawaited(iniciarNotificacaoPlayerGlobal())'));
     expect(File('assets/images/audioaulas-hero.webp').existsSync(), isTrue);
     expect(
       File('pubspec.yaml').readAsStringSync(),
@@ -227,7 +221,7 @@ void main() {
     expect(splash, isNot(contains('kIsWeb ? 950')));
     final main = File('lib/main.dart').readAsStringSync();
     expect(main, contains('firebaseInicial'));
-    expect(main, contains('travado nao segurar a splash'));
+    expect(main, contains('audio de notificacao nao segura'));
     final portao = File('lib/onboarding.dart').readAsStringSync();
     expect(portao, contains('landing nasce no primeiro'));
     final login = File('lib/login.dart').readAsStringSync();

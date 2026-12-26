@@ -3,27 +3,11 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-// Regra 598: arquivo gigante quebrado em partes da mesma
-// biblioteca. A trava le a biblioteca inteira, cabecalho mais
-// partes, nunca so o arquivo principal.
-String _lerComPartes(String caminho) {
-  final fonte = File(caminho).readAsStringSync();
-  final buffer = StringBuffer(fonte);
-  for (final parte
-      in RegExp(r"^part '([^']+)';", multiLine: true).allMatches(fonte)) {
-    buffer.writeln(
-      File('${File(caminho).parent.path}/${parte.group(1)}')
-          .readAsStringSync(),
-    );
-  }
-  return buffer.toString();
-}
-
   test('regra 559 painel praticar sem tag hora e sem citar IA', () {
-    final questoes = _lerComPartes('lib/questoes_prime_pagina.dart');
-    final flash = _lerComPartes('lib/flashcards_prime_pagina.dart');
-    final simulados = _lerComPartes('lib/simulados_prime_pagina.dart');
-    final licoes = _lerComPartes('lib/licoes_estrutura.dart');
+    final questoes = File('lib/questoes_prime_pagina.dart').readAsStringSync();
+    final flash = File('lib/flashcards_prime_pagina.dart').readAsStringSync();
+    final simulados = File('lib/simulados_prime_pagina.dart').readAsStringSync();
+    final licoes = File('lib/licoes_estrutura.dart').readAsStringSync();
     for (final fonte in [questoes, flash, simulados]) {
       expect(fonte, isNot(contains('HORA DE PRATICAR')));
       expect(fonte, isNot(contains('fixe com a IA')));

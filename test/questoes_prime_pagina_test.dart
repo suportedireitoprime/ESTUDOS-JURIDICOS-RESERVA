@@ -9,6 +9,12 @@ import 'package:estudos_juridicos_flutter/questoes_flashcards_prime.dart';
 import 'package:estudos_juridicos_flutter/questoes_prime_pagina.dart';
 
 class GatewayFake implements QuestoesFlashcardsGateway {
+  @override
+  Future<Map<String, dynamic>> contagensFiltroFlashcards({
+    String? segmento,
+    String? area,
+    String? materia,
+  }) async => const {};
   FiltroQuestoesPrime? ultimoFiltro;
   @override
   Future<List<String>> areasQuestoes() async =>
@@ -76,13 +82,6 @@ class GatewayFake implements QuestoesFlashcardsGateway {
   @override
   Future<List<String>> temasFlashcards(String area) async => const [];
   @override
-  Future<Map<String, dynamic>> contagensFiltroFlashcards({
-    String? segmento,
-    String? area,
-    String? materia,
-  }) async => const {};
-
-  @override
   Future<List<FlashcardPrime>> flashcards(FiltroFlashcardsPrime filtro) async =>
       const [];
   @override
@@ -95,31 +94,6 @@ class GatewayFake implements QuestoesFlashcardsGateway {
 class GatewayLento extends GatewayFake {
   @override
   Future<List<String>> areasQuestoes() => Completer<List<String>>().future;
-}
-
-/// Regra 598: bibliotecas quebradas em parts, ler todas.
-String _fontePagina() => [
-      'lib/questoes_prime_pagina.dart',
-      'lib/questoes_prime_pagina_apoio.dart',
-      'lib/questoes_prime_pagina_tela.dart',
-      'lib/questoes_prime_pagina_filtro.dart',
-    ].map((f) => File(f).readAsStringSync()).join('\n');
-
-String _fonteMotor() => [
-      'lib/questoes_flashcards_prime.dart',
-      'lib/questoes_flashcards_prime_dados.dart',
-      'lib/questoes_flashcards_prime_gateway.dart',
-      'lib/questoes_flashcards_prime_componentes.dart',
-      'lib/questoes_flashcards_prime_tela_questoes.dart',
-      'lib/questoes_flashcards_prime_tela_flashcards.dart',
-    ].map((f) => File(f).readAsStringSync()).join('\n');
-
-/// Hub tem reflexo em repeat: pumpAndSettle nunca assenta.
-/// Avancar em passos curtos cobre gaveta, folha e transicao.
-Future<void> _assentar(WidgetTester tester) async {
-  for (var i = 0; i < 10; i++) {
-    await tester.pump(const Duration(milliseconds: 100));
-  }
 }
 
 void main() {
@@ -148,16 +122,13 @@ void main() {
     expect(find.text('Revisão'), findsOneWidget);
     expect(find.text('Desempenho'), findsWidgets);
     await tester.tap(find.byKey(const Key('questoes-filtro-rapido')));
-    await _assentar(tester);
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('filtro-questoes-gaveta-direita')), findsOneWidget);
     expect(find.text('Filtrar questões'), findsOneWidget);
     expect(find.text('Segmento'), findsOneWidget);
     expect(find.text('Área'), findsOneWidget);
     expect(find.text('Matéria'), findsOneWidget);
     expect(find.text('Assunto'), findsOneWidget);
-    // Status nasce abaixo da dobra da gaveta: rolar ate ele.
-    await tester.scrollUntilVisible(find.text('Status'), 200,
-        scrollable: find.byType(Scrollable).last);
     expect(find.text('Status'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Banca'), 200,
         scrollable: find.byType(Scrollable).last);
@@ -171,13 +142,13 @@ void main() {
     expect(find.text('Limpar'), findsOneWidget);
     expect(find.byKey(const Key('filtro-questoes-aplicar')), findsOneWidget);
     await tester.tap(find.byTooltip('Fechar'));
-    await _assentar(tester);
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Direito Penal'), 200,
         scrollable: find.byType(Scrollable).last);
     expect(find.text('Direito Penal'), findsOneWidget);
     final progressoPenal = tester.widget<LinearProgressIndicator>(
         find.byKey(const Key('questoes-progresso-penal')));
-    expect(progressoPenal.minHeight, 6);
+    expect(progressoPenal.minHeight, 8);
     expect(
         find.byKey(const Key('questoes-progresso-percentual-penal')),
         findsOneWidget);
@@ -204,10 +175,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final gateway = GatewayFake();
     await tester.pumpWidget(MaterialApp(
-      home: TelaQuestoesPrimePagina(
-        gateway: gateway,
-        carregarContagensFiltro: gateway.contagens,
-      ),
+      home: TelaQuestoesPrimePagina(gateway: gateway),
     ));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
@@ -278,7 +246,7 @@ void main() {
     await passo(4, 'Princípios limitadores do poder punitivo estatal');
     expect(find.text('4/4'), findsOneWidget);
     expect(find.text('Opcional, sem filtro de status'), findsOneWidget);
-    expect(find.textContaining('Aplicar filtros'), findsOneWidget);
+    expect(find.text('Aplicar filtros'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('filtro-questoes-aplicar')));
     await tester.pump();
@@ -320,14 +288,14 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     await tester.dragUntilVisible(find.text('Direito Administrativo'),
         find.byType(Scrollable).last, const Offset(0, -300));
-    await _assentar(tester);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Direito Administrativo'));
-    await _assentar(tester);
+    await tester.pumpAndSettle();
     // Area abre a escolha Trilhas ou Filtro antes do filtro.
     expect(find.byKey(const Key('questoes-area-trilhas')), findsOneWidget);
     expect(find.byKey(const Key('questoes-area-filtro')), findsOneWidget);
     await tester.tap(find.byKey(const Key('questoes-area-filtro')));
-    await _assentar(tester);
+    await tester.pumpAndSettle();
 
     // Entrou pela propria materia: Disciplinas nao aparece, sao 7
     // passos visiveis renumerados, sem pedir a materia de novo.
@@ -336,12 +304,11 @@ void main() {
     final cabecalho = tester.widget<Text>(
         find.byKey(const Key('filtro-questoes-titulo')));
     expect(cabecalho.data, 'Filtrar Administrativo');
-    expect(cabecalho.style?.fontWeight, FontWeight.w700);
+    expect(cabecalho.style?.fontWeight, FontWeight.w600);
     expect(find.bySemanticsLabel('Filtrar Direito Administrativo'),
         findsOneWidget);
     final tituloSegmento = tester.widget<Text>(find.text('Segmento'));
-    // Negrito global regra 603: rotulo do passo em peso normal.
-    expect(tituloSegmento.style?.fontWeight, FontWeight.w400);
+    expect(tituloSegmento.style?.fontWeight, FontWeight.w600);
     expect(find.text('Segmento, área, matéria e assunto. O resto é opcional.'),
         findsOneWidget);
     expect(find.text('Área'), findsNothing);
@@ -355,15 +322,15 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
 
     await tester.tap(find.byKey(const Key('filtro-questoes-passo-1')));
-    await _assentar(tester);
+    await tester.pumpAndSettle();
     final tituloPasso = tester.widget<Text>(
         find.byKey(const Key('filtro-questoes-titulo-passo')));
     expect(tituloPasso.data, 'Segmento');
-    expect(tituloPasso.style?.fontWeight, FontWeight.w700);
+    expect(tituloPasso.style?.fontWeight, FontWeight.w600);
     final textoOab = tester.widget<Text>(find.descendant(
         of: find.byKey(const Key('filtro-questoes-opcao-OAB')),
         matching: find.text('OAB')));
-    expect(textoOab.style?.fontWeight, FontWeight.w400);
+    expect(textoOab.style?.fontWeight, FontWeight.w600);
     // Administrativo so tem OAB no banco. Os outros segmentos nascem
     // travados com o motivo, em vez de deixar a pessoa preencher tudo
     // e so no fim descobrir que a combinacao tem zero questoes.
@@ -382,21 +349,21 @@ void main() {
     await tester.tap(find.byKey(const Key('filtro-questoes-opcao-OAB')));
     await tester.pump();
     await tester.tap(find.byKey(const Key('filtro-questoes-confirmar')));
-    await _assentar(tester);
+    await tester.pumpAndSettle();
     // Materia fixada, mas nada de baixo pre-preenchido.
-    expect(find.text('1/3'), findsOneWidget);
+    expect(find.text('1/7'), findsOneWidget);
     expect(find.text('Escolha uma matéria'), findsOneWidget);
 
     Future<void> passo(int numero, String opcao) async {
       await tester.ensureVisible(
           find.byKey(Key('filtro-questoes-passo-$numero')));
-      await _assentar(tester);
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(Key('filtro-questoes-passo-$numero')));
-      await _assentar(tester);
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(Key('filtro-questoes-opcao-$opcao')));
       await tester.pump();
       await tester.tap(find.byKey(const Key('filtro-questoes-confirmar')));
-      await _assentar(tester);
+      await tester.pumpAndSettle();
     }
 
     await passo(2, 'Atos Administrativos');
@@ -469,9 +436,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     await tester.dragUntilVisible(find.text('Direito Administrativo'),
         find.byType(Scrollable).last, const Offset(0, -300));
-    await _assentar(tester);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Direito Administrativo'));
-    await _assentar(tester);
+    await tester.pumpAndSettle();
     // Area abre a escolha Trilhas ou Filtro antes do filtro.
     expect(find.byKey(const Key('questoes-area-trilhas')), findsOneWidget);
     expect(find.byKey(const Key('questoes-area-filtro')), findsOneWidget);
@@ -521,10 +488,6 @@ void main() {
         find.byKey(const Key('filtro-questoes-opcao-Concursos')));
     expect(concursos.enabled, isFalse);
     expect(tester.takeException(), isNull);
-    // A busca nova nunca responde nesta trava: avancar alem do
-    // prazo dela para nao deixar timer pendente no fim do teste.
-    await tester.pump(const Duration(seconds: 11));
-    expect(tester.takeException(), isNull);
   });
 
   testWidgets('hub Questoes abre desenhado sem esperar o banco',
@@ -543,11 +506,10 @@ void main() {
     expect(find.text('QUESTÕES'), findsWidgets);
     expect(find.text('Praticar Questões'), findsWidgets);
     expect(find.byKey(const Key('questoes-filtro-rapido')), findsOneWidget);
-    // Titulo atual da lista e MATERIAS, nao mais AREAS DO DIREITO.
-    expect(find.text('MATÉRIAS (18)'), findsOneWidget);
+    expect(find.text('ÁREAS DO DIREITO (18)'), findsOneWidget);
     // Cache JSON da abertura anterior entra antes da rede.
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('MATÉRIAS (1)'), findsOneWidget);
+    expect(find.text('ÁREAS DO DIREITO (1)'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -574,24 +536,12 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     await tester.scrollUntilVisible(find.text('Direito Penal'), 200,
         scrollable: find.byType(Scrollable).last);
-    // 25% tambem aparece no resumo do topo: conferir no card.
-    expect(
-        tester
-            .widget<Text>(
-                find.byKey(const Key('questoes-progresso-percentual-penal')))
-            .data,
-        '25%');
-    // Leis mais cobradas repete o card da materia com a mesma acao.
-    expect(find.text('Continuar'), findsWidgets);
+    expect(find.text('25%'), findsOneWidget);
+    expect(find.text('Continuar'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Direito Civil'), 200,
         scrollable: find.byType(Scrollable).last);
-    expect(
-        tester
-            .widget<Text>(
-                find.byKey(const Key('questoes-progresso-percentual-civil')))
-            .data,
-        '100%');
-    expect(find.text('Revisar'), findsWidgets);
+    expect(find.text('100%'), findsOneWidget);
+    expect(find.text('Revisar'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -614,14 +564,14 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     await tester.tap(find.byKey(const Key('questoes-filtro-rapido')));
-    await _assentar(tester);
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('filtro-questoes-passo-1')));
-    await _assentar(tester);
+    await tester.pumpAndSettle();
     expect(find.text('14.995'), findsOneWidget);
     await tester.tap(find.byKey(const Key('filtro-questoes-opcao-Conceituais')));
     await tester.pump();
     await tester.tap(find.byKey(const Key('filtro-questoes-confirmar')));
-    await _assentar(tester);
+    await tester.pumpAndSettle();
 
     // Conceituais tira Banca e Ano e nao pre-preenche nada de baixo:
     // so o segmento escolhido conta.
@@ -632,7 +582,7 @@ void main() {
 
     // Disciplinas explica por que so Penal aparece hoje.
     await tester.tap(find.byKey(const Key('filtro-questoes-passo-2')));
-    await _assentar(tester);
+    await tester.pumpAndSettle();
     expect(
         find.textContaining('Hoje só Direito Penal tem questões conceituais'),
         findsOneWidget);
@@ -645,34 +595,34 @@ void main() {
     await tester.tap(find.byKey(const Key('filtro-questoes-opcao-Direito Penal')));
     await tester.pump();
     await tester.tap(find.byKey(const Key('filtro-questoes-confirmar')));
-    await _assentar(tester);
+    await tester.pumpAndSettle();
     expect(find.text('2/4'), findsOneWidget);
     await tester.tap(find.byKey(const Key('filtro-questoes-passo-3')));
-    await _assentar(tester);
+    await tester.pumpAndSettle();
     expect(find.text('Todos os assuntos'), findsNothing);
     await tester.tap(find.byKey(const Key('filtro-questoes-opcao-Noções Fundamentais')));
     await tester.pump();
     await tester.tap(find.byKey(const Key('filtro-questoes-confirmar')));
-    await _assentar(tester);
+    await tester.pumpAndSettle();
     expect(find.text('3/4'), findsOneWidget);
     await tester.tap(find.byKey(const Key('filtro-questoes-passo-4')));
-    await _assentar(tester);
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key(
         'filtro-questoes-opcao-Princípios limitadores do poder punitivo estatal')));
     await tester.pump();
     await tester.tap(find.byKey(const Key('filtro-questoes-confirmar')));
-    await _assentar(tester);
+    await tester.pumpAndSettle();
     expect(find.text('4/4'), findsOneWidget);
 
     // Status organizado em grupos, com padrao e combinacao segura.
     await tester.ensureVisible(find.byKey(const Key('filtro-questoes-passo-5')));
-    await _assentar(tester);
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('filtro-questoes-passo-5')));
-    await _assentar(tester);
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('filtro-questoes-status-organizado')),
         findsOneWidget);
     expect(find.text('Começar agora'), findsOneWidget);
-    expect(find.text('Revisar'), findsWidgets);
+    expect(find.text('Revisar'), findsOneWidget);
     // Historico tambem aparece na gaveta atras da folha:
     // conferir o grupo dentro da folha de status organizada.
     expect(
@@ -686,22 +636,22 @@ void main() {
     await tester.tap(find.byKey(const Key('filtro-questoes-opcao-Favoritas')));
     await tester.pump();
     await tester.tap(find.byKey(const Key('filtro-questoes-confirmar')));
-    await _assentar(tester);
+    await tester.pumpAndSettle();
     expect(find.text('4/4'), findsOneWidget);
     // Quantidade e ordem tambem sao escolha da pessoa.
     await tester.ensureVisible(find.byKey(const Key('filtro-questoes-passo-6')));
-    await _assentar(tester);
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('filtro-questoes-passo-6')));
-    await _assentar(tester);
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('filtro-questoes-opcao-20 questões, padrão')));
     await tester.pump();
     await tester.tap(find.byKey(const Key('filtro-questoes-confirmar')));
-    await _assentar(tester);
+    await tester.pumpAndSettle();
     expect(find.text('4/4'), findsOneWidget);
     await tester.ensureVisible(find.text('Embaralhado'));
-    await _assentar(tester);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Embaralhado'));
-    await _assentar(tester);
+    await tester.pumpAndSettle();
     expect(find.text('4/4'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('filtro-questoes-aplicar')));
@@ -723,8 +673,9 @@ void main() {
   });
 
   test('catalogo de Questoes nao pisca com prefetch e recarga', () {
-    final pagina = _fontePagina();
-    final motor = _fonteMotor();
+    final pagina = File('lib/questoes_prime_pagina.dart').readAsStringSync();
+    final motor =
+        File('lib/questoes_flashcards_prime.dart').readAsStringSync();
     // Agregacao em passada unica com linhas normalizadas em cache.
     expect(motor, contains('_linhasContagemQuestoesCache'));
     expect(motor, contains('Uma passada so'));
@@ -735,14 +686,14 @@ void main() {
     // Catalogo igual nao troca a lista nem remonta os cards.
     expect(pagina, contains('jsonEncode(areasOrdenadas) != jsonEncode(_areas)'));
     // Prefetch com respiro e salvamento de cache agrupado.
-    // Respiro do salvamento agrupado subiu para 900 ms.
-    expect(pagina, contains('Duration(milliseconds: 900)'));
+    expect(pagina, contains('Duration(milliseconds: 120)'));
     expect(pagina, contains('_agendarSalvarContagensFiltroCache'));
   });
 
   test('Questoes e Flashcards na mesma tonalidade de fundo', () {
     final tema = File('lib/tema_estudos.dart').readAsStringSync();
-    final questoes = _fontePagina();
+    final questoes =
+        File('lib/questoes_prime_pagina.dart').readAsStringSync();
     final flashcards =
         File('lib/flashcards_prime_pagina.dart').readAsStringSync();
     // Token unico com a tonalidade das areas de Flashcards.
@@ -750,19 +701,15 @@ void main() {
     expect(tema, contains('const corFundoPraticar = corSuperficieLista;'));
     expect(tema, contains('const corBordaPraticar = corBordaLista;'));
     // Flashcards usa o token escuro unico nas areas, no filtro
-    // e nas listas, sem cinza claro solto: 7 fundos hoje. Os
-    // 2 fundos dos chips do criar deck sairam na regra 624,
-    // o ChipGrupoPraticarEstudos usa corSuperficieLista, que
-    // e o mesmo token, sem mudar a tonalidade.
-    expect('corFundoPraticar'.allMatches(flashcards).length, 7);
-    expect(flashcards, contains('ChipGrupoPraticarEstudos('));
+    // e nas listas, sem cinza claro solto: 15 fundos.
+    expect('corFundoPraticar'.allMatches(flashcards).length, 15);
     expect(flashcards, contains('border: Border.all(color: corBordaPraticar)'));
     // Questoes usa o mesmo token no card do Filtro Rapido, nos
     // atalhos, nas areas, na busca e nos chips do menu de
-    // alternancia, nos passos e nas opcoes: 13 fundos e 17 bordas
-    // na mesma tonalidade dos Flashcards, contando as parts.
-    expect('corFundoPraticar'.allMatches(questoes).length, 13);
-    expect('corBordaPraticar'.allMatches(questoes).length, 17);
+    // alternancia, nos passos e nas opcoes: 19 fundos e 24 bordas
+    // na mesma tonalidade dos Flashcards.
+    expect('corFundoPraticar'.allMatches(questoes).length, 19);
+    expect('corBordaPraticar'.allMatches(questoes).length, 24);
     expect(questoes, contains('tileColor: corFundoPraticar'));
   });
 
@@ -800,7 +747,8 @@ void main() {
       'Básicas',
       'Todas',
     ]);
-    final pagina = _fontePagina();
+    final pagina =
+        File('lib/questoes_prime_pagina.dart').readAsStringSync();
     expect(pagina, contains("Key('questoes-busca-areas')"));
     expect(pagina, isNot(contains('questoes-grupo-')));
     expect(pagina, contains("Key('questoes-areas-mostrar-mais')"));

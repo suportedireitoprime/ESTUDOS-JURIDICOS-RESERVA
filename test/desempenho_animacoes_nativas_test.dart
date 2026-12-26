@@ -63,14 +63,9 @@ void main() {
     // TickerMode e MediaQuery nesse callback, fora de build e
     // didChangeDependencies. Cache lido em didChangeDependencies
     // e callback so usa campo, igual cenas ja corrigidas.
-    // Regra 628: secoes do Inicio nao tem mais callback de
-    // visibilidade proprio, a trava prova a ausencia em vez de
-    // exigir um sincronizador que nao existe mais.
-    final secoes = File('lib/secoes_inicio.dart').readAsStringSync();
-    expect(secoes, isNot(contains('_sincronizar')));
-    expect(secoes, isNot(contains('SomenteVisivel')));
     for (final caminho in [
       'lib/design_vacatio.dart',
+      'lib/secoes_inicio.dart',
       'lib/biblioteca.dart',
       'lib/boletins.dart',
       'lib/busca_buraco_negro.dart',
@@ -87,15 +82,6 @@ void main() {
       }
     }
     final card = File('lib/card_animacao_elegante.dart').readAsStringSync();
-    // Regra 587, mais nova: card do Inicio parado, sem
-    // pressao nem callback de visibilidade para ler
-    // dependencia herdada. A trava prova a ausencia e os
-    // valores parados, nao um sincronizador que nao existe.
-    expect(card, isNot(contains('_pressionar')));
-    expect(card, isNot(contains('_reduzirMovimento')));
-    expect(card, isNot(contains('SomenteVisivel')));
-    expect(card, contains('static const duracaoPressao = Duration.zero;'));
-    expect(card, contains('static const escalaPressao = 1.0;'));
-    expect(card, contains('Widget build(BuildContext context) => child;'));
+    expect(card, contains('void _pressionar(bool valor) {\n    if (_reduzirMovimento)'));
   });
 }

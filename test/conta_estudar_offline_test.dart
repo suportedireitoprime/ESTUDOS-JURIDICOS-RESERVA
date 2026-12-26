@@ -134,9 +134,7 @@ void main() {
     expect(find.text('Configurações'), findsOneWidget);
     expect(find.text('Horus no WhatsApp'), findsOneWidget);
     expect(find.text('Segurança'), findsOneWidget);
-    expect(find.text('Lembretes e boletins'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Excluir minha conta'), 200,
-        scrollable: find.byType(Scrollable).first);
+    expect(find.text('Lembretes de estudo'), findsOneWidget);
     expect(find.text('Excluir minha conta'), findsOneWidget);
   });
 

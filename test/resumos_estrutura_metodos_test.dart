@@ -16,19 +16,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'apoio_mapas_piloto.dart';
 
-/// Mapas quebrados em partes da mesma biblioteca na regra
-/// 598: conferir a biblioteca inteira, nao so a casca.
-String _fonteMapasPrime() => [
-      'lib/mapas_mentais_prime.dart',
-      'lib/mapas_mentais_prime_dados.dart',
-      'lib/mapas_mentais_prime_funcoes.dart',
-      'lib/mapas_mentais_prime_componentes.dart',
-      'lib/mapas_mentais_prime_tela.dart',
-      'lib/mapas_mentais_prime_visualizador.dart',
-      'lib/mapas_mentais_prime_folha_pdf.dart',
-      'lib/mapas_mentais_prime_diagrama.dart',
-    ].map((f) => File(f).readAsStringSync()).join();
-
 Future<void> _bombear(WidgetTester tester) async {
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 350));
@@ -270,7 +257,7 @@ void main() {
 
   test('mapas: aba concluidos, barra da lei e concluir no visualizador',
       () {
-    final fonte = _fonteMapasPrime();
+    final fonte = File('lib/mapas_mentais_prime.dart').readAsStringSync();
     expect(fonte, contains("const funcaoEstruturaMapas = 'resumo_mapas'"));
     expect(fonte, contains("'concluidos',"));
     expect(fonte, contains('mapas-lei-progresso-barra'));

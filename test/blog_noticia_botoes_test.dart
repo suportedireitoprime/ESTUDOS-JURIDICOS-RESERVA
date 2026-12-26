@@ -11,24 +11,6 @@ import 'package:estudos_juridicos_flutter/feed.dart';
 /// centro inteiro, nao so na metade que sobra dentro do layout.
 /// Wesley clicou fonte, comentario, compartilhar, externo,
 /// favorito e abaixar na noticia e nada acontecia.
-/// Home do Blog com carrosseis por tipo: o card pode nascer
-/// abaixo da dobra e nem ser montado pelo sliver. Rola a tela
-/// principal ate o texto aparecer e ficar tocavel, com teto.
-Future<void> _rolarAteTexto(WidgetTester tester, String texto) async {
-  for (var i = 0; i < 30; i++) {
-    final achado = find.textContaining(texto);
-    if (achado.evaluate().isNotEmpty) {
-      await tester.ensureVisible(achado.first);
-      await tester.pump(const Duration(milliseconds: 350));
-      final centro = tester.getCenter(achado.first);
-      final altura = tester.getSize(find.byType(CustomScrollView)).height;
-      if (centro.dy > 0 && centro.dy < altura) return;
-    }
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, -520));
-    await tester.pump(const Duration(milliseconds: 350));
-  }
-}
-
 void main() {
   testWidgets('noticia botoes da capa funcionam no centro', (tester) async {
     SharedPreferences.setMockInitialValues({});
@@ -154,25 +136,23 @@ void main() {
       const MaterialApp(home: Scaffold(body: TelaBlog())),
     );
     await tester.pump(const Duration(milliseconds: 300));
-    await _rolarAteTexto(tester, 'Artigo teste dos botoes');
-    await tester.tap(find.textContaining('Artigo teste dos botoes').first);
+    final cartao = find.textContaining('Artigo teste dos botoes').first;
+    await tester.ensureVisible(cartao);
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.tap(cartao);
     for (var i = 0; i < 8; i++) {
       await tester.pump(const Duration(milliseconds: 120));
     }
     expect(find.byKey(const Key('menu-flutuante-blog')), findsOneWidget);
 
-    // Centro do play elevado: a area de toque integral cobre o
-    // icone, tocar nela e tocar no centro do play. Sem audio
-    // gravado, o aviso honesto prova que o toque chegou.
-    await tester.tap(find.byKey(const Key('area-toque-ouvir-blog')));
+    // Centro do play elevado: sem audio gravado, o aviso honesto
+    // prova que o toque chegou.
+    await tester.tap(find.byIcon(Icons.play_arrow));
     await tester.pump(const Duration(milliseconds: 400));
     expect(
       find.text('A narração gravada deste artigo ainda está sendo gerada.'),
       findsOneWidget,
     );
-    // Aviso do play sai da fila antes do proximo toque, senao o
-    // aviso do voltar nasce atras dele e nao aparece no pump curto.
-    await tester.pump(const Duration(seconds: 5));
 
     // Voltar na primeira tela avisa em vez de ficar morto.
     await tester.tap(find.byKey(const Key('voltar-tela-blog')));

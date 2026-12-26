@@ -23,18 +23,12 @@ void main() {
     });
 
     test('workflows nao desligam Impeller e fixam Flutter', () {
-      // Versao fixada e a do .fvmrc, fonte unica: subir o
-      // Flutter nao pode deixar este teste preso na antiga.
-      final versao =
-          (jsonDecode(File('.fvmrc').readAsStringSync())
-                  as Map<String, dynamic>)['flutter']
-              as String;
       for (final caminho in [
         '.github/workflows/build-apk.yml',
         '.github/workflows/build-web.yml',
       ]) {
         final texto = File(caminho).readAsStringSync();
-        expect(texto, contains('flutter-version: $versao'));
+        expect(texto, contains('flutter-version: 3.50.3'));
         expect(texto, isNot(contains('--no-enable-impeller')));
       }
     });

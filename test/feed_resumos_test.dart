@@ -606,8 +606,7 @@ void main() {
     await tester.tap(find.text('Direito Civil').first);
     await _bombear(tester);
     expect(find.text('Direitos Reais'), findsOneWidget);
-    // Subtitulo do tema ganhou o numero do tema na frente.
-    expect(find.textContaining('1 subtema'), findsOneWidget);
+    expect(find.text('1 subtema'), findsOneWidget);
 
     await tester.tap(find.text('Direitos Reais'));
     await _bombear(tester);

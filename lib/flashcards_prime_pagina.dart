@@ -3,6 +3,7 @@
 // ao Supabase Estudos. Trilhas ja montadas ficam internas em Decks,
 // sem atalho proprio. Sem chave ou sem tabela, vazio honesto.
 import 'registro_erros.dart';
+import 'motion_estudo_estudos.dart';
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
@@ -3079,6 +3080,48 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
               metaHojeFeito: _dash.hoje,
               metaHojeTotal: 20,
               metaHojeRotulo: 'Desafio de hoje',
+            ),
+            const SizedBox(height: 16),
+            // Motion studio: sequencia real, carimbos da meta de
+            // hoje e a evolucao real de 30 dias em calor e linha.
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              ChamaSequenciaMotion(
+                  acesa: _dash.streak > 0,
+                  quantidade: _dash.streak,
+                  tamanho: 92),
+              const SizedBox(width: 12),
+              Expanded(
+                child: CartaoCarimbosMotion(
+                  espacos: 20,
+                  carimbados: _dash.hoje,
+                  colunas: 5,
+                  tamanhoCarimbo: 40,
+                  corCartao: const Color(0xFF232428),
+                  corLinha: Colors.white24,
+                  rotuloSemantico: 'Desafio de hoje, 20 cards',
+                ),
+              ),
+            ]),
+            const SizedBox(height: 16),
+            GradeCalorMotion(
+              valores: [
+                for (final v in evolucao)
+                  evolucao.reduce((a, b) => a > b ? a : b) == 0
+                      ? 0.0
+                      : v / evolucao.reduce((a, b) => a > b ? a : b),
+              ],
+              linhas: 5,
+              rotuloSemantico: 'Cards por dia nos últimos 30 dias',
+            ),
+            const SizedBox(height: 16),
+            GraficoTendenciaMotion(
+              valores: [for (final v in evolucao) v.toDouble()],
+              cor: _azul,
+              cabecalho: (contexto, i) => Text(
+                'Dia ${i + 1}: ${evolucao[i]} cards',
+                style: const TextStyle(color: Colors.white),
+              ),
+              rotuloSemantico: 'Evolução de cards por dia',
             ),
           ]);
         },

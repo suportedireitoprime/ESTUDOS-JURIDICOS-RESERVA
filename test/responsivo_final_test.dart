@@ -22,6 +22,12 @@ import 'package:estudos_juridicos_flutter/videoaulas.dart';
 
 class _GatewayFake implements QuestoesFlashcardsGateway {
   @override
+  Future<Map<String, dynamic>> contagensFiltroFlashcards({
+    String? segmento,
+    String? area,
+    String? materia,
+  }) async => const {};
+  @override
   Future<List<String>> areasQuestoes() async => ['Direito Penal'];
   @override
   Future<List<QuestaoPrime>> questoes(FiltroQuestoesPrime filtro) async =>
@@ -33,10 +39,6 @@ class _GatewayFake implements QuestoesFlashcardsGateway {
   Future<List<String>> areasFlashcards() async => ['Direito Penal'];
   @override
   Future<List<String>> temasFlashcards(String area) async => ['Crimes'];
-  @override
-  Future<Map<String, dynamic>> contagensFiltroFlashcards(
-          {String? segmento, String? area, String? materia}) async =>
-      const {};
   @override
   Future<List<FlashcardPrime>> flashcards(FiltroFlashcardsPrime filtro) async =>
       const [];

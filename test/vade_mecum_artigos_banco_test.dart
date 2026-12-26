@@ -23,10 +23,7 @@ void main() {
     expect(remoto, isNot(contains("('tabela_nome'")));
     expect(tela, isNot(contains('Nenhum artigo embutido')));
     expect(tela, isNot(contains('widget.lei.artigos')));
-    // Vade instantaneo, regra nova: carregando nao mostra
-    // texto de espera, a lista nasce direto quando chega.
-    expect(tela, isNot(contains('Carregando artigos desta lei')));
-    expect(tela, contains("? ''"));
+    expect(tela, contains('Carregando artigos desta lei'));
     expect(tela, contains('Tentar de novo'));
   });
 }

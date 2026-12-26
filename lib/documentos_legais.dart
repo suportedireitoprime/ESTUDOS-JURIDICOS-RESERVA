@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'tema_estudos.dart' show leadingBotaoVoltarEstudos, larguraLeadingBotaoVoltarEstudos;
 
+import 'motion_cenas_estudos.dart';
 import 'precos_planos_estudos.dart';
 
 /// Documentos legais próprios do Estudos Jurídicos, do Direito
@@ -181,7 +182,19 @@ class TelaDocumentoLegalEstudos extends StatelessWidget {
                     'Atualizado em 23 de dezembro de 2026.',
                     style: TextStyle(color: Color(0xFFB8BCC6), fontSize: 14),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 10),
+                  // Fatia decorativa motion: floreio de papel sob
+                  // o titulo do documento, uma vez so, sem loop.
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: FloreioMotion(
+                      visivel: true,
+                      estilo: EstiloFloreioEstudos.vinha,
+                      cor: Color(0xFFE61942),
+                      tamanho: Size(220, 44),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
                   for (final secao in secoes) ...[
                     Text(
                       secao.titulo,

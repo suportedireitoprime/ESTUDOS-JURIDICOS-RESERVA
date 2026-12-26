@@ -6,6 +6,7 @@ import 'tema_estudos.dart' show leadingBotaoVoltarEstudos, larguraLeadingBotaoVo
 import 'dart:async';
 import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
+import 'motion_navegacao_estudos.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -508,8 +509,8 @@ class _TelaVideoaulasState extends State<TelaVideoaulas> {
                       const SizedBox(
                         height: 210,
                         child: Center(
-                            child: CircularProgressIndicator(
-                                color: _vermelho)),
+                            child: CarregandoGotasMotion(
+                                tamanho: 56, cor: _vermelho)),
                       )
                     else
                       SizedBox(
@@ -632,7 +633,7 @@ class _TelaVideoaulasState extends State<TelaVideoaulas> {
                   padding: EdgeInsets.all(28),
                   child: Center(
                       child:
-                          CircularProgressIndicator(color: _vermelho)),
+                          CarregandoGotasMotion(tamanho: 44, cor: _vermelho)),
                 ),
               )
             else if (filtradas.isEmpty)
@@ -777,12 +778,13 @@ class _TelaAreaVideoaulasState extends State<_TelaAreaVideoaulas> {
                                   color: Colors.white70, fontSize: 13.5),
                             ),
                             const SizedBox(height: 12),
-                            LinearProgressIndicator(
-                                value: pct,
-                                minHeight: 6,
-                                backgroundColor: Colors.white24,
-                                color: area.cor,
-                                borderRadius: BorderRadius.circular(99),
+                            BarraFluxoMotion(
+                                valor: pct,
+                                altura: 6,
+                                cor: area.cor,
+                                corCompleta: area.cor,
+                                corTrilha: Colors.white24,
+                                mostrarRotulo: false,
                               ),
                           ],
                         ),
@@ -922,12 +924,13 @@ class _CardCategoria extends StatelessWidget {
                   style: const TextStyle(color: Colors.white70)),
             ),
             const SizedBox(height: 6),
-            LinearProgressIndicator(
-                value: pct,
-                minHeight: 6,
-                backgroundColor: Colors.white24,
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(99),
+            BarraFluxoMotion(
+                valor: pct,
+                altura: 6,
+                cor: Colors.white,
+                corCompleta: Colors.white,
+                corTrilha: Colors.white24,
+                mostrarRotulo: false,
               ),
           ],
         ),
@@ -1202,12 +1205,13 @@ class _CardAreaVideoaulas extends StatelessWidget {
                           style: const TextStyle(
                               color: _muted, fontSize: 12.5, height: 1.25)),
                       const SizedBox(height: 9),
-                      LinearProgressIndicator(
-                          value: pct,
-                          minHeight: 6,
-                          backgroundColor: Colors.white12,
-                          color: area.cor,
-                          borderRadius: BorderRadius.circular(99),
+                      BarraFluxoMotion(
+                          valor: pct,
+                          altura: 6,
+                          cor: area.cor,
+                          corCompleta: area.cor,
+                          corTrilha: Colors.white12,
+                          mostrarRotulo: false,
                         ),
                     ],
                   ),
@@ -1658,11 +1662,11 @@ class _TelaPlayerVideoaulaState extends State<_TelaPlayerVideoaula> {
 
   Widget _cardOpiniao() {
     final baixa = _minhaNota < 3;
-    return AnimatedSize(
-      duration: const Duration(milliseconds: 320),
-      curve: Curves.easeOutCubic,
-      alignment: Alignment.topCenter,
-      child: !_mostrarOpiniao
+    return TamanhoMovimentoMotion(
+      duracao: const Duration(milliseconds: 320),
+      curva: Curves.easeOutCubic,
+      alinhamento: Alignment.topCenter,
+      filho: !_mostrarOpiniao
           ? const SizedBox.shrink()
           : Container(
               key: const Key('videoaulas-card-opiniao'),

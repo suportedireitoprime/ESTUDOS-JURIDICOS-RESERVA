@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:estudos_juridicos_flutter/main.dart' hide TelaLeiAberta;
@@ -11,31 +9,9 @@ void main() {
       (tester) async {
     // Favorito gravado na gaveta com dono, mesma chave do coracao
     // da folha: nome da lei e numero do artigo.
-    // A lista da lei vem do banco ou do pacote offline,
-    // nunca da amostra do construtor. O pacote offline
-    // gravado e a fonte real desta tela em modo offline.
     SharedPreferences.setMockInitialValues({
       'u:sem-conta:favoritos': ['Lei Teste-Art. 2'],
       'migracao_dono_v1:sem-conta:favoritos': true,
-      'offline_codigo_penal_v1': jsonEncode({
-        'textos': [
-          {
-            'numero': 'Art. 1',
-            'titulo': 'Primeiro',
-            'texto': 'Texto do primeiro artigo.',
-          },
-          {
-            'numero': 'Art. 2',
-            'titulo': 'Segundo',
-            'texto': 'Texto do segundo artigo.',
-          },
-          {
-            'numero': 'Art. 3',
-            'titulo': 'Terceiro',
-            'texto': 'Texto do terceiro artigo.',
-          },
-        ],
-      }),
     });
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.75;
@@ -51,12 +27,10 @@ void main() {
       ],
     );
     await tester.pumpWidget(
-        const MaterialApp(home: TelaLeiAberta(lei: lei, offline: true)));
+        const MaterialApp(home: TelaLeiAberta(lei: lei)));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Favoritos (1)'), findsOneWidget);
-    await tester.ensureVisible(find.text('Favoritos (1)'));
-    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('Favoritos (1)'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));

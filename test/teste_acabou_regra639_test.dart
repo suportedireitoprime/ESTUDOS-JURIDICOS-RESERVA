@@ -46,13 +46,20 @@ void main() {
     expect(decidir(leituraCompleta: false), DecisaoAcessoEstudos.liberado);
   });
 
-  test('regra 639 tela tem ver planos suporte e sair', () {
+  test('regra 648 tela elegante fundo constituicao sem suporte', () {
     final fonte = File('lib/acesso_teste_estudos.dart').readAsStringSync();
-    expect(fonte, contains('Seu teste gratuito acabou'));
+    expect(fonte, contains('Seus 3 dias terminaram'));
+    expect(fonte, contains('assets/images/auth/capa-3.webp'));
     expect(fonte, contains('Ver planos'));
-    expect(fonte, contains('Falar com o suporte'));
     expect(fonte, contains('Sair da conta'));
-    expect(fonte, contains('Já assinei, conferir de novo'));
+    // Suporte so na tela de assinatura, sem botao nesta tela.
+    expect(fonte, isNot(contains("child: const Text('Falar com o suporte')")));
+    expect(fonte, isNot(contains('TelaSuporteVacatio')));
+    // Sem Ja assinei: conferencia roda sozinha ao voltar dos planos.
+    expect(fonte, isNot(contains('Já assinei, conferir de novo')));
+    expect(fonte, contains('onConferirDeNovo?.call()'));
+    final planos = File('lib/conta_planos.dart').readAsStringSync();
+    expect(planos, contains('suporte-assinatura'));
     expect(fonte, contains('assinatura_trials_estudos'));
     final portao = File('lib/onboarding.dart').readAsStringSync();
     expect(portao, contains('_entrarConferindoAcesso'));

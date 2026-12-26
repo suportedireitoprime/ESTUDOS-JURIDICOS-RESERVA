@@ -228,23 +228,20 @@ var SLIDES = [{"tipo": "Capa", "titulo": "Aula viva"}];
 
     for (final rotulo in ['Desempenho', 'Favoritos', 'Recentes', 'Em Alta']) {
       expect(find.text(rotulo), findsOneWidget);
-      // Regra 603: titulo de funcao em w400, medio w500 saiu.
       expect(tester.widget<Text>(find.text(rotulo)).style?.fontWeight,
-          FontWeight.w400,
+          FontWeight.w500,
           reason: 'titulo de funcao das Aulas sem negrito');
     }
     // Catalogo em lotes e ultima aula chegam pelo relogio real:
-    // esperar em runAsync intercalado com pump avancando o
-    // relogio falso dos lotes, teto de 20 segundos reais
-    // dentro do timeout de 45, build 176 erro 4 estourou o
-    // teto antigo de 5 sob carga da suite.
+    // esperar em runAsync intercalado com pump, com teto, em vez
+    // de confiar no pump fixo de 1 segundo sob carga da suite.
     for (var i = 0;
-        i < 200 &&
+        i < 50 &&
             find.byKey(const Key('aulas-continuar')).evaluate().isEmpty;
         i++) {
       await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 100)));
-      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pump();
     }
     expect(find.byKey(const Key('aulas-continuar')), findsOneWidget);
     expect(find.text('CONTINUAR AULA'), findsOneWidget);
@@ -314,64 +311,77 @@ var SLIDES = [{"tipo": "Capa", "titulo": "Aula viva"}];
           )
           .first,
     );
-    // Atalhos abrem pagina dedicada empurrada, ordem de Wesley
-    // em 2026-12-23: titulo em caixa alta, busca propria e
-    // voltar no topo. Nada de aba Areas trocando a vista.
-    Future<void> voltarPaginaAtalho() async {
-      await tester.tap(find.byTooltip('Voltar'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 500));
-    }
-
-    Future<void> rolarAteAtalho(String chave) async {
-      await tester.scrollUntilVisible(
-        find.byKey(Key(chave)),
-        -300,
-        scrollable: find
-            .descendant(
-              of: find.byType(CustomScrollView),
-              matching: find.byType(Scrollable),
-            )
-            .first,
-      );
-      await tester.tap(find.byKey(Key(chave)));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 500));
-    }
-
     await tester.tap(find.byKey(const Key('aulas-atalho-favoritos')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Favoritos'), findsWidgets);
+    expect(find.text('Crimes Contra a Família'), findsWidgets);
+
+    await tester.tap(find.text('Áreas'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Áreas de Aulas'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('aulas-atalho-recentes')),
+      -300,
+      scrollable: find
+          .descendant(
+            of: find.byType(CustomScrollView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.tap(find.byKey(const Key('aulas-atalho-recentes')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Recentes'), findsWidgets);
+    expect(find.text('Crimes Contra a Família'), findsWidgets);
+
+    await tester.tap(find.text('Áreas'));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('aulas-atalho-desempenho')),
+      -300,
+      scrollable: find
+          .descendant(
+            of: find.byType(CustomScrollView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.tap(find.byKey(const Key('aulas-atalho-desempenho')));
+    // Folha modal: um pump so com duracao constroi a folha ja no
+    // fim do relogio e a animacao de entrada comeca ali, com o X
+    // ainda fora da tela (y=903 em 844, build 165.4). Primeiro
+    // pump constroi e dispara a animacao, o segundo espera ela.
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('FAVORITOS'), findsOneWidget);
-    expect(find.byKey(const Key('aulas-favoritos-busca')), findsOneWidget);
-    expect(find.text('Crimes Contra a Família'), findsWidgets);
-    await voltarPaginaAtalho();
-    expect(find.text('FAVORITOS'), findsNothing);
-
-    await rolarAteAtalho('aulas-atalho-recentes');
-    expect(find.text('RECENTES'), findsOneWidget);
-    expect(find.byKey(const Key('aulas-recentes-busca')), findsOneWidget);
-    expect(find.text('Crimes Contra a Família'), findsWidgets);
-    await voltarPaginaAtalho();
-    expect(find.text('RECENTES'), findsNothing);
-
-    await rolarAteAtalho('aulas-atalho-desempenho');
-    expect(find.text('DESEMPENHO'), findsOneWidget);
-    expect(find.byKey(const Key('aulas-desempenho-busca')), findsOneWidget);
+    expect(find.text('Desempenho nas Aulas'), findsOneWidget);
     expect(find.text('INICIADAS'), findsOneWidget);
     expect(find.text('CONCLUÍDAS'), findsOneWidget);
-    await voltarPaginaAtalho();
-    // Fechou de verdade: sem isso a pagina continua por cima e
-    // o toque no atalho Em Alta bate na barreira dela.
-    expect(find.text('DESEMPENHO'), findsNothing);
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    // Fechou de verdade: sem isso a folha continua por cima e o
+    // toque no atalho Em Alta bate na barreira dela.
+    expect(find.text('Desempenho nas Aulas'), findsNothing);
 
-    await rolarAteAtalho('aulas-atalho-em alta');
-    expect(find.text('EM ALTA'), findsOneWidget);
-    expect(find.byKey(const Key('aulas-em-alta-busca')), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('aulas-atalho-em alta')),
+      -300,
+      scrollable: find
+          .descendant(
+            of: find.byType(CustomScrollView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.tap(find.byKey(const Key('aulas-atalho-em alta')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Aulas em Alta'), findsOneWidget);
     await tester.tap(find.text('Direito Penal').last);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('EM ALTA'), findsNothing);
+    expect(find.text('Aulas em Alta'), findsNothing);
     expect(find.textContaining('454 aulas em 43 matérias'), findsWidgets);
   });
 

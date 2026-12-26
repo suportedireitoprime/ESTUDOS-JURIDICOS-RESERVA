@@ -1078,7 +1078,7 @@ class _TelaInicioState extends State<TelaInicio> {
               gradient: const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xFFBE123C), _principal, Color(0xFF8F1028)],
+                colors: [Color(0xFFF43F5E), _principal, Color(0xFF8F1028)],
                 stops: [0, .55, 1],
               ),
               borderRadius: BorderRadius.circular(24),
@@ -1231,13 +1231,13 @@ class _TelaInicioState extends State<TelaInicio> {
               gradient: const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xFF155E75), Color(0xFF0E7490), Color(0xFF164E63)],
+                colors: [Color(0xFF00B8D9), Color(0xFF0891B2), Color(0xFF155E75)],
                 stops: [0, .55, 1],
               ),
               borderRadius: BorderRadius.circular(24),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF0E7490).withValues(alpha: .30),
+                  color: const Color(0xFF0891B2).withValues(alpha: .30),
                   blurRadius: 26,
                   offset: const Offset(0, 12),
                 ),
@@ -1410,12 +1410,12 @@ class SecaoResumosInicioVacatio extends StatelessWidget {
       // Ordem de Wesley em 2026-12-23, regra 525: Metodo
       // Conceitual, Mapas Mentais, Metodo Cornell, Metodo
       // Feynman, Tabelas Comparativas e Metodo Fluxogramas.
-      ('inicio-resumos-conceituais', 'Método\nConceitual', Icons.menu_book_outlined, Color(0xFF065F46), 'conceitos'),
-      ('inicio-resumos-mapas', 'Mapas\nMentais', Icons.hub_outlined, Color(0xFF5B21B6), null),
-      ('inicio-resumos-cornell', 'Método\nCornell', Icons.view_column_outlined, Color(0xFF1E40AF), 'cornell'),
-      ('inicio-resumos-feynman', 'Método\nFeynman', Icons.record_voice_over_outlined, Color(0xFF78350F), 'feynman'),
-      ('inicio-resumos-comparativas', 'Tabelas\nComparativas', Icons.table_chart_outlined, Color(0xFF9D174D), 'comparativas'),
-      ('inicio-resumos-fluxogramas', 'Método\nFluxogramas', Icons.account_tree_outlined, Color(0xFF365314), 'fluxograma'),
+      ('inicio-resumos-conceituais', 'Método\nConceitual', Icons.menu_book_outlined, Color(0xFF10B981), 'conceitos'),
+      ('inicio-resumos-mapas', 'Mapas\nMentais', Icons.hub_outlined, Color(0xFF8A2BE2), null),
+      ('inicio-resumos-cornell', 'Método\nCornell', Icons.view_column_outlined, Color(0xFF2563EB), 'cornell'),
+      ('inicio-resumos-feynman', 'Método\nFeynman', Icons.record_voice_over_outlined, Color(0xFFF59E0B), 'feynman'),
+      ('inicio-resumos-comparativas', 'Tabelas\nComparativas', Icons.table_chart_outlined, Color(0xFFDB2777), 'comparativas'),
+      ('inicio-resumos-fluxogramas', 'Método\nFluxogramas', Icons.account_tree_outlined, Color(0xFF65A30D), 'fluxograma'),
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const TituloSecaoVacatio('Resumos'),
@@ -1749,7 +1749,7 @@ class SecaoAprendaDoSeuJeitoVacatio extends StatelessWidget {
             icone: Icons.medication_outlined,
             titulo: 'Pílulas',
             texto: 'Um artigo por vez, em dois minutos',
-            cores: const [Color(0xFF5B21B6), Color(0xFF5B21B6), Color(0xFF4C1D95)],
+            cores: const [Color(0xFFB388FF), Color(0xFF8A2BE2), Color(0xFF5E17EB)],
             personagem: PersonagemPilulas2D(
                 key: Key('inicio-pilulas-personagem$sufixo'), tamanho: 76),
             onTap: () => onPilulas != null
@@ -1765,7 +1765,7 @@ class SecaoAprendaDoSeuJeitoVacatio extends StatelessWidget {
             icone: Icons.headphones_outlined,
             titulo: 'Matérias',
             texto: 'Coloque os fones e avance ouvindo',
-            cores: const [Color(0xFF9A3412), Color(0xFF9A3412), Color(0xFF7C2D12)],
+            cores: const [Color(0xFFFFB300), Color(0xFFFF7A00), Color(0xFFE65100)],
             personagem: PersonagemAudioaulas2D(
                 key: Key('inicio-audioaulas-personagem$sufixo'), tamanho: 76),
             onTap: () => onAudioaulas(context),
@@ -1776,7 +1776,7 @@ class SecaoAprendaDoSeuJeitoVacatio extends StatelessWidget {
             icone: Icons.library_music_outlined,
             titulo: 'Audiobooks',
             texto: 'Clássicos completos para ouvir',
-            cores: const [Color(0xFF134E4A), Color(0xFF134E4A), Color(0xFF042F2E)],
+            cores: const [Color(0xFF00E5C3), Color(0xFF00BFA6), Color(0xFF00897B)],
             personagem: PersonagemBiblioteca2D(
                 key: Key('inicio-audiobooks-personagem$sufixo'), tamanho: 76),
             onTap: () => onAudiobooks?.call(context),
@@ -1787,7 +1787,7 @@ class SecaoAprendaDoSeuJeitoVacatio extends StatelessWidget {
             icone: Icons.gavel_outlined,
             titulo: 'Súmulas',
             texto: 'Ouça cada súmula explicada',
-            cores: const [Color(0xFF9F1239), Color(0xFF9F1239), Color(0xFF881337)],
+            cores: const [Color(0xFFFF5252), Color(0xFFE61942), Color(0xFFB3002D)],
             personagem: PersonagemSumulas2D(
                 key: Key('inicio-sumulas-personagem$sufixo'), tamanho: 76),
             onTap: () => abrirUmaVezAudioEstudos(
@@ -1801,7 +1801,7 @@ class SecaoAprendaDoSeuJeitoVacatio extends StatelessWidget {
             icone: Icons.menu_book_outlined,
             titulo: 'Lei Seca',
             texto: 'Ouça a lei artigo por artigo',
-            cores: const [Color(0xFF1E40AF), Color(0xFF1E40AF), Color(0xFF1E3A8A)],
+            cores: const [Color(0xFF60A5FA), Color(0xFF2563EB), Color(0xFF1E3A8A)],
             personagem: PersonagemLeiSeca2D(
                 key: Key('inicio-lei-seca-personagem$sufixo'), tamanho: 76),
             onTap: () => abrirUmaVezAudioEstudos(
@@ -1974,17 +1974,6 @@ class SecaoAprendaDoSeuJeitoVacatio extends StatelessWidget {
                                             ),
                                           ),
                                         ),
-                                        const SizedBox(height: 4),
-                                        Text(texto,
-                                            key: Key('$chave-descricao$sufixoChave'),
-                                            maxLines: 3,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                                fontSize: 9,
-                                                fontWeight: FontWeight.w600,
-                                                letterSpacing: 0,
-                                                height: 1.18,
-                                                color: Color(0xE6FFFFFF))),
                                       ],
                                     ),
                                   ),

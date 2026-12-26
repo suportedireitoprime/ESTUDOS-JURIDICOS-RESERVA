@@ -650,15 +650,13 @@ void main() {
         reason: 'abaixo da dobra nao pode animar');
   });
 
-  // Regra 584 em Ferramentas, sobre a 419: cena e icone
-  // parados na pose pronta de 0,55, sem flutuar nem balancar
-  // em card nenhum, central ou vizinho.
+  // Regra 419 em Ferramentas: so o central flutua e anima a
+  // cena, vizinho na pose parada de 0,55.
   test('ferramentas so card central flutua', () {
     final fonte =
         File('lib/ferramentas_carrossel.dart').readAsStringSync();
-    expect(fonte, contains('const faseIcone = .55;'));
-    expect(fonte, contains('const sobe = 0.0;'));
-    expect(fonte, isNot(contains('central ? -4 * math.sin')));
+    expect(fonte, contains('final central = distancia < .5;'));
+    expect(fonte, contains('central ? -4 * math.sin(math.pi * faseIcone) : 0.0'));
   });
 
   // Regra 421: folha por cima para o autoavanco do carrossel

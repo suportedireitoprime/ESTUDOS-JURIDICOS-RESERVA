@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'motion_navegacao_estudos.dart';
 import 'auth_config.dart';
 import 'capa_lei.dart';
 import 'design_vacatio.dart' show alturaPainelImagemEstudos;
@@ -1241,9 +1242,9 @@ class _ListaSumulasPadraoState extends State<_ListaSumulasPadrao> {
     final filtroExtra = _situacao.isNotEmpty || _ramo.isNotEmpty;
     return Stack(
       children: [
-        RefreshIndicator(
-          onRefresh: _recarregar,
-          child: CustomScrollView(
+        AtualizarLiquidoMotion(
+          aoAtualizar: _recarregar,
+          filho: CustomScrollView(
         controller: _rolagem,
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
@@ -1393,15 +1394,18 @@ class _ListaSumulasPadraoState extends State<_ListaSumulasPadrao> {
         padding: EdgeInsets.symmetric(horizontal: margem),
         sliver: SliverList.list(
           children: [
-            for (var i = 0; i < 5; i++)
-              Container(
-                height: 84,
-                margin: const EdgeInsets.only(bottom: 8),
-                decoration: BoxDecoration(
-                  color: corSuperficieLista,
-                  borderRadius: BorderRadius.circular(18),
-                ),
-              ),
+            EsqueletoBrilhoMotion(
+              carregando: true,
+              corBase: corSuperficieLista,
+              filho: const SizedBox.shrink(),
+              esqueleto: Column(children: [
+                for (var i = 0; i < 5; i++)
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 8),
+                    child: CaixaEsqueletoMotion(altura: 84, raio: 18),
+                  ),
+              ]),
+            ),
           ],
         ),
       );
@@ -1429,9 +1433,14 @@ class _ListaSumulasPadraoState extends State<_ListaSumulasPadrao> {
                   style: TextStyle(color: _muted),
                 ),
                 const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: _recarregar,
-                  child: const Text('Tentar de novo'),
+                BotaoMagneticoMotion(
+                  aoTocar: _recarregar,
+                  alcance: 6,
+                  preenchimento: const EdgeInsets.symmetric(
+                      horizontal: 18, vertical: 12),
+                  rotuloSemantico: 'Tentar de novo',
+                  filho: const Text('Tentar de novo',
+                      style: TextStyle(color: Colors.white)),
                 ),
               ],
             ),
@@ -1464,11 +1473,16 @@ class _ListaSumulasPadraoState extends State<_ListaSumulasPadrao> {
               padding: const EdgeInsets.symmetric(vertical: 18),
               child: Center(
                 child: _erro != null
-                    ? FilledButton(
-                        onPressed: _mais,
-                        child: const Text('Tentar carregar mais'),
+                    ? BotaoMagneticoMotion(
+                        aoTocar: _mais,
+                        alcance: 6,
+                        preenchimento: const EdgeInsets.symmetric(
+                            horizontal: 18, vertical: 12),
+                        rotuloSemantico: 'Tentar carregar mais',
+                        filho: const Text('Tentar carregar mais',
+                            style: TextStyle(color: Colors.white)),
                       )
-                    : const CircularProgressIndicator(color: _verde),
+                    : const CarregandoGotasMotion(tamanho: 44, cor: _verde),
               ),
             );
           }

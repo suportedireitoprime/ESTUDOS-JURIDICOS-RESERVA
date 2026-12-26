@@ -65,6 +65,7 @@ import 'main.dart';
 import 'rotas_deferred.dart';
 
 import 'capa_lei.dart';
+import 'motion_navegacao_estudos.dart';
 
 
 class TelaLeiAberta extends StatefulWidget {
@@ -127,11 +128,8 @@ class _TelaLeiAbertaState extends State<TelaLeiAberta> {
   Set<String> _favoritos = {};
   bool _salvoOffline = false;
   List<Artigo> _artigosOffline = const [];
-  // Lista precarregada no toque do card entra no primeiro
-  // quadro, sem Artigos (0) nem texto de carregando.
-  late List<Artigo> _artigosBanco =
-      LeisEmbutidas.pronta(widget.lei) ?? const [];
-  late bool _carregandoBanco = _artigosBanco.isEmpty;
+  List<Artigo> _artigosBanco = const [];
+  bool _carregandoBanco = true;
   String? _erroBanco;
   double _fonte = 17;
   int _limiteArtigos = 100;
@@ -303,7 +301,7 @@ class _TelaLeiAbertaState extends State<TelaLeiAberta> {
       if (mounted) setState(() => _carregandoBanco = false);
       return;
     }
-    if (mounted && _artigosBanco.isEmpty) {
+    if (mounted) {
       setState(() {
         _carregandoBanco = true;
         _erroBanco = null;
@@ -634,11 +632,11 @@ class _TelaLeiAbertaState extends State<TelaLeiAberta> {
       ]),
     );
     if (!oculto && ancestrais.isEmpty) return cabecalho;
-    return AnimatedSize(
-      duration: const Duration(milliseconds: 260),
-      curve: Curves.easeOutCubic,
-      alignment: Alignment.bottomCenter,
-      child: oculto
+    return TamanhoMovimentoMotion(
+      duracao: const Duration(milliseconds: 260),
+      curva: Curves.easeOutCubic,
+      alinhamento: Alignment.bottomCenter,
+      filho: oculto
           ? SizedBox.shrink(key: ValueKey('hierarquia-oculta-$indice'))
           : KeyedSubtree(
               key: ValueKey('hierarquia-visivel-$indice'), child: cabecalho),
@@ -1350,9 +1348,7 @@ class _TelaLeiAbertaState extends State<TelaLeiAberta> {
                             Flexible(
                               child: Text(
                                   aba == 'Artigos'
-                                      ? (base.isEmpty
-                                          ? 'Artigos'
-                                          : 'Artigos (${base.length})')
+                                      ? 'Artigos (${base.length})'
                                       : aba == 'Favoritos'
                                           ? 'Favoritos (${favoritosLei.length})'
                                           : aba,
@@ -1441,7 +1437,7 @@ class _TelaLeiAbertaState extends State<TelaLeiAberta> {
                       (_busca.isNotEmpty
                           ? 'Nenhum artigo nesta lei com esse termo.'
                           : _carregandoBanco
-                              ? ''
+                              ? 'Carregando artigos desta lei...'
                               : 'Nenhum artigo encontrado para esta lei agora.'),
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: corMutedTexto)),

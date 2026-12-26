@@ -1,6 +1,6 @@
-// Chat Jurídico, separado do Horus.
+// Chat Jurídico do Vacatio, separado do Horus.
 //
-// Conversão da rota /chat-juridico do aplicativo real, que abre o
+// Conversão da rota /chat-juridico do Vacatio real, que abre o
 // AssistenteOverlay em tela cheia: cabeçalho em degradê vinho com voltar,
 // análise em tempo real e histórico, estado vazio com sugestões, conversa
 // com markdown e fontes, histórico local persistido e trava Premium.
@@ -10,6 +10,7 @@
 // simples próprio, negrito, itálico, código, listas, títulos, tabelas e
 // links clicáveis.
 import 'registro_erros.dart';
+import 'motion_estudo_estudos.dart';
 import 'tema_estudos.dart' show leadingBotaoVoltarEstudos, larguraLeadingBotaoVoltarEstudos, BotaoVoltarEstudos;
 import 'dart:async';
 import 'dart:convert';
@@ -34,7 +35,7 @@ import 'captura_audio.dart';
 import 'chat_praticar.dart';
 import 'voz_vacatio.dart';
 
-// Identidade visual, mesma do aplicativo real. Nada de verde WhatsApp
+// Identidade Vacatio, mesma do aplicativo real. Nada de verde WhatsApp
 // aqui, verde é só do Horus em horus.dart.
 const _principal = Color(0xFFE61942);
 const _fundo = Color(0xFF181819);
@@ -55,7 +56,7 @@ const tamanhoFonteSubtituloRespostaChatJuridico = 17.0;
 const tamanhoFonteTabelaRespostaChatJuridico = 14.0;
 const tamanhoFonteCodigoRespostaChatJuridico = 14.0;
 
-/// Mesma chave do aplicativo real, chat_juridico_hist_v2.
+/// Mesma chave do Vacatio real, chat_juridico_hist_v2.
 const chaveHistoricoChatJuridico = 'chat_juridico_hist_v2';
 
 /// Sugestões reais do AssistenteOverlay, sorteadas de 4 em 4 ao abrir.
@@ -1654,15 +1655,11 @@ class _TelaChatJuridicoState extends State<TelaChatJuridico> {
         final palavras = resposta.texto.split(RegExp(r'(?<=\s)'));
         var acumulado = '';
         for (var i = 0; i < palavras.length; i++) {
-          if (_pararRevelacao || !mounted) break;
+          if (_pararRevelacao) break;
           acumulado += palavras[i];
           if (i % 3 == 2 || i == palavras.length - 1) {
             mostrarParcial(acumulado);
-            // Sem espera depois do ultimo trecho: ela so atrasava
-            // o fechamento e deixava timer pendente na saida.
-            if (i != palavras.length - 1) {
-              await Future<void>.delayed(const Duration(milliseconds: 24));
-            }
+            await Future<void>.delayed(const Duration(milliseconds: 24));
           }
         }
       }
@@ -2160,6 +2157,15 @@ class _TelaChatJuridicoState extends State<TelaChatJuridico> {
                         fontWeight: FontWeight.w400,
                         color: Colors.white)),
               ),
+            const Align(
+              alignment: Alignment.centerRight,
+              child: TiquesEntregaMotion(
+                estado: EstadoEntregaEstudos.entregue,
+                tamanho: 16,
+                cor: _muted,
+                corLida: _principal,
+              ),
+            ),
           ]),
         ),
       );
@@ -3126,6 +3132,31 @@ class _IndicadorDigitandoState extends State<_IndicadorDigitando>
               ),
             ),
             const SizedBox(height: 8),
+            // Motion studio: as mesmas fases reais do indicador,
+            // em etapas do assistente, e o balao digitando.
+            EtapasAssistenteMotion(
+              cor: _principal,
+              etapas: [
+                for (var i = 0; i < _fases.length; i++)
+                  EtapaAssistenteEstudos(
+                    _fases[i].$1,
+                    i < _fase
+                        ? EstadoEtapaEstudos.feita
+                        : i == _fase
+                            ? EstadoEtapaEstudos.rodando
+                            : EstadoEtapaEstudos.esperando,
+                    detalhe: _fases[i].$2,
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: BalaoDigitandoMotion(
+                corPonto: _principal,
+                rotuloDigitando: 'Professor digitando',
+              ),
+            ),
           ],
         ]),
       ),

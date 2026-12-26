@@ -32,6 +32,7 @@ import 'catalogo_rotas.dart';
 import 'google_servicos.dart';
 import 'google_leitura.dart';
 import 'google_lugares.dart';
+import 'motion_cenas_estudos.dart';
 import 'videoaula_artigo.dart';
 import 'busca_buraco_negro.dart';
 import 'busca_universal.dart';
@@ -1306,7 +1307,15 @@ class _TelaMeusLembretesVacatioState extends State<TelaMeusLembretesVacatio> {
                   child: Column(children: [
                     Icon(Icons.auto_awesome_outlined,
                         size: 40, color: corMutedTexto.withValues(alpha: .5)),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 8),
+                    // Fatia decorativa motion: floreio de papel
+                    // no estado vazio, uma vez so, sem loop.
+                    FloreioMotion(
+                      visivel: true,
+                      cor: corNovo,
+                      tamanho: const Size(220, 48),
+                    ),
+                    const SizedBox(height: 4),
                     const Text('Ainda sem lembretes nesta categoria.',
                         style: TextStyle(fontSize: 14, color: corMutedTexto)),
                   ]),

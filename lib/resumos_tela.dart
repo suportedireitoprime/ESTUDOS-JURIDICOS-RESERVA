@@ -89,9 +89,22 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
       _rolagemAreasCache ??= ScrollController();
   FocusNode? _focoBuscaCache;
   FocusNode get _focoBusca => _focoBuscaCache ??= FocusNode();
+  // Regra 647: busca da lista de temas com foco proprio.
+  // Reusar o foco do painel ao trocar de layout na mesma
+  // tela fazia o campo focado mudar de lugar na arvore,
+  // mesmo risco do erro ancestor da regra 643.
+  FocusNode? _focoBuscaTemasCache;
+  FocusNode get _focoBuscaTemas => _focoBuscaTemasCache ??= FocusNode();
   // Filtro da lista aberta no padrao das Pilulas, Todos,
   // Concluidos e Favoritos. Preguicoso igual aos campos acima,
   // para a tela ja aberta no preview nao quebrar no hot reload.
+  // Categoria do piloto Feynman regra 645, preguicosa igual aos
+  // campos acima para a tela aberta no preview nao quebrar.
+  String? _categoriaFeynmanCache;
+  String get _categoriaFeynman => _categoriaFeynmanCache ??= 'materias';
+  set _categoriaFeynman(String valor) => _categoriaFeynmanCache = valor;
+  bool get _ehFeynman =>
+      metodoCanonicoResumo(widget.metodoInicial) == 'feynman';
   String? _filtroTemasCache;
   String get _filtroTemas => _filtroTemasCache ??= 'todos';
   set _filtroTemas(String valor) => _filtroTemasCache = valor;
@@ -136,6 +149,7 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
     _buscaController.dispose();
     _rolagemAreasCache?.dispose();
     _focoBuscaCache?.dispose();
+    _focoBuscaTemasCache?.dispose();
     super.dispose();
   }
 
@@ -366,6 +380,7 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
       unawaited(carregarMateriaResumosR2(area));
     }
     _buscaController.clear();
+    _focoBuscaCache?.unfocus();
     setState(() {
       _areaAberta = area;
       _temas = const [];
@@ -416,6 +431,7 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
 
   void _fecharArea() {
     _buscaController.clear();
+    _focoBuscaTemasCache?.unfocus();
     setState(() {
       _areaAberta = null;
       _busca = '';
@@ -738,6 +754,16 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
             'Método',
             'Fluxogramas',
             'Se acontecer isso, o caminho é este.'
+          ),
+        'mapas' => (
+            'Método',
+            'Mapas Mentais',
+            'O artigo inteiro em ramos, de uma vez.'
+          ),
+        'palacio' => (
+            'Método',
+            'Palácio da Memória',
+            'Guarde cada regra num lugar do palácio.'
           ),
         _ => ('Método', 'Conceitual', 'Domine os conceitos. Fixe o essencial.'),
       };
@@ -1238,6 +1264,92 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
     );
   }
 
+
+  /// Piloto Feynman regra 645, ordem de Wesley em 2026-12-25:
+  /// layout minimalista do meu jeito, clicou no metodo abre
+  /// direto, menu de alternancia no topo Matérias, Lei Seca e
+  /// Sumulas, card so com titulo sem descricao, organizado
+  /// direto para clicar e ver. Busca e atalhos do painel ficam,
+  /// sem poluir. So o Feynman muda, outros metodos como estao
+  /// ate ele aprovar o piloto e mandar escalar.
+  Widget _alternanciaFeynman() => FiltrosListaAudioEstudos(
+        selecionado: _categoriaFeynman,
+        cor: _corMetodo,
+        chavePrefixo: 'resumos-feynman-categoria',
+        rotulos: const [
+          ('materias', 'Matérias'),
+          ('lei-seca', 'Lei Seca'),
+          ('sumulas', 'Súmulas'),
+        ],
+        onSelecionar: (valor) => setState(() => _categoriaFeynman = valor),
+      );
+
+  Widget _linhaTituloResumo({
+    required String chave,
+    required String titulo,
+    required IconData icone,
+    required Color cor,
+    required VoidCallback? onTap,
+  }) =>
+      Padding(
+        padding: const EdgeInsets.only(bottom: 9),
+        child: ItemListaAudioEstudos(
+          chaveItem: Key(chave),
+          titulo: titulo,
+          cor: cor,
+          icone: icone,
+          alturaMinima: 64,
+          onTap: onTap,
+        ),
+      );
+
+  /// Lei Seca em lista: categorias reais do catalogo, sem
+  /// Sumulas que tem aba propria, toque abrindo a categoria
+  /// real pelo mesmo destino do Explorar Catalogo.
+  Widget _listaLeiSecaFeynman() => Column(
+        key: const Key('resumos-feynman-lei-seca'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final item in itensCatalogoVacatio)
+            if (item.nome != 'Súmulas')
+              _linhaTituloResumo(
+                chave: 'resumos-feynman-lei-${item.nome}',
+                titulo: item.nome,
+                icone: item.icone,
+                cor: item.cor,
+                onTap: widget.onAbrirLegislacao == null
+                    ? null
+                    : () => widget.onAbrirLegislacao!(item.nome),
+              ),
+        ],
+      );
+
+  /// Sumulas em lista por colecao real, toque abrindo a
+  /// Jurisprudencia pelo mesmo destino do catalogo.
+  Widget _listaSumulasFeynman() => Column(
+        key: const Key('resumos-feynman-sumulas'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final nome in const [
+            'Súmulas Vinculantes',
+            'STF',
+            'STJ',
+            'TST',
+            'TSE',
+            'STM',
+          ])
+            _linhaTituloResumo(
+              chave: 'resumos-feynman-sumula-$nome',
+              titulo: nome,
+              icone: Icons.balance,
+              cor: const Color(0xFF8B5CF6),
+              onTap: widget.onAbrirLegislacao == null
+                  ? null
+                  : () => widget.onAbrirLegislacao!('Súmulas'),
+            ),
+        ],
+      );
+
   Widget _telaAreas(BuildContext context) {
     final desktop = MediaQuery.sizeOf(context).width >= 1024;
     final margem = desktop ? 32.0 : 16.0;
@@ -1257,12 +1369,23 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (!buscando) ...[
+                if (!buscando && _ehFeynman) ...[
+                    _alternanciaFeynman(),
+                    const SizedBox(height: 18),
+                    if (_categoriaFeynman == 'materias') ...[
+                      _continuarEstudando(),
+                      const SizedBox(height: 22),
+                    ],
+                  ] else if (!buscando) ...[
                     _continuarEstudando(),
                     const SizedBox(height: 22),
                   ],
                   if (buscando)
                     _resultadosDaBusca()
+                  else if (_ehFeynman && _categoriaFeynman == 'lei-seca')
+                    _listaLeiSecaFeynman()
+                  else if (_ehFeynman && _categoriaFeynman == 'sumulas')
+                    _listaSumulasFeynman()
                   else if (_carregando && _areas.isEmpty)
                     const EsqueletoListaAudioEstudos()
                   else if (_erro)
@@ -1280,40 +1403,56 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
                     // no carrossel e na folha do Ver todos.
                     if (!buscando) ...[
                       _secaoAreasCarrosselResumos(),
-                      const SizedBox(height: 24),
-                      ExplorarCatalogoVacatio(
-                        contagens: widget.contagensLegislacao,
-                        corDestaque: _corMetodo,
-                        onVerTodos: widget.onVerTodaLegislacao,
-                        onItem: widget.onAbrirLegislacao == null
-                            ? null
-                            : (item) =>
-                                widget.onAbrirLegislacao!(item.nome),
-                      ),
+                      // Regra 646, correcao de Wesley em 2026-12-25
+                      // as 22h55 pelo print: Explorar Catalogo
+                      // continua fora do piloto Feynman de verdade,
+                      // nem o respiro dele fica. So os outros
+                      // metodos mostram o catalogo, como estavam.
+                      if (!_ehFeynman) ...[
+                        const SizedBox(height: 24),
+                        ExplorarCatalogoVacatio(
+                          contagens: widget.contagensLegislacao,
+                          corDestaque: _corMetodo,
+                          onVerTodos: widget.onVerTodaLegislacao,
+                          onItem: widget.onAbrirLegislacao == null
+                              ? null
+                              : (item) =>
+                                  widget.onAbrirLegislacao!(item.nome),
+                        ),
+                      ],
                       if (_ehConceituais) ...[
                         const SizedBox(height: 24),
                         _secaoConceituaisCodigoPenal(),
                       ],
-                      if (widget.metodoInicial == 'cornell') ...[
+                      if (metodoCanonicoResumo(widget.metodoInicial) == 'cornell') ...[
                         const SizedBox(height: 24),
                         const SecaoCornellCodigoPenal(),
                       ],
-                      if (widget.metodoInicial == 'feynman') ...[
+                      if (metodoCanonicoResumo(widget.metodoInicial) == 'feynman') ...[
                         const SizedBox(height: 24),
                         const SecaoFeynmanCodigoPenal(),
                       ],
-                      if (widget.metodoInicial == 'fluxograma') ...[
+                      if (metodoCanonicoResumo(widget.metodoInicial) == 'fluxograma') ...[
                         const SizedBox(height: 24),
                         const SecaoFluxogramaCodigoPenal(),
                       ],
-                      if (widget.metodoInicial == 'sq3r') ...[
+                      if (metodoCanonicoResumo(widget.metodoInicial) == 'sq3r') ...[
                         const SizedBox(height: 24),
                         const SecaoSq3rCodigoPenal(),
                       ],
-                      if (widget.metodoInicial == 'comparativas') ...[
+                      if (metodoCanonicoResumo(widget.metodoInicial) == 'comparativas') ...[
                         const SizedBox(height: 24),
                         const SecaoComparativasCodigoPenal(),
                       ],
+                      // Lei Seca por artigo em todos os formatos,
+                      // regra 656: secao propria com alternancia
+                      // dos 8 formatos, lei e artigo publicados
+                      // em resumos_lei_seca_metodos, vazio
+                      // honesto e sem Gerar com IA. O piloto CP
+                      // 1 a 5 acima continua como estava.
+                      const SizedBox(height: 24),
+                      SecaoResumosLeiSeca(
+                          metodoInicial: widget.metodoInicial),
                     ],
                   ],
               ],
@@ -1844,7 +1983,7 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
                   controller: _buscaController,
                   dica: 'Buscar tema ou tópico',
                   cor: _corMetodo,
-                  focusNode: _focoBusca,
+                  focusNode: _focoBuscaTemas,
                   onChanged: _aoBuscar,
                   chaveCampo: const Key('resumos-busca'),
                 ),

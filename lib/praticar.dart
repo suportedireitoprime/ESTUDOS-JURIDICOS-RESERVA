@@ -12,6 +12,7 @@
 // /praticar/:leiSlug/sessao. A entrada /praticar continua em
 // lib/estudar.dart e navega para estas telas com o contexto da lei.
 import 'registro_erros.dart';
+import 'motion_estudo_estudos.dart';
 import 'dart:convert';
 import 'dart:math';
 
@@ -1633,6 +1634,23 @@ class _TelaPraticarAreaVacatioState extends State<TelaPraticarAreaVacatio> {
                         ),
                       ),
                     ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                // Motion studio: nivel pela precisao real da area e
+                // bau que so abre no nivel mais alto.
+                BarraNivelMotion(
+                    pontos: progressoArea, pontosPorNivel: 40),
+                const SizedBox(height: 12),
+                Center(
+                  child: BauTesouroMotion(
+                    aberto: tierAtual == _tiersConquista.length - 1,
+                    recompensa: Text(tier.nome,
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700)),
+                    largura: 150,
+                    rotuloSemantico: 'Conquista ${tier.nome}',
                   ),
                 ),
                 const SizedBox(height: 16),

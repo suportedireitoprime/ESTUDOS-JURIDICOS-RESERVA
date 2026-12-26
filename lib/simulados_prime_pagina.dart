@@ -8,6 +8,7 @@
 import 'dart:convert';
 
 import 'registro_erros.dart';
+import 'motion_estudo_estudos.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -915,6 +916,26 @@ class _State extends State<TelaSimuladosPrimePagina> {
                   ],
                 ),
               ),
+              const SizedBox(height: 18),
+              // Motion studio: nivel pelos acertos reais e ranking
+              // das sessoes reais, maior pontuacao primeiro.
+              BarraNivelMotion(pontos: _acertos, pontosPorNivel: 50),
+              if (_historico.isNotEmpty) ...[
+                const SizedBox(height: 18),
+                RankingMotion(
+                  entradas: [
+                    for (final h in ([..._historico]
+                          ..sort((a, b) =>
+                              _i(b['acertos']).compareTo(_i(a['acertos']))))
+                        .take(5))
+                      EntradaRankingEstudos(
+                        id: '${h['simulado_id']}',
+                        nome: '${h['simulado_id']}',
+                        pontos: _i(h['acertos']),
+                      ),
+                  ],
+                ),
+              ],
               const SizedBox(height: 18),
               const Text(
                 'Sessões',

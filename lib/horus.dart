@@ -9,12 +9,12 @@
 // alerta, realtime do vínculo e status lido de horus_whatsapp_users,
 // profiles e horus_user_stats. O verde WhatsApp vive só nesta tela.
 import 'registro_erros.dart';
-import 'temporizador_contagem.dart';
 import 'tema_estudos.dart'
     show
         AssinaturaRelogioEstudos,
         BotaoVoltarEstudos,
         RelogioCompartilhadoEstudos;
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -28,6 +28,7 @@ import 'auth_config.dart';
 import 'captura_audio.dart';
 import 'design_vacatio.dart' show PesoNormalSemNegritoForcadoEstudos;
 import 'horus_modelos.dart';
+import 'motion_cenas_estudos.dart';
 export 'horus_modelos.dart';
 import 'conta_planos.dart' show TelaPlanosVacatio;
 import 'professor.dart'
@@ -99,8 +100,6 @@ bool pdfDentroLimiteHorus({required int bytes, required int paginas}) =>
     paginas > 0 &&
     paginas <= limitePdfHorusPaginas;
 
-
-
 class HorusException implements Exception {
   const HorusException(this.mensagem);
   final String mensagem;
@@ -129,73 +128,94 @@ class InfoHorus {
 /// Funções reais da aba Funções.
 const funcoesHorus = <InfoHorus>[
   InfoHorus(
-      'Enviar mensagem',
-      'Mande qualquer dúvida por texto no WhatsApp e receba resposta na hora.',
-      Icons.send,
-      Color(0xFF34D399)),
+    'Enviar mensagem',
+    'Mande qualquer dúvida por texto no WhatsApp e receba resposta na hora.',
+    Icons.send,
+    Color(0xFF34D399),
+  ),
   InfoHorus(
-      'Áudio por voz',
-      'Grave um áudio explicando sua dúvida. O Horus entende e responde em áudio também.',
-      Icons.mic,
-      Color(0xFF38BDF8)),
+    'Áudio por voz',
+    'Grave um áudio explicando sua dúvida. O Horus entende e responde em áudio também.',
+    Icons.mic,
+    Color(0xFF38BDF8),
+  ),
   InfoHorus(
-      'Ler PDF',
-      'Envie 1 PDF por vez, ate 20 MB e 100 paginas, e peca resumo, correcao ou explicacao.',
-      Icons.description_outlined,
-      Color(0xFFFB7185)),
+    'Ler PDF',
+    'Envie 1 PDF por vez, ate 20 MB e 100 paginas, e peca resumo, correcao ou explicacao.',
+    Icons.description_outlined,
+    Color(0xFFFB7185),
+  ),
   InfoHorus(
-      'Ler imagem',
-      'Envie foto do caderno, prova ou documento, ele lê e comenta.',
-      Icons.image_outlined,
-      Color(0xFFA78BFA)),
+    'Ler imagem',
+    'Envie foto do caderno, prova ou documento, ele lê e comenta.',
+    Icons.image_outlined,
+    Color(0xFFA78BFA),
+  ),
   InfoHorus(
-      'Dúvidas jurídicas',
-      'Explica artigos, súmulas, jurisprudência e conceitos de forma simples.',
-      Icons.gavel,
-      Color(0xFFFBBF24)),
+    'Dúvidas jurídicas',
+    'Explica artigos, súmulas, jurisprudência e conceitos de forma simples.',
+    Icons.gavel,
+    Color(0xFFFBBF24),
+  ),
   InfoHorus(
-      'Explicar lição',
-      'Peça explicação passo a passo de qualquer conteúdo que estiver estudando.',
-      Icons.menu_book_outlined,
-      Color(0xFF22D3EE)),
+    'Explicar lição',
+    'Peça explicação passo a passo de qualquer conteúdo que estiver estudando.',
+    Icons.menu_book_outlined,
+    Color(0xFF22D3EE),
+  ),
 ];
 
 /// Alertas reais da aba Alertas, com a chave de notif_prefs no título
 /// interno da lista paralela chavesAlertasHorus, mesma ordem.
 const alertasHorus = <InfoHorus>[
-  InfoHorus('Radar de Leis', 'Novas leis e decretos publicados no DOU.',
-      Icons.radio, Color(0xFFA78BFA)),
   InfoHorus(
-      'Boletim jurídico diário',
-      'Resumo diário das principais notícias do Direito.',
-      Icons.newspaper_outlined,
-      Color(0xFF38BDF8)),
+    'Radar de Leis',
+    'Novas leis e decretos publicados no DOU.',
+    Icons.radio,
+    Color(0xFFA78BFA),
+  ),
   InfoHorus(
-      'Boletim de leis diárias',
-      'Boletim em vídeo das leis publicadas no dia.',
-      Icons.gavel,
-      Color(0xFFFBBF24)),
+    'Boletim jurídico diário',
+    'Resumo diário das principais notícias do Direito.',
+    Icons.newspaper_outlined,
+    Color(0xFF38BDF8),
+  ),
   InfoHorus(
-      'Novos artigos do blog',
-      'Aviso sempre que um novo post for publicado.',
-      Icons.menu_book_outlined,
-      Color(0xFF22D3EE)),
+    'Boletim de leis diárias',
+    'Boletim em vídeo das leis publicadas no dia.',
+    Icons.gavel,
+    Color(0xFFFBBF24),
+  ),
   InfoHorus(
-      'Atualizações do aplicativo',
-      'Novidades, novas versões e melhorias.',
-      Icons.rocket_launch_outlined,
-      Color(0xFF34D399)),
+    'Novos artigos do blog',
+    'Aviso sempre que um novo post for publicado.',
+    Icons.menu_book_outlined,
+    Color(0xFF22D3EE),
+  ),
   InfoHorus(
-      'Mudança em artigo favorito',
-      'Quando um artigo que você favoritou for alterado.',
-      Icons.star_outline,
-      Color(0xFFFB7185)),
+    'Atualizações do aplicativo',
+    'Novidades, novas versões e melhorias.',
+    Icons.rocket_launch_outlined,
+    Color(0xFF34D399),
+  ),
+  InfoHorus(
+    'Mudança em artigo favorito',
+    'Quando um artigo que você favoritou for alterado.',
+    Icons.star_outline,
+    Color(0xFFFB7185),
+  ),
 ];
 
 /// Capacidades do Início do APP.PRIME, com trava Premium igual ao real.
 class CapacidadeHorus {
-  const CapacidadeHorus(this.chave, this.rotulo, this.descricao, this.icone,
-      this.cor, this.premium);
+  const CapacidadeHorus(
+    this.chave,
+    this.rotulo,
+    this.descricao,
+    this.icone,
+    this.cor,
+    this.premium,
+  );
   final String chave;
   final String rotulo;
   final String descricao;
@@ -205,18 +225,38 @@ class CapacidadeHorus {
 }
 
 const capacidadesHorus = <CapacidadeHorus>[
-  CapacidadeHorus('texto', 'Texto',
-      'Receber e responder mensagens de texto no WhatsApp.',
-      Icons.text_fields, Color(0xFF0EA5E9), false),
-  CapacidadeHorus('audio', 'Áudio',
-      'Transcrever e entender áudios enviados no WhatsApp.', Icons.mic,
-      Color(0xFF22C55E), true),
-  CapacidadeHorus('pdf', 'PDF',
-      'Ler e analisar arquivos PDF enviados no chat.',
-      Icons.description_outlined, Color(0xFFEC4899), true),
-  CapacidadeHorus('imagem', 'Imagem',
-      'Interpretar fotos, prints e documentos por imagem.',
-      Icons.image_outlined, Color(0xFF8B5CF6), true),
+  CapacidadeHorus(
+    'texto',
+    'Texto',
+    'Receber e responder mensagens de texto no WhatsApp.',
+    Icons.text_fields,
+    Color(0xFF0EA5E9),
+    false,
+  ),
+  CapacidadeHorus(
+    'audio',
+    'Áudio',
+    'Transcrever e entender áudios enviados no WhatsApp.',
+    Icons.mic,
+    Color(0xFF22C55E),
+    true,
+  ),
+  CapacidadeHorus(
+    'pdf',
+    'PDF',
+    'Ler e analisar arquivos PDF enviados no chat.',
+    Icons.description_outlined,
+    Color(0xFFEC4899),
+    true,
+  ),
+  CapacidadeHorus(
+    'imagem',
+    'Imagem',
+    'Interpretar fotos, prints e documentos por imagem.',
+    Icons.image_outlined,
+    Color(0xFF8B5CF6),
+    true,
+  ),
 ];
 
 const capacidadesPadraoHorus = <String, bool>{
@@ -228,7 +268,12 @@ const capacidadesPadraoHorus = <String, bool>{
 
 class PaisHorus {
   const PaisHorus(
-      this.nome, this.codigo, this.ddi, this.bandeira, this.exemplo);
+    this.nome,
+    this.codigo,
+    this.ddi,
+    this.bandeira,
+    this.exemplo,
+  );
   final String nome;
   final String codigo;
   final String ddi;
@@ -368,26 +413,26 @@ class StatusHorus {
   }
 
   Map<String, dynamic> toJson() => {
-        'logado': logado,
-        'nomePerfil': nomePerfil,
-        'telefone': telefone,
-        'verificadoEm': verificadoEm,
-        'nomePreferido': nomePreferido,
-        'apelido': apelido,
-        'apelidoAtivo': apelidoAtivo,
-        'alertas': alertas,
-        'optInLeis': optInLeis,
-        'optInBlog': optInBlog,
-        'optInLembretes': optInLembretes,
-        'premium': premium,
-        'planoAtual': planoAtual,
-        'totalQuestoes': totalQuestoes,
-        'diasStreak': diasStreak,
-        'materiaMaisEstudada': materiaMaisEstudada,
-        'usuarioId': usuarioId,
-        'email': email,
-        'onboardingConcluido': onboardingConcluido,
-      };
+    'logado': logado,
+    'nomePerfil': nomePerfil,
+    'telefone': telefone,
+    'verificadoEm': verificadoEm,
+    'nomePreferido': nomePreferido,
+    'apelido': apelido,
+    'apelidoAtivo': apelidoAtivo,
+    'alertas': alertas,
+    'optInLeis': optInLeis,
+    'optInBlog': optInBlog,
+    'optInLembretes': optInLembretes,
+    'premium': premium,
+    'planoAtual': planoAtual,
+    'totalQuestoes': totalQuestoes,
+    'diasStreak': diasStreak,
+    'materiaMaisEstudada': materiaMaisEstudada,
+    'usuarioId': usuarioId,
+    'email': email,
+    'onboardingConcluido': onboardingConcluido,
+  };
 
   static StatusHorus? deJson(Object? v) {
     if (v is! Map) return null;
@@ -451,7 +496,8 @@ class ServicoHorusSupabase implements ServicoHorus {
   void _exigeSessao() {
     if (supabaseAnonKeyVacatio.isEmpty) {
       throw const HorusException(
-          'A chave pública do Supabase não entrou nesta build.');
+        'A chave pública do Supabase não entrou nesta build.',
+      );
     }
     if (_usuario == null) {
       throw const HorusException('Entre na sua conta primeiro.');
@@ -459,7 +505,9 @@ class ServicoHorusSupabase implements ServicoHorus {
   }
 
   Future<Map<String, dynamic>> _invocarVerificacao(
-      Map<String, dynamic> corpo, String erroPadrao) async {
+    Map<String, dynamic> corpo,
+    String erroPadrao,
+  ) async {
     _exigeSessao();
     try {
       // Contrato real do APP.PRIME: uma função horus, roteada por fn.
@@ -479,7 +527,8 @@ class ServicoHorusSupabase implements ServicoHorus {
     } on FunctionException catch (e) {
       if (e.status == 404) {
         throw const HorusException(
-            'A função do Horus ainda não está publicada no servidor. Tente de novo mais tarde.');
+          'A função do Horus ainda não está publicada no servidor. Tente de novo mais tarde.',
+        );
       }
       throw HorusException(erroPadrao);
     } catch (_) {
@@ -498,8 +547,13 @@ class ServicoHorusSupabase implements ServicoHorus {
     final bruto = perfil?['is_premium'];
     if (bruto == true ||
         bruto == 1 ||
-        const {'true', 't', '1', 'sim', 'yes'}
-            .contains(bruto?.toString().trim().toLowerCase())) {
+        const {
+          'true',
+          't',
+          '1',
+          'sim',
+          'yes',
+        }.contains(bruto?.toString().trim().toLowerCase())) {
       return true;
     }
     final plano = '${perfil?['plano'] ?? ''}'.trim().toLowerCase();
@@ -542,8 +596,16 @@ class ServicoHorusSupabase implements ServicoHorus {
     }
 
     return await ativa('assinaturas', const [
-          'ACTIVE', 'active', 'CONFIRMED', 'confirmed', 'RECEIVED',
-          'received', 'PAID', 'paid', 'TRIALING', 'trialing',
+          'ACTIVE',
+          'active',
+          'CONFIRMED',
+          'confirmed',
+          'RECEIVED',
+          'received',
+          'PAID',
+          'paid',
+          'TRIALING',
+          'trialing',
         ]) ||
         await ativa('play_subscriptions', const [
           'SUBSCRIPTION_STATE_ACTIVE',
@@ -560,7 +622,8 @@ class ServicoHorusSupabase implements ServicoHorus {
       final vinculo = await _db
           .from('horus_whatsapp_users')
           .select(
-              'phone_e164, verified_at, nome_preferido, apelido, apelido_ativo, notif_prefs, opt_in_leis, opt_in_blog, opt_in_lembretes')
+            'phone_e164, verified_at, nome_preferido, apelido, apelido_ativo, notif_prefs, opt_in_leis, opt_in_blog, opt_in_lembretes',
+          )
           .eq('user_id', usuario.id)
           .maybeSingle()
           .timeout(const Duration(seconds: 12));
@@ -580,18 +643,23 @@ class ServicoHorusSupabase implements ServicoHorus {
               .eq('id', usuario.id)
               .maybeSingle()
               .timeout(const Duration(seconds: 12));
-        } catch (erro, stack) { registrarErroEstudos(erro, stack, 'horus'); }
+        } catch (erro, stack) {
+          registrarErroEstudos(erro, stack, 'horus');
+        }
       }
       Map<String, dynamic>? stats;
       try {
         stats = await _db
             .from('horus_user_stats')
             .select(
-                'nome_preferido, plano_atual, total_questoes_respondidas, dias_streak_estudo, materia_mais_estudada_7d')
+              'nome_preferido, plano_atual, total_questoes_respondidas, dias_streak_estudo, materia_mais_estudada_7d',
+            )
             .eq('user_id', usuario.id)
             .maybeSingle()
             .timeout(const Duration(seconds: 12));
-      } catch (erro, stack) { registrarErroEstudos(erro, stack, 'horus'); }
+      } catch (erro, stack) {
+        registrarErroEstudos(erro, stack, 'horus');
+      }
       final alertas = <String, bool>{};
       final prefs = vinculo?['notif_prefs'];
       if (prefs is Map) {
@@ -604,7 +672,8 @@ class ServicoHorusSupabase implements ServicoHorus {
         nomePerfil: '${perfil?['display_name'] ?? ''}'.trim(),
         telefone: vinculo?['phone_e164']?.toString(),
         verificadoEm: vinculo?['verified_at']?.toString(),
-        nomePreferido: vinculo?['nome_preferido']?.toString() ??
+        nomePreferido:
+            vinculo?['nome_preferido']?.toString() ??
             stats?['nome_preferido']?.toString(),
         apelido: vinculo?['apelido']?.toString(),
         apelidoAtivo: vinculo?['apelido_ativo'] == true,
@@ -612,7 +681,8 @@ class ServicoHorusSupabase implements ServicoHorus {
         optInLeis: vinculo?['opt_in_leis'] != false,
         optInBlog: vinculo?['opt_in_blog'] != false,
         optInLembretes: vinculo?['opt_in_lembretes'] != false,
-        premium: _premiumPerfil(perfil, usuario.email) ||
+        premium:
+            _premiumPerfil(perfil, usuario.email) ||
             await _premiumAssinatura(usuario.id),
         planoAtual: stats?['plano_atual']?.toString(),
         totalQuestoes: (stats?['total_questoes_respondidas'] as num?)?.toInt(),
@@ -627,37 +697,42 @@ class ServicoHorusSupabase implements ServicoHorus {
         logado: true,
         usuarioId: usuario.id,
         email: usuario.email,
-        erro:
-            'Não consegui conferir seu vínculo agora. Toque em atualizar para tentar de novo.',
+        erro: 'Não consegui conferir seu vínculo agora. Toque em atualizar para tentar de novo.',
       );
     }
   }
 
   @override
   Future<void> enviarCodigo(String telefoneDigitos) async {
-    await _invocarVerificacao(
-        {'action': 'start', 'phone': telefoneDigitos},
-        'Não foi possível enviar o código. Confira o número e tente de novo.');
+    await _invocarVerificacao({
+      'action': 'start',
+      'phone': telefoneDigitos,
+    }, 'Não foi possível enviar o código. Confira o número e tente de novo.');
   }
 
   @override
   Future<bool> confirmarCodigo(String telefoneDigitos, String codigo) async {
-    final dados = await _invocarVerificacao(
-        {'action': 'confirm', 'phone': telefoneDigitos, 'code': codigo},
-        'Código incorreto ou expirado. Confira e tente de novo.');
+    final dados = await _invocarVerificacao({
+      'action': 'confirm',
+      'phone': telefoneDigitos,
+      'code': codigo,
+    }, 'Código incorreto ou expirado. Confira e tente de novo.');
     return dados['transferred'] == true;
   }
 
   @override
   Future<void> desvincular() async {
-    await _invocarVerificacao(
-        {'action': 'unlink'}, 'Não consegui desvincular agora.');
+    await _invocarVerificacao({
+      'action': 'unlink',
+    }, 'Não consegui desvincular agora.');
   }
 
   @override
   Future<void> salvarOptIn(String chave, bool valor) async {
-    await _invocarVerificacao({'action': 'update_prefs', chave: valor},
-        'Não deu para salvar essa preferência agora.');
+    await _invocarVerificacao({
+      'action': 'update_prefs',
+      chave: valor,
+    }, 'Não deu para salvar essa preferência agora.');
   }
 
   @override
@@ -686,7 +761,9 @@ class ServicoHorusSupabase implements ServicoHorus {
           .eq('id', usuario.id)
           .timeout(const Duration(seconds: 12));
       salvouPerfil = true;
-    } catch (erro, stack) { registrarErroEstudos(erro, stack, 'horus'); }
+    } catch (erro, stack) {
+      registrarErroEstudos(erro, stack, 'horus');
+    }
     // Espelhos do Horus, tolerantes como no real.
     try {
       await _db
@@ -694,7 +771,9 @@ class ServicoHorusSupabase implements ServicoHorus {
           .update({'nome_preferido': nome})
           .eq('user_id', usuario.id)
           .timeout(const Duration(seconds: 12));
-    } catch (erro, stack) { registrarErroEstudos(erro, stack, 'horus'); }
+    } catch (erro, stack) {
+      registrarErroEstudos(erro, stack, 'horus');
+    }
     if (telefoneE164 != null && telefoneE164.isNotEmpty) {
       try {
         await _db
@@ -702,7 +781,9 @@ class ServicoHorusSupabase implements ServicoHorus {
             .update({'nome_preferido': nome})
             .eq('telefone', telefoneE164)
             .timeout(const Duration(seconds: 12));
-      } catch (erro, stack) { registrarErroEstudos(erro, stack, 'horus'); }
+      } catch (erro, stack) {
+        registrarErroEstudos(erro, stack, 'horus');
+      }
     }
     if (!salvouPerfil) {
       throw const HorusException('Não deu para salvar seu nome agora.');
@@ -735,14 +816,18 @@ class ServicoHorusSupabase implements ServicoHorus {
           .update({'nome_preferido': nome})
           .eq('user_id', _usuario!.id)
           .timeout(const Duration(seconds: 12));
-    } catch (erro, stack) { registrarErroEstudos(erro, stack, 'horus'); }
+    } catch (erro, stack) {
+      registrarErroEstudos(erro, stack, 'horus');
+    }
     try {
       await _db
           .from('horus_user_stats')
           .update({'nome_preferido': nome})
           .eq('telefone', telefoneE164)
           .timeout(const Duration(seconds: 12));
-    } catch (erro, stack) { registrarErroEstudos(erro, stack, 'horus'); }
+    } catch (erro, stack) {
+      registrarErroEstudos(erro, stack, 'horus');
+    }
   }
 
   @override
@@ -750,10 +835,14 @@ class ServicoHorusSupabase implements ServicoHorus {
     _exigeSessao();
     final limpo = (nome ?? '').trim();
     try {
-      await _db.from('profiles').update({
-        'horus_onboarded_at': DateTime.now().toUtc().toIso8601String(),
-        if (limpo.isNotEmpty) 'display_name': limpo,
-      }).eq('id', _usuario!.id).timeout(const Duration(seconds: 12));
+      await _db
+          .from('profiles')
+          .update({
+            'horus_onboarded_at': DateTime.now().toUtc().toIso8601String(),
+            if (limpo.isNotEmpty) 'display_name': limpo,
+          })
+          .eq('id', _usuario!.id)
+          .timeout(const Duration(seconds: 12));
     } catch (_) {
       // Coluna ainda sem migration não prende a pessoa no onboarding.
       // A prova local em horus_onboarding_done_v1 continua valendo.
@@ -765,7 +854,9 @@ class ServicoHorusSupabase implements ServicoHorus {
             .update({'nome_preferido': limpo})
             .eq('user_id', _usuario!.id)
             .timeout(const Duration(seconds: 12));
-      } catch (erro, stack) { registrarErroEstudos(erro, stack, 'horus'); }
+      } catch (erro, stack) {
+        registrarErroEstudos(erro, stack, 'horus');
+      }
     }
   }
 }
@@ -776,7 +867,8 @@ class ServicoHorusSupabase implements ServicoHorus {
 Future<TokenProfessor> obterTokenLigacaoHorus(String primeiroNome) async {
   if (supabaseAnonKeyVacatio.isEmpty) {
     throw const HorusException(
-        'A chave pública do Supabase não entrou nesta build.');
+      'A chave pública do Supabase não entrou nesta build.',
+    );
   }
   final cliente = Supabase.instance.client;
   final sessao = cliente.auth.currentSession;
@@ -784,31 +876,38 @@ Future<TokenProfessor> obterTokenLigacaoHorus(String primeiroNome) async {
     throw const HorusException('Entre na sua conta para ligar para o Horus.');
   }
   try {
-    final res = await cliente.functions.invoke(
-      'horus-live-token',
-      body: {'userName': primeiroNome},
-      headers: {'Authorization': 'Bearer ${sessao.accessToken}'},
-    ).timeout(const Duration(seconds: 12));
+    final res = await cliente.functions
+        .invoke(
+          'horus-live-token',
+          body: {'userName': primeiroNome},
+          headers: {'Authorization': 'Bearer ${sessao.accessToken}'},
+        )
+        .timeout(const Duration(seconds: 12));
     return TokenProfessor.deJson(res.data);
   } on FunctionException catch (e) {
     if (e.status == 404) {
       throw const HorusException(
-          'A função de ligação do Horus ainda não está publicada no servidor.');
+        'A função de ligação do Horus ainda não está publicada no servidor.',
+      );
     }
     if (e.status == 403) {
       throw const HorusException(
-          'A ligação com o Horus é um recurso Premium. Verifique seu WhatsApp e seu plano.');
+        'A ligação com o Horus é um recurso Premium. Verifique seu WhatsApp e seu plano.',
+      );
     }
     if (e.status == 429) {
       throw const HorusException(
-          'Você atingiu o limite de ligações de hoje. Tente de novo amanhã.');
+        'Você atingiu o limite de ligações de hoje. Tente de novo amanhã.',
+      );
     }
     throw const HorusException(
-        'Não foi possível autorizar a ligação com o Horus.');
+      'Não foi possível autorizar a ligação com o Horus.',
+    );
   } catch (e) {
     if (e is HorusException) rethrow;
     throw const HorusException(
-        'A conexão demorou muito. Verifique a internet.');
+      'A conexão demorou muito. Verifique a internet.',
+    );
   }
 }
 
@@ -833,8 +932,7 @@ class TelaHorus extends StatefulWidget {
   final VoidCallback? onAbrirPremium;
 
   /// Injetáveis para teste da ligação, sem gastar cota de voz.
-  final Future<TokenProfessor> Function(String primeiroNome)?
-      obterTokenLigacao;
+  final Future<TokenProfessor> Function(String primeiroNome)? obterTokenLigacao;
   final CriarSessaoProfessor? criarSessaoLigacao;
 
   @override
@@ -875,7 +973,9 @@ class _TelaHorusState extends State<TelaHorus> {
     if (canal != null) {
       try {
         Supabase.instance.client.removeChannel(canal);
-      } catch (erro, stack) { registrarErroEstudos(erro, stack, 'horus'); }
+      } catch (erro, stack) {
+        registrarErroEstudos(erro, stack, 'horus');
+      }
     }
     super.dispose();
   }
@@ -889,7 +989,9 @@ class _TelaHorusState extends State<TelaHorus> {
     if (antigo != null) {
       try {
         Supabase.instance.client.removeChannel(antigo);
-      } catch (erro, stack) { registrarErroEstudos(erro, stack, 'horus'); }
+      } catch (erro, stack) {
+        registrarErroEstudos(erro, stack, 'horus');
+      }
     }
     _canalUsuarioId = usuarioId;
     _canalVinculo = Supabase.instance.client
@@ -907,7 +1009,9 @@ class _TelaHorusState extends State<TelaHorus> {
             try {
               final prefs = await SharedPreferences.getInstance();
               await prefs.remove(chaveCacheStatusHorus);
-            } catch (erro, stack) { registrarErroEstudos(erro, stack, 'horus'); }
+            } catch (erro, stack) {
+              registrarErroEstudos(erro, stack, 'horus');
+            }
             if (mounted) await _recarregar();
           },
         )
@@ -917,8 +1021,7 @@ class _TelaHorusState extends State<TelaHorus> {
   Future<void> _iniciar() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      _onboardingLocalConcluido =
-          prefs.getString(chaveOnboardingHorus) == '1';
+      _onboardingLocalConcluido = prefs.getString(chaveOnboardingHorus) == '1';
       final capsBruto = prefs.getString(chaveCapacidadesHorus);
       if (capsBruto != null && capsBruto.isNotEmpty) {
         final caps = jsonDecode(capsBruto);
@@ -941,7 +1044,9 @@ class _TelaHorusState extends State<TelaHorus> {
           });
         }
       }
-    } catch (erro, stack) { registrarErroEstudos(erro, stack, 'horus'); }
+    } catch (erro, stack) {
+      registrarErroEstudos(erro, stack, 'horus');
+    }
     await _recarregar();
   }
 
@@ -953,7 +1058,8 @@ class _TelaHorusState extends State<TelaHorus> {
       setState(() {
         _status = status;
         _carregando = false;
-        _mostrarOnboarding = status.logado &&
+        _mostrarOnboarding =
+            status.logado &&
             !status.onboardingConcluido &&
             !_onboardingLocalConcluido;
       });
@@ -961,14 +1067,20 @@ class _TelaHorusState extends State<TelaHorus> {
       try {
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString(
-            chaveCacheStatusHorus, jsonEncode(status.toJson()));
-      } catch (erro, stack) { registrarErroEstudos(erro, stack, 'horus'); }
+          chaveCacheStatusHorus,
+          jsonEncode(status.toJson()),
+        );
+      } catch (erro, stack) {
+        registrarErroEstudos(erro, stack, 'horus');
+      }
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _carregando = false;
         _status ??= const StatusHorus(
-            logado: false, erro: 'Não consegui conferir seu vínculo agora.');
+          logado: false,
+          erro: 'Não consegui conferir seu vínculo agora.',
+        );
       });
     }
   }
@@ -979,7 +1091,8 @@ class _TelaHorusState extends State<TelaHorus> {
 
   Future<void> _abrirWhatsApp() async {
     final uri = Uri.parse(
-        'https://wa.me/$numeroWhatsAppHorus?text=${Uri.encodeComponent(mensagemWhatsAppHorus)}');
+      'https://wa.me/$numeroWhatsAppHorus?text=${Uri.encodeComponent(mensagemWhatsAppHorus)}',
+    );
     try {
       final abriu = await launchUrl(uri, mode: LaunchMode.externalApplication);
       if (!abriu && mounted) {
@@ -1008,7 +1121,9 @@ class _TelaHorusState extends State<TelaHorus> {
     // Desbloqueia a voz no toque da ligacao, igual ao Professor.
     prepararVozProfessorNoToque();
     final nome = _status?.nomeExibicao ?? '';
-    final primeiroNome = nome.trim().isEmpty ? 'você' : nome.trim().split(' ').first;
+    final primeiroNome = nome.trim().isEmpty
+        ? 'você'
+        : nome.trim().split(' ').first;
     await Navigator.of(context).push(
       // Página comum, não diálogo de tela cheia: entra sólida da
       // direita para a esquerda no padrão global, ordem de Mason
@@ -1031,10 +1146,12 @@ class _TelaHorusState extends State<TelaHorus> {
     }
     // Push direto na tela de Planos. Rota nomeada com o
     // aplicativo aberto montava uma segunda casca inteira.
-    Navigator.of(context).push(MaterialPageRoute(
-      settings: const RouteSettings(name: '/assinatura'),
-      builder: (_) => const TelaPlanosVacatio(),
-    ));
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '/assinatura'),
+        builder: (_) => const TelaPlanosVacatio(),
+      ),
+    );
   }
 
   Future<void> _alternarCapacidade(CapacidadeHorus capacidade) async {
@@ -1066,21 +1183,26 @@ class _TelaHorusState extends State<TelaHorus> {
     });
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(
-          chaveCapacidadesHorus, jsonEncode(_capacidades));
-    } catch (erro, stack) { registrarErroEstudos(erro, stack, 'horus'); }
+      await prefs.setString(chaveCapacidadesHorus, jsonEncode(_capacidades));
+    } catch (erro, stack) {
+      registrarErroEstudos(erro, stack, 'horus');
+    }
   }
 
   Future<void> _concluirOnboarding(String? nome) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(chaveOnboardingHorus, '1');
-    } catch (erro, stack) { registrarErroEstudos(erro, stack, 'horus'); }
+    } catch (erro, stack) {
+      registrarErroEstudos(erro, stack, 'horus');
+    }
     _onboardingLocalConcluido = true;
     if (mounted) setState(() => _mostrarOnboarding = false);
     try {
       await _servico.concluirOnboarding(nome);
-    } catch (erro, stack) { registrarErroEstudos(erro, stack, 'horus'); }
+    } catch (erro, stack) {
+      registrarErroEstudos(erro, stack, 'horus');
+    }
     await _recarregar();
   }
 
@@ -1090,50 +1212,58 @@ class _TelaHorusState extends State<TelaHorus> {
       isScrollControlled: true,
       backgroundColor: _fundo,
       shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
       builder: (contextoFolha) => SizedBox(
         height: MediaQuery.sizeOf(contextoFolha).height * .9,
-        child: Column(children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
-            child: Row(children: [
-              const Icon(Icons.settings_outlined, color: _principal),
-              const SizedBox(width: 8),
-              const Expanded(
-                child: Text('Ajustes do Horus',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+              child: Row(
+                children: [
+                  const Icon(Icons.settings_outlined, color: _principal),
+                  const SizedBox(width: 8),
+                  const Expanded(
+                    child: Text(
+                      'Ajustes do Horus',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
                         fontFamily: 'PlusJakartaSans',
                         fontSize: 20,
                         fontWeight: FontWeight.w700,
-                        color: Colors.white)),
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Fechar',
+                    onPressed: () => Navigator.of(contextoFolha).pop(),
+                    icon: const Icon(Icons.close, color: Colors.white),
+                  ),
+                ],
               ),
-              IconButton(
-                tooltip: 'Fechar',
-                onPressed: () => Navigator.of(contextoFolha).pop(),
-                icon: const Icon(Icons.close, color: Colors.white),
-              ),
-            ]),
-          ),
-          const Divider(color: _borda, height: 1),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-              children: [
-                _abas(
-                  ativa: AbaHorus.ajustes,
-                  onMudar: (aba) {
-                    Navigator.of(contextoFolha).pop();
-                    setState(() => _aba = aba);
-                  },
-                ),
-                const SizedBox(height: 16),
-                _ajustes(naFolha: true),
-              ],
             ),
-          ),
-        ]),
+            const Divider(color: _borda, height: 1),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                children: [
+                  _abas(
+                    ativa: AbaHorus.ajustes,
+                    onMudar: (aba) {
+                      Navigator.of(contextoFolha).pop();
+                      setState(() => _aba = aba);
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  _ajustes(naFolha: true),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1148,10 +1278,10 @@ class _TelaHorusState extends State<TelaHorus> {
     final sugerido = status == null
         ? ''
         : status.nomePerfil.isNotEmpty
-            ? status.nomePerfil
-            : (status.nomePreferido?.isNotEmpty == true
-                ? status.nomePreferido!
-                : (status.email?.split('@').first ?? ''));
+        ? status.nomePerfil
+        : (status.nomePreferido?.isNotEmpty == true
+              ? status.nomePreferido!
+              : (status.email?.split('@').first ?? ''));
     await showDialog<void>(
       context: context,
       barrierColor: Colors.black.withValues(alpha: .85),
@@ -1209,105 +1339,125 @@ class _TelaHorusState extends State<TelaHorus> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: _fundo,
-      body: Stack(children: [
-        Column(children: [
-          _cabecalho(context),
-          Expanded(
-            child: RefreshIndicator(
-              color: verdeWhatsAppHorus,
-              onRefresh: _recarregar,
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: EdgeInsets.only(
-                    bottom: 136 + MediaQuery.paddingOf(context).bottom),
-                children: [
-                  Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 512),
-                      child: Column(children: [
-                        if (_aba != AbaHorus.inicio) ...[
-                          _abas(),
-                          const SizedBox(height: 16),
-                        ],
-                        AnimatedSwitcher(
-                          duration: MediaQuery.disableAnimationsOf(context)
-                              ? Duration.zero
-                              : const Duration(milliseconds: 280),
-                          switchInCurve: Curves.easeOutCubic,
-                          switchOutCurve: Curves.easeInCubic,
-                          transitionBuilder: (filho, animacao) =>
-                              FadeTransition(
-                            opacity: animacao,
-                            child: SlideTransition(
-                              position: Tween<Offset>(
-                                begin: const Offset(.04, 0),
-                                end: Offset.zero,
-                              ).animate(animacao),
-                              child: filho,
-                            ),
-                          ),
-                          child: KeyedSubtree(
-                            key: ValueKey(_aba),
-                            child: switch (_aba) {
-                              AbaHorus.inicio => _inicio(),
-                              AbaHorus.funcoes => _funcoes(),
-                              AbaHorus.alertas => _alertas(),
-                              AbaHorus.ajustes => _ajustes(),
-                            },
+      body: Stack(
+        children: [
+          Column(
+            children: [
+              _cabecalho(context),
+              Expanded(
+                child: RefreshIndicator(
+                  color: verdeWhatsAppHorus,
+                  onRefresh: _recarregar,
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: EdgeInsets.only(
+                      bottom: 136 + MediaQuery.paddingOf(context).bottom,
+                    ),
+                    children: [
+                      Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 512),
+                          child: Column(
+                            children: [
+                              if (_aba != AbaHorus.inicio) ...[
+                                _abas(),
+                                const SizedBox(height: 16),
+                              ],
+                              AnimatedSwitcher(
+                                duration:
+                                    MediaQuery.disableAnimationsOf(context)
+                                    ? Duration.zero
+                                    : const Duration(milliseconds: 280),
+                                switchInCurve: Curves.easeOutCubic,
+                                switchOutCurve: Curves.easeInCubic,
+                                transitionBuilder: (filho, animacao) =>
+                                    FadeTransition(
+                                      opacity: animacao,
+                                      child: SlideTransition(
+                                        position: Tween<Offset>(
+                                          begin: const Offset(.04, 0),
+                                          end: Offset.zero,
+                                        ).animate(animacao),
+                                        child: filho,
+                                      ),
+                                    ),
+                                child: KeyedSubtree(
+                                  key: ValueKey(_aba),
+                                  child: switch (_aba) {
+                                    AbaHorus.inicio => _inicio(),
+                                    AbaHorus.funcoes => _funcoes(),
+                                    AbaHorus.alertas => _alertas(),
+                                    AbaHorus.ajustes => _ajustes(),
+                                  },
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      ]),
-                    ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
+              ),
+            ],
+          ),
+          if (_mostrarOnboarding)
+            Positioned.fill(
+              child: _OnboardingHorus(
+                nomeInicial: _status?.nomePerfil ?? '',
+                onConcluir: _concluirOnboarding,
               ),
             ),
-          ),
-        ]),
-        if (_mostrarOnboarding)
-          Positioned.fill(
-            child: _OnboardingHorus(
-              nomeInicial: _status?.nomePerfil ?? '',
-              onConcluir: _concluirOnboarding,
-            ),
-          ),
-      ]),
+        ],
+      ),
     );
   }
 
   Widget _cabecalho(BuildContext context) {
     return Container(
-      padding:
-          EdgeInsets.fromLTRB(8, MediaQuery.paddingOf(context).top + 6, 12, 6),
+      padding: EdgeInsets.fromLTRB(
+        8,
+        MediaQuery.paddingOf(context).top + 6,
+        12,
+        6,
+      ),
       color: _fundo.withValues(alpha: .92),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 512),
-          child: Row(children: [
-            BotaoVoltarEstudos(onPressed: _voltar),
-            Expanded(
-              child: Text(_titulos[_aba]!,
+          child: Row(
+            children: [
+              BotaoVoltarEstudos(onPressed: _voltar),
+              Expanded(
+                child: Text(
+                  _titulos[_aba]!,
                   style: const TextStyle(
-                      fontFamily: 'PlusJakartaSans',
-                      fontSize: 19,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white)),
-            ),
-            Material(
-              color: _secundario.withValues(alpha: .8),
-              shape: const CircleBorder(side: BorderSide(color: _borda)),
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: _abrirAjustesFolha,
-                child: const SizedBox(
-                  width: 40,
-                  height: 40,
-                  child: Icon(Icons.settings_outlined,
-                      color: Colors.white, size: 20),
+                    fontFamily: 'PlusJakartaSans',
+                    fontSize: 19,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
                 ),
               ),
-            ),
-          ]),
+              Material(
+                color: _secundario.withValues(alpha: .8),
+                shape: const CircleBorder(side: BorderSide(color: _borda)),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: _abrirAjustesFolha,
+                  child: const SizedBox(
+                    width: 40,
+                    height: 40,
+                    child: Icon(
+                      Icons.settings_outlined,
+                      color: Colors.white,
+                      size: 20,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -1331,65 +1481,76 @@ class _TelaHorusState extends State<TelaHorus> {
           border: Border.all(color: _borda),
           borderRadius: BorderRadius.circular(16),
         ),
-        child: LayoutBuilder(builder: (context, caixa) {
-          final larguraItem = caixa.maxWidth / itens.length;
-          return Stack(children: [
-            AnimatedPositioned(
-              duration: MediaQuery.disableAnimationsOf(context)
-                  ? Duration.zero
-                  : const Duration(milliseconds: 320),
-              curve: Curves.easeOutCubic,
-              left: larguraItem * indice,
-              top: 0,
-              bottom: 0,
-              width: larguraItem,
-              child: Container(
-                decoration: BoxDecoration(
-                  color: _principal,
-                  borderRadius: BorderRadius.circular(12),
+        child: LayoutBuilder(
+          builder: (context, caixa) {
+            final larguraItem = caixa.maxWidth / itens.length;
+            return Stack(
+              children: [
+                AnimatedPositioned(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 320),
+                  curve: Curves.easeOutCubic,
+                  left: larguraItem * indice,
+                  top: 0,
+                  bottom: 0,
+                  width: larguraItem,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: _principal,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
                 ),
-              ),
-            ),
-            Row(children: [
-              for (final (aba, rotulo, icone) in itens)
-                Expanded(
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () {
-                      if (onMudar != null) {
-                        onMudar(aba);
-                      } else {
-                        setState(() => _aba = aba);
-                      }
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 9),
-                      child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(icone,
-                                size: 16,
-                                color:
-                                    atual == aba ? Colors.white : _muted),
-                            const SizedBox(width: 5),
-                            Flexible(
-                              child: Text(rotulo,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
+                Row(
+                  children: [
+                    for (final (aba, rotulo, icone) in itens)
+                      Expanded(
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () {
+                            if (onMudar != null) {
+                              onMudar(aba);
+                            } else {
+                              setState(() => _aba = aba);
+                            }
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 9),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  icone,
+                                  size: 16,
+                                  color: atual == aba ? Colors.white : _muted,
+                                ),
+                                const SizedBox(width: 5),
+                                Flexible(
+                                  child: Text(
+                                    rotulo,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w400,
                                       color: atual == aba
                                           ? Colors.white
-                                          : _muted)),
+                                          : _muted,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                          ]),
-                    ),
-                  ),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
-            ]),
-          ]);
-        }),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -1398,219 +1559,281 @@ class _TelaHorusState extends State<TelaHorus> {
     final status = _status;
     final nome = status?.nomeExibicao ?? '';
     final primeiroNome = nome.isEmpty ? '' : nome.split(' ').first;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      // Altura minima, nao fixa: nome longo, fonte maior ou tela
-      // estreita fazem o texto crescer e a pagina rolar, sem
-      // estourar a coluna do heroi.
-      ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 232),
-        child: Stack(clipBehavior: Clip.none, children: [
-          Positioned(
-            right: -40,
-            top: 24,
-            child: Container(
-              width: 320,
-              height: 280,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(colors: [
-                  Colors.white.withValues(alpha: .20),
-                  Colors.white.withValues(alpha: .07),
-                  Colors.transparent,
-                ], stops: const [0, .38, .72]),
-              ),
-            ),
-          ),
-          for (final (esquerda, topo) in const [(16.0, 12.0), (32.0, 184.0), (190.0, 32.0)])
-            Positioned(
-              left: esquerda,
-              top: topo,
-              child: Icon(Icons.gavel,
-                  size: 20, color: Colors.white.withValues(alpha: .10)),
-            ),
-          Positioned(
-            right: -12,
-            bottom: -40,
-            child: Image.asset(
-              'assets/images/horus-owl.webp',
-              width: 160,
-              height: 160,
-              fit: BoxFit.contain,
-              cacheWidth: 480,
-              semanticLabel: 'Horus',
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 140, 20),
-            child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('ASSISTENTE JURÍDICO',
-                      style: TextStyle(
-                          fontFamily: 'PlusJakartaSans',
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 2,
-                          color: Colors.white70)),
-                  const SizedBox(height: 6),
-                  Text(
-                    primeiroNome.isNotEmpty
-                        ? 'Olá, $primeiroNome!'
-                        : 'Olá! Eu sou o Horus',
-                    style: const TextStyle(
-                        fontFamily: 'PlusJakartaSans',
-                        fontSize: 34,
-                        height: .98,
-                        fontWeight: FontWeight.w900,
-                        color: Colors.white),
-                  ),
-                  const SizedBox(height: 10),
-                  const Text(
-                    'Seu assistente jurídico 24h no WhatsApp. Tire dúvidas de Direito para seus estudos a qualquer momento, sem fila e sem complicação.',
-                    style: TextStyle(
-                        fontSize: 16, height: 1.3, color: Colors.white),
-                  ),
-                ]),
-          ),
-        ]),
-      ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-        child: Column(children: [
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 384),
-            child: Column(children: [
-              Material(
-                borderRadius: BorderRadius.circular(999),
-                child: Ink(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Altura minima, nao fixa: nome longo, fonte maior ou tela
+        // estreita fazem o texto crescer e a pagina rolar, sem
+        // estourar a coluna do heroi.
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 232),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                right: -40,
+                top: 24,
+                child: Container(
+                  width: 320,
+                  height: 280,
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                        colors: [verdeWhatsAppHorus, _verdeEscuro]),
-                    borderRadius: BorderRadius.circular(999),
-                    boxShadow: [
-                      BoxShadow(
-                          color: verdeWhatsAppHorus.withValues(alpha: .5),
-                          blurRadius: 24,
-                          offset: const Offset(0, 8)),
-                    ],
-                  ),
-                  child: InkWell(
-                    key: const Key('horus-falar'),
-                    borderRadius: BorderRadius.circular(999),
-                    onTap: _falarComHorus,
-                    child: const SizedBox(
-                      height: 56,
-                      child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.chat_bubble,
-                                color: Colors.white, size: 24),
-                            SizedBox(width: 10),
-                            Text('Falar com Horus',
-                                style: TextStyle(
-                                    fontFamily: 'PlusJakartaSans',
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w400,
-                                    color: Colors.white)),
-                          ]),
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [
+                        Colors.white.withValues(alpha: .20),
+                        Colors.white.withValues(alpha: .07),
+                        Colors.transparent,
+                      ],
+                      stops: const [0, .38, .72],
                     ),
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                key: const Key('horus-ligar'),
-                onPressed: _ligarParaHorus,
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48),
-                  foregroundColor: Colors.white,
-                  backgroundColor: Colors.white.withValues(alpha: .05),
-                  side: BorderSide(color: Colors.white.withValues(alpha: .12)),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(999)),
+              for (final (esquerda, topo) in const [
+                (16.0, 12.0),
+                (32.0, 184.0),
+                (190.0, 32.0),
+              ])
+                Positioned(
+                  left: esquerda,
+                  top: topo,
+                  child: Icon(
+                    Icons.gavel,
+                    size: 20,
+                    color: Colors.white.withValues(alpha: .10),
+                  ),
                 ),
-                icon: const Icon(Icons.call_outlined, size: 18),
-                label: const Text('LIGAR PARA O HORUS',
-                    style: TextStyle(
-                        fontFamily: 'PlusJakartaSans',
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 1.6)),
+              Positioned(
+                right: -12,
+                bottom: -40,
+                child: Image.asset(
+                  'assets/images/horus-owl.webp',
+                  width: 160,
+                  height: 160,
+                  fit: BoxFit.contain,
+                  cacheWidth: 480,
+                  semanticLabel: 'Horus',
+                ),
               ),
-              const SizedBox(height: 16),
-              if (_carregando && status == null)
-                Container(
-                  width: 150,
-                  height: 28,
-                  decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: .06),
-                      border: Border.all(color: Colors.white12),
-                      borderRadius: BorderRadius.circular(999)),
-                )
-              else if (_verificado)
-                ActionChip(
-                  avatar: const Icon(Icons.verified_user,
-                      size: 16, color: Color(0xFF34D399)),
-                  label: Text('Verificado •••• ${status!.ultimosDigitos}'),
-                  labelStyle: const TextStyle(
-                      color: _verdeTexto,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w400),
-                  backgroundColor:
-                      const Color(0xFF10B981).withValues(alpha: .12),
-                  side: BorderSide(
-                      color: const Color(0xFF10B981).withValues(alpha: .4)),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(999)),
-                  onPressed: _abrirVerificacao,
-                )
-              else
-                ActionChip(
-                  avatar: const Icon(Icons.gpp_maybe_outlined,
-                      size: 16, color: Color(0xFFFBBF24)),
-                  label: const Text('Vincular WhatsApp'),
-                  labelStyle: const TextStyle(
-                      color: Color(0xFFFCD34D),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w400),
-                  backgroundColor:
-                      const Color(0xFFF59E0B).withValues(alpha: .12),
-                  side: BorderSide(
-                      color: const Color(0xFFF59E0B).withValues(alpha: .45)),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(999)),
-                  onPressed: _abrirVerificacao,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 140, 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'ASSISTENTE JURÍDICO',
+                      style: TextStyle(
+                        fontFamily: 'PlusJakartaSans',
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 2,
+                        color: Colors.white70,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      primeiroNome.isNotEmpty
+                          ? 'Olá, $primeiroNome!'
+                          : 'Olá! Eu sou o Horus',
+                      style: const TextStyle(
+                        fontFamily: 'PlusJakartaSans',
+                        fontSize: 34,
+                        height: .98,
+                        fontWeight: FontWeight.w900,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'Seu assistente jurídico 24h no WhatsApp. Tire dúvidas de Direito para seus estudos a qualquer momento, sem fila e sem complicação.',
+                      style: TextStyle(
+                        fontSize: 16,
+                        height: 1.3,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
                 ),
-              const SizedBox(height: 24),
-              const Text('O HORUS PODE RECEBER',
-                  style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 1.6,
-                      color: _muted)),
-              const SizedBox(height: 12),
-              for (final capacidade in capacidadesHorus) ...[
-                _capacidade(capacidade),
-                const SizedBox(height: 8),
-              ],
-              if (status?.erro != null) ...[
-                const SizedBox(height: 8),
-                TextButton.icon(
-                  onPressed: _recarregar,
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Atualizar vínculo'),
-                ),
-              ],
-            ]),
+              ),
+            ],
           ),
-        ]),
-      ),
-    ]);
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+          child: Column(
+            children: [
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 384),
+                child: Column(
+                  children: [
+                    Material(
+                      borderRadius: BorderRadius.circular(999),
+                      child: Ink(
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [verdeWhatsAppHorus, _verdeEscuro],
+                          ),
+                          borderRadius: BorderRadius.circular(999),
+                          boxShadow: [
+                            BoxShadow(
+                              color: verdeWhatsAppHorus.withValues(alpha: .5),
+                              blurRadius: 24,
+                              offset: const Offset(0, 8),
+                            ),
+                          ],
+                        ),
+                        child: InkWell(
+                          key: const Key('horus-falar'),
+                          borderRadius: BorderRadius.circular(999),
+                          onTap: _falarComHorus,
+                          child: const SizedBox(
+                            height: 56,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.chat_bubble,
+                                  color: Colors.white,
+                                  size: 24,
+                                ),
+                                SizedBox(width: 10),
+                                Text(
+                                  'Falar com Horus',
+                                  style: TextStyle(
+                                    fontFamily: 'PlusJakartaSans',
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w400,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      key: const Key('horus-ligar'),
+                      onPressed: _ligarParaHorus,
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(48),
+                        foregroundColor: Colors.white,
+                        backgroundColor: Colors.white.withValues(alpha: .05),
+                        side: BorderSide(
+                          color: Colors.white.withValues(alpha: .12),
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                      icon: const Icon(Icons.call_outlined, size: 18),
+                      label: const Text(
+                        'LIGAR PARA O HORUS',
+                        style: TextStyle(
+                          fontFamily: 'PlusJakartaSans',
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 1.6,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    if (_carregando && status == null)
+                      Container(
+                        width: 150,
+                        height: 28,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: .06),
+                          border: Border.all(color: Colors.white12),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      )
+                    else if (_verificado)
+                      ActionChip(
+                        avatar: const Icon(
+                          Icons.verified_user,
+                          size: 16,
+                          color: Color(0xFF34D399),
+                        ),
+                        label: Text(
+                          'Verificado •••• ${status!.ultimosDigitos}',
+                        ),
+                        labelStyle: const TextStyle(
+                          color: _verdeTexto,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w400,
+                        ),
+                        backgroundColor: const Color(0xFF10B981)
+                            .withValues(alpha: .12),
+                        side: BorderSide(
+                          color: const Color(0xFF10B981).withValues(alpha: .4),
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        onPressed: _abrirVerificacao,
+                      )
+                    else
+                      ActionChip(
+                        avatar: const Icon(
+                          Icons.gpp_maybe_outlined,
+                          size: 16,
+                          color: Color(0xFFFBBF24),
+                        ),
+                        label: const Text('Vincular WhatsApp'),
+                        labelStyle: const TextStyle(
+                          color: Color(0xFFFCD34D),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w400,
+                        ),
+                        backgroundColor: const Color(0xFFF59E0B)
+                            .withValues(alpha: .12),
+                        side: BorderSide(
+                          color: const Color(0xFFF59E0B).withValues(alpha: .45),
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        onPressed: _abrirVerificacao,
+                      ),
+                    const SizedBox(height: 24),
+                    const Text(
+                      'O HORUS PODE RECEBER',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 1.6,
+                        color: _muted,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    for (final capacidade in capacidadesHorus) ...[
+                      _capacidade(capacidade),
+                      const SizedBox(height: 8),
+                    ],
+                    if (status?.erro != null) ...[
+                      const SizedBox(height: 8),
+                      TextButton.icon(
+                        onPressed: _recarregar,
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Atualizar vínculo'),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 
   Widget _capacidade(CapacidadeHorus capacidade) {
     final premiumLiberado = !capacidade.premium || _status?.premium == true;
-    final ativa = _verificado &&
+    final ativa =
+        _verificado &&
         premiumLiberado &&
         (_capacidades[capacidade.chave] ?? false);
     return Container(
@@ -1620,44 +1843,61 @@ class _TelaHorusState extends State<TelaHorus> {
         border: Border.all(color: Colors.white.withValues(alpha: .10)),
         borderRadius: BorderRadius.circular(16),
       ),
-      child: Row(children: [
-        SizedBox(
-          width: 44,
-          height: 44,
-          child: Icon(capacidade.icone, color: capacidade.cor, size: 28),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(capacidade.rotulo,
-                style: TextStyle(
+      child: Row(
+        children: [
+          SizedBox(
+            width: 44,
+            height: 44,
+            child: Icon(capacidade.icone, color: capacidade.cor, size: 28),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  capacidade.rotulo,
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w400,
-                    color: capacidade.cor)),
-            const SizedBox(height: 2),
-            Text(capacidade.descricao,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                    color: _muted, fontSize: 11.5, height: 1.25, fontWeight: FontWeight.w400)),
-          ]),
-        ),
-        Switch(
-          key: Key('horus-capacidade-${capacidade.chave}'),
-          value: ativa,
-          activeThumbColor: Colors.white,
-          activeTrackColor: const Color(0xFF34D399),
-          inactiveThumbColor: Colors.white,
-          inactiveTrackColor: const Color(0xFFFB7185),
-          onChanged: (_) => _alternarCapacidade(capacidade),
-        ),
-      ]),
+                    color: capacidade.cor,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  capacidade.descricao,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: _muted,
+                    fontSize: 11.5,
+                    height: 1.25,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Switch(
+            key: Key('horus-capacidade-${capacidade.chave}'),
+            value: ativa,
+            activeThumbColor: Colors.white,
+            activeTrackColor: const Color(0xFF34D399),
+            inactiveThumbColor: Colors.white,
+            inactiveTrackColor: const Color(0xFFFB7185),
+            onChanged: (_) => _alternarCapacidade(capacidade),
+          ),
+        ],
+      ),
     );
   }
 
   Widget _cabecalhoSecao(
-      String eyebrow, String titulo, String descricao, IconData icone) {
+    String eyebrow,
+    String titulo,
+    String descricao,
+    IconData icone,
+  ) {
     return Container(
       margin: const EdgeInsets.fromLTRB(_margem, 4, _margem, 16),
       padding: const EdgeInsets.all(20),
@@ -1676,58 +1916,79 @@ class _TelaHorusState extends State<TelaHorus> {
           ),
         ],
       ),
-      child: Stack(children: [
-        for (final (esquerda, topo, iconeFundo) in const [
-          (8.0, 0.0, Icons.gavel),
-          (250.0, 4.0, Icons.balance),
-          (290.0, 74.0, Icons.menu_book_outlined),
-          (20.0, 82.0, Icons.gavel),
-        ])
-          Positioned(
-            left: esquerda,
-            top: topo,
-            child: Icon(iconeFundo,
-                size: 24, color: Colors.black.withValues(alpha: .15)),
-          ),
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: .15),
-              border: Border.all(color: Colors.black.withValues(alpha: .10)),
-              borderRadius: BorderRadius.circular(16),
+      child: Stack(
+        children: [
+          for (final (esquerda, topo, iconeFundo) in const [
+            (8.0, 0.0, Icons.gavel),
+            (250.0, 4.0, Icons.balance),
+            (290.0, 74.0, Icons.menu_book_outlined),
+            (20.0, 82.0, Icons.gavel),
+          ])
+            Positioned(
+              left: esquerda,
+              top: topo,
+              child: Icon(
+                iconeFundo,
+                size: 24,
+                color: Colors.black.withValues(alpha: .15),
+              ),
             ),
-            child: Icon(icone, color: Colors.black),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: .15),
+                  border: Border.all(
+                    color: Colors.black.withValues(alpha: .10),
+                  ),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Icon(icone, color: Colors.black),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      eyebrow.toUpperCase(),
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 1.8,
+                        color: Colors.black.withValues(alpha: .70),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      titulo,
+                      style: const TextStyle(
+                        fontFamily: 'PlusJakartaSans',
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.black,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      descricao,
+                      style: TextStyle(
+                        color: Colors.black.withValues(alpha: .80),
+                        fontSize: 13,
+                        height: 1.35,
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(eyebrow.toUpperCase(),
-                  style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 1.8,
-                      color: Colors.black.withValues(alpha: .70))),
-              const SizedBox(height: 2),
-              Text(titulo,
-                  style: const TextStyle(
-                      fontFamily: 'PlusJakartaSans',
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.black)),
-              const SizedBox(height: 6),
-              Text(descricao,
-                  style: TextStyle(
-                      color: Colors.black.withValues(alpha: .80),
-                      fontSize: 13,
-                      height: 1.35,
-                      fontWeight: FontWeight.w400)),
-            ]),
-          ),
-        ]),
-      ]),
+        ],
+      ),
     );
   }
 
@@ -1740,88 +2001,120 @@ class _TelaHorusState extends State<TelaHorus> {
         border: Border.all(color: _borda),
         borderRadius: BorderRadius.circular(16),
       ),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            color: info.cor.withValues(alpha: .16),
-            border: Border.all(color: info.cor.withValues(alpha: .4)),
-            borderRadius: BorderRadius.circular(12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: info.cor.withValues(alpha: .16),
+              border: Border.all(color: info.cor.withValues(alpha: .4)),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(info.icone, color: info.cor, size: 21),
           ),
-          child: Icon(info.icone, color: info.cor, size: 21),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(info.titulo,
-                style: const TextStyle(
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  info.titulo,
+                  style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w400,
-                    color: Colors.white)),
-            const SizedBox(height: 3),
-            Text(info.descricao,
-                style: const TextStyle(
-                    color: _muted, fontSize: 13.5, height: 1.35, fontWeight: FontWeight.w400)),
-          ]),
-        ),
-      ]),
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  info.descricao,
+                  style: const TextStyle(
+                    color: _muted,
+                    fontSize: 13.5,
+                    height: 1.35,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
   Widget _funcoes() {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _cabecalhoSecao(
-        'O que o Horus faz',
-        'Funções do assistente',
-        'Tudo o que você pode pedir ao Horus no WhatsApp, texto, áudio, PDF, imagem e dúvidas jurídicas.',
-        Icons.gavel,
-      ),
-      for (final funcao in funcoesHorus) _itemInfo(funcao),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(_margem, 8, _margem, 0),
-        child: Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: _secundario.withValues(alpha: .55),
-            border: Border.all(color: _borda),
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Row(children: [
-              Icon(Icons.auto_awesome, size: 20, color: Color(0xFFFBBF24)),
-              SizedBox(width: 8),
-              Text('Sobre',
-                  style: TextStyle(
-                      fontFamily: 'PlusJakartaSans',
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white)),
-            ]),
-            const SizedBox(height: 12),
-            const Text(
-              'O Horus é o assistente jurídico do Estudos Jurídicos. Ele nasceu para tirar o peso da burocracia do Direito e deixar o estudo mais leve, direto e produtivo.\n\n'
-              'Para que serve?\n\n'
-              'Imagine ter um colega de Direito disponível 24 horas por dia, que não se cansa, não julga e explica qualquer tema jurídico como se você estivesse conversando com um amigo. É isso que o Horus faz:\n\n'
-              '• Tira dúvidas sobre artigos, súmulas, jurisprudência e conceitos jurídicos.\n'
-              '• Lê PDFs de provas, artigos, trabalhos e petições para resumir ou explicar pontos importantes.\n'
-              '• Entende imagens de documentos, cadernos, provas e fotos de tela.\n'
-              '• Responde áudio para você poder estudar enquanto dirige, caminha ou descansa.\n'
-              '• Envia alertas sobre novas leis, boletins jurídicos e mudanças em artigos favoritados.\n\n'
-              'Como ele funciona?\n\n'
-              'O Horus usa inteligência artificial para interpretar sua pergunta, consultar bases jurídicas e montar uma resposta didática. Ele não substitui um advogado, mas é um acelerador de estudo e um primeiro socorro para dúvidas do dia a dia.\n\n'
-              'Quem pode usar?\n\n'
-              'Qualquer pessoa que tenha uma conta no Estudos Jurídicos. Algumas funções são gratuitas e outras fazem parte do Premium, desbloqueando acesso ilimitado a PDFs, imagens e áudios.\n\n'
-              'Dica: quanto mais específica for a sua pergunta, melhor será a resposta. Tente incluir o artigo, a lei ou o contexto que você está estudando.',
-              style:
-                  TextStyle(color: Colors.white70, fontSize: 14, height: 1.5, fontWeight: FontWeight.w400),
-            ),
-          ]),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _cabecalhoSecao(
+          'O que o Horus faz',
+          'Funções do assistente',
+          'Tudo o que você pode pedir ao Horus no WhatsApp, texto, áudio, PDF, imagem e dúvidas jurídicas.',
+          Icons.gavel,
         ),
-      ),
-    ]);
+        for (final funcao in funcoesHorus) _itemInfo(funcao),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(_margem, 8, _margem, 0),
+          child: Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: _secundario.withValues(alpha: .55),
+              border: Border.all(color: _borda),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Row(
+                  children: [
+                    Icon(
+                      Icons.auto_awesome,
+                      size: 20,
+                      color: Color(0xFFFBBF24),
+                    ),
+                    SizedBox(width: 8),
+                    Text(
+                      'Sobre',
+                      style: TextStyle(
+                        fontFamily: 'PlusJakartaSans',
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'O Horus é o assistente jurídico do Estudos Jurídicos. Ele nasceu para tirar o peso da burocracia do Direito e deixar o estudo mais leve, direto e produtivo.\n\n'
+                  'Para que serve?\n\n'
+                  'Imagine ter um colega de Direito disponível 24 horas por dia, que não se cansa, não julga e explica qualquer tema jurídico como se você estivesse conversando com um amigo. É isso que o Horus faz:\n\n'
+                  '• Tira dúvidas sobre artigos, súmulas, jurisprudência e conceitos jurídicos.\n'
+                  '• Lê PDFs de provas, artigos, trabalhos e petições para resumir ou explicar pontos importantes.\n'
+                  '• Entende imagens de documentos, cadernos, provas e fotos de tela.\n'
+                  '• Responde áudio para você poder estudar enquanto dirige, caminha ou descansa.\n'
+                  '• Envia alertas sobre novas leis, boletins jurídicos e mudanças em artigos favoritados.\n\n'
+                  'Como ele funciona?\n\n'
+                  'O Horus usa inteligência artificial para interpretar sua pergunta, consultar bases jurídicas e montar uma resposta didática. Ele não substitui um advogado, mas é um acelerador de estudo e um primeiro socorro para dúvidas do dia a dia.\n\n'
+                  'Quem pode usar?\n\n'
+                  'Qualquer pessoa que tenha uma conta no Estudos Jurídicos. Algumas funções são gratuitas e outras fazem parte do Premium, desbloqueando acesso ilimitado a PDFs, imagens e áudios.\n\n'
+                  'Dica: quanto mais específica for a sua pergunta, melhor será a resposta. Tente incluir o artigo, a lei ou o contexto que você está estudando.',
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: 14,
+                    height: 1.5,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   Widget _interruptor({
@@ -1838,170 +2131,223 @@ class _TelaHorusState extends State<TelaHorus> {
         border: Border.all(color: _borda),
         borderRadius: BorderRadius.circular(16),
       ),
-      child: Row(children: [
-        Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            color: info.cor.withValues(alpha: .16),
-            border: Border.all(color: info.cor.withValues(alpha: .4)),
-            borderRadius: BorderRadius.circular(12),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: info.cor.withValues(alpha: .16),
+              border: Border.all(color: info.cor.withValues(alpha: .4)),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(info.icone, color: info.cor, size: 21),
           ),
-          child: Icon(info.icone, color: info.cor, size: 21),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(info.titulo,
-                style: const TextStyle(
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  info.titulo,
+                  style: const TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w400,
-                    color: Colors.white)),
-            const SizedBox(height: 2),
-            Text(info.descricao,
-                style: const TextStyle(
-                    color: _muted, fontSize: 12.5, height: 1.3, fontWeight: FontWeight.w400)),
-          ]),
-        ),
-        if (_salvandoChave == chave)
-          const Padding(
-            padding: EdgeInsets.all(12),
-            child: SizedBox(
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  info.descricao,
+                  style: const TextStyle(
+                    color: _muted,
+                    fontSize: 12.5,
+                    height: 1.3,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (_salvandoChave == chave)
+            const Padding(
+              padding: EdgeInsets.all(12),
+              child: SizedBox(
                 width: 20,
                 height: 20,
                 child: CircularProgressIndicator(
-                    strokeWidth: 2, color: verdeWhatsAppHorus)),
-          )
-        else
-          Switch(
-            value: valor,
-            activeThumbColor: Colors.white,
-            activeTrackColor: verdeWhatsAppHorus,
-            onChanged: onMudar,
-          ),
-      ]),
+                  strokeWidth: 2,
+                  color: verdeWhatsAppHorus,
+                ),
+              ),
+            )
+          else
+            Switch(
+              value: valor,
+              activeThumbColor: Colors.white,
+              activeTrackColor: verdeWhatsAppHorus,
+              onChanged: onMudar,
+            ),
+        ],
+      ),
     );
   }
 
   Widget _alertas() {
     final status = _status;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _cabecalhoSecao(
-        'Central de avisos',
-        'Notificações no WhatsApp',
-        'Escolha o que o Horus vai te avisar: leis novas, boletins, blog e atualizações. Ative ou desative quando quiser.',
-        Icons.notifications_outlined,
-      ),
-      if (!_verificado && !_carregando)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(_margem, 0, _margem, 12),
-          child: Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF59E0B).withValues(alpha: .1),
-              border: Border.all(
-                  color: const Color(0xFFF59E0B).withValues(alpha: .45)),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: const Row(children: [
-              Icon(Icons.gpp_maybe_outlined, color: Color(0xFFFBBF24)),
-              SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Verifique seu WhatsApp para começar a receber estas notificações.',
-                  style: TextStyle(color: Color(0xFFFCD34D), fontSize: 13),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _cabecalhoSecao(
+          'Central de avisos',
+          'Notificações no WhatsApp',
+          'Escolha o que o Horus vai te avisar: leis novas, boletins, blog e atualizações. Ative ou desative quando quiser.',
+          Icons.notifications_outlined,
+        ),
+        if (!_verificado && !_carregando)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(_margem, 0, _margem, 12),
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF59E0B).withValues(alpha: .1),
+                border: Border.all(
+                  color: const Color(0xFFF59E0B).withValues(alpha: .45),
                 ),
+                borderRadius: BorderRadius.circular(16),
               ),
-            ]),
+              child: const Row(
+                children: [
+                  Icon(Icons.gpp_maybe_outlined, color: Color(0xFFFBBF24)),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Verifique seu WhatsApp para começar a receber estas notificações.',
+                      style: TextStyle(color: Color(0xFFFCD34D), fontSize: 13),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        for (var i = 0; i < alertasHorus.length; i++)
+          _interruptor(
+            info: alertasHorus[i],
+            chave: chavesAlertasHorus[i],
+            valor: status?.alertaAtivo(chavesAlertasHorus[i]) ?? true,
+            onMudar: _verificado
+                ? (v) => _alternarAlerta(chavesAlertasHorus[i], v)
+                : null,
+          ),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(_margem, 6, _margem, 0),
+          child: Text(
+            'As notificações são enviadas pelo WhatsApp do Horus. Você pode desativar a qualquer momento.',
+            style: TextStyle(
+              color: _muted,
+              fontSize: 12.5,
+              height: 1.3,
+              fontWeight: FontWeight.w400,
+            ),
           ),
         ),
-      for (var i = 0; i < alertasHorus.length; i++)
-        _interruptor(
-          info: alertasHorus[i],
-          chave: chavesAlertasHorus[i],
-          valor: status?.alertaAtivo(chavesAlertasHorus[i]) ?? true,
-          onMudar: _verificado
-              ? (v) => _alternarAlerta(chavesAlertasHorus[i], v)
-              : null,
-        ),
-      const Padding(
-        padding: EdgeInsets.fromLTRB(_margem, 6, _margem, 0),
-        child: Text(
-          'As notificações são enviadas pelo WhatsApp do Horus. Você pode desativar a qualquer momento.',
-          style: TextStyle(color: _muted, fontSize: 12.5, height: 1.3, fontWeight: FontWeight.w400),
-        ),
-      ),
-    ]);
+      ],
+    );
   }
 
   Widget _ajustes({bool naFolha = false}) {
     final status = _status;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _cabecalhoSecao(
-        'Personalização',
-        'Ajustes do Horus',
-        'Gerencie seu número de WhatsApp verificado.',
-        Icons.settings_outlined,
-      ),
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: _margem),
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: _secundario.withValues(alpha: .55),
-            border: Border.all(color: _borda),
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Row(children: [
-              Icon(Icons.verified_user, size: 18, color: Color(0xFFFB923C)),
-              SizedBox(width: 8),
-              Text('Número no WhatsApp',
-                  style: TextStyle(
-                      fontWeight: FontWeight.w400, color: Colors.white)),
-            ]),
-            const SizedBox(height: 12),
-            if (_verificado && status?.telefone != null)
-              Row(children: [
-                Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(status!.telefone!,
-                            style: const TextStyle(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _cabecalhoSecao(
+          'Personalização',
+          'Ajustes do Horus',
+          'Gerencie seu número de WhatsApp verificado.',
+          Icons.settings_outlined,
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: _margem),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: _secundario.withValues(alpha: .55),
+              border: Border.all(color: _borda),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Row(
+                  children: [
+                    Icon(
+                      Icons.verified_user,
+                      size: 18,
+                      color: Color(0xFFFB923C),
+                    ),
+                    SizedBox(width: 8),
+                    Text(
+                      'Número no WhatsApp',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w400,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                if (_verificado && status?.telefone != null)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              status!.telefone!,
+                              style: const TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w400,
-                                color: Colors.white)),
-                        const Text('Verificado',
-                            style: TextStyle(
-                                fontSize: 12.5, color: Color(0xFFFB923C))),
-                      ]),
-                ),
-                OutlinedButton.icon(
-                  onPressed: _abrirVerificacao,
-                  icon: const Icon(Icons.refresh, size: 16),
-                  label: const Text('Trocar'),
-                ),
-              ])
-            else
-              SizedBox(
-                width: double.infinity,
-                height: 44,
-                child: FilledButton(
-                  onPressed: _abrirVerificacao,
-                  style: FilledButton.styleFrom(
-                      backgroundColor: verdeWhatsAppHorus,
-                      foregroundColor: Colors.white),
-                  child: const Text('Verificar agora'),
-                ),
-              ),
-          ]),
+                                color: Colors.white,
+                              ),
+                            ),
+                            const Text(
+                              'Verificado',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: Color(0xFFFB923C),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: _abrirVerificacao,
+                        icon: const Icon(Icons.refresh, size: 16),
+                        label: const Text('Trocar'),
+                      ),
+                    ],
+                  )
+                else
+                  SizedBox(
+                    width: double.infinity,
+                    height: 44,
+                    child: FilledButton(
+                      onPressed: _abrirVerificacao,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: verdeWhatsAppHorus,
+                        foregroundColor: Colors.white,
+                      ),
+                      child: const Text('Verificar agora'),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ),
-      ),
-    ]);
+      ],
+    );
   }
 }
 
@@ -2020,8 +2366,7 @@ class _FolhaVerificacaoHorus extends StatefulWidget {
   final Future<void> Function() onConcluido;
 
   @override
-  State<_FolhaVerificacaoHorus> createState() =>
-      _FolhaVerificacaoHorusState();
+  State<_FolhaVerificacaoHorus> createState() => _FolhaVerificacaoHorusState();
 }
 
 enum _PassoVerificacao { telefone, codigo, sucesso }
@@ -2104,14 +2449,17 @@ class _FolhaVerificacaoHorusState extends State<_FolhaVerificacaoHorus> {
         if (mounted) _codigoFocos.first.requestFocus();
       });
       if (reenvio) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Novo código enviado para seu WhatsApp!')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Novo código enviado para seu WhatsApp!'),
+          ),
+        );
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _erro = e is HorusException
-            ? e.mensagem
-            : 'Não foi possível enviar o código. Confira o número e tente de novo.');
+        setState(
+          () => _erro = e is HorusException ? e.mensagem : 'Não foi possível enviar o código. Confira o número e tente de novo.',
+        );
       }
     } finally {
       if (mounted) setState(() => _enviando = false);
@@ -2125,8 +2473,10 @@ class _FolhaVerificacaoHorusState extends State<_FolhaVerificacaoHorus> {
       _erro = null;
     });
     try {
-      final transferido =
-          await widget.servico.confirmarCodigo(_telefoneCompleto, _codigo);
+      final transferido = await widget.servico.confirmarCodigo(
+        _telefoneCompleto,
+        _codigo,
+      );
       if (!mounted) return;
       setState(() {
         _transferido = transferido;
@@ -2134,9 +2484,11 @@ class _FolhaVerificacaoHorusState extends State<_FolhaVerificacaoHorus> {
       });
     } catch (e) {
       if (mounted) {
-        setState(() => _erro = e is HorusException
-            ? e.mensagem
-            : 'Código incorreto ou expirado. Confira e tente de novo.');
+        setState(
+          () => _erro = e is HorusException
+              ? e.mensagem
+              : 'Código incorreto ou expirado. Confira e tente de novo.',
+        );
       }
     } finally {
       if (mounted) setState(() => _confirmando = false);
@@ -2147,9 +2499,10 @@ class _FolhaVerificacaoHorusState extends State<_FolhaVerificacaoHorus> {
     final nome = _nomeCtrl.text.trim();
     if (nome.isNotEmpty) {
       try {
-        await widget.servico
-            .salvarNomeVerificacao(nome, '+$_telefoneCompleto');
-      } catch (erro, stack) { registrarErroEstudos(erro, stack, 'horus'); }
+        await widget.servico.salvarNomeVerificacao(nome, '+$_telefoneCompleto');
+      } catch (erro, stack) {
+        registrarErroEstudos(erro, stack, 'horus');
+      }
     }
     if (!mounted) return;
     Navigator.of(context).pop();
@@ -2176,35 +2529,56 @@ class _FolhaVerificacaoHorusState extends State<_FolhaVerificacaoHorus> {
       filled: true,
       fillColor: Colors.white.withValues(alpha: .05),
       border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: _borda)),
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: _borda),
+      ),
       enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: _borda)),
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: _borda),
+      ),
       focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: verdeWhatsAppHorus)),
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: verdeWhatsAppHorus),
+      ),
     );
   }
 
   Widget _mascote(String titulo, String texto) {
-    return Row(children: [
-      Image.asset('assets/images/horus-owl.webp',
-          width: 64, height: 64, fit: BoxFit.contain, cacheWidth: 192),
-      const SizedBox(width: 12),
-      Expanded(
-        child:
-            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(titulo,
-              style: const TextStyle(
-                  fontWeight: FontWeight.w400, color: Colors.white)),
-          const SizedBox(height: 2),
-          Text(texto,
-              style: const TextStyle(
-                  color: Colors.white60, fontSize: 12, height: 1.3)),
-        ]),
-      ),
-    ]);
+    return Row(
+      children: [
+        Image.asset(
+          'assets/images/horus-owl.webp',
+          width: 64,
+          height: 64,
+          fit: BoxFit.contain,
+          cacheWidth: 192,
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                titulo,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w400,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                texto,
+                style: const TextStyle(
+                  color: Colors.white60,
+                  fontSize: 12,
+                  height: 1.3,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 
   @override
@@ -2214,87 +2588,105 @@ class _FolhaVerificacaoHorusState extends State<_FolhaVerificacaoHorus> {
       insetPadding: const EdgeInsets.fromLTRB(16, 40, 16, 16),
       backgroundColor: const Color(0xFF2E3036),
       shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
-          side: const BorderSide(color: _borda)),
+        borderRadius: BorderRadius.circular(24),
+        side: const BorderSide(color: _borda),
+      ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 448),
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(children: [
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
                   Container(
                     width: 48,
                     height: 48,
                     decoration: BoxDecoration(
                       color: verdeWhatsAppHorus.withValues(alpha: .15),
                       border: Border.all(
-                          color: verdeWhatsAppHorus.withValues(alpha: .4)),
+                        color: verdeWhatsAppHorus.withValues(alpha: .4),
+                      ),
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Icon(
-                        sucesso
-                            ? Icons.celebration_outlined
-                            : Icons.verified_user,
-                        color: verdeWhatsAppHorus),
+                      sucesso
+                          ? Icons.celebration_outlined
+                          : Icons.verified_user,
+                      color: verdeWhatsAppHorus,
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            sucesso
-                                ? 'WhatsApp Verificado!'
-                                : _passo == _PassoVerificacao.codigo
-                                    ? 'Digite o código'
-                                    : 'Verificar WhatsApp',
-                            style: const TextStyle(
-                                fontFamily: 'PlusJakartaSans',
-                                fontSize: 20,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white),
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          sucesso
+                              ? 'WhatsApp Verificado!'
+                              : _passo == _PassoVerificacao.codigo
+                              ? 'Digite o código'
+                              : 'Verificar WhatsApp',
+                          style: const TextStyle(
+                            fontFamily: 'PlusJakartaSans',
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
                           ),
-                          Text(
-                            sucesso
-                                ? '🎉 Parabéns!'
-                                : _passo == _PassoVerificacao.codigo
-                                    ? 'Enviamos um código de 6 dígitos para ${_pais.ddi} $_digitosLocais no WhatsApp.'
-                                    : 'Enviaremos um código de 6 dígitos para confirmar que este número é seu.',
-                            style: const TextStyle(
-                                color: Colors.white60, fontSize: 13),
+                        ),
+                        Text(
+                          sucesso
+                              ? '🎉 Parabéns!'
+                              : _passo == _PassoVerificacao.codigo
+                              ? 'Enviamos um código de 6 dígitos para ${_pais.ddi} $_digitosLocais no WhatsApp.'
+                              : 'Enviaremos um código de 6 dígitos para confirmar que este número é seu.',
+                          style: const TextStyle(
+                            color: Colors.white60,
+                            fontSize: 13,
                           ),
-                        ]),
+                        ),
+                      ],
+                    ),
                   ),
                   IconButton(
                     tooltip: 'Fechar',
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.close, color: Colors.white70),
                   ),
-                ]),
-                if (_erro != null) ...[
-                  const SizedBox(height: 16),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFDC2626).withValues(alpha: .12),
-                      border: Border.all(
-                          color: const Color(0xFFDC2626).withValues(alpha: .5)),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Text(_erro!,
-                        style: const TextStyle(color: Color(0xFFFCA5A5))),
-                  ),
                 ],
-                const SizedBox(height: 20),
-                if (_passo == _PassoVerificacao.telefone) ...[
-                  const Text('Seu número de WhatsApp',
-                      style: TextStyle(
-                          fontWeight: FontWeight.w400, color: Colors.white)),
-                  const SizedBox(height: 8),
-                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              ),
+              if (_erro != null) ...[
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFDC2626).withValues(alpha: .12),
+                    border: Border.all(
+                      color: const Color(0xFFDC2626).withValues(alpha: .5),
+                    ),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Text(
+                    _erro!,
+                    style: const TextStyle(color: Color(0xFFFCA5A5)),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 20),
+              if (_passo == _PassoVerificacao.telefone) ...[
+                const Text(
+                  'Seu número de WhatsApp',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w400,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     PopupMenuButton<PaisHorus>(
                       tooltip: 'Escolher país',
                       color: const Color(0xFF2E3036),
@@ -2304,9 +2696,9 @@ class _FolhaVerificacaoHorusState extends State<_FolhaVerificacaoHorus> {
                           PopupMenuItem(
                             value: pais,
                             child: Text(
-                                '${pais.bandeira} ${pais.nome} ${pais.ddi}',
-                                style:
-                                    const TextStyle(color: Colors.white)),
+                              '${pais.bandeira} ${pais.nome} ${pais.ddi}',
+                              style: const TextStyle(color: Colors.white),
+                            ),
                           ),
                       ],
                       child: Container(
@@ -2317,17 +2709,27 @@ class _FolhaVerificacaoHorusState extends State<_FolhaVerificacaoHorus> {
                           border: Border.all(color: _borda),
                           borderRadius: BorderRadius.circular(16),
                         ),
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          Text(_pais.bandeira,
-                              style: const TextStyle(fontSize: 18)),
-                          const SizedBox(width: 6),
-                          Text(_pais.ddi,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              _pais.bandeira,
+                              style: const TextStyle(fontSize: 18),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              _pais.ddi,
                               style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w700)),
-                          const Icon(Icons.arrow_drop_down,
-                              color: Colors.white70),
-                        ]),
+                                color: Colors.white,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const Icon(
+                              Icons.arrow_drop_down,
+                              color: Colors.white70,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -2338,7 +2740,8 @@ class _FolhaVerificacaoHorusState extends State<_FolhaVerificacaoHorus> {
                         keyboardType: TextInputType.phone,
                         inputFormatters: [
                           FilteringTextInputFormatter.allow(
-                              RegExp(r'[0-9()\-\s]')),
+                            RegExp(r'[0-9()\-\s]'),
+                          ),
                         ],
                         style: const TextStyle(color: Colors.white),
                         decoration: _decoracao('Número', dica: _pais.exemplo),
@@ -2346,34 +2749,43 @@ class _FolhaVerificacaoHorusState extends State<_FolhaVerificacaoHorus> {
                         onSubmitted: (_) => _enviarCodigo(),
                       ),
                     ),
-                  ]),
-                  const SizedBox(height: 20),
-                  SizedBox(
-                    height: 52,
-                    child: FilledButton(
-                      key: const Key('horus-enviar-codigo'),
-                      onPressed:
-                          _telefoneValido && !_enviando ? _enviarCodigo : null,
-                      style: FilledButton.styleFrom(
-                          backgroundColor: verdeWhatsAppHorus,
-                          foregroundColor: Colors.white),
-                      child: _enviando
-                          ? const SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(
-                                  strokeWidth: 2, color: Colors.white))
-                          : const Text('Enviar código no WhatsApp',
-                              style: TextStyle(fontWeight: FontWeight.w400)),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                SizedBox(
+                  height: 52,
+                  child: FilledButton(
+                    key: const Key('horus-enviar-codigo'),
+                    onPressed: _telefoneValido && !_enviando
+                        ? _enviarCodigo
+                        : null,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: verdeWhatsAppHorus,
+                      foregroundColor: Colors.white,
                     ),
+                    child: _enviando
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Text(
+                            'Enviar código no WhatsApp',
+                            style: TextStyle(fontWeight: FontWeight.w400),
+                          ),
                   ),
-                  const SizedBox(height: 20),
-                  _mascote(
-                    'Horus Inteligência Jurídica',
-                    'Número seguro e criptografado. Suas dúvidas de Direito respondidas em segundos pelo WhatsApp.',
-                  ),
-                ] else if (_passo == _PassoVerificacao.codigo) ...[
-                  Row(children: [
+                ),
+                const SizedBox(height: 20),
+                _mascote(
+                  'Horus Inteligência Jurídica',
+                  'Número seguro e criptografado. Suas dúvidas de Direito respondidas em segundos pelo WhatsApp.',
+                ),
+              ] else if (_passo == _PassoVerificacao.codigo) ...[
+                Row(
+                  children: [
                     for (var i = 0; i < 6; i++) ...[
                       Expanded(
                         child: TextField(
@@ -2384,13 +2796,16 @@ class _FolhaVerificacaoHorusState extends State<_FolhaVerificacaoHorus> {
                           textAlign: TextAlign.center,
                           maxLength: 6,
                           style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 22,
-                              fontWeight: FontWeight.w700),
+                            color: Colors.white,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w700,
+                          ),
                           decoration: _decoracao('').copyWith(
-                              counterText: '',
-                              contentPadding:
-                                  const EdgeInsets.symmetric(vertical: 14)),
+                            counterText: '',
+                            contentPadding: const EdgeInsets.symmetric(
+                              vertical: 14,
+                            ),
+                          ),
                           inputFormatters: [
                             FilteringTextInputFormatter.digitsOnly,
                           ],
@@ -2409,74 +2824,91 @@ class _FolhaVerificacaoHorusState extends State<_FolhaVerificacaoHorus> {
                       ),
                       if (i < 5) const SizedBox(width: 8),
                     ],
-                  ]),
-                  const SizedBox(height: 20),
-                  SizedBox(
-                    height: 52,
-                    child: FilledButton(
-                      key: const Key('horus-confirmar-codigo'),
-                      onPressed: _codigo.length == 6 && !_confirmando
-                          ? _confirmarCodigo
-                          : null,
-                      style: FilledButton.styleFrom(
-                          backgroundColor: verdeWhatsAppHorus,
-                          foregroundColor: Colors.white),
-                      child: _confirmando
-                          ? const SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(
-                                  strokeWidth: 2, color: Colors.white))
-                          : const Text('Confirmar e verificar',
-                              style: TextStyle(fontWeight: FontWeight.w400)),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                SizedBox(
+                  height: 52,
+                  child: FilledButton(
+                    key: const Key('horus-confirmar-codigo'),
+                    onPressed: _codigo.length == 6 && !_confirmando
+                        ? _confirmarCodigo
+                        : null,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: verdeWhatsAppHorus,
+                      foregroundColor: Colors.white,
                     ),
+                    child: _confirmando
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Text(
+                            'Confirmar e verificar',
+                            style: TextStyle(fontWeight: FontWeight.w400),
+                          ),
                   ),
-                  const SizedBox(height: 12),
-                  // Wrap, nao Row: em tela estreita ou fonte maior os
-                  // dois botoes descem de linha em vez de estourar.
-                  Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      spacing: 8,
-                      children: [
-                        TextButton(
-                          onPressed: () => setState(() {
-                            _passo = _PassoVerificacao.telefone;
-                            _erro = null;
-                          }),
-                          child: const Text('Trocar número'),
-                        ),
-                        TextButton(
-                          onPressed: _reenviarEm > 0 || _enviando
-                              ? null
-                              : () => _enviarCodigo(reenvio: true),
-                          child: Text(_reenviarEm > 0
-                              ? 'Reenviar em ${_reenviarEm}s'
-                              : 'Reenviar código'),
-                        ),
-                      ]),
-                  const SizedBox(height: 12),
-                  _mascote(
-                    'Quase pronto!',
-                    'Digite o código que chegou no seu WhatsApp para liberar o Horus.',
-                  ),
-                ] else ...[
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: verdeWhatsAppHorus.withValues(alpha: .10),
-                      border: Border.all(
-                          color: verdeWhatsAppHorus.withValues(alpha: .4)),
-                      borderRadius: BorderRadius.circular(16),
+                ),
+                const SizedBox(height: 12),
+                // Wrap, nao Row: em tela estreita ou fonte maior os
+                // dois botoes descem de linha em vez de estourar.
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: 8,
+                  children: [
+                    TextButton(
+                      onPressed: () => setState(() {
+                        _passo = _PassoVerificacao.telefone;
+                        _erro = null;
+                      }),
+                      child: const Text('Trocar número'),
                     ),
-                    child: Column(children: [
-                      Text('${_pais.ddi} $_digitosLocais',
-                          style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white)),
+                    TextButton(
+                      onPressed: _reenviarEm > 0 || _enviando
+                          ? null
+                          : () => _enviarCodigo(reenvio: true),
+                      child: Text(
+                        _reenviarEm > 0
+                            ? 'Reenviar em ${_reenviarEm}s'
+                            : 'Reenviar código',
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                _mascote(
+                  'Quase pronto!',
+                  'Digite o código que chegou no seu WhatsApp para liberar o Horus.',
+                ),
+              ] else ...[
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: verdeWhatsAppHorus.withValues(alpha: .10),
+                    border: Border.all(
+                      color: verdeWhatsAppHorus.withValues(alpha: .4),
+                    ),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Column(
+                    children: [
+                      Text(
+                        '${_pais.ddi} $_digitosLocais',
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
                       const SizedBox(height: 4),
-                      const Text('Número verificado com sucesso.',
-                          style: TextStyle(color: Colors.white70)),
+                      const Text(
+                        'Número verificado com sucesso.',
+                        style: TextStyle(color: Colors.white70),
+                      ),
                       if (_transferido) ...[
                         const SizedBox(height: 8),
                         const Text(
@@ -2485,33 +2917,38 @@ class _FolhaVerificacaoHorusState extends State<_FolhaVerificacaoHorus> {
                           style: TextStyle(color: Color(0xFFFCD34D)),
                         ),
                       ],
-                    ]),
+                    ],
                   ),
-                  const SizedBox(height: 20),
-                  TextField(
-                    key: const Key('horus-nome-verificacao'),
-                    controller: _nomeCtrl,
-                    maxLength: 40,
-                    textCapitalization: TextCapitalization.words,
-                    style: const TextStyle(color: Colors.white),
-                    decoration: _decoracao('Como o Horus deve te chamar?')
-                        .copyWith(counterText: ''),
-                  ),
-                  const SizedBox(height: 20),
-                  SizedBox(
-                    height: 52,
-                    child: FilledButton(
-                      key: const Key('horus-comecar-estudar'),
-                      onPressed: _comecarAEstudar,
-                      style: FilledButton.styleFrom(
-                          backgroundColor: verdeWhatsAppHorus,
-                          foregroundColor: Colors.white),
-                      child: const Text('Começar a Estudar',
-                          style: TextStyle(fontWeight: FontWeight.w700)),
+                ),
+                const SizedBox(height: 20),
+                TextField(
+                  key: const Key('horus-nome-verificacao'),
+                  controller: _nomeCtrl,
+                  maxLength: 40,
+                  textCapitalization: TextCapitalization.words,
+                  style: const TextStyle(color: Colors.white),
+                  decoration: _decoracao('Como o Horus deve te chamar?')
+                      .copyWith(counterText: ''),
+                ),
+                const SizedBox(height: 20),
+                SizedBox(
+                  height: 52,
+                  child: FilledButton(
+                    key: const Key('horus-comecar-estudar'),
+                    onPressed: _comecarAEstudar,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: verdeWhatsAppHorus,
+                      foregroundColor: Colors.white,
+                    ),
+                    child: const Text(
+                      'Começar a Estudar',
+                      style: TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),
-                ],
-              ]),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );
@@ -2521,8 +2958,10 @@ class _FolhaVerificacaoHorusState extends State<_FolhaVerificacaoHorus> {
 /// Folha Premium das capacidades, igual à HorusPremiumFeatureSheet do
 /// APP.PRIME.
 class _FolhaPremiumHorus extends StatelessWidget {
-  const _FolhaPremiumHorus(
-      {required this.capacidade, required this.onVerPlanos});
+  const _FolhaPremiumHorus({
+    required this.capacidade,
+    required this.onVerPlanos,
+  });
   final CapacidadeHorus capacidade;
   final VoidCallback onVerPlanos;
 
@@ -2540,103 +2979,144 @@ class _FolhaPremiumHorus extends StatelessWidget {
         top: false,
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                  color: Colors.white24,
-                  borderRadius: BorderRadius.circular(999)),
-            ),
-            const SizedBox(height: 20),
-            Stack(alignment: Alignment.bottomRight, children: [
-              Image.asset('assets/images/horus-owl.webp',
-                  width: 128,
-                  height: 128,
-                  fit: BoxFit.contain,
-                  cacheWidth: 384),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                width: 40,
+                height: 4,
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                      colors: [Color(0xFFF59E0B), Color(0xFFFBBF24)]),
+                  color: Colors.white24,
                   borderRadius: BorderRadius.circular(999),
                 ),
-                child: const Text('Premium',
-                    style: TextStyle(
+              ),
+              const SizedBox(height: 20),
+              Stack(
+                alignment: Alignment.bottomRight,
+                children: [
+                  Image.asset(
+                    'assets/images/horus-owl.webp',
+                    width: 128,
+                    height: 128,
+                    fit: BoxFit.contain,
+                    cacheWidth: 384,
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFFF59E0B), Color(0xFFFBBF24)],
+                      ),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: const Text(
+                      'Premium',
+                      style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w400,
-                        color: Colors.black)),
+                        color: Colors.black,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ]),
-            const SizedBox(height: 16),
-            Text('$nome é do Premium',
+              const SizedBox(height: 16),
+              Text(
+                '$nome é do Premium',
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                    fontFamily: 'PlusJakartaSans',
-                    fontSize: 24,
-                    fontWeight: FontWeight.w900,
-                    color: Colors.white)),
-            const SizedBox(height: 8),
-            Text(
-              'Assine o Premium para liberar $nome sem limites e usar o Horus no máximo, quando quiser.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white70, height: 1.4),
-            ),
-            const SizedBox(height: 20),
-            for (final beneficio in const [
-              'Áudio, PDF e imagem no WhatsApp',
-              'Sem limites de uso no Horus',
-              'Alertas de leis e boletins diários',
-            ])
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Row(children: [
-                  const Icon(Icons.check_circle,
-                      color: Color(0xFF34D399), size: 20),
-                  const SizedBox(width: 10),
-                  Expanded(
-                      child: Text(beneficio,
-                          style: const TextStyle(color: Colors.white))),
-                ]),
+                  fontFamily: 'PlusJakartaSans',
+                  fontSize: 24,
+                  fontWeight: FontWeight.w900,
+                  color: Colors.white,
+                ),
               ),
-            const SizedBox(height: 8),
-            ExpansionTile(
-              title: const Text('Ver mais',
-                  style: TextStyle(
-                      color: Colors.white, fontWeight: FontWeight.w400)),
-              iconColor: Colors.white,
-              collapsedIconColor: Colors.white70,
-              children: const [
+              const SizedBox(height: 4),
+              // Fatia decorativa motion: floreio dourado na capa
+              // do Premium, uma vez so, sem loop.
+              const FloreioMotion(
+                visivel: true,
+                cor: Color(0xFFF5C518),
+                tamanho: Size(210, 44),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Assine o Premium para liberar $nome sem limites e usar o Horus no máximo, quando quiser.',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white70, height: 1.4),
+              ),
+              const SizedBox(height: 20),
+              for (final beneficio in const [
+                'Áudio, PDF e imagem no WhatsApp',
+                'Sem limites de uso no Horus',
+                'Alertas de leis e boletins diários',
+              ])
                 Padding(
-                  padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
-                  child: Text(
-                    'No gratuito, o Horus recebe texto no WhatsApp. Áudio, PDF e imagem fazem parte do Premium.',
-                    style: TextStyle(color: Colors.white60, height: 1.4),
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.check_circle,
+                        color: Color(0xFF34D399),
+                        size: 20,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          beneficio,
+                          style: const TextStyle(color: Colors.white),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              height: 52,
-              child: FilledButton(
-                key: const Key('horus-ver-planos'),
-                onPressed: onVerPlanos,
-                style: FilledButton.styleFrom(
-                    backgroundColor: _principal,
-                    foregroundColor: Colors.white),
-                child: const Text('Ver planos',
-                    style: TextStyle(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              ExpansionTile(
+                title: const Text(
+                  'Ver mais',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+                iconColor: Colors.white,
+                collapsedIconColor: Colors.white70,
+                children: const [
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    child: Text(
+                      'No gratuito, o Horus recebe texto no WhatsApp. Áudio, PDF e imagem fazem parte do Premium.',
+                      style: TextStyle(color: Colors.white60, height: 1.4),
+                    ),
+                  ),
+                ],
               ),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Agora não'),
-            ),
-          ]),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: FilledButton(
+                  key: const Key('horus-ver-planos'),
+                  onPressed: onVerPlanos,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _principal,
+                    foregroundColor: Colors.white,
+                  ),
+                  child: const Text(
+                    'Ver planos',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Agora não'),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -2645,7 +3125,12 @@ class _FolhaPremiumHorus extends StatelessWidget {
 
 class _CenaOnboardingHorus {
   const _CenaOnboardingHorus(
-      this.titulo, this.descricao, this.itens, this.icone, this.cor);
+    this.titulo,
+    this.descricao,
+    this.itens,
+    this.icone,
+    this.cor,
+  );
   final String titulo;
   final String descricao;
   final List<String> itens;
@@ -2655,76 +3140,72 @@ class _CenaOnboardingHorus {
 
 const _cenasOnboardingHorus = <_CenaOnboardingHorus>[
   _CenaOnboardingHorus(
-      'Olá! Eu sou o Horus',
-      'Seu assistente jurídico 24h no WhatsApp.',
-      ['Direito explicado sem complicação'],
-      Icons.auto_awesome,
-      Color(0xFFF5C518)),
+    'Olá! Eu sou o Horus',
+    'Seu assistente jurídico 24h no WhatsApp.',
+    ['Direito explicado sem complicação'],
+    Icons.auto_awesome,
+    Color(0xFFF5C518),
+  ),
   _CenaOnboardingHorus(
-      'Converse comigo no WhatsApp',
-      'Pergunte qualquer dúvida de Direito direto no seu WhatsApp.',
-      [
-        'Respostas em segundos',
-        'Disponível 24h por dia',
-        'Histórico da conversa guardado',
-      ],
-      Icons.chat_bubble_outline,
-      Color(0xFF25D366)),
+    'Converse comigo no WhatsApp',
+    'Pergunte qualquer dúvida de Direito direto no seu WhatsApp.',
+    [
+      'Respostas em segundos',
+      'Disponível 24h por dia',
+      'Histórico da conversa guardado',
+    ],
+    Icons.chat_bubble_outline,
+    Color(0xFF25D366),
+  ),
   _CenaOnboardingHorus(
-      'Resumo PDFs e documentos',
-      'Mande contratos, editais, sentenças e provas em PDF.',
-      [
-        'Até 200 páginas por documento',
-        'Cláusulas críticas destacadas',
-        'Resumo claro e direto',
-      ],
-      Icons.description_outlined,
-      Color(0xFFEC4899)),
+    'Resumo PDFs e documentos',
+    'Mande contratos, editais, sentenças e provas em PDF.',
+    [
+      'Até 200 páginas por documento',
+      'Cláusulas críticas destacadas',
+      'Resumo claro e direto',
+    ],
+    Icons.description_outlined,
+    Color(0xFFEC4899),
+  ),
   _CenaOnboardingHorus(
-      'Leio imagens do seu caderno',
-      'Foto de letra impressa ou manuscrita vira explicação.',
-      [
-        'Artigos e súmulas',
-        'Jurisprudência',
-        'Linguagem simples',
-      ],
-      Icons.image_outlined,
-      Color(0xFF8B5CF6)),
+    'Leio imagens do seu caderno',
+    'Foto de letra impressa ou manuscrita vira explicação.',
+    ['Artigos e súmulas', 'Jurisprudência', 'Linguagem simples'],
+    Icons.image_outlined,
+    Color(0xFF8B5CF6),
+  ),
   _CenaOnboardingHorus(
-      'Entendo áudios e respondo falando',
-      'Estude dirigindo, andando ou descansando.',
-      [
-        'Transcrição do seu áudio',
-        'Resposta em português natural',
-      ],
-      Icons.mic_outlined,
-      Color(0xFF22C55E)),
+    'Entendo áudios e respondo falando',
+    'Estude dirigindo, andando ou descansando.',
+    ['Transcrição do seu áudio', 'Resposta em português natural'],
+    Icons.mic_outlined,
+    Color(0xFF22C55E),
+  ),
   _CenaOnboardingHorus(
-      'Aviso quando mudar uma lei',
-      'Diário Oficial, STF e STJ acompanhados para você.',
-      [
-        'Leis e súmulas novas',
-        'Portarias importantes',
-        'Resumo direto no WhatsApp',
-      ],
-      Icons.notifications_outlined,
-      Color(0xFFF59E0B)),
+    'Aviso quando mudar uma lei',
+    'Diário Oficial, STF e STJ acompanhados para você.',
+    [
+      'Leis e súmulas novas',
+      'Portarias importantes',
+      'Resumo direto no WhatsApp',
+    ],
+    Icons.notifications_outlined,
+    Color(0xFFF59E0B),
+  ),
   _CenaOnboardingHorus(
-      'Tudo pronto para começar',
-      'Texto no gratuito. Áudio, PDF e imagem no Premium.',
-      [
-        'Verifique seu WhatsApp',
-        'Pergunte quando quiser',
-      ],
-      Icons.check_circle_outline,
-      Color(0xFF34D399)),
+    'Tudo pronto para começar',
+    'Texto no gratuito. Áudio, PDF e imagem no Premium.',
+    ['Verifique seu WhatsApp', 'Pergunte quando quiser'],
+    Icons.check_circle_outline,
+    Color(0xFF34D399),
+  ),
 ];
 
 /// Onboarding animado de primeira vez do APP.PRIME, refeito nativo com
 /// as mesmas cenas e textos, pausa para perguntar o nome e pular.
 class _OnboardingHorus extends StatefulWidget {
-  const _OnboardingHorus(
-      {required this.nomeInicial, required this.onConcluir});
+  const _OnboardingHorus({required this.nomeInicial, required this.onConcluir});
   final String nomeInicial;
   final Future<void> Function(String? nome) onConcluir;
 
@@ -2756,7 +3237,11 @@ class _OnboardingHorusState extends State<_OnboardingHorus> {
   void _agendar() {
     _timer?.cancel();
     if (!mounted ||
-        (context.getInheritedWidgetOfExactType<MediaQuery>()?.data.disableAnimations ?? false)) {
+        (context
+                .getInheritedWidgetOfExactType<MediaQuery>()
+                ?.data
+                .disableAnimations ??
+            false)) {
       return;
     }
     _timer = Timer(const Duration(milliseconds: 2600), _avancar);
@@ -2788,81 +3273,97 @@ class _OnboardingHorusState extends State<_OnboardingHorus> {
     return Material(
       color: Colors.black,
       child: SafeArea(
-        child: Stack(children: [
-          Positioned(
-            right: -80,
-            top: 80,
-            child: Container(
-              width: 340,
-              height: 340,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(colors: [
-                  cena.cor.withValues(alpha: .28),
-                  Colors.transparent,
-                ]),
+        // Fatia decorativa motion: aurora de fundo do
+        // onboarding, unico shader desta tela.
+        child: AuroraMotion(
+          intensidade: 0.7,
+          filho: Stack(
+          children: [
+            Positioned(
+              right: -80,
+              top: 80,
+              child: Container(
+                width: 340,
+                height: 340,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      cena.cor.withValues(alpha: .28),
+                      Colors.transparent,
+                    ],
+                  ),
+                ),
               ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-            child: Column(children: [
-              Row(children: [
-                const Spacer(),
-                IconButton(
-                  key: const Key('horus-onboarding-pular'),
-                  tooltip: 'Pular apresentação',
-                  onPressed: () => widget.onConcluir(null),
-                  icon: const Icon(Icons.close, color: Colors.white),
-                ),
-              ]),
-              Expanded(
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 448),
-                    child: _saudando
-                        ? Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Image.asset('assets/images/horus-owl.webp',
-                                  width: 180,
-                                  height: 180,
-                                  fit: BoxFit.contain,
-                                  cacheWidth: 540),
-                              const SizedBox(height: 20),
-                              Text(
-                                _nomeCtrl.text.trim().isEmpty
-                                    ? 'Vamos começar!'
-                                    : 'Prazer, ${_nomeCtrl.text.trim().split(' ').first}!',
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                    fontFamily: 'PlusJakartaSans',
-                                    fontSize: 30,
-                                    fontWeight: FontWeight.w900,
-                                    color: Colors.white),
-                              ),
-                            ],
-                          )
-                        : _perguntandoNome
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      const Spacer(),
+                      IconButton(
+                        key: const Key('horus-onboarding-pular'),
+                        tooltip: 'Pular apresentação',
+                        onPressed: () => widget.onConcluir(null),
+                        icon: const Icon(Icons.close, color: Colors.white),
+                      ),
+                    ],
+                  ),
+                  Expanded(
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 448),
+                        child: _saudando
                             ? Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
-                                crossAxisAlignment:
-                                    CrossAxisAlignment.stretch,
                                 children: [
                                   Image.asset(
-                                      'assets/images/horus-owl.webp',
-                                      width: 150,
-                                      height: 150,
-                                      fit: BoxFit.contain,
-                                      cacheWidth: 450),
+                                    'assets/images/horus-owl.webp',
+                                    width: 180,
+                                    height: 180,
+                                    fit: BoxFit.contain,
+                                    cacheWidth: 540,
+                                  ),
                                   const SizedBox(height: 20),
-                                  const Text('Como posso te chamar?',
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                          fontFamily: 'PlusJakartaSans',
-                                          fontSize: 28,
-                                          fontWeight: FontWeight.w900,
-                                          color: Colors.white)),
+                                  Text(
+                                    _nomeCtrl.text.trim().isEmpty
+                                        ? 'Vamos começar!'
+                                        : 'Prazer, ${_nomeCtrl.text.trim().split(' ').first}!',
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      fontFamily: 'PlusJakartaSans',
+                                      fontSize: 30,
+                                      fontWeight: FontWeight.w900,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ],
+                              )
+                            : _perguntandoNome
+                            ? Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Image.asset(
+                                    'assets/images/horus-owl.webp',
+                                    width: 150,
+                                    height: 150,
+                                    fit: BoxFit.contain,
+                                    cacheWidth: 450,
+                                  ),
+                                  const SizedBox(height: 20),
+                                  const Text(
+                                    'Como posso te chamar?',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontFamily: 'PlusJakartaSans',
+                                      fontSize: 28,
+                                      fontWeight: FontWeight.w900,
+                                      color: Colors.white,
+                                    ),
+                                  ),
                                   const SizedBox(height: 20),
                                   TextField(
                                     key: const Key('horus-onboarding-nome'),
@@ -2870,31 +3371,35 @@ class _OnboardingHorusState extends State<_OnboardingHorus> {
                                     maxLength: 40,
                                     textCapitalization:
                                         TextCapitalization.words,
-                                    style:
-                                        const TextStyle(color: Colors.white),
+                                    style: const TextStyle(color: Colors.white),
                                     decoration: InputDecoration(
                                       labelText: 'Seu nome',
                                       labelStyle: const TextStyle(
-                                          color: Colors.white70),
+                                        color: Colors.white70,
+                                      ),
                                       counterText: '',
                                       filled: true,
-                                      fillColor:
-                                          Colors.white.withValues(alpha: .06),
+                                      fillColor: Colors.white.withValues(
+                                        alpha: .06,
+                                      ),
                                       border: OutlineInputBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(16),
-                                          borderSide: const BorderSide(
-                                              color: _borda)),
+                                        borderRadius: BorderRadius.circular(16),
+                                        borderSide: const BorderSide(
+                                          color: _borda,
+                                        ),
+                                      ),
                                       enabledBorder: OutlineInputBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(16),
-                                          borderSide: const BorderSide(
-                                              color: _borda)),
+                                        borderRadius: BorderRadius.circular(16),
+                                        borderSide: const BorderSide(
+                                          color: _borda,
+                                        ),
+                                      ),
                                       focusedBorder: OutlineInputBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(16),
-                                          borderSide: const BorderSide(
-                                              color: _amareloPrime)),
+                                        borderRadius: BorderRadius.circular(16),
+                                        borderSide: const BorderSide(
+                                          color: _amareloPrime,
+                                        ),
+                                      ),
                                     ),
                                     onSubmitted: (_) => _continuar(),
                                   ),
@@ -2903,148 +3408,176 @@ class _OnboardingHorusState extends State<_OnboardingHorus> {
                                     height: 52,
                                     child: FilledButton(
                                       key: const Key(
-                                          'horus-onboarding-continuar'),
+                                        'horus-onboarding-continuar',
+                                      ),
                                       onPressed: _continuar,
                                       style: FilledButton.styleFrom(
-                                          backgroundColor: _amareloPrime,
-                                          foregroundColor: Colors.black),
-                                      child: const Text('Continuar',
-                                          style: TextStyle(
-                                              fontWeight: FontWeight.w400)),
+                                        backgroundColor: _amareloPrime,
+                                        foregroundColor: Colors.black,
+                                      ),
+                                      child: const Text(
+                                        'Continuar',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w400,
+                                        ),
+                                      ),
                                     ),
                                   ),
                                   TextButton(
-                                    onPressed: () =>
-                                        widget.onConcluir(null),
-                                    child:
-                                        const Text('Pular apresentação'),
+                                    onPressed: () => widget.onConcluir(null),
+                                    child: const Text('Pular apresentação'),
                                   ),
                                 ],
                               )
                             : AnimatedSwitcher(
                                 duration:
                                     MediaQuery.disableAnimationsOf(context)
-                                        ? Duration.zero
-                                        : const Duration(milliseconds: 450),
+                                    ? Duration.zero
+                                    : const Duration(milliseconds: 450),
                                 child: Column(
                                   key: ValueKey(_cena),
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
                                     Stack(
-                                        alignment: Alignment.center,
-                                        children: [
-                                          Container(
-                                            width: 220,
-                                            height: 220,
-                                            decoration: BoxDecoration(
-                                              shape: BoxShape.circle,
-                                              color: cena.cor
-                                                  .withValues(alpha: .14),
-                                              border: Border.all(
-                                                  color: cena.cor
-                                                      .withValues(alpha: .35)),
+                                      alignment: Alignment.center,
+                                      children: [
+                                        Container(
+                                          width: 220,
+                                          height: 220,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: cena.cor.withValues(
+                                              alpha: .14,
                                             ),
-                                          ),
-                                          Image.asset(
-                                              'assets/images/horus-owl.webp',
-                                              width: 180,
-                                              height: 180,
-                                              fit: BoxFit.contain,
-                                              cacheWidth: 540),
-                                          Positioned(
-                                            right: 12,
-                                            bottom: 18,
-                                            child: Container(
-                                              width: 52,
-                                              height: 52,
-                                              decoration: BoxDecoration(
-                                                color: cena.cor,
-                                                shape: BoxShape.circle,
+                                            border: Border.all(
+                                              color: cena.cor.withValues(
+                                                alpha: .35,
                                               ),
-                                              child: Icon(cena.icone,
-                                                  color: Colors.black),
                                             ),
                                           ),
-                                        ]),
+                                        ),
+                                        Image.asset(
+                                          'assets/images/horus-owl.webp',
+                                          width: 180,
+                                          height: 180,
+                                          fit: BoxFit.contain,
+                                          cacheWidth: 540,
+                                        ),
+                                        Positioned(
+                                          right: 12,
+                                          bottom: 18,
+                                          child: Container(
+                                            width: 52,
+                                            height: 52,
+                                            decoration: BoxDecoration(
+                                              color: cena.cor,
+                                              shape: BoxShape.circle,
+                                            ),
+                                            child: Icon(
+                                              cena.icone,
+                                              color: Colors.black,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                     const SizedBox(height: 28),
-                                    Text(cena.titulo,
-                                        textAlign: TextAlign.center,
-                                        style: const TextStyle(
-                                            fontFamily: 'PlusJakartaSans',
-                                            fontSize: 30,
-                                            height: 1.05,
-                                            fontWeight: FontWeight.w900,
-                                            color: Colors.white)),
+                                    Text(
+                                      cena.titulo,
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        fontFamily: 'PlusJakartaSans',
+                                        fontSize: 30,
+                                        height: 1.05,
+                                        fontWeight: FontWeight.w900,
+                                        color: Colors.white,
+                                      ),
+                                    ),
                                     const SizedBox(height: 12),
-                                    Text(cena.descricao,
-                                        textAlign: TextAlign.center,
-                                        style: const TextStyle(
-                                            color: Colors.white70,
-                                            fontSize: 16,
-                                            height: 1.4,
-                                            fontWeight: FontWeight.w400)),
+                                    Text(
+                                      cena.descricao,
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        color: Colors.white70,
+                                        fontSize: 16,
+                                        height: 1.4,
+                                        fontWeight: FontWeight.w400,
+                                      ),
+                                    ),
                                     const SizedBox(height: 20),
                                     for (final item in cena.itens)
                                       Padding(
-                                        padding:
-                                            const EdgeInsets.only(bottom: 8),
+                                        padding: const EdgeInsets.only(
+                                          bottom: 8,
+                                        ),
                                         child: Row(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.center,
-                                            children: [
-                                              Icon(Icons.check_circle,
-                                                  size: 18, color: cena.cor),
-                                              const SizedBox(width: 8),
-                                              Flexible(
-                                                child: Text(item,
-                                                    textAlign:
-                                                        TextAlign.center,
-                                                    style: const TextStyle(
-                                                        color: Colors.white)),
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            Icon(
+                                              Icons.check_circle,
+                                              size: 18,
+                                              color: cena.cor,
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Flexible(
+                                              child: Text(
+                                                item,
+                                                textAlign: TextAlign.center,
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                ),
                                               ),
-                                            ]),
+                                            ),
+                                          ],
+                                        ),
                                       ),
                                   ],
                                 ),
                               ),
+                      ),
+                    ),
                   ),
-                ),
-              ),
-              if (!_perguntandoNome && !_saudando) ...[
-                Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      for (var i = 0; i < _cenasOnboardingHorus.length; i++)
-                        AnimatedContainer(
-                          duration: const Duration(milliseconds: 250),
-                          width: i == _cena ? 24 : 8,
-                          height: 8,
-                          margin: const EdgeInsets.symmetric(horizontal: 3),
-                          decoration: BoxDecoration(
-                            color: i == _cena
-                                ? _amareloPrime
-                                : Colors.white24,
-                            borderRadius: BorderRadius.circular(999),
+                  if (!_perguntandoNome && !_saudando) ...[
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        for (var i = 0; i < _cenasOnboardingHorus.length; i++)
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 250),
+                            width: i == _cena ? 24 : 8,
+                            height: 8,
+                            margin: const EdgeInsets.symmetric(horizontal: 3),
+                            decoration: BoxDecoration(
+                              color: i == _cena
+                                  ? _amareloPrime
+                                  : Colors.white24,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
                           ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: OutlinedButton(
+                        key: const Key('horus-onboarding-avancar'),
+                        onPressed: _avancar,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          side: const BorderSide(color: Colors.white24),
                         ),
-                    ]),
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  height: 50,
-                  child: OutlinedButton(
-                    key: const Key('horus-onboarding-avancar'),
-                    onPressed: _avancar,
-                    style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white,
-                        side: const BorderSide(color: Colors.white24)),
-                    child: const Text('Continuar'),
-                  ),
-                ),
-              ],
-            ]),
+                        child: const Text('Continuar'),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            ],
           ),
-        ]),
+        ),
       ),
     );
   }
@@ -3137,7 +3670,7 @@ class _TelaLigacaoHorusState extends State<_TelaLigacaoHorus> {
         return;
       }
       setState(() => _microfone = sessao.microfoneAtivo);
-      _relogio = temporizadorCadaSegundoEstudos((_) {
+      _relogio = Timer.periodic(const Duration(seconds: 1), (_) {
         if (!mounted || _encerrando) return;
         setState(() => _segundos++);
         if (_segundos >= _limiteSegundos) _encerrarPorLimite();
@@ -3171,8 +3704,10 @@ class _TelaLigacaoHorusState extends State<_TelaLigacaoHorus> {
       context: context,
       builder: (contextoDialogo) => AlertDialog(
         backgroundColor: const Color(0xFF2E3036),
-        title: const Text('Chamada com Horus Concluída',
-            style: TextStyle(color: Colors.white)),
+        title: const Text(
+          'Chamada com Horus Concluída',
+          style: TextStyle(color: Colors.white),
+        ),
         content: const Text(
           'Você usou o tempo desta ligação. Assine o Premium para falar com o Horus sem limites.',
           style: TextStyle(color: Colors.white70),
@@ -3208,172 +3743,201 @@ class _TelaLigacaoHorusState extends State<_TelaLigacaoHorus> {
     final restante = (_limiteSegundos - _segundos).clamp(0, _limiteSegundos);
     return Scaffold(
       backgroundColor: const Color(0xFF181819),
-      body: Stack(children: [
-        Positioned.fill(
-          child: Image.asset('assets/images/horus-owl.webp',
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: Image.asset(
+              'assets/images/horus-owl.webp',
               fit: BoxFit.cover,
               cacheWidth: 720,
-              opacity: const AlwaysStoppedAnimation(.22)),
-        ),
-        SafeArea(
-          child: Column(children: [
-            const SizedBox(height: 20),
-            const Text('HORUS',
-                style: TextStyle(
+              opacity: const AlwaysStoppedAnimation(.22),
+            ),
+          ),
+          SafeArea(
+            child: Column(
+              children: [
+                const SizedBox(height: 20),
+                const Text(
+                  'HORUS',
+                  style: TextStyle(
                     fontFamily: 'PlusJakartaSans',
                     fontSize: 28,
                     fontWeight: FontWeight.w900,
                     letterSpacing: 4,
-                    color: Colors.white)),
-            const SizedBox(height: 6),
-            Text(
-              _erro != null
-                  ? 'Falha na chamada'
-                  : _status == StatusProfessorLive.conectando
-                      ? 'Ligando...'
-                      : '${_tempo(_segundos)} de conversa • ${_tempo(restante)} restantes',
-              style: const TextStyle(color: Colors.white70),
-            ),
-            if (ouvindo) ...[
-              const SizedBox(height: 10),
-              const MedidorNivelVoz(rotulo: 'Ouvindo você no Horus'),
-            ],
-            const SizedBox(height: 24),
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 300),
-              width: 176,
-              height: 176,
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: falando
-                      ? verdeWhatsAppHorus
-                      : ouvindo
-                          ? _amareloPrime
-                          : Colors.white24,
-                  width: falando || ouvindo ? 4 : 1,
-                ),
-                boxShadow: falando
-                    ? [
-                        BoxShadow(
-                            color:
-                                verdeWhatsAppHorus.withValues(alpha: .45),
-                            blurRadius: 36,
-                            spreadRadius: 6),
-                      ]
-                    : const [],
-              ),
-              child: ClipOval(
-                child: Image.asset('assets/images/horus-owl.webp',
-                    fit: BoxFit.cover, cacheWidth: 528),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              for (var i = 0; i < 5; i++)
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 220),
-                  width: 5,
-                  height: falando ? 14.0 + (i % 3) * 10 : 8,
-                  margin: const EdgeInsets.symmetric(horizontal: 3),
-                  decoration: BoxDecoration(
-                    color: falando ? verdeWhatsAppHorus : Colors.white24,
-                    borderRadius: BorderRadius.circular(999),
+                    color: Colors.white,
                   ),
                 ),
-            ]),
-            const SizedBox(height: 16),
-            Expanded(
-              child: _erro != null
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Text(_erro!,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                                color: Color(0xFFFCA5A5), height: 1.4)),
-                      ),
-                    )
-                  : ListView.builder(
-                      keyboardDismissBehavior:
-                          ScrollViewKeyboardDismissBehavior.onDrag,
-                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-                      itemCount: _falas.length,
-                      itemBuilder: (_, indice) {
-                        final fala = _falas[indice];
-                        final pessoa = fala.quem == 'aluno';
-                        return Align(
-                          alignment: pessoa
-                              ? Alignment.centerRight
-                              : Alignment.centerLeft,
-                          child: Container(
-                            constraints: const BoxConstraints(maxWidth: 420),
-                            margin: const EdgeInsets.only(bottom: 10),
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: pessoa
-                                  ? _verdeEscuro.withValues(alpha: .85)
-                                  : Colors.white.withValues(alpha: .10),
-                              borderRadius: BorderRadius.circular(18),
+                const SizedBox(height: 6),
+                Text(
+                  _erro != null
+                      ? 'Falha na chamada'
+                      : _status == StatusProfessorLive.conectando
+                      ? 'Ligando...'
+                      : '${_tempo(_segundos)} de conversa • ${_tempo(restante)} restantes',
+                  style: const TextStyle(color: Colors.white70),
+                ),
+                if (ouvindo) ...[
+                  const SizedBox(height: 10),
+                  const MedidorNivelVoz(rotulo: 'Ouvindo você no Horus'),
+                ],
+                const SizedBox(height: 24),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 300),
+                  width: 176,
+                  height: 176,
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: falando
+                          ? verdeWhatsAppHorus
+                          : ouvindo
+                          ? _amareloPrime
+                          : Colors.white24,
+                      width: falando || ouvindo ? 4 : 1,
+                    ),
+                    boxShadow: falando
+                        ? [
+                            BoxShadow(
+                              color: verdeWhatsAppHorus.withValues(alpha: .45),
+                              blurRadius: 36,
+                              spreadRadius: 6,
                             ),
-                            child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(pessoa ? 'Você' : 'Horus',
-                                      style: const TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w400,
-                                          color: Colors.white70)),
-                                  const SizedBox(height: 3),
-                                  PesoNormalSemNegritoForcadoEstudos(
-                                    child: Text(fala.texto,
-                                        style: const TextStyle(
-                                            color: Colors.white,
-                                            height: 1.35,
-                                            fontWeight: FontWeight.w400)),
-                                  ),
-                                ]),
-                          ),
-                        );
-                      },
+                          ]
+                        : const [],
+                  ),
+                  child: ClipOval(
+                    child: Image.asset(
+                      'assets/images/horus-owl.webp',
+                      fit: BoxFit.cover,
+                      cacheWidth: 528,
                     ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 28),
-              child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    _botaoChamada(
-                      icone: Icons.volume_up_outlined,
-                      rotulo: 'Alto-falante',
-                      cor: Colors.white.withValues(alpha: .12),
-                      onPressed: () {},
-                    ),
-                    _botaoChamada(
-                      icone: _microfone ? Icons.mic : Icons.mic_off,
-                      rotulo: _microfone ? 'Silenciar' : 'Ativar microfone',
-                      cor: _microfone
-                          ? Colors.white.withValues(alpha: .12)
-                          : const Color(0xFFDC2626),
-                      onPressed: () {
-                        final ativo = _sessao?.alternarMicrofone();
-                        if (ativo != null) {
-                          setState(() => _microfone = ativo);
-                        }
-                      },
-                    ),
-                    _botaoChamada(
-                      icone: Icons.call_end,
-                      rotulo: 'Desligar',
-                      cor: const Color(0xFFDC2626),
-                      onPressed: _desligar,
-                    ),
-                  ]),
+                    for (var i = 0; i < 5; i++)
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 220),
+                        width: 5,
+                        height: falando ? 14.0 + (i % 3) * 10 : 8,
+                        margin: const EdgeInsets.symmetric(horizontal: 3),
+                        decoration: BoxDecoration(
+                          color: falando ? verdeWhatsAppHorus : Colors.white24,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Expanded(
+                  child: _erro != null
+                      ? Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Text(
+                              _erro!,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: Color(0xFFFCA5A5),
+                                height: 1.4,
+                              ),
+                            ),
+                          ),
+                        )
+                      : ListView.builder(
+                          keyboardDismissBehavior:
+                              ScrollViewKeyboardDismissBehavior.onDrag,
+                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                          itemCount: _falas.length,
+                          itemBuilder: (_, indice) {
+                            final fala = _falas[indice];
+                            final pessoa = fala.quem == 'aluno';
+                            return Align(
+                              alignment: pessoa
+                                  ? Alignment.centerRight
+                                  : Alignment.centerLeft,
+                              child: Container(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 420,
+                                ),
+                                margin: const EdgeInsets.only(bottom: 10),
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: pessoa
+                                      ? _verdeEscuro.withValues(alpha: .85)
+                                      : Colors.white.withValues(alpha: .10),
+                                  borderRadius: BorderRadius.circular(18),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      pessoa ? 'Você' : 'Horus',
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w400,
+                                        color: Colors.white70,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    PesoNormalSemNegritoForcadoEstudos(
+                                      child: Text(
+                                        fala.texto,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          height: 1.35,
+                                          fontWeight: FontWeight.w400,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 28),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      _botaoChamada(
+                        icone: Icons.volume_up_outlined,
+                        rotulo: 'Alto-falante',
+                        cor: Colors.white.withValues(alpha: .12),
+                        onPressed: () {},
+                      ),
+                      _botaoChamada(
+                        icone: _microfone ? Icons.mic : Icons.mic_off,
+                        rotulo: _microfone ? 'Silenciar' : 'Ativar microfone',
+                        cor: _microfone
+                            ? Colors.white.withValues(alpha: .12)
+                            : const Color(0xFFDC2626),
+                        onPressed: () {
+                          final ativo = _sessao?.alternarMicrofone();
+                          if (ativo != null) {
+                            setState(() => _microfone = ativo);
+                          }
+                        },
+                      ),
+                      _botaoChamada(
+                        icone: Icons.call_end,
+                        rotulo: 'Desligar',
+                        cor: const Color(0xFFDC2626),
+                        onPressed: _desligar,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ]),
-        ),
-      ]),
+          ),
+        ],
+      ),
     );
   }
 
@@ -3383,22 +3947,28 @@ class _TelaLigacaoHorusState extends State<_TelaLigacaoHorus> {
     required Color cor,
     required VoidCallback onPressed,
   }) {
-    return Column(mainAxisSize: MainAxisSize.min, children: [
-      Material(
-        color: cor,
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onPressed,
-          child: SizedBox(
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Material(
+          color: cor,
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onPressed,
+            child: SizedBox(
               width: 64,
               height: 64,
-              child: Icon(icone, color: Colors.white, size: 28)),
+              child: Icon(icone, color: Colors.white, size: 28),
+            ),
+          ),
         ),
-      ),
-      const SizedBox(height: 6),
-      Text(rotulo,
-          style: const TextStyle(color: Colors.white70, fontSize: 11)),
-    ]);
+        const SizedBox(height: 6),
+        Text(
+          rotulo,
+          style: const TextStyle(color: Colors.white70, fontSize: 11),
+        ),
+      ],
+    );
   }
 }

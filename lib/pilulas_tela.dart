@@ -27,9 +27,22 @@ class TelaPilulasVacatio extends StatefulWidget {
 }
 
 class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
+  // Cache de memoria dos artigos por lei, regra 642: reabrir
+  // a lei na mesma sessao lista na hora, sem esperar rede nem
+  // disco. Preenchido na abertura, na previa das pilulas
+  // prontas e no pre-carregamento em segundo plano.
+  static final _cacheArtigosLei = <String, List<ArtigoPilulas>>{};
+  static bool _preCarregandoArtigos = false;
+
   final _rolagem = ScrollController();
   final _buscaCtrl = TextEditingController();
   final _buscaFoco = FocusNode();
+  // Regra 643: busca da Constituicao sem painel com foco
+  // proprio. Reusar o mesmo FocusNode em dois layouts
+  // diferentes ao trocar de lei fazia o campo focado mudar
+  // de lugar na arvore e estourava a assercao de ancestor
+  // do framework no preview.
+  final _buscaFocoSemPainel = FocusNode();
   late final PilulasPessoaisVacatio _pessoais =
       widget.pessoais ?? PilulasPessoaisVacatio();
 
@@ -75,6 +88,20 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     _ouvindoPlayerCache = true;
     _carregarPessoais();
     unawaited(_carregarProgressoEstrutura());
+    // Regra 642: aquece os artigos das leis com pilulas em
+    // segundo plano, um por vez, para entrar na lei ja com a
+    // lista pronta. Nao bloqueia a tela nem o toque.
+    unawaited(_preCarregarArtigosPilulas());
+    // Regra 654: catalogo completo das 6.728 pilulas das 10
+    // leis, texto na tabela pilulas_catalogo e audio no R2,
+    // aquecido em segundo plano. A previa local dos artigos
+    // 1 a 10 abre na hora e a lista completa troca quando o
+    // catalogo chega, sem spinner.
+    unawaited(
+      carregarCatalogoPilulasTodas().then((_) {
+        if (mounted) setState(() {});
+      }),
+    );
     final inicial = widget.leiInicialId;
     if (inicial != null) {
       final lei = _leiPorId(inicial);
@@ -93,11 +120,142 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     _rolagem.dispose();
     _buscaCtrl.dispose();
     _buscaFoco.dispose();
+    _buscaFocoSemPainel.dispose();
     super.dispose();
   }
 
+  LeiPilulas? _leiPorId(String id) {
+    if (ehConstituicaoAntiga(id: id)) return null;
+    for (final lei in catalogoLeisPilulas) {
+      if (lei.id == id) return lei;
+    }
+    return null;
+  }
 
-  void _atualizar(VoidCallback fn) => setState(fn);
+  Future<void> _carregarPessoais() async {
+    final resultado = await _pessoais.carregar();
+    if (!mounted) return;
+    setState(() {
+      _favoritos = resultado.favoritos;
+      _recentes = resultado.recentes;
+    });
+  }
+
+  /// Progresso da conta, funcao pilulas. Favorito que so
+  /// existia no aparelho sobe para a estrutura e favorito da
+  /// conta volta para a lista pessoal, sem apagar nenhum lado.
+  Future<void> _carregarProgressoEstrutura() async {
+    final progresso = await ServicoEstruturaProgressoEstudos.ler('pilulas');
+    if (!mounted) return;
+    setState(() => _progressoEstrutura = progresso);
+    for (final favorito in _favoritos) {
+      if (progresso[favorito.pilulaId]?.favorito != true) {
+        unawaited(
+          ServicoEstruturaProgressoEstudos.registrar(
+            'pilulas',
+            favorito.pilulaId,
+            favorito: true,
+          ),
+        );
+      }
+    }
+  }
+
+  /// Posicao real do player global vira percentual na conta,
+  /// concluida aos 95 por cento, sem apagar conclusao anterior
+  /// quando a pessoa ouve de novo do inicio.
+  void _aoMudarPlayerPilulas() {
+    final faixa = _player.faixaAtual;
+    if (faixa == null) return;
+    final partes = faixa.id.split(':');
+    if (partes.length != 2) return;
+    final lei = _leiPorId(partes[0]);
+    final area = lei == null ? null : areaDaLeiPilulas(lei.id);
+    if (lei == null || area == null) return;
+    if (pilulaDisponivelArtigoDe(area.id, partes[1]) == null) return;
+    final duracao = _player.duracao?.inMilliseconds ?? 0;
+    if (duracao <= 0) return;
+    final percentual = ((_player.posicao.inMilliseconds / duracao) * 100)
+        .round()
+        .clamp(0, 100);
+    final anterior = _progressoEstrutura[faixa.id];
+    final concluida = (anterior?.concluida ?? false) || percentual >= 95;
+    if (anterior?.percentual != percentual ||
+        anterior?.concluida != concluida) {
+      if (mounted) {
+        setState(
+          () => _progressoEstrutura = {
+            ..._progressoEstrutura,
+            faixa.id: ProgressoEstruturaEstudos(
+              percentual: percentual,
+              concluida: concluida,
+              favorito: anterior?.favorito ?? _ehFavorita(faixa.id),
+              aberturas: anterior?.aberturas ?? 0,
+            ),
+          },
+        );
+      }
+    }
+    _salvarPosicaoPilula();
+  }
+
+  void _salvarPosicaoPilula({bool forcado = false}) {
+    final faixa = _player.faixaAtual;
+    if (faixa == null) return;
+    final progresso = _progressoEstrutura[faixa.id];
+    if (progresso == null) return;
+    final ultimo = _ultimoPercentualSalvoCache;
+    final mesmaFaixa = _ultimaChavePosicaoCache == faixa.id;
+    if (!forcado &&
+        mesmaFaixa &&
+        ultimo != null &&
+        _player.tocando &&
+        (progresso.percentual - ultimo).abs() < 5 &&
+        !(progresso.concluida && ultimo < 95)) {
+      return;
+    }
+    _ultimaChavePosicaoCache = faixa.id;
+    _ultimoPercentualSalvoCache = progresso.percentual;
+    unawaited(
+      ServicoEstruturaProgressoEstudos.registrar(
+        'pilulas',
+        faixa.id,
+        percentual: progresso.percentual,
+        concluida: progresso.concluida,
+      ),
+    );
+  }
+
+  bool _ehFavorita(String pilulaId) =>
+      _favoritos.any((f) => f.pilulaId == pilulaId);
+
+  Future<void> _alternarFavorita(PilulaSnapshotVacatio snapshot) async {
+    await _pessoais.alternarFavorita(snapshot);
+    final favoritos = await _pessoais.lerFavoritosLocais();
+    final favorita = favoritos.any((f) => f.pilulaId == snapshot.pilulaId);
+    final anterior = _progressoEstrutura[snapshot.pilulaId];
+    if (mounted) {
+      setState(() {
+        _favoritos = favoritos;
+        _progressoEstrutura = {
+          ..._progressoEstrutura,
+          snapshot.pilulaId: ProgressoEstruturaEstudos(
+            percentual: anterior?.percentual ?? 0,
+            concluida: anterior?.concluida ?? false,
+            favorito: favorita,
+            aberturas: anterior?.aberturas ?? 0,
+          ),
+        };
+      });
+    }
+    unawaited(
+      ServicoEstruturaProgressoEstudos.registrar(
+        'pilulas',
+        snapshot.pilulaId,
+        favorito: favorita,
+      ),
+    );
+  }
 
   PilulaSnapshotVacatio _snapshotDe(
     LeiPilulas lei,
@@ -105,10 +263,10 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     Color cor,
   ) {
     return PilulaSnapshotVacatio(
-      pilulaId: '${lei.id}:${pilula.numero}',
+      pilulaId: '${lei.id}:${pilula.idArtigo}',
       leiId: lei.id,
       leiNome: lei.nome,
-      artigoNumero: '${pilula.numero}',
+      artigoNumero: pilula.idArtigo,
       artigoRotulo: pilula.artigo,
       titulo: pilula.titulo,
       cor: cor,
@@ -123,7 +281,7 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     PilulaDisponivel pilula,
   ) {
     return FaixaPlayerGlobal(
-      id: '${lei.id}:${pilula.numero}',
+      id: '${lei.id}:${pilula.idArtigo}',
       titulo: '${pilula.artigo} · ${pilula.titulo}',
       subtitulo: '${lei.nome} · Pílulas',
       url: pilula.audioUrl,
@@ -147,9 +305,8 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     if (partes.length != 2) return;
     final lei = _leiPorId(partes[0]);
     final area = lei == null ? null : areaDaLeiPilulas(lei.id);
-    final numero = int.tryParse(partes[1]);
-    if (lei == null || area == null || numero == null) return;
-    final pilula = pilulaDisponivelDe(area.id, numero);
+    if (lei == null || area == null) return;
+    final pilula = pilulaDisponivelArtigoDe(area.id, partes[1]);
     if (pilula == null) return;
     await _alternarFavorita(_snapshotDe(lei, pilula, lei.cor));
   }
@@ -165,13 +322,13 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
       unawaited(
         ServicoEstruturaProgressoEstudos.registrar(
           'pilulas',
-          '${lei.id}:${pilula.numero}',
+          '${lei.id}:${pilula.idArtigo}',
           abertura: true,
         ),
       );
     }
     final fila = pilulasDaArea(area.id);
-    final indice = fila.indexWhere((p) => p.numero == pilula.numero);
+    final indice = fila.indexWhere((p) => p.idArtigo == pilula.idArtigo);
     // Recente e carga do audio em paralelo com a subida da
     // folha, regra 484: esperar os dois antes de abrir era a
     // engasgada do toque.
@@ -208,9 +365,8 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     final lei = _leiPorId(item.leiId);
     if (lei == null) return;
     final area = areaDaLeiPilulas(lei.id);
-    final numero = int.tryParse(item.artigoNumero);
-    final pilula = (area != null && numero != null)
-        ? pilulaDisponivelDe(area.id, numero)
+    final pilula = area != null
+        ? pilulaDisponivelArtigoDe(area.id, item.artigoNumero)
         : null;
     if (area != null && pilula != null) {
       await _abrirLei(lei);
@@ -256,22 +412,80 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     await _abrirLei(lei);
   }
 
-  Future<void> _abrirLei(LeiPilulas lei) async {
+  /// Previa instantanea da lei, regra 642: as pilulas prontas
+  /// ja estao no catalogo local, entao a lista aparece no
+  /// primeiro quadro sem spinner. A lista completa de
+  /// artigos troca a previa quando chega do cache ou da rede,
+  /// sem apagar o que a pessoa ja esta vendo.
+  List<ArtigoPilulas> _previaArtigosLei(LeiPilulas lei) {
     final area = areaDaLeiPilulas(lei.id);
+    if (area == null) return const [];
+    return [
+      for (final pilula in pilulasDaArea(area.id))
+        ArtigoPilulas(
+          numeroBruto: pilula.idArtigo,
+          numero: pilula.numero,
+          sufixo: pilula.idArtigo.contains('-')
+              ? '-${pilula.idArtigo.split('-').last}'
+              : '',
+          texto: '',
+          capitulo: '',
+        ),
+    ];
+  }
+
+  Future<void> _preCarregarArtigosPilulas() async {
+    if (_preCarregandoArtigos) return;
+    _preCarregandoArtigos = true;
+    try {
+      // Respiro para a primeira tela pintar antes da rede.
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      for (final leiId in leiAreaPilulas.keys) {
+        if (_cacheArtigosLei.containsKey(leiId)) continue;
+        final artigos = await _carregarArtigos(leiId);
+        if (artigos.isNotEmpty) _cacheArtigosLei[leiId] = artigos;
+      }
+    } finally {
+      _preCarregandoArtigos = false;
+    }
+  }
+
+  Future<void> _abrirLei(LeiPilulas lei) async {
+    _buscaFoco.unfocus();
+    _buscaFocoSemPainel.unfocus();
+    final area = areaDaLeiPilulas(lei.id);
+    // Regra 654: garante o catalogo completo desta lei, sem
+    // segurar a abertura. Chegou, a tela redesenha com todas
+    // as pilulas ligadas ao audio do R2.
+    if (area != null && !catalogoPilulasCarregado(area.id)) {
+      unawaited(
+        carregarCatalogoPilulasArea(area.id).then((_) {
+          if (!mounted || _lei?.id != lei.id) return;
+          setState(() {
+            if (_artigos.every((a) => a.texto.isEmpty)) {
+              _artigos = _previaArtigosLei(lei);
+            }
+          });
+        }),
+      );
+    }
+    final emMemoria = _cacheArtigosLei[lei.id];
+    final previa = emMemoria ?? _previaArtigosLei(lei);
     setState(() {
       _lei = lei;
       _tituloId = area?.titulos.firstOrNull?.id ?? '';
       _limite = 60;
       _busca = '';
       _buscaCtrl.clear();
-      _artigos = const [];
-      _carregandoArtigos = area != null;
+      _artigos = previa;
+      _carregandoArtigos = area != null && previa.isEmpty;
     });
-    if (area == null) return;
+    if (area == null || emMemoria != null) return;
     final artigos = await _carregarArtigos(lei.id);
+    if (artigos.isNotEmpty) _cacheArtigosLei[lei.id] = artigos;
     if (!mounted || _lei?.id != lei.id) return;
     setState(() {
-      _artigos = artigos;
+      if (artigos.isNotEmpty) _artigos = artigos;
       _carregandoArtigos = false;
     });
   }
@@ -325,6 +539,8 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
   }
 
   void _voltar() {
+    _buscaFoco.unfocus();
+    _buscaFocoSemPainel.unfocus();
     if (_lei != null) {
       setState(() {
         _lei = null;
@@ -355,9 +571,8 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     final termo = normalizarBuscaPilulas(_busca);
     if (termo.isNotEmpty) {
       return _artigos.where((artigo) {
-        final pilula = artigo.sufixo.isEmpty
-            ? pilulaDisponivelDe(area.id, artigo.numero)
-            : null;
+        final pilula =
+            pilulaDisponivelArtigoDe(area.id, artigo.numeroBruto);
         return normalizarBuscaPilulas(
           '${artigo.rotulo} ${pilula?.titulo ?? ''}',
         ).contains(termo);
@@ -492,7 +707,7 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
                 const SizedBox(height: 14),
                 BuscaListaAudioEstudos(
                   controller: _buscaCtrl,
-                  focusNode: _buscaFoco,
+                  focusNode: _buscaFocoSemPainel,
                   dica: 'Digite o número do artigo…',
                   cor: cor,
                   onChanged: _aoBuscar,
@@ -551,11 +766,266 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     if (partes.length != 2) return null;
     final lei = _leiPorId(partes[0]);
     final area = lei == null ? null : areaDaLeiPilulas(lei.id);
-    final numero = int.tryParse(partes[1]);
-    if (lei == null || area == null || numero == null) return null;
-    final pilula = pilulaDisponivelDe(area.id, numero);
+    if (lei == null || area == null) return null;
+    final pilula = pilulaDisponivelArtigoDe(area.id, partes[1]);
     if (pilula == null) return null;
     return (lei, area, pilula);
+  }
+
+  /// Atalhos do painel abrindo tela nova dedicada, igual
+  /// Lei Seca: Em Alta com as pilulas mais ouvidas tocaveis,
+  /// Favoritos e Recentes reais do aparelho e Desempenho com a
+  /// contagem real do catalogo e das pilulas prontas.
+  Future<void> _abrirAtalho(String chave) async {
+    const cor = Color(0xFF8A2BE2);
+    switch (chave) {
+      case 'alta':
+        // Em Alta real da conta de todos os alunos, agregado
+        // por chave. Sem abertura registrada, estado honesto,
+        // nunca lista fixa fingindo ranking.
+        final alta = await ServicoEstruturaProgressoEstudos.emAlta('pilulas');
+        if (!mounted) return;
+        await _abrirTelaAtalhoAprendaAudio(
+          context,
+          chave: 'pilulas-em-alta',
+          titulo: 'Em Alta',
+          descricao: 'As pílulas mais ouvidas por todos os alunos.',
+          icone: Icons.local_fire_department_outlined,
+          cor: cor,
+          textoVazio: 'Ainda sem pílulas ouvidas registradas. O ranking nasce das ouvidas de verdade.',
+          itens: [
+            for (final linha in alta)
+              if (_pilulaPorChave('${linha['chave']}') case final resolvida?)
+                ItemFolhaAtalhoAprendaAudio(
+                  titulo: '${resolvida.$3.artigo} · ${resolvida.$3.titulo}',
+                  subtitulo:
+                      '${resolvida.$1.nome} · ${linha['aberturas']} aberturas · ${linha['pessoas']} alunos',
+                  icone: Icons.local_fire_department_outlined,
+                  cor: resolvida.$2.cor,
+                  onTap: () =>
+                      _tocarPilula(resolvida.$1, resolvida.$2, resolvida.$3),
+                ),
+          ],
+        );
+      case 'favoritos':
+        await _abrirTelaAtalhoAprendaAudio(
+          context,
+          chave: 'pilulas-favoritos',
+          titulo: 'Favoritos',
+          descricao: 'Pílulas que você guardou com o coração.',
+          icone: Icons.favorite_border,
+          cor: cor,
+          textoVazio: 'Nenhum favorito ainda. Toque no coração de uma pílula para guardar aqui.',
+          itens: [
+            for (final item in _favoritos)
+              ItemFolhaAtalhoAprendaAudio(
+                titulo: '${item.artigoRotulo} · ${item.titulo}',
+                subtitulo: item.duracao == null
+                    ? item.leiNome
+                    : '${item.leiNome} · ${item.duracao}',
+                icone: Icons.favorite,
+                cor: item.cor,
+                onTap: () => _abrirPessoal(item),
+              ),
+          ],
+        );
+      case 'recentes':
+        await _abrirTelaAtalhoAprendaAudio(
+          context,
+          chave: 'pilulas-recentes',
+          titulo: 'Recentes',
+          descricao: 'O que você ouviu por último nas Pílulas.',
+          icone: Icons.history,
+          cor: cor,
+          textoVazio: 'Nada ouvido ainda. Comece pelos códigos principais ou pelo Em Alta.',
+          itens: [
+            for (final item in _recentes)
+              ItemFolhaAtalhoAprendaAudio(
+                titulo: '${item.artigoRotulo} · ${item.titulo}',
+                subtitulo: item.duracao == null
+                    ? item.leiNome
+                    : '${item.leiNome} · ${item.duracao}',
+                icone: Icons.headphones,
+                cor: item.cor,
+                onTap: () => _abrirPessoal(item),
+              ),
+          ],
+        );
+      case 'desempenho':
+        final totalLeis = categoriasPilulas.fold<int>(
+          0,
+          (soma, c) => soma + leisDaCategoriaPilulas(c.id).length,
+        );
+        final concluidas = _progressoEstrutura.values
+            .where((p) => p.concluida)
+            .length;
+        final emAndamento = _progressoEstrutura.values
+            .where((p) => !p.concluida && p.percentual > 0)
+            .length;
+        final aberturas = _progressoEstrutura.values.fold<int>(
+          0,
+          (soma, p) => soma + p.aberturas,
+        );
+        await _abrirTelaAtalhoAprendaAudio(
+          context,
+          chave: 'pilulas-desempenho',
+          titulo: 'Desempenho',
+          descricao: 'Seu avanço nas Pílulas, salvo na sua conta.',
+          icone: Icons.bar_chart_outlined,
+          cor: cor,
+          itens: [
+            ItemFolhaAtalhoAprendaAudio(
+              titulo:
+                  '$concluidas de $totalPilulasProntasCatalogo pílulas concluídas',
+              subtitulo: concluidas == 0
+                  ? 'Ouça uma pílula até 95% para concluir a primeira.'
+                  : 'Concluída é pílula ouvida até 95% ou mais.',
+              icone: Icons.emoji_events_outlined,
+            ),
+            ItemFolhaAtalhoAprendaAudio(
+              titulo: '$emAndamento em andamento',
+              subtitulo: emAndamento == 0
+                  ? 'Pílula começada e não concluída aparece aqui.'
+                  : 'Continue de onde parou pelos Recentes.',
+              icone: Icons.headphones,
+              onTap: () => _abrirAtalho('recentes'),
+            ),
+            ItemFolhaAtalhoAprendaAudio(
+              titulo: '$aberturas aberturas registradas',
+              subtitulo: 'Plays das pílulas salvos na sua conta.',
+              icone: Icons.play_circle_outline,
+            ),
+            ItemFolhaAtalhoAprendaAudio(
+              titulo: '$totalPilulasProntasCatalogo pílulas prontas',
+              subtitulo:
+                  'Áudio curto de um artigo por vez, nas leis com área pronta.',
+              icone: Icons.headphones,
+            ),
+            ItemFolhaAtalhoAprendaAudio(
+              titulo: '$totalLeis leis no catálogo',
+              subtitulo:
+                  'Códigos principais primeiro, depois o Explorar Catálogo.',
+              icone: Icons.menu_book_outlined,
+            ),
+            ItemFolhaAtalhoAprendaAudio(
+              titulo: '${_favoritos.length} favoritos',
+              subtitulo: _favoritos.isEmpty
+                  ? 'Toque no coração de uma pílula para guardar.'
+                  : 'Pílulas guardadas para ouvir de novo.',
+              icone: Icons.favorite_border,
+              onTap: () => _abrirAtalho('favoritos'),
+            ),
+            ItemFolhaAtalhoAprendaAudio(
+              titulo: '${_recentes.length} recentes',
+              subtitulo: _recentes.isEmpty
+                  ? 'O que você ouvir aparece aqui.'
+                  : 'Últimas pílulas ouvidas.',
+              icone: Icons.history,
+              onTap: () => _abrirAtalho('recentes'),
+            ),
+          ],
+        );
+    }
+  }
+
+  /// Lista de leis de uma categoria do Explorar Catalogo, ou de
+  /// todas no Ver todos. Tocar na lei volta e abre os artigos
+  /// dela, com audio real onde a pilula ja existe.
+  void _abrirListaLeis(String titulo, List<LeiPilulas> leis) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (contextoPagina) {
+          final topo = MediaQuery.paddingOf(contextoPagina).top;
+          return Scaffold(
+            backgroundColor: _fundo,
+            body: ListView(
+              padding: EdgeInsets.fromLTRB(16, topo + 8, 16, 28),
+              children: [
+                Row(
+                  children: [
+                    BotaoVoltarEstudos(
+                      onPressed: () => Navigator.of(contextoPagina).maybePop(),
+                    ),
+                    Expanded(
+                      child: Text(
+                        titulo,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 19,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '${leis.length} ${leis.length == 1 ? 'lei' : 'leis'}',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: .55),
+                        fontSize: 12.5,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                if (leis.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 32),
+                    child: Text(
+                      'Nenhuma lei nesta categoria no catálogo.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: .55),
+                      ),
+                    ),
+                  )
+                else
+                  _gradeLista(
+                    contextoPagina,
+                    leis,
+                    onLei: (lei) {
+                      Navigator.of(contextoPagina).pop();
+                      _abrirLei(lei);
+                    },
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _tituloSecao(String texto, {IconData? icone, Color? corBarra}) {
+    return Row(
+      children: [
+        Container(
+          width: 4,
+          height: 20,
+          decoration: BoxDecoration(
+            color: corBarra ?? _vermelho,
+            borderRadius: BorderRadius.circular(999),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Flexible(
+          child: Text(
+            texto.toUpperCase(),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+              letterSpacing: .4,
+              height: 1.1,
+            ),
+          ),
+        ),
+        if (icone != null) ...[
+          const SizedBox(width: 8),
+          Icon(icone, size: 16, color: const Color(0xFFFBBF24)),
+        ],
+      ],
+    );
   }
 
   /// Home das Pilulas, ordem de Wesley em 2026-12-23: sem
@@ -576,7 +1046,7 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
         for (final area in areasPilulas)
           for (final pilula in pilulasDaArea(area.id))
             if (normalizarBuscaPilulas(
-              '${pilula.artigo} ${pilula.numero} ${pilula.titulo} '
+              '${pilula.artigo} ${pilula.idArtigo} ${pilula.titulo} '
               '${area.lei} ${area.nome}',
             ).contains(normalizarBuscaPilulas(_busca)))
               if (_leiPorId(
@@ -654,7 +1124,7 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
             for (final (lei, area, pilula) in pilulasEncontradas) ...[
               ItemListaAudioEstudos(
                 alturaMinima: 64,
-                chaveItem: Key('pilulas-busca-${lei.id}-${pilula.numero}'),
+                chaveItem: Key('pilulas-busca-${lei.id}-${pilula.idArtigo}'),
                 titulo: '${pilula.artigo} · ${pilula.titulo}',
                 subtitulo: '${lei.nome} · ${pilula.duracao}',
                 cor: lei.cor,
@@ -910,7 +1380,7 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     final concluidasLei = prontasLei
         .where(
           (p) =>
-              _progressoEstrutura['${lei.id}:${p.numero}']?.concluida ?? false,
+              _progressoEstrutura['${lei.id}:${p.idArtigo}']?.concluida ?? false,
         )
         .length;
     // Grafico real da pessoa na lei, regra 632: tempo ouvido
@@ -918,17 +1388,14 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     // duracao dela, sem numero inventado.
     var segundosTotal = 0;
     var segundosOuvidos = 0.0;
-    final segmentos = <double>[];
     for (final pilula in prontasLei) {
       final duracao = _segundosDuracaoPilulas(pilula.duracao);
       final percentual =
-          (_progressoEstrutura['${lei.id}:${pilula.numero}']?.percentual ?? 0)
+          (_progressoEstrutura['${lei.id}:${pilula.idArtigo}']?.percentual ?? 0)
               .clamp(0, 100);
       segundosTotal += duracao;
       segundosOuvidos += duracao * percentual / 100;
-      segmentos.add(percentual / 100);
     }
-    final segundosFaltam = (segundosTotal - segundosOuvidos).round();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -938,22 +1405,22 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
         SizedBox(height: lei.id == 'cf88' ? 16 : 20),
         // Progresso, titulos e lista no padrao unico de
         // audio extraido daqui, contagens e chaves iguais.
-        ProgressoListaAudioEstudos(
+        _CardMetasEtapasPilulas(
           key: Key('pilulas-progresso-lei-${lei.id}'),
-          texto:
-              'Você ouviu $concluidasLei de ${prontasLei.length} pílulas · '
-              '${_tempoPilulas(segundosOuvidos.round())} escutados de '
-              '${_tempoPilulas(segundosTotal)} · faltam '
-              '${_tempoPilulas(segundosFaltam)} para concluir',
-          fracao: segundosTotal == 0 ? 0 : segundosOuvidos / segundosTotal,
+          lei: lei,
+          metas: _metasLei(
+            lei,
+            area,
+            prontasLei,
+            concluidasLei,
+            segundosOuvidos.round(),
+            segundosTotal,
+          ),
           percentual: segundosTotal == 0
               ? 0
               : (segundosOuvidos / segundosTotal * 100).round(),
-          segmentos: segmentos,
-          cor: lei.cor,
-          rotuloMetas: 'Ver metas',
-          chaveMetas: Key('pilulas-metas-lei-${lei.id}'),
-          onMetas: () => _abrirMetasLei(
+          chaveBotao: Key('pilulas-metas-lei-${lei.id}'),
+          onVerTodas: () => _abrirMetasLei(
             lei,
             area,
             prontasLei,
@@ -1052,7 +1519,7 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
   /// concluidas, tempo ouvido e titulos fechados, sem numero
   /// inventado. A meta da semana e plano derivado do que
   /// falta, ritmo por dia calculado, sem fingir data gravada.
-  void _abrirMetasLei(
+  List<(String, String, String, int, int)> _metasLei(
     LeiPilulas lei,
     AreaPilulas area,
     List<PilulaDisponivel> prontas,
@@ -1073,7 +1540,7 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
       final feitas = doTitulo
           .where(
             (p) =>
-                _progressoEstrutura['${lei.id}:${p.numero}']?.concluida ??
+                _progressoEstrutura['${lei.id}:${p.idArtigo}']?.concluida ??
                 false,
           )
           .length;
@@ -1167,16 +1634,34 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
       concluidas,
       total,
     ));
+    return metas;
+  }
+
+  void _abrirMetasLei(
+    LeiPilulas lei,
+    AreaPilulas area,
+    List<PilulaDisponivel> prontas,
+    int concluidas,
+    int segundosOuvidos,
+    int segundosTotal,
+  ) {
     Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         settings: RouteSettings(name: 'pilulas-metas-${lei.id}'),
         builder: (_) => _TelaMetasPilulas(
           lei: lei,
           concluidas: concluidas,
-          total: total,
+          total: prontas.length,
           segundosOuvidos: segundosOuvidos,
           segundosTotal: segundosTotal,
-          metas: metas,
+          metas: _metasLei(
+            lei,
+            area,
+            prontas,
+            concluidas,
+            segundosOuvidos,
+            segundosTotal,
+          ),
         ),
       ),
     );
@@ -1188,9 +1673,7 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
   /// concluido continua no subtitulo e o circulo segue play
   /// na cor da area, como era antes do componente.
   Widget _linhaArtigo(LeiPilulas lei, AreaPilulas area, ArtigoPilulas artigo) {
-    final pilula = artigo.sufixo.isEmpty
-        ? pilulaDisponivelDe(area.id, artigo.numero)
-        : null;
+    final pilula = pilulaDisponivelArtigoDe(area.id, artigo.numeroBruto);
     final disponivel = pilula != null;
     final snapshot = disponivel ? _snapshotDe(lei, pilula, lei.cor) : null;
     final progresso = snapshot == null
@@ -1221,7 +1704,237 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
   }
 }
 
+/// Tela nova dedicada de atalho do Aprenda em audio, ordem de
+/// Wesley em 2026-12-23: atalho abaixo da busca abre tela nova
+/// com titulo, voltar e busca propria, nunca a mesma tela nem
+/// folha. Conteudo e estado vazio honesto vem de quem chama,
+/// com os mesmos dados reais de conta, progresso e player.
+/// Tocar num item volta para a tela de origem e so entao roda
+/// a acao, igual ao comportamento anterior, para o player e a
+/// navegacao de destino nascerem da origem.
+Future<void> _abrirTelaAtalhoAprendaAudio(
+  BuildContext context, {
+  required String chave,
+  required String titulo,
+  required String descricao,
+  required IconData icone,
+  required Color cor,
+  List<ItemFolhaAtalhoAprendaAudio> itens = const [],
+  String textoVazio = '',
+}) {
+  return Navigator.of(context).push<void>(
+    MaterialPageRoute<void>(
+      settings: RouteSettings(name: 'atalho-$chave'),
+      builder: (_) => _TelaAtalhoAprendaAudio(
+        chave: chave,
+        titulo: titulo,
+        descricao: descricao,
+        icone: icone,
+        cor: cor,
+        itens: itens,
+        textoVazio: textoVazio,
+      ),
+    ),
+  );
+}
+
+/// Duracao da pilula em segundos, do texto real gravado,
+/// como 2 min 29 s.
+int _segundosDuracaoPilulas(String duracao) {
+  final numeros = RegExp(r'\d+')
+      .allMatches(duracao)
+      .map((m) => int.parse(m.group(0)!))
+      .toList();
+  if (numeros.isEmpty) return 0;
+  if (duracao.contains('h')) {
+    return numeros.first * 3600 + (numeros.length > 1 ? numeros[1] * 60 : 0);
+  }
+  if (numeros.length == 1) return numeros.first;
+  return numeros.first * 60 + numeros[1];
+}
+
+String _tempoPilulas(int segundos) {
+  if (segundos < 60) return '$segundos s';
+  final minutos = (segundos / 60).round();
+  if (minutos < 60) return '$minutos min';
+  final horas = minutos ~/ 60;
+  final resto = minutos % 60;
+  return resto == 0
+      ? '$horas h'
+      : '$horas h ${resto.toString().padLeft(2, '0')} min';
+}
+
+String _normalizarBuscaTelaAtalho(String texto) {
+  const trocas = {
+    'á': 'a',
+    'à': 'a',
+    'â': 'a',
+    'ã': 'a',
+    'ä': 'a',
+    'é': 'e',
+    'è': 'e',
+    'ê': 'e',
+    'ë': 'e',
+    'í': 'i',
+    'ì': 'i',
+    'î': 'i',
+    'ï': 'i',
+    'ó': 'o',
+    'ò': 'o',
+    'ô': 'o',
+    'õ': 'o',
+    'ö': 'o',
+    'ú': 'u',
+    'ù': 'u',
+    'û': 'u',
+    'ü': 'u',
+    'ç': 'c',
+    'ñ': 'n',
+  };
+  final limpo = StringBuffer();
+  for (final letra in texto.toLowerCase().split('')) {
+    limpo.write(trocas[letra] ?? letra);
+  }
+  return limpo.toString();
+}
+
 /// Tela toda de metas das Pilulas da lei, regra 633.
+
+/// Card de metas por etapas, regra 642, ordem de Wesley em
+/// 2026-12-25 as 21:54: bloquinhos circulares das metas,
+/// feitas cheias na cor da lei, atual destacada, descricao
+/// curta da proxima meta, Meta X de Y e botao Ver todas
+/// abrindo a tela toda de metas. Sem a descricao longa.
+class _CardMetasEtapasPilulas extends StatelessWidget {
+  const _CardMetasEtapasPilulas({
+    super.key,
+    required this.lei,
+    required this.metas,
+    required this.percentual,
+    required this.chaveBotao,
+    required this.onVerTodas,
+  });
+  final LeiPilulas lei;
+  final List<(String, String, String, int, int)> metas;
+  final int percentual;
+  final Key chaveBotao;
+  final VoidCallback onVerTodas;
+
+  @override
+  Widget build(BuildContext context) {
+    final feitas = metas.where((m) => m.$5 > 0 && m.$4 >= m.$5).length;
+    final atual = feitas >= metas.length ? metas.length : feitas + 1;
+    final proxima = feitas < metas.length ? metas[feitas].$2 : 'Lei zerada';
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: .05),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Suas metas',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+              ),
+              Text(
+                '$percentual%',
+                style: const TextStyle(color: Colors.white, fontSize: 13.5),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            proxima,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: .65),
+              fontSize: 13,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (var i = 0; i < metas.length; i++)
+                Container(
+                  key: Key('pilulas-etapa-meta-$i'),
+                  width: 22,
+                  height: 22,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: i < feitas
+                        ? corFundoBrancoEstudos(lei.cor)
+                        : Colors.white.withValues(alpha: .08),
+                    border: Border.all(
+                      color: i == feitas
+                          ? lei.cor
+                          : Colors.white.withValues(alpha: .18),
+                      width: i == feitas ? 2 : 1,
+                    ),
+                  ),
+                  child: i < feitas
+                      ? const Icon(Icons.check, size: 13, color: Colors.white)
+                      : null,
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Meta $atual de ${metas.length} · $feitas feitas',
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: .75),
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+              FilledButton(
+                key: chaveBotao,
+                onPressed: onVerTodas,
+                style: FilledButton.styleFrom(
+                  backgroundColor: corFundoBrancoEstudos(lei.cor),
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size(0, 40),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  textStyle: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('Ver todas'),
+                    SizedBox(width: 4),
+                    Icon(Icons.chevron_right, size: 18),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _TelaMetasPilulas extends StatelessWidget {
   const _TelaMetasPilulas({
     required this.lei,

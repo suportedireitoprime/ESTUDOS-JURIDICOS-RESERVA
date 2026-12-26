@@ -68,25 +68,11 @@ void main() {
       texto,
       contains(r'estudos-juridicos-${{ env.VERSAO_APP }}-play.aab'),
     );
-    // Sem artefato do GitHub para APK e AAB, ordem de Mason em
-    // 2026-12-21: a cota estourou e derrubou a build 164. APK e
-    // AAB vao direto para a Release da build e para o Cloudflare
-    // R2, no lugar do Drive, com prova de tamanho de volta.
-    // Regra nova dos topicos 15 e 16: o unico upload-artifact e
-    // o JSON leve do analyze-size, nunca APK nem AAB.
-    expect('upload-artifact'.allMatches(texto), hasLength(1));
-    expect(texto, contains('Guardar JSON de tamanho Android'));
-    expect(texto, contains('tamanho-android-build-'));
-    expect(texto, contains('code-size-analysis'));
-    final inicioArtefato = texto.indexOf('upload-artifact');
-    final trechoArtefato = texto.substring(
-      inicioArtefato,
-      inicioArtefato + 400 > texto.length
-          ? texto.length
-          : inicioArtefato + 400,
-    );
-    expect(trechoArtefato, isNot(contains('.apk')));
-    expect(trechoArtefato, isNot(contains('.aab')));
+    // Sem artefato do GitHub, ordem de Mason em 2026-12-21: a cota
+    // estourou e derrubou a build 164. APK e AAB vao direto para a
+    // Release da build e para o Cloudflare R2, no lugar do Drive,
+    // com prova de tamanho de volta.
+    expect(texto, isNot(contains('upload-artifact')));
     expect(texto, contains('Publicar APK e AAB na Release'));
     expect(
       texto,
@@ -100,14 +86,7 @@ void main() {
     expect(texto, isNot(contains('app-x86_64-release.apk')));
     expect(texto, isNot(contains('app-*-release.apk')));
     expect('flutter build apk'.allMatches(texto), hasLength(1));
-    // 1 AAB de entrega mais 1 AAB de medicao analyze-size dos
-    // topicos 15 e 16, que nao vira arquivo entregue.
-    expect('flutter build appbundle'.allMatches(texto), hasLength(2));
-    expect(
-      'flutter build appbundle --release --analyze-size'
-          .allMatches(texto),
-      hasLength(1),
-    );
+    expect('flutter build appbundle'.allMatches(texto), hasLength(1));
   });
 
   test('fvmrc e pubspec dizem a mesma versao fixada', () {

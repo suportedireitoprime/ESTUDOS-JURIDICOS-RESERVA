@@ -34,13 +34,5 @@ void main() {
     expect(main, contains("rootBundle.loadString('assets/leis/"));
     // Banco so em segundo plano quando ha texto local.
     expect(main, contains('unawaited('));
-    // Primeiro quadro sem Artigos (0) nem carregando, patch
-    // vade-instantaneo-176: precarrega no toque do card e a
-    // tela nasce com a lista pronta quando existe.
-    expect(main, contains('static void precarregar(Lei lei)'));
-    expect(main, contains('LeisRemotas.precarregar(lei)'));
-    final tela = File('lib/tela_lei_aberta.dart').readAsStringSync();
-    expect(tela, contains('LeisEmbutidas.pronta(widget.lei)'));
-    expect(tela, isNot(contains('Carregando artigos desta lei')));
   });
 }

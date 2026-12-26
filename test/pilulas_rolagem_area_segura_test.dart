@@ -21,17 +21,12 @@ void main() {
     expect(design, contains('left: desktop ? 24 : 16'));
     expect(design, contains('respiroFonte'));
     expect(design, contains('respiroEstreita'));
-    // Audiobooks usa o voltar padrao compartilhado e SafeArea,
-    // nao mais o Positioned proprio com insetTopo.
     final audiobooks = File('lib/audiobooks_telas.dart').readAsStringSync();
-    expect(audiobooks, contains('BotaoVoltarTopoEstudos('));
-    expect(audiobooks, contains('SafeArea('));
+    expect(audiobooks, contains('top: 16 + insetTopo'));
   });
 
   test('pilulas sem contorno nos cards e esqueleto de lista', () {
-    // Regra 598: tela virou part de pilulas.dart.
-    final pilulas = File('lib/pilulas.dart').readAsStringSync() +
-        File('lib/pilulas_tela.dart').readAsStringSync();
+    final pilulas = File('lib/pilulas.dart').readAsStringSync();
     expect(pilulas.contains('Border.all'), isFalse);
     expect(pilulas.contains('side: BorderSide'), isFalse);
     expect(pilulas, contains("Key('pilulas-esqueleto-artigos')"));

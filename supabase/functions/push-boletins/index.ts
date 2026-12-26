@@ -377,6 +377,8 @@ Deno.serve(async (req) => {
                 priority: "high",
                 notification: {
                   channel_id: CANAL_TIPO[tipo],
+                  icon: "ic_notificacao_balanca",
+                  color: "#DC2626",
                   ...(push.imagem ? { image: push.imagem } : {}),
                 },
               },

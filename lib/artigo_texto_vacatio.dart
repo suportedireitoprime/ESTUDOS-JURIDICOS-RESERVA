@@ -212,7 +212,7 @@ List<TextSpan> spansLinhaArtigoVacatio(String texto, Color corMarcador) {
       TextStyle(fontWeight: FontWeight.w400, color: corMarcador);
   // Corpo sempre em peso normal explicito. Sem isto, o trecho sem
   // estilo herdava o peso do entorno e o artigo abria em negrito
-  // no mobile. So o marcador fica em negrito, igual ao real.
+  // no mobile. So o marcador fica em negrito, igual ao Vacatio.
   const normal = TextStyle(fontWeight: FontWeight.w400);
   var m = RegExp(r'^([IVXLCDM]+)\s*[-–—.]\s*(.*)$', caseSensitive: false)
       .firstMatch(texto);
@@ -713,7 +713,7 @@ class _GavetaAnotacaoGrifoVacatioState
 
 /// Resultado do grifo por voz: trechos localizados no artigo e a
 /// cor falada, quando a pessoa disse uma. Sem cor falada, a tela
-/// pergunta a cor antes de aplicar, igual ao aplicativo real.
+/// pergunta a cor antes de aplicar, igual ao Vacatio real.
 class ResultadoGrifoVozVacatio {
   const ResultadoGrifoVozVacatio({required this.trechos, this.cor});
   final List<GrifoTrechoVacatio> trechos;
@@ -1204,7 +1204,7 @@ class TextoArtigoVacatio extends StatefulWidget {
       aoPassarCaneta;
 
   /// Linha sendo narrada agora: grifada e com as outras esmaecidas,
-  /// igual ao karaoke do real. -1 sem narracao tocando.
+  /// igual ao karaoke do Vacatio. -1 sem narracao tocando.
   final int linhaNarrada;
   final GlobalKey? chaveLinhaNarrada;
 

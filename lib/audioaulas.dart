@@ -918,6 +918,11 @@ class _TelaAudioaulasAcervoState extends State<TelaAudioaulasAcervo> {
       _buscaCtrlCache ??= TextEditingController();
   FocusNode? _buscaFocoCache;
   FocusNode get _buscaFoco => _buscaFocoCache ??= FocusNode();
+  // Regra 643: aba Pesquisar com foco proprio, sem reusar o
+  // do painel em outro layout com o campo focado.
+  FocusNode? _buscaFocoPesquisarCache;
+  FocusNode get _buscaFocoPesquisar =>
+      _buscaFocoPesquisarCache ??= FocusNode();
 
   @override
   void initState() {
@@ -938,6 +943,7 @@ class _TelaAudioaulasAcervoState extends State<TelaAudioaulasAcervo> {
     _revisaoTelaDedicada.dispose();
     _buscaCtrlCache?.dispose();
     _buscaFocoCache?.dispose();
+    _buscaFocoPesquisarCache?.dispose();
     _rolagem.dispose();
     super.dispose();
   }
@@ -1544,7 +1550,7 @@ class _TelaAudioaulasAcervoState extends State<TelaAudioaulasAcervo> {
     });
     if (aba == AbaAudioVacatio.pesquisar) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _buscaFoco.requestFocus();
+        if (mounted) _buscaFocoPesquisar.requestFocus();
       });
     }
   }
@@ -2543,7 +2549,7 @@ class _TelaAudioaulasAcervoState extends State<TelaAudioaulasAcervo> {
         padding: const EdgeInsets.all(16),
         child: BuscaListaAudioEstudos(
           controller: _buscaCtrl,
-          focusNode: _buscaFoco,
+          focusNode: _buscaFocoPesquisar,
           dica: 'Buscar por matéria, tema ou aula',
           cor: corAudioaulasVacatio,
           chaveCampo: const Key('busca-audioaulas'),

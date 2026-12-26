@@ -81,13 +81,7 @@ void main() {
     expect(find.byKey(const Key('licoes-deck-codigos')), findsOneWidget);
     await tester.tap(
         find.byKey(const Key('licoes-desafio-ver-todos')));
-    // Transicao de pagina padrao dura 450 ms e a tela nova fica
-    // fora de cena ate ela terminar: esperar 400 ms, ou um unico
-    // quadro de 600 ms, achava zero tela mesmo com a navegacao
-    // certa, build 176 erro 4. Quadros seguidos ate assentar.
-    for (var i = 0; i < 10; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
+    await tester.pump(const Duration(milliseconds: 400));
     expect(find.byKey(const Key('tela-desafios-licoes')), findsOneWidget);
     expect(find.text('140 pontos'), findsOneWidget);
     expect(find.textContaining('1 desafios feitos'), findsOneWidget);

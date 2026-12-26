@@ -94,8 +94,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 350));
       expect(find.text('Fontes do Direito'), findsNothing);
-      // Titulo da secao renderiza em caixa alta (_tituloSecaoMapa).
-      expect(find.text('ÁREAS DO DIREITO'), findsWidgets);
+      expect(find.text('Áreas do Direito'), findsWidgets);
     },
   );
 }

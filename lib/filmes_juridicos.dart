@@ -28,6 +28,7 @@ import 'auth_config.dart';
 import 'design_vacatio.dart'
     show BrilhoAmbiente, DesignVacatioTokens, corPrincipalVacatio;
 import 'filmes_capas.dart';
+import 'motion_navegacao_estudos.dart';
 
 export 'filmes_capas.dart';
 import 'metricas_supabase.dart';
@@ -1739,8 +1740,14 @@ class _TelaFilmesJuridicosState extends State<TelaFilmesJuridicos> {
       child: Padding(
         padding: const EdgeInsets.only(right: 22),
         child: Column(children: [
-          Icon(icone,
-              size: 28, color: ativo ? _vermelho : const Color(0xFFE4E4E7)),
+          MolaNumeroMotion(
+            valor: ativo ? 1.15 : 1,
+            filho: Icon(icone,
+                size: 28,
+                color: ativo ? _vermelho : const Color(0xFFE4E4E7)),
+            construir: (context, escala, filho) =>
+                Transform.scale(scale: escala, child: filho),
+          ),
           const SizedBox(height: 5),
           Text(rotulo,
               style: TextStyle(
@@ -1846,7 +1853,7 @@ class _CartaoObraFilme extends StatelessWidget {
                   left: 8,
                   right: 8,
                   bottom: 8,
-                  child: LinearProgressIndicator(value: marca.progresso.clamp(0, 1), minHeight: 4, color: _vermelho, backgroundColor: Colors.black54, borderRadius: BorderRadius.circular(999)),
+                  child: BarraFluxoMotion(valor: marca.progresso.clamp(0, 1).toDouble(), altura: 4, cor: _vermelho, corCompleta: _vermelho, corTrilha: Colors.black54, mostrarRotulo: false),
                 ),
             ]),
           ),

@@ -987,14 +987,14 @@ class _TelaLoginState extends State<TelaLogin> {
         const Padding(
           padding: EdgeInsets.symmetric(horizontal: 48),
           child: Text(
-          'Acesse sua conta',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontFamily: 'PlayfairDisplay',
-            fontSize: 24,
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
-          ),
+            'Acesse sua conta',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: 'PlayfairDisplay',
+              fontSize: 24,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+            ),
           ),
         ),
         const SizedBox(height: 4),
@@ -1258,10 +1258,7 @@ class _TelaLoginState extends State<TelaLogin> {
                   child: Text(
                     'Continuar com o Google',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w400,
-                    ),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w400),
                   ),
                 ),
               ],

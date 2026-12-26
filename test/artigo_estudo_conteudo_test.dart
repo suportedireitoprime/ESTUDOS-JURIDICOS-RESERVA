@@ -139,8 +139,7 @@ void main() {
     );
     expect(assetImagemArtigoEstudo('ctn', '3'), isEmpty);
     expect(view, isNot(contains('assetCapaLeiVacatio')));
-    final mapas =
-        File('lib/mapas_mentais_prime_folha_pdf.dart').readAsStringSync();
+    final mapas = File('lib/mapas_mentais_prime.dart').readAsStringSync();
     expect(mapas, isNot(contains('_PersonagemMapaV2')));
     expect(mapas, contains('personagem-mapa-sem-imagem'));
   });

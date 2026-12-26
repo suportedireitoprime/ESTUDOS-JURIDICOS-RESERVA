@@ -75,12 +75,9 @@ void main() {
     // Em Alta real: sem abertura registrada, texto honesto.
     expect(find.textContaining('Ainda sem aulas ouvidas registradas'),
         findsOneWidget);
-    // Titulos de secao no padrao unico de audio, regra 595,
-    // sem caixa alta: Em alta, Areas do Direito e Explorar
-    // Catalogo com subtitulo.
-    expect(find.text('Em alta'), findsOneWidget);
-    expect(find.text('Áreas do Direito'), findsOneWidget);
-    expect(find.text('Explorar Catálogo'), findsOneWidget);
+    expect(find.text('EM ALTA'), findsOneWidget);
+    expect(find.text('ÁREAS DO DIREITO'), findsOneWidget);
+    expect(find.text('EXPLORAR CATÁLOGO'), findsOneWidget);
     // Sem animacao dentro das capas normais. AnimatedSwitcher de
     // chip/checkmark do Material fora da capa nao conta.
     expect(
@@ -94,42 +91,53 @@ void main() {
     // Sem rodape: Pesquisar do menu antigo nao existe mais, as
     // funcoes moram nos botoes do painel e nas pilulas de atalho.
     expect(find.text('Pesquisar'), findsNothing);
-    // Fileira de pilulas Explorar, Playlist e afins saiu em
-    // 2026-12-24: duplicava os atalhos do painel no padrao
-    // das Pilulas. Explorar, Mais Ouvidas e Playlist moram
-    // dentro do Desempenho, sem funcao perdida.
-    expect(find.text('Explorar'), findsNothing);
-    expect(find.text('Playlist'), findsNothing);
-    // Atalho pela chave do botao inteiro, nao so pelo texto, e
-    // espera com relogio real intercalado igual ao teste da
-    // Lei Seca: em CI lento a tela dedicada demorava a nascer
-    // e o pump fixo de 450 ms nao bastava, build 176 erro 4.
-    Future<void> esperarChave(Key chave) async {
-      for (var i = 0; i < 100 && find.byKey(chave).evaluate().isEmpty; i++) {
-        await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 50)));
-        await tester.pump(const Duration(milliseconds: 50));
-      }
-      expect(find.byKey(chave), findsOneWidget);
-    }
-
-    await tester.tap(find.byKey(const Key('materias-atalho-desempenho')));
-    await esperarChave(
-        const Key('tela-atalho-aprenda-audio-materias-desempenho'));
-    await tester.pump(const Duration(milliseconds: 450));
-    await tester.scrollUntilVisible(find.text('Playlist'), 200,
-        scrollable: find.byType(Scrollable).last);
-    await tester.pump(const Duration(milliseconds: 200));
     expect(find.text('Explorar'), findsOneWidget);
+    // Playlist e a quinta pilula da fileira horizontal que
+    // encosta na direita: nasce fora da tela e so aparece
+    // arrastando a fileira, como no aparelho. Arrastar ate ela
+    // aparecer, em vez de um arrasto unico de 320 que o fling
+    // da fisica elastica passava do ponto e ela nem nascia na
+    // arvore visivel (build 162.4).
+    await tester.dragUntilVisible(
+      find.text('Playlist'),
+      // Ancora na primeira rolagem horizontal da tela, a
+      // fileira de atalhos. Ancorar no atalho Explorar quebrava
+      // na segunda rodada do arrasto: ele sai da arvore ao rolar
+      // para a esquerda, o buscador ancestral volta vazio e o
+      // drag nem comeca (build 162.7). Passo curto para a fisica
+      // elastica nao passar do Playlist e jogar ele para fora
+      // do outro lado.
+      // Sem controller proprio: a primeira rolagem horizontal
+      // solta e a fileira de atalhos. A do campo de busca e do
+      // EditableText, tem controller, e arrastar nela nao anda
+      // a fileira nem faz o Playlist nascer.
+      find
+          .byWidgetPredicate((widget) =>
+              widget is Scrollable &&
+              widget.axisDirection == AxisDirection.right &&
+              widget.controller == null)
+          .first,
+      const Offset(-100, 0),
+      duration: const Duration(milliseconds: 350),
+    );
+    await tester.pump(const Duration(milliseconds: 350));
     expect(find.text('Playlist'), findsOneWidget);
-    await tester.tap(find.text('Playlist'));
-    await esperarChave(
-        const Key('tela-atalho-aprenda-audio-materias-playlists'));
-    await tester.pump(const Duration(milliseconds: 450));
-    await tester.tap(
-        find.byKey(const Key('voltar-tela-atalho-materias-playlists')));
-    await esperarChave(const Key('materias-busca-preta-padrao'));
-    await tester.pump(const Duration(milliseconds: 450));
+
+    // O dragUntilVisible termina com Scrollable.ensureVisible
+    // no Playlist, e o ensureVisible rola TODOS os ancestrais
+    // rolaveis, inclusive a pagina vertical, alinhando a
+    // fileira de atalhos no topo da tela. A faixa de busca
+    // sai por cima, centro em y -91,5 numa tela de 844, e o
+    // toque nela se perde fora da tela (build 162.8). Voltar
+    // a pagina vertical ao topo, estado inicial da tela,
+    // antes de tocar no campo de busca.
+    tester
+        .state<ScrollableState>(find.ancestor(
+            of: find.byKey(const Key('materias-busca-preta-padrao')),
+            matching: find.byType(Scrollable)))
+        .position
+        .jumpTo(0);
+    await tester.pump();
 
     await tester.enterText(
         find.byKey(const Key('materias-busca-preta-padrao')), 'homicidio');

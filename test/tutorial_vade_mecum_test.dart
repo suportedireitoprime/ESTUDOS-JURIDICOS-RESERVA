@@ -77,9 +77,7 @@ void main() {
     expect(fonte, contains('Busca universal limpa'));
     expect(fonte, contains('três boletins'));
     expect(fonte, contains('Offline'));
-    // A frase antiga so sobrou em comentario das acoes, nao
-    // como texto narrado nem titulo de capitulo.
-    expect(fonte, isNot(contains("'Para agora, Aprenda e Mergulhe'")));
+    expect(fonte, isNot(contains('Para agora, Aprenda e Mergulhe')));
   });
 
   testWidgets('Vade completo fica logo depois da Introducao regra 591',

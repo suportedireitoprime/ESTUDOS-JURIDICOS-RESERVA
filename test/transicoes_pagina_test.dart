@@ -127,13 +127,11 @@ void main() {
     await tester.tap(find.text('abrir pagina'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 150));
-    // Dois SlideTransition: o interno e a pagina coberta em
-    // parallax, o externo e a entrada da direita.
     final entrada = tester.widget<SlideTransition>(find
         .ancestor(
             of: find.text('voltar pagina'),
             matching: find.byType(SlideTransition))
-        .last);
+        .first);
     expect(entrada.position.value.dx, greaterThan(0));
     await tester.pumpAndSettle();
     await tester.tap(find.text('voltar pagina'));
@@ -143,7 +141,7 @@ void main() {
         .ancestor(
             of: find.text('voltar pagina'),
             matching: find.byType(SlideTransition))
-        .last);
+        .first);
     expect(volta.position.value.dx, greaterThan(0));
     await tester.pumpAndSettle();
     expect(find.text('abrir pagina'), findsOneWidget);

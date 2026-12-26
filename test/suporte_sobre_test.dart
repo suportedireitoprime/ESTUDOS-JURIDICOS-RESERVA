@@ -87,7 +87,7 @@ void main() {
     expect(find.text('Sobre o App'), findsOneWidget);
     expect(find.byKey(const Key('logo-redondo-sobre')), findsOneWidget);
     expect(find.text('Estudos Jurídicos'), findsOneWidget);
-    expect(find.text('USO PROFISSIONAL • Versão 1.57'),
+    expect(find.text('USO PROFISSIONAL • Versão 1.51'),
         findsOneWidget);
     expect(find.text('Reportar problema'), findsOneWidget);
     expect(find.text('Verificar atualização'), findsOneWidget);
@@ -133,7 +133,7 @@ void main() {
     expect(uri.scheme, 'mailto');
     expect(uri.path, 'suporte@direitoprime.com.br');
     expect(Uri.decodeComponent(uri.query),
-        contains('[Estudos Jurídicos v1.57] Feedback / Problema'));
+        contains('[Estudos Jurídicos v1.51] Feedback / Problema'));
     expect(Uri.decodeComponent(uri.query), contains('Plataforma: android'));
   });
 }

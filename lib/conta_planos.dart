@@ -49,6 +49,7 @@ import 'package:file_picker/file_picker.dart';
 export 'conta_comum.dart';
 import 'horus.dart' show AbaHorus, TelaHorus;
 import 'login.dart' show sairVacatio;
+import 'motion_conta_estudos.dart';
 import 'precos_planos_estudos.dart';
 import 'push_boletins.dart' show CategoriaPushBoletins;
 import 'versao_app.dart' show versaoComBuildVacatio;
@@ -1622,42 +1623,25 @@ class _TelaPerfilVacatioState extends State<TelaPerfilVacatio> {
                           padding: const EdgeInsets.symmetric(vertical: 16),
                           child: Column(
                             children: [
-                              Stack(
-                                clipBehavior: Clip.none,
-                                children: [
-                                  GestureDetector(
-                                    onTap: _trocarFoto,
-                                    child: FotoPessoaEstudos(
-                                      nome: perfil.nomeExibicao,
-                                      email: perfil.email,
-                                      fotoUrl: perfil.avatarUrl,
-                                      tamanho: 96,
-                                    ),
+                              GestureDetector(
+                                onTap: _trocarFoto,
+                                child: FotoAnelMotionEstudos(
+                                  tamanho: 112,
+                                  selo: premium
+                                      ? const MedalhaConquistaMotionEstudos(
+                                          desbloqueada: true,
+                                          icone: Icons.workspace_premium,
+                                          tamanho: 24,
+                                          rotulo: 'Premium ativo',
+                                        )
+                                      : null,
+                                  filho: FotoPessoaEstudos(
+                                    nome: perfil.nomeExibicao,
+                                    email: perfil.email,
+                                    fotoUrl: perfil.avatarUrl,
+                                    tamanho: 112,
                                   ),
-                                  if (premium)
-                                    Positioned(
-                                      bottom: -4,
-                                      right: -4,
-                                      child: Container(
-                                        width: 32,
-                                        height: 32,
-                                        decoration: const BoxDecoration(
-                                          shape: BoxShape.circle,
-                                          gradient: LinearGradient(
-                                            colors: [
-                                              Color(0xFFFBBF24),
-                                              Color(0xFFD97706),
-                                            ],
-                                          ),
-                                        ),
-                                        child: const Icon(
-                                          Icons.workspace_premium,
-                                          size: 16,
-                                          color: Colors.black,
-                                        ),
-                                      ),
-                                    ),
-                                ],
+                                ),
                               ),
                               const SizedBox(height: 12),
                               if (_editandoNome)
@@ -1741,6 +1725,11 @@ class _TelaPerfilVacatioState extends State<TelaPerfilVacatio> {
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
+                                  const PontoPresencaMotionEstudos(
+                                    presenca: PresencaMotion.online,
+                                    tamanho: 10,
+                                  ),
+                                  const SizedBox(width: 6),
                                   Icon(
                                     perfil.provider == 'google'
                                         ? Icons.g_mobiledata
@@ -2052,12 +2041,15 @@ class _TelaPerfilVacatioState extends State<TelaPerfilVacatio> {
                                                   ),
                                                 ),
                                               ),
-                                              if (_atuacao.contains(atuacao.id))
-                                                const Icon(
-                                                  Icons.check_circle_outline,
-                                                  size: 14,
-                                                  color: corPrincipalConta,
-                                                ),
+                                              CaixaMarcacaoMotionEstudos(
+                                                marcado: _atuacao
+                                                    .contains(atuacao.id),
+                                                aoMudar: (_) =>
+                                                    _alternarAtuacao(
+                                                        atuacao.id),
+                                                tamanho: 20,
+                                                cor: corPrincipalConta,
+                                              ),
                                             ],
                                           ),
                                         ),
@@ -2213,12 +2205,17 @@ class _LinhaInfoConta extends StatelessWidget {
     required this.rotulo,
     required this.valor,
     this.selo,
+    this.segredo = false,
   });
 
   final IconData icone;
   final String rotulo;
   final String valor;
   final String? selo;
+
+  /// Valor escondido atras do veu ate a pessoa tocar, so na
+  /// tela de Seguranca.
+  final bool segredo;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -2240,13 +2237,24 @@ class _LinhaInfoConta extends StatelessWidget {
                         fontSize: 12,
                       ),
                     ),
-                    Text(
-                      valor,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w400,
+                    if (segredo)
+                      VeuSegredoMotionEstudos(
+                        filho: Text(
+                          valor,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
+                      )
+                    else
+                      Text(
+                        valor,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w400,
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),
@@ -2679,17 +2687,16 @@ class _TelaPlanosVacatioState extends State<TelaPlanosVacatio> {
                           ),
                         ),
                         for (final (pergunta, resposta) in faqPlanosVacatio)
-                          ExpansionTile(
-                            tilePadding: EdgeInsets.zero,
-                            childrenPadding: const EdgeInsets.only(bottom: 14),
-                            title: Text(
-                              pergunta,
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w400,
-                              ),
+                          LinhaExpansivelMotionEstudos(
+                            titulo: pergunta,
+                            cor: Colors.transparent,
+                            corAberto: Colors.transparent,
+                            inicio: const IconeLinhaMotionEstudos(
+                              glifo: GlifoLinhaMotion.expandir,
+                              tamanho: 20,
+                              cor: corPrincipalConta,
                             ),
-                            children: [
+                            filhos: [
                               Align(
                                 alignment: Alignment.centerLeft,
                                 child: Text(
@@ -2795,25 +2802,34 @@ class _CartaoPlanoVacatio extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(
-                    plano.preco ?? '',
-                    style: const TextStyle(
-                      fontFamily: 'PlusJakartaSans',
-                      fontSize: 30,
-                      fontWeight: FontWeight.w800,
+                  Expanded(
+                    child: PrecoQuedaMotionEstudos(
+                      preco: plano.id == 'anual'
+                          ? precoMensalEstudos * 12
+                          : valoresPlanosEstudos[plano.id] ?? 0,
+                      precoPromocao:
+                          plano.id == 'anual' ? precoAnualEstudos : null,
+                      estilo: const TextStyle(
+                        fontFamily: 'PlusJakartaSans',
+                        fontSize: 30,
+                        fontWeight: FontWeight.w800,
+                      ),
+                      corPromocao: corPrincipalConta,
                     ),
                   ),
-                  const SizedBox(width: 4),
-                  Text(
-                    plano.sufixo,
-                    style: const TextStyle(
-                      color: corMutedTextoConta,
-                      fontSize: 14,
+                  if (plano.sufixo.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        plano.sufixo,
+                        style: const TextStyle(
+                          color: corMutedTextoConta,
+                          fontSize: 14,
+                        ),
+                      ),
                     ),
-                  ),
                 ],
               ),
               const SizedBox(height: 2),
@@ -2827,8 +2843,12 @@ class _CartaoPlanoVacatio extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 6),
                   child: Row(
                     children: [
-                      const Icon(Icons.check,
-                          color: corPrincipalConta, size: 14),
+                      const CaixaMarcacaoMotionEstudos(
+                        marcado: true,
+                        aoMudar: null,
+                        tamanho: 18,
+                        cor: corPrincipalConta,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -2840,39 +2860,17 @@ class _CartaoPlanoVacatio extends StatelessWidget {
                   ),
                 ),
               const Spacer(),
-              FilledButton(
-                onPressed: ocupado ? null : onAssinar,
-                style: FilledButton.styleFrom(
-                  backgroundColor: corPrincipalConta,
-                  minimumSize: const Size.fromHeight(56),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+              LayoutBuilder(
+                builder: (context, limites) => BotaoEstadoMotionEstudos(
+                  fase: ocupado && selecionado
+                      ? FaseBotaoMotion.carregando
+                      : FaseBotaoMotion.pronto,
+                  rotulo: 'Assinar $rotulo',
+                  aoTocar: ocupado ? null : onAssinar,
+                  largura: limites.maxWidth,
+                  altura: 56,
+                  cor: corPrincipalConta,
                 ),
-                child: ocupado && selecionado
-                    ? const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          ),
-                          SizedBox(width: 8),
-                          Text('Processando…'),
-                        ],
-                      )
-                    : Text(
-                        'Assinar $rotulo',
-                        style: const TextStyle(
-                          fontFamily: 'PlusJakartaSans',
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
               ),
               const SizedBox(height: 8),
               Center(
@@ -3259,25 +3257,55 @@ class _TelaMinhaAssinaturaVacatioState
                             ),
                             if (dias != null && !_assinatura.vitalicio && !_assinatura.admin) ...[
                               const SizedBox(height: 12),
-                              LinearProgressIndicator(
-                                  value: progresso,
-                                  minHeight: 6,
-                                  backgroundColor: Colors.white.withValues(
-                                    alpha: 0.1,
+                              Row(
+                                children: [
+                                  AnelProgressoMotionEstudos(
+                                    valor: progresso,
+                                    tamanho: 64,
+                                    espessura: 7,
+                                    cores: const [
+                                      corVermelhoAssinaturaClaro,
+                                      corPrincipalConta,
+                                    ],
+                                    corTrilha: Colors.white.withValues(
+                                      alpha: 0.1,
+                                    ),
+                                    rotulo: 'Progresso do ciclo atual',
+                                    conteudo: (context, valor) => Text(
+                                      '${(valor * 100).round()}%',
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        color: Colors.white,
+                                      ),
+                                    ),
                                   ),
-                                  color: corVermelhoAssinaturaClaro,
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                              const SizedBox(height: 8),
-                              Align(
-                                alignment: Alignment.centerLeft,
-                                child: Text(
-                                  '$dias ${dias == 1 ? 'dia restante' : 'dias restantes'} no ciclo atual',
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    color: corMutedTextoConta,
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        ContadorRolanteMotionEstudos(
+                                          valor: dias,
+                                          estilo: const TextStyle(
+                                            fontFamily: 'PlusJakartaSans',
+                                            fontSize: 24,
+                                            fontWeight: FontWeight.w700,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                        Text(
+                                          '${dias == 1 ? 'dia restante' : 'dias restantes'} no ciclo atual',
+                                          style: const TextStyle(
+                                            fontSize: 11,
+                                            color: corMutedTextoConta,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                ),
+                                ],
                               ),
                             ],
                           ],
@@ -3716,6 +3744,37 @@ class _TelaMinhaAssinaturaVacatioState
                       ],
                     ),
                   ),
+                  const SizedBox(height: 16),
+                  Center(
+                    child: ReciboMotionEstudos(
+                      impresso: true,
+                      titulo: 'Resumo da assinatura',
+                      largura: 320,
+                      linhas: [
+                        LinhaReciboMotion(
+                          rotulo: 'Plano',
+                          valor: _nomePlano,
+                          destaque: true,
+                        ),
+                        LinhaReciboMotion(
+                          rotulo: concedido ? 'Cobrança' : 'Próxima cobrança',
+                          valor: concedido
+                              ? 'Não se aplica'
+                              : '$_preco em ${_dataLonga(_assinatura.expiraEm)}',
+                        ),
+                        LinhaReciboMotion(
+                          rotulo: 'Início',
+                          valor: _dataLonga(_assinatura.iniciadoEm),
+                        ),
+                        LinhaReciboMotion(
+                          rotulo: 'Renovação',
+                          valor: _assinatura.vitalicio
+                              ? 'Sem renovação'
+                              : _dataLonga(_assinatura.expiraEm),
+                        ),
+                      ],
+                    ),
+                  ),
                   if (deLoja) ...[
                     const SizedBox(height: 12),
                     FilledButton.icon(
@@ -3770,19 +3829,16 @@ class _TelaMinhaAssinaturaVacatioState
                         horizontal: 16,
                         vertical: 4,
                       ),
-                      child: ExpansionTile(
-                        iconColor: corVermelhoAssinaturaClaro,
-                        collapsedIconColor: corVermelhoAssinaturaClaro,
-                        tilePadding: EdgeInsets.zero,
-                        childrenPadding: const EdgeInsets.only(bottom: 14),
-                        title: Text(
-                          pergunta,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w400,
-                          ),
+                      child: LinhaExpansivelMotionEstudos(
+                        titulo: pergunta,
+                        cor: Colors.transparent,
+                        corAberto: Colors.transparent,
+                        inicio: const IconeLinhaMotionEstudos(
+                          glifo: GlifoLinhaMotion.expandir,
+                          tamanho: 20,
+                          cor: corVermelhoAssinaturaClaro,
                         ),
-                        children: [
+                        filhos: [
                           Align(
                             alignment: Alignment.centerLeft,
                             child: Text(
@@ -4053,9 +4109,9 @@ class _FolhaCancelarVacatioState extends State<_FolhaCancelarVacatio> {
             children: [
               Icon(icone, size: 20, color: Colors.white),
               const SizedBox(height: 6),
-              Text(
-                '$valor',
-                style: const TextStyle(
+              ContadorRolanteMotionEstudos(
+                valor: valor,
+                estilo: const TextStyle(
                   fontFamily: 'PlusJakartaSans',
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
@@ -4118,15 +4174,26 @@ class _FolhaCancelarVacatioState extends State<_FolhaCancelarVacatio> {
                             ),
                           ),
                           const SizedBox(height: 8),
-                          Text(
-                            stats == null ? '…' : '${stats.diasAtivo}',
-                            style: const TextStyle(
-                              fontFamily: 'PlusJakartaSans',
-                              fontSize: 40,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
+                          if (stats == null)
+                            const Text(
+                              '…',
+                              style: TextStyle(
+                                fontFamily: 'PlusJakartaSans',
+                                fontSize: 40,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            )
+                          else
+                            ContadorRolanteMotionEstudos(
+                              valor: stats.diasAtivo,
+                              estilo: const TextStyle(
+                                fontFamily: 'PlusJakartaSans',
+                                fontSize: 40,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
                             ),
-                          ),
                           const Text(
                             'dias evoluindo com Premium',
                             style: TextStyle(fontSize: 13, color: corMutedTextoConta),
@@ -4414,10 +4481,10 @@ class TelaConfiguracoesVacatio extends StatelessWidget {
                 for (final (icone, rotulo, desc, acao, perigo) in itens)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 10),
-                    child: InkWell(
-                      onTap: acao,
-                      borderRadius: BorderRadius.circular(14),
-                      child: Container(
+                    child: ToqueMolaMotionEstudos(
+                      aoTocar: acao,
+                      rotulo: rotulo,
+                      filho: Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
                           color:
@@ -4523,16 +4590,18 @@ class _AjusteFonteVacatioState extends State<_AjusteFonteVacatio> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('Tamanho da fonte de leitura: ${_fonte.round()}'),
-            Slider(
-              value: _fonte,
-              min: 14,
-              max: 24,
-              divisions: 10,
-              activeColor: corPrincipalConta,
-              onChanged: (v) async {
-                setState(() => _fonte = v);
+            ControleBalaoMotionEstudos(
+              valor: _fonte,
+              minimo: 14,
+              maximo: 24,
+              cor: corPrincipalConta,
+              rotulo: 'Tamanho da fonte de leitura',
+              rotuloValor: (v) => '${v.round()}',
+              aoMudar: (v) async {
+                final inteiro = v.roundToDouble();
+                setState(() => _fonte = inteiro);
                 final prefs = await SharedPreferences.getInstance();
-                await prefs.setDouble('fonte_leitura', v);
+                await prefs.setDouble('fonte_leitura', inteiro);
               },
             ),
             Text(
@@ -4604,11 +4673,20 @@ class _TelaSegurancaVacatioState extends State<_TelaSegurancaVacatio> {
                           ),
                         )
                       else ...[
+                        const Center(
+                          child: CadeadoMotionEstudos(
+                            trancado: false,
+                            tamanho: 76,
+                            rotulo: 'Sessão ativa neste aparelho',
+                          ),
+                        ),
+                        const SizedBox(height: 16),
                         _LinhaInfoConta(
                           icone: Icons.phone_iphone_outlined,
                           rotulo: 'Este aparelho',
                           valor: perfil.email,
                           selo: 'Atual',
+                          segredo: true,
                         ),
                         _LinhaInfoConta(
                           icone: Icons.shield_outlined,
@@ -4715,18 +4793,33 @@ class _TelaLembretesVacatioState extends State<_TelaLembretesVacatio> {
                   CartaoVacatio(
                     child: Column(
                       children: [
-                        SwitchListTile(
-                          contentPadding: EdgeInsets.zero,
-                          activeThumbColor: corPrincipalConta,
-                          title: const Text('Ativar lembretes'),
-                          subtitle: const Text(
-                            'Notificação recorrente pra te lembrar de estudar.',
-                          ),
-                          value: _ativo,
-                          onChanged: (v) {
-                            setState(() => _ativo = v);
-                            _gravar();
-                          },
+                        Row(
+                          children: [
+                            const Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text('Ativar lembretes'),
+                                  Text(
+                                    'Notificação recorrente pra te lembrar de estudar.',
+                                    style: TextStyle(
+                                      color: corMutedTextoConta,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            InterruptorMotionEstudos(
+                              ligado: _ativo,
+                              corLigado: corPrincipalConta,
+                              rotulo: 'Ativar lembretes',
+                              aoMudar: (v) {
+                                setState(() => _ativo = v);
+                                _gravar();
+                              },
+                            ),
+                          ],
                         ),
                         ListTile(
                           contentPadding: EdgeInsets.zero,
@@ -4857,11 +4950,14 @@ class _TelaExcluirContaVacatio extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFF7F1D1D),
-                    ),
-                    onPressed: () async {
+                  LayoutBuilder(
+                    builder: (context, limites) =>
+                        SegurarConfirmarMotionEstudos(
+                      rotulo: 'Excluir minha conta',
+                      rotuloConfirmado: 'Confirmado',
+                      cor: const Color(0xFFDC2626),
+                      largura: limites.maxWidth,
+                      aoConfirmar: () async {
                       final ok = await confirmarVacatio(
                         context,
                         titulo: 'Excluir conta permanentemente?',
@@ -4883,9 +4979,8 @@ class _TelaExcluirContaVacatio extends StatelessWidget {
                           avisoVacatio(context, 'Erro ao excluir conta.');
                         }
                       }
-                    },
-                    icon: const Icon(Icons.delete_outline),
-                    label: const Text('Excluir minha conta'),
+                      },
+                    ),
                   ),
                 ],
               ),

@@ -2,15 +2,8 @@ import 'package:estudos_juridicos_flutter/chat_juridico.dart';
 import 'package:estudos_juridicos_flutter/chat_praticar.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  setUp(() {
-    // A folha de praticar guarda cache local; sem mock a
-    // leitura do aparelho nao existe no teste.
-    SharedPreferences.setMockInitialValues({});
-  });
-
   testWidgets('regra 541 markdown sem negrito e tabela cabe no celular',
       (tester) async {
     tester.view.physicalSize = const Size(360, 740);
@@ -79,7 +72,6 @@ void main() {
           .dx),
     );
     await tester.enterText(find.byType(TextField).last, 'O que é boa-fé?');
-    await tester.pump();
     await tester.tap(find.byIcon(Icons.send));
     for (var i = 0; i < 30; i++) {
       await tester.pump(const Duration(milliseconds: 50));
@@ -138,7 +130,6 @@ void main() {
     ));
     await tester.pump();
     await tester.enterText(find.byType(TextField).last, 'O que é boa-fé objetiva?');
-    await tester.pump();
     await tester.tap(find.byIcon(Icons.send));
     for (var i = 0; i < 30; i++) {
       await tester.pump(const Duration(milliseconds: 50));
@@ -166,7 +157,7 @@ void main() {
     expect(temaPraticaChatJuridico('O que é boa-fé objetiva?', ''),
         'boa-fé objetiva');
     expect(termosPraticaChatJuridico('boa-fé objetiva'),
-        containsAll(['boa', 'objetiva']));
+        containsAll(['boa', 'fe', 'objetiva']));
   });
 
   testWidgets('regra 592 fonte da resposta um numero maior e responsiva',

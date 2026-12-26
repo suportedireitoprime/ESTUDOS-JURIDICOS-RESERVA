@@ -16,6 +16,7 @@ import 'design_vacatio.dart';
 import 'desktop_promo.dart';
 import 'dicionario.dart';
 import 'feed.dart';
+import 'motion_navegacao_estudos.dart';
 import 'google_lugares.dart';
 import 'rolagem_fluida.dart' show MarcaBarraFlutuanteEstudos;
 import 'rotas_deferred.dart'
@@ -105,12 +106,20 @@ const destaqueIds = ['dicionario', 'noticias', 'boletins', 'radar-juridico'];
         padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
         decoration: const BoxDecoration(
             border: Border(bottom: BorderSide(color: Color(0x66333333)))),
-        child: Text(titulo,
+        child: Row(children: [
+          const FormaMorfanteMotion(
+            forma: FormaGeometricaMotion.quadradoArredondado,
+            tamanho: 16,
+            cores: [Color(0xFF0F766E), Color(0xFF2DD4BF)],
+          ),
+          const SizedBox(width: 8),
+          Text(titulo,
             style: const TextStyle(
                 fontFamily: 'PlayfairDisplay',
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
                 color: Colors.white)),
+        ]),
       ),
       const SizedBox(height: 12),
       GridView.builder(
@@ -131,7 +140,10 @@ const destaqueIds = ['dicionario', 'noticias', 'boletins', 'radar-juridico'];
 
           // Leitor de tela ouve um botao so, com nome e descricao,
           // igual ao carrossel. Visual nao muda.
-          return Semantics(
+          return MolaNumeroMotion(
+            valor: 1,
+            de: 0.96,
+            filho: Semantics(
             label: '${t.label}, ${t.desc}',
             button: true,
             onTap: abrir,
@@ -185,6 +197,9 @@ const destaqueIds = ['dicionario', 'noticias', 'boletins', 'radar-juridico'];
               ),
             ),
                 )),
+            ),
+            construir: (context, escala, filho) =>
+                Transform.scale(scale: escala, child: filho),
           );
         },
       ),

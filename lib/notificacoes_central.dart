@@ -14,6 +14,7 @@ import 'notificacoes_conta.dart';
 import 'notificacoes_modelo.dart';
 export 'notificacoes_modelo.dart';
 import 'registro_erros.dart';
+import 'motion_conta_estudos.dart';
 
 const _principal = Color(0xFFE61942);
 const _fundo = Color(0xFF181819);
@@ -621,13 +622,9 @@ class _TelaCentralNotificacoesState extends State<TelaCentralNotificacoes> {
                     Row(
                       children: [
                         if (naoLida) ...[
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: const BoxDecoration(
-                              color: _principal,
-                              shape: BoxShape.circle,
-                            ),
+                          const PontoPresencaMotionEstudos(
+                            presenca: PresencaMotion.ocupado,
+                            tamanho: 9,
                           ),
                           const SizedBox(width: 6),
                         ],
@@ -670,11 +667,11 @@ class _TelaCentralNotificacoesState extends State<TelaCentralNotificacoes> {
                     ),
                     if (item.subtitulo.isNotEmpty) ...[
                       const SizedBox(height: 4),
-                      Text(
+                      TextoLerMaisMotionEstudos(
                         item.subtitulo,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
+                        linhasFechado: 2,
+                        corAcao: _principal,
+                        estilo: TextStyle(
                           color: Colors.white.withValues(alpha: 0.58),
                           fontSize: 12,
                           height: 1.3,
@@ -778,39 +775,16 @@ class _TelaCentralNotificacoesState extends State<TelaCentralNotificacoes> {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.notifications_off_outlined,
-                size: 42,
-                color: Colors.white.withValues(alpha: 0.35),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                _filtro == 'boletins'
-                    ? 'Nenhum boletim novo por enquanto.'
-                    : _filtro == 'noticias'
-                        ? 'Nenhuma notícia nova por enquanto.'
-                        : 'Nenhuma notificação por enquanto.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.72),
-                  fontSize: 15,
-                  fontWeight: FontWeight.w400,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
+          child: EstadoVazioMotionEstudos(
+            titulo: _filtro == 'boletins'
+                ? 'Nenhum boletim novo por enquanto.'
+                : _filtro == 'noticias'
+                    ? 'Nenhuma notícia nova por enquanto.'
+                    : 'Nenhuma notificação por enquanto.',
+            mensagem:
                 'Quando uma notícia, um boletim ou uma resposta do suporte chegar, aparece aqui.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.5),
-                  fontSize: 13,
-                  height: 1.35,
-                ),
-              ),
-            ],
+            corDestaque: _principal,
+            tamanhoIlustracao: 120,
           ),
         ),
       );
@@ -841,11 +815,10 @@ class _TelaCentralNotificacoesState extends State<TelaCentralNotificacoes> {
 
     return RefreshIndicator.adaptive(
       onRefresh: () => _carregar(),
-      child: ListView.builder(
+      child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        itemCount: filhos.length,
-        itemBuilder: (_, i) => filhos[i],
+        children: [EntradaEscalonadaMotionEstudos(filhos: filhos)],
       ),
     );
   }
@@ -888,6 +861,12 @@ class _TelaCentralNotificacoesState extends State<TelaCentralNotificacoes> {
                         ),
                       ],
                     ),
+                  ),
+                  SinoNotificacoesMotionEstudos(
+                    quantidade: _naoLidas,
+                    tamanho: 30,
+                    cor: Colors.white,
+                    corSelo: _principal,
                   ),
                   if (_naoLidas > 0)
                     TextButton(
@@ -951,31 +930,14 @@ class _TelaCentralNotificacoesState extends State<TelaCentralNotificacoes> {
                       ? Center(
                           child: Padding(
                             padding: const EdgeInsets.all(28),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.cloud_off_outlined,
-                                  size: 42,
-                                  color: Colors.white54,
-                                ),
-                                const SizedBox(height: 12),
-                                const Text(
+                            child: ErroConexaoMotionEstudos(
+                              tentando: _carregando,
+                              aoTentarDeNovo: () => _carregar(),
+                              titulo:
                                   'Não foi possível carregar as notificações agora.',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                const SizedBox(height: 14),
-                                FilledButton.icon(
-                                  onPressed: () => _carregar(),
-                                  icon: const Icon(Icons.refresh_rounded),
-                                  label: const Text('Tentar de novo'),
-                                ),
-                              ],
+                              mensagem:
+                                  'Confira a conexão e tente de novo.',
+                              cor: _principal,
                             ),
                           ),
                         )

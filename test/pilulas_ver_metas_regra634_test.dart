@@ -104,7 +104,7 @@ void main() {
 
   test('tela sem estrutura, respiro e escada de metas', () {
     final tela = File('lib/pilulas_tela.dart').readAsStringSync();
-    expect(tela, contains("rotuloMetas: 'Ver metas'"));
+    expect(tela, contains("'Ver todas'"));
     expect(tela, isNot(contains("rotuloEstrutura: 'Estrutura da lei'")));
     expect(tela, isNot(contains('_abrirFolhaLei')));
     expect(tela, contains('Respiro do painel de cima, regra 634'));

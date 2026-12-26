@@ -352,15 +352,12 @@ class _FolhaPraticarState extends State<FolhaPraticarChatJuridico> {
   List<ItemPraticaChat> _itens = const [];
   final _respondidas = <int, int>{};
   final _virados = <int>{};
-  final _rolagem = ScrollController();
-  final _chaveResultado = GlobalKey();
 
   int get _teto => widget.premium ? 20 : 5;
 
   @override
   void dispose() {
     _tema.dispose();
-    _rolagem.dispose();
     super.dispose();
   }
 
@@ -381,21 +378,11 @@ class _FolhaPraticarState extends State<FolhaPraticarChatJuridico> {
       _virados.clear();
     });
     try {
-      // Build 176 erro 4: cache e so atalho. Se a leitura ou
-      // a gravacao local falhar, a pratica gera do mesmo
-      // jeito em vez de cair no aviso de erro sem itens.
-      SharedPreferences? prefs;
-      var cache = <String, dynamic>{};
-      try {
-        prefs = await SharedPreferences.getInstance();
-        final bruto = prefs.getString('chat_pratica_cache_v1');
-        if (bruto != null) {
-          cache = Map<String, dynamic>.from(jsonDecode(bruto) as Map);
-        }
-      } catch (_) {
-        prefs = null;
-        cache = <String, dynamic>{};
-      }
+      final prefs = await SharedPreferences.getInstance();
+      final bruto = prefs.getString('chat_pratica_cache_v1');
+      final cache = bruto == null
+          ? <String, dynamic>{}
+          : Map<String, dynamic>.from(jsonDecode(bruto) as Map);
       final guardado = cache[_chaveCache];
       List<ItemPraticaChat> itens;
       if (guardado is List && guardado.isNotEmpty) {
@@ -409,14 +396,9 @@ class _FolhaPraticarState extends State<FolhaPraticarChatJuridico> {
           quantidade: _quantidade.clamp(1, _teto),
           dificuldade: _dificuldade,
         );
-        if (itens.isNotEmpty && prefs != null) {
+        if (itens.isNotEmpty) {
           cache[_chaveCache] = itens.map((e) => e.toJson()).toList();
-          try {
-            await prefs.setString(
-                'chat_pratica_cache_v1', jsonEncode(cache));
-          } catch (_) {
-            // Sem cache a pratica continua aberta aqui.
-          }
+          await prefs.setString('chat_pratica_cache_v1', jsonEncode(cache));
         }
       }
       if (!mounted) return;
@@ -427,21 +409,6 @@ class _FolhaPraticarState extends State<FolhaPraticarChatJuridico> {
             ? 'Ainda não há questões ou flashcards guardados para esse tema. Tente um tema mais curto, como o nome do instituto ou do artigo.'
             : null;
       });
-      if (itens.isNotEmpty) {
-        // O resultado nasce abaixo do botao, fora da dobra em
-        // tela baixa: desce ate ele para a pessoa ver que a
-        // pratica montou, sem precisar cacar rolando.
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          final contexto = _chaveResultado.currentContext;
-          if (!mounted || contexto == null) return;
-          Scrollable.ensureVisible(
-            contexto,
-            alignment: 0.05,
-            duration: const Duration(milliseconds: 300),
-            curve: Curves.easeOut,
-          );
-        });
-      }
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -560,12 +527,7 @@ class _FolhaPraticarState extends State<FolhaPraticarChatJuridico> {
             ),
             Flexible(
               child: ListView(
-                controller: _rolagem,
                 shrinkWrap: true,
-                // Resultado logo abaixo da dobra ja nasce
-                // montado para a rolagem automatica achar o
-                // cabecalho dele.
-                cacheExtent: 1200,
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
                 children: [
                   TextField(
@@ -629,7 +591,7 @@ class _FolhaPraticarState extends State<FolhaPraticarChatJuridico> {
                   ],
                   if (_itens.isNotEmpty) ...[
                     const SizedBox(height: 16),
-                    Row(key: _chaveResultado, children: [
+                    Row(children: [
                       Expanded(
                         child: Text(
                           '${_itens.length} itens${_doCache ? ', do cache deste aparelho' : ''}',

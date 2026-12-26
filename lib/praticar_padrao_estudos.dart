@@ -275,21 +275,12 @@ class CardAreaPraticarEstudos extends StatelessWidget {
   final bool compacto;
 
   @override
-  Widget build(BuildContext context) {
-    // Tela estreita, 320px com fonte ampliada: favorito e botao
-    // espremem a coluna do meio e a porcentagem estoura a linha
-    // do progresso. Respiro, icone e gap menores devolvem
-    // largura para a coluna sem cortar titulo nem porcentagem.
-    final estreito = MediaQuery.sizeOf(context).width < 340;
-    return InkWell(
+  Widget build(BuildContext context) => InkWell(
     onTap: onTap,
     borderRadius: BorderRadius.circular(raioCardPraticarEstudos),
     child: Container(
       padding: compacto
           ? const EdgeInsets.symmetric(horizontal: 14, vertical: 10)
-          : estreito
-          ? const EdgeInsets.symmetric(
-              horizontal: 12, vertical: respiroCardPraticarEstudos)
           : const EdgeInsets.all(respiroCardPraticarEstudos),
       decoration: BoxDecoration(
         color: corSuperficieLista,
@@ -300,14 +291,10 @@ class CardAreaPraticarEstudos extends StatelessWidget {
         children: [
           Icon(
             icone,
-            size: compacto
-                ? 24
-                : estreito
-                ? 26
-                : tamanhoIconeAreaPraticarEstudos,
+            size: compacto ? 24 : tamanhoIconeAreaPraticarEstudos,
             color: corIcone,
           ),
-          SizedBox(width: compacto ? 12 : estreito ? 10 : 16),
+          SizedBox(width: compacto ? 12 : 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -337,24 +324,14 @@ class CardAreaPraticarEstudos extends StatelessWidget {
                     ),
                     if (percentual != null) ...[
                       const SizedBox(width: 8),
-                      // Porcentagem nunca estoura a linha: em tela
-                      // estreita ela encolhe ate caber, inteira,
-                      // em vez de empurrar a linha para fora.
-                      ConstrainedBox(
-                        constraints: BoxConstraints(
-                            maxWidth: estreito ? 44 : double.infinity),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            percentual!,
-                            key: chavePercentual,
-                            maxLines: 1,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w400,
-                              color: corFuncao,
-                            ),
-                          ),
+                      Text(
+                        percentual!,
+                        key: chavePercentual,
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w400,
+                          color: corFuncao,
                         ),
                       ),
                     ],
@@ -380,8 +357,7 @@ class CardAreaPraticarEstudos extends StatelessWidget {
         ],
       ),
     ),
-    );
-  }
+  );
 }
 
 /// Cabecalho do hub abaixo do painel: card com titulo, subtitulo e
@@ -675,7 +651,11 @@ const respiroItemPraticarEstudos = 12.0;
 
 double alturaDeckPraticarEstudos(BuildContext context) {
   final escala = MediaQuery.textScalerOf(context).scale(1);
-  return (224 * escala.clamp(1.0, 1.45)).toDouble();
+  // Regra 649: 212, nao 196. Titulo em 2 linhas, subtitulo,
+  // barra, detalhe e acao somavam 199 no Galaxy e estouravam
+  // 3 pixels embaixo. A folga vale para os irmaos do mesmo
+  // deck em Licoes, Flashcards e Questoes, sem cortar texto.
+  return (212 * escala.clamp(1.0, 1.45)).toDouble();
 }
 
 double larguraDeckPraticarEstudos(BuildContext context) {
@@ -813,8 +793,6 @@ class _ContagemProximoDesafioState
           ? 'Próximo desafio em ${formatarContagemDesafio(falta)}, à meia-noite'
           : 'Próximo desafio em ${formatarContagemDesafio(falta)}, à meia-noite de Brasília, $hh:$mm no seu horário',
       key: const Key('desafio-proximo-contagem'),
-      maxLines: 3,
-      overflow: TextOverflow.ellipsis,
       style: const TextStyle(
         color: Colors.white70,
         fontSize: 12.5,
@@ -1202,7 +1180,7 @@ class FaixaSequenciaDesafioEstudos extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, limites) {
         final compacta = limites.maxWidth < 330;
-        final bolinha = limites.maxWidth < 200 ? 11.0 : compacta ? 13.0 : 15.0;
+        final bolinha = compacta ? 13.0 : 15.0;
         return Column(
           key: const Key('desafio-sequencia'),
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1249,8 +1227,7 @@ class FaixaSequenciaDesafioEstudos extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (i < 6)
-                    SizedBox(width: limites.maxWidth < 200 ? 1 : compacta ? 2 : 3),
+                  if (i < 6) SizedBox(width: compacta ? 2 : 3),
                 ],
               ],
             ),
@@ -1259,7 +1236,6 @@ class FaixaSequenciaDesafioEstudos extends StatelessWidget {
               s.aviso,
               key: const Key('desafio-sequencia-aviso'),
               maxLines: 2,
-              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: s.emRisco
                     ? const Color(0xFFFDE68A)
@@ -1372,13 +1348,9 @@ class DesafioHojePraticarEstudos extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(
-              width: 64,
-              child: Column(
+            Column(
               children: [
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
+                Text(
                   '${agora.day}',
                   style: const TextStyle(
                     color: Colors.white,
@@ -1386,18 +1358,15 @@ class DesafioHojePraticarEstudos extends StatelessWidget {
                     height: 1,
                     fontWeight: FontWeight.w600,
                   ),
-                  ),
                 ),
                 const SizedBox(height: 2),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    '${meses[agora.month - 1]} · ${semanas[agora.weekday - 1]}',
-                    maxLines: 1,
-                    softWrap: false,
-                    style:
-                        const TextStyle(color: Colors.white70, fontSize: 11),
-                  ),
+                Text(
+                  '${meses[agora.month - 1]} · ${semanas[agora.weekday - 1]}',
+                  style: const TextStyle(
+                  color: Colors.white70,
+                  fontSize: 11,
+                  height: 1.2,
+                ),
                 ),
                 const SizedBox(height: 5),
                 Container(
@@ -1409,19 +1378,12 @@ class DesafioHojePraticarEstudos extends StatelessWidget {
                     color: concluido ? const Color(0xFF16A34A) : Colors.black26,
                     borderRadius: BorderRadius.circular(99),
                   ),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      concluido ? 'Feito' : 'Pendente',
-                      maxLines: 1,
-                      softWrap: false,
-                      style:
-                          const TextStyle(color: Colors.white, fontSize: 11),
-                    ),
+                  child: Text(
+                    concluido ? 'Feito' : 'Pendente',
+                    style: const TextStyle(color: Colors.white, fontSize: 11),
                   ),
                 ),
               ],
-              ),
             ),
             SizedBox(width: MediaQuery.sizeOf(context).width < 360 ? 9 : 13),
             Expanded(
@@ -1439,8 +1401,6 @@ class DesafioHojePraticarEstudos extends StatelessWidget {
                       const Expanded(
                         child: Text(
                           'Desafio de hoje',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 16,
@@ -1448,18 +1408,11 @@ class DesafioHojePraticarEstudos extends StatelessWidget {
                           ),
                         ),
                       ),
-                      Flexible(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            '$pontos pts',
-                            maxLines: 1,
-                            softWrap: false,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
-                            ),
-                          ),
+                      Text(
+                        '$pontos pts',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
                         ),
                       ),
                     ],
@@ -1467,8 +1420,6 @@ class DesafioHojePraticarEstudos extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     '$feito de $metaSegura $unidade hoje',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: Colors.white70,
                       fontSize: 12.5,
@@ -1490,7 +1441,7 @@ class DesafioHojePraticarEstudos extends StatelessWidget {
                   Row(
                     children: [
                       Expanded(
-                        flex: 2,
+                        flex: 3,
                         child: BotaoDesafioReflexoEstudos(
                           alturaMinima: 44,
                           rotulo: feito == 0
@@ -1503,25 +1454,15 @@ class DesafioHojePraticarEstudos extends StatelessWidget {
                       ),
                       if (onVerTodos != null) ...[
                         const SizedBox(width: 4),
-                        Flexible(
-                          child: TextButton(
-                            onPressed: onVerTodos,
-                            style: TextButton.styleFrom(
-                              foregroundColor: Colors.white,
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 8),
-                              minimumSize: const Size(0, 48),
-                              tapTargetSize: MaterialTapTargetSize.padded,
-                            ),
-                            child: const FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                'Ver todos',
-                                maxLines: 1,
-                                softWrap: false,
-                              ),
-                            ),
+                        TextButton(
+                          onPressed: onVerTodos,
+                          style: TextButton.styleFrom(
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            minimumSize: const Size(0, 48),
+                            tapTargetSize: MaterialTapTargetSize.padded,
                           ),
+                          child: const Text('Ver todos'),
                         ),
                       ],
                     ],
@@ -1925,7 +1866,7 @@ class DeckCategoriaPraticarEstudos extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Icon(icone, color: Colors.white, size: 28),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             Text(
               titulo,
               maxLines: 2,
@@ -1963,7 +1904,11 @@ class DeckCategoriaPraticarEstudos extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text(
                   '${(fracao.clamp(0.0, 1.0) * 100).round()}%',
-                  style: const TextStyle(color: Colors.white, fontSize: 12),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    height: 1.2,
+                  ),
                 ),
               ],
             ),
@@ -1973,10 +1918,14 @@ class DeckCategoriaPraticarEstudos extends StatelessWidget {
                 detalhe!,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: Colors.white70, fontSize: 11),
+                style: const TextStyle(
+                  color: Colors.white70,
+                  fontSize: 11,
+                  height: 1.2,
+                ),
               ),
             ],
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             Row(
               children: [
                 Expanded(
@@ -1987,6 +1936,7 @@ class DeckCategoriaPraticarEstudos extends StatelessWidget {
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 13,
+                      height: 1.2,
                       fontWeight: FontWeight.w400,
                     ),
                   ),
@@ -2217,8 +2167,6 @@ class _DesempenhoGraficosEstudosState extends State<DesempenhoGraficosEstudos> {
                   children: [
                     const Text(
                       'APROVEITAMENTO',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: Colors.white70, fontSize: 11),
                     ),
                     const SizedBox(height: 6),
@@ -2301,8 +2249,6 @@ class _DesempenhoGraficosEstudosState extends State<DesempenhoGraficosEstudos> {
                           const SizedBox(height: 2),
                           Text(
                             m.rotulo,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               color: corMutedTexto,
                               fontSize: 12.5,
@@ -2376,17 +2322,17 @@ class _DesempenhoGraficosEstudosState extends State<DesempenhoGraficosEstudos> {
           ),
         ],
         const SizedBox(height: respiroSecaoPraticarEstudos),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
+        Row(
           children: [
-            _titulo(widget.rotuloEvolucao),
+            Expanded(child: _titulo(widget.rotuloEvolucao)),
             for (final d in const [7, 30])
-              ChoiceChip(
-                label: Text('$d dias'),
-                selected: _dias == d,
-                onSelected: (_) => setState(() => _dias = d),
+              Padding(
+                padding: const EdgeInsets.only(left: 8),
+                child: ChoiceChip(
+                  label: Text('$d dias'),
+                  selected: _dias == d,
+                  onSelected: (_) => setState(() => _dias = d),
+                ),
               ),
           ],
         ),
@@ -2456,17 +2402,9 @@ class _DesempenhoGraficosEstudosState extends State<DesempenhoGraficosEstudos> {
                         ),
                       ),
                       const SizedBox(width: 10),
-                      Flexible(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            '${(widget.barras[i].fracao.clamp(0.0, 1.0) * 100).round()}%',
-                            maxLines: 1,
-                            softWrap: false,
-                            style:
-                                const TextStyle(fontWeight: FontWeight.w400),
-                          ),
-                        ),
+                      Text(
+                        '${(widget.barras[i].fracao.clamp(0.0, 1.0) * 100).round()}%',
+                        style: const TextStyle(fontWeight: FontWeight.w400),
                       ),
                     ],
                   ),
@@ -2482,8 +2420,6 @@ class _DesempenhoGraficosEstudosState extends State<DesempenhoGraficosEstudos> {
                     alignment: Alignment.centerLeft,
                     child: Text(
                       widget.barras[i].detalhe,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: corMutedTexto,
                         fontSize: 12.5,

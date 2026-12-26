@@ -46,7 +46,26 @@ void main() {
       'android.permission.ACCESS_FINE_LOCATION',
       // Remocao da leitura ampla implicada pelo plugin da camera.
       'android.permission.READ_EXTERNAL_STORAGE',
+      // Remocoes da auditoria de 2026-12-25: escrita externa
+      // antiga e biometria sem uso no codigo, trazidas pelo
+      // manifesto mesclado de plugin.
+      'android.permission.WRITE_EXTERNAL_STORAGE',
+      'android.permission.USE_BIOMETRIC',
+      'android.permission.USE_FINGERPRINT',
     });
+    for (final removida in const [
+      'READ_EXTERNAL_STORAGE',
+      'WRITE_EXTERNAL_STORAGE',
+    ]) {
+      expect(
+        manifesto,
+        contains(
+          'android.permission.$removida"\n'
+          '        tools:node="remove"',
+        ),
+        reason: removida,
+      );
+    }
     expect(
       manifesto,
       contains(
@@ -76,8 +95,6 @@ void main() {
       'USE_FULL_SCREEN_INTENT',
       'BLUETOOTH_CONNECT',
       'BLUETOOTH_SCAN',
-      'USE_BIOMETRIC',
-      'USE_FINGERPRINT',
       'QUERY_ALL_PACKAGES',
       'REQUEST_INSTALL_PACKAGES',
       'SYSTEM_ALERT_WINDOW',

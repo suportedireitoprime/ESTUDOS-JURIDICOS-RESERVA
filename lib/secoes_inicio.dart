@@ -18,14 +18,14 @@ import 'design_vacatio.dart'
 import 'card_animacao_elegante.dart'; 
 import 'ferramentas_carrossel.dart'
     show respiroCardFerramentasEstudos, tamanhoCardFerramentasEstudos;
-import 'inicio.dart'
-    show SecaoAprendaDoSeuJeitoVacatio, SecaoResumosInicioVacatio;
+import 'inicio.dart' show SecaoAprendaDoSeuJeitoVacatio;
 import 'rotas_deferred.dart'
     show
         TelaAudioaulasAcervoDeferred,
         TelaMapasMentaisPrimeDeferred,
         TelaPilulasVacatioDeferred,
         TelaFlashcards,
+        TelaLeiSecaAudioDeferred,
         TelaQuestoes,
         TelaResumosJuridicos,
         TelaSimuladosPrimePagina,
@@ -136,25 +136,219 @@ class SecoesInicioVacatio extends StatelessWidget {
           onAulasInterativas: abrirAulas,
         );
 
-    // Resumos abaixo do Aprenda em audio, ordem de Mason em
-    // 2026-12-23: carrossel proprio com cada metodo como funcao
-    // separada, Conceituais, Cornell, Feynman, Mapas Mentais,
-    // SQ3R, Tabelas Comparativas e Fluxogramas.
-    Widget secaoResumos() => SecaoResumosInicioVacatio(
-          margem: margem,
-          onMetodo: (c, metodo) => _abrir(
-              c,
-              TelaResumosJuridicos(
-                metodoInicial: metodo,
-                contagensLegislacao: contagensCatalogoVade,
-                onAbrirLegislacao: (categoria) =>
-                    abrirCategoriaLegislacaoEstudos(c, categoria),
-                onVerTodaLegislacao: () =>
-                    abrirCatalogoLegislacaoEstudos(c),
+    // Regra 644, ordem de Wesley em 2026-12-25: Resumos vira
+    // 1 card com os metodos alternando dentro da tela de
+    // Resumos, Licoes ganha painel de praticar o dia todo no
+    // lugar da grade de 6 metodos e Lei Seca entra em recortes
+    // com conteudo pronto, Sancoes do Codigo Penal arts. 32 a
+    // 95 e Direitos Fundamentais da Constituicao arts. 5 a 17,
+    // folha ja filtrada na faixa.
+    Widget secaoLicoesResumosLeiSeca() {
+      final hoje = DateTime.now().weekday;
+      const dias = ['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB', 'DOM'];
+      Widget cardRecorte({
+        required String chave,
+        required String titulo,
+        required IconData icone,
+        required Color cor,
+        required VoidCallback onTap,
+      }) =>
+          Expanded(
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                key: Key(chave),
+                borderRadius: BorderRadius.circular(16),
+                onTap: onTap,
+                child: Ink(
+                  height: 104,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [shadeVacatio(cor, .22), cor, shadeVacatio(cor, -.22)],
+                      stops: const [0, .55, 1],
+                    ),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(icone, color: Colors.white, size: 26),
+                        const Spacer(),
+                        Text(titulo,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontFamily: 'Barlow',
+                                color: Colors.white,
+                                fontSize: 16,
+                                height: 1.05,
+                                fontWeight: FontWeight.w600,
+                                shadows: sombrasContornoTituloCardEstudos)),
+                      ],
+                    ),
+                  ),
+                ),
               ),
-              chaveAudio: 'resumos'),
-          onMapas: (c) => _abrir(c, const TelaMapasMentaisPrimeDeferred()),
-        );
+            ),
+          );
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const _TituloSecaoInicio(titulo: 'Lições do dia'),
+          const SizedBox(height: 14),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: margem),
+            child: Column(children: [
+              Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  key: const Key('inicio-licoes-dia'),
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: () => _abrir(context, const TelaLicoes()),
+                  child: Ink(
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [Color(0xFF00C853), Color(0xFF007A4D)],
+                      ),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(18),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Pratique o dia todo',
+                              style: TextStyle(
+                                  fontFamily: 'Barlow',
+                                  color: Colors.white,
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w600)),
+                          const SizedBox(height: 4),
+                          const Text(
+                              'Blocos curtos de lições, um pouco todo dia',
+                              style: TextStyle(
+                                  color: Color(0xE6FFFFFF), fontSize: 13)),
+                          const SizedBox(height: 16),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              for (var d = 1; d <= 7; d++)
+                                Column(children: [
+                                  Container(
+                                    width: 36,
+                                    height: 36,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: d == hoje
+                                          ? Colors.white
+                                          : Colors.white
+                                              .withValues(alpha: .22),
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: Icon(
+                                        d < hoje
+                                            ? Icons.check
+                                            : Icons.play_arrow,
+                                        size: 18,
+                                        color: d == hoje
+                                            ? const Color(0xFF007A4D)
+                                            : Colors.white),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(dias[d - 1],
+                                      style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w600)),
+                                ]),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 18, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: const Text('Continuar lições',
+                                style: TextStyle(
+                                    color: Color(0xFF007A4D),
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  cardRecorte(
+                    chave: 'inicio-resumos',
+                    titulo: 'Resumos',
+                    icone: Icons.menu_book_outlined,
+                    cor: const Color(0xFF2563EB),
+                    onTap: () => _abrir(
+                        context,
+                        TelaResumosJuridicos(
+                          contagensLegislacao: contagensCatalogoVade,
+                          onAbrirLegislacao: (categoria) =>
+                              abrirCategoriaLegislacaoEstudos(
+                                  context, categoria),
+                          onVerTodaLegislacao: () =>
+                              abrirCatalogoLegislacaoEstudos(context),
+                        ),
+                        chaveAudio: 'resumos'),
+                  ),
+                  const SizedBox(width: 12),
+                  cardRecorte(
+                    chave: 'inicio-lei-seca-sancoes',
+                    titulo: 'Lei Seca Sanções',
+                    icone: Icons.gavel_outlined,
+                    cor: const Color(0xFFB91C1C),
+                    onTap: () => _abrir(
+                        context,
+                        const TelaLeiSecaAudioDeferred(
+                          leiSlugInicial: 'cp',
+                          leiNomeInicial: 'Código Penal',
+                          faixaInicial: 32,
+                          faixaFinal: 95,
+                        ),
+                        chaveAudio: 'lei-seca-sancoes'),
+                  ),
+                  const SizedBox(width: 12),
+                  cardRecorte(
+                    chave: 'inicio-lei-seca-direitos',
+                    titulo: 'Lei Seca Direitos Fundamentais',
+                    icone: Icons.balance_outlined,
+                    cor: const Color(0xFF10B981),
+                    onTap: () => _abrir(
+                        context,
+                        const TelaLeiSecaAudioDeferred(
+                          leiSlugInicial: 'cf88',
+                          leiNomeInicial: 'Constituição Federal',
+                          faixaInicial: 5,
+                          faixaFinal: 17,
+                        ),
+                        chaveAudio: 'lei-seca-direitos'),
+                  ),
+                ],
+              ),
+            ]),
+          ),
+        ],
+      );
+    }
 
     Widget secaoPratique() {
       final construtores = <Widget Function(String)>[
@@ -170,8 +364,8 @@ class SecoesInicioVacatio extends StatelessWidget {
           // Questoes vermelho igual ao painel da tela de
           // Questoes, ordem de Wesley em 2026-12-23.
           cores: const [
-            Color(0xFF9F1239),
-            Color(0xFF9F1239),
+            Color(0xFFF43F5E),
+            Color(0xFFE11D48),
             Color(0xFF881337)
           ],
           cena: _CenaInicio.questoes,
@@ -187,9 +381,9 @@ class SecoesInicioVacatio extends StatelessWidget {
           // Flashcards azul igual a tela de Flashcards,
           // ordem de Wesley em 2026-12-23.
           cores: const [
-            Color(0xFF1E40AF),
-            Color(0xFF1E40AF),
-            Color(0xFF1E3A8A)
+            Color(0xFF38BDF8),
+            Color(0xFF0EA5E9),
+            Color(0xFF0369A1)
           ],
           cena: _CenaInicio.flashcards,
           deitado: true,
@@ -206,8 +400,8 @@ class SecoesInicioVacatio extends StatelessWidget {
           texto: 'Prova completa, com tempo e gabarito',
           textoCurto: 'Prova com tempo',
           cores: const [
-            Color(0xFF5B21B6),
-            Color(0xFF5B21B6),
+            Color(0xFF9D6BFF),
+            Color(0xFF7C3AED),
             Color(0xFF4C1D95)
           ],
           cena: _CenaInicio.simulados,
@@ -221,9 +415,9 @@ class SecoesInicioVacatio extends StatelessWidget {
           texto: 'Blocos curtos para avançar todo dia',
           textoCurto: 'Avance todo dia',
           cores: const [
-            Color(0xFF065F46),
-            Color(0xFF065F46),
-            Color(0xFF064E3B)
+            Color(0xFF00E676),
+            Color(0xFF00C853),
+            Color(0xFF007A4D)
           ],
           cena: _CenaInicio.licoes,
           deitado: true,
@@ -254,12 +448,12 @@ class SecoesInicioVacatio extends StatelessWidget {
     // Aulas, Biblioteca e Tutoriais nao duplicam aqui porque ja
     // moram no rodape, sempre a um toque.
     final secoes = switch (parteInicio) {
-      'topo' => <Widget>[secaoPratique(), secaoAprenda(), secaoResumos()],
+      'topo' => <Widget>[secaoPratique(), secaoAprenda(), secaoLicoesResumosLeiSeca()],
       'restante' => <Widget>[secaoAudiobooks()],
       _ => <Widget>[
           secaoPratique(),
           secaoAprenda(),
-          secaoResumos(),
+          secaoLicoesResumosLeiSeca(),
           secaoAudiobooks(),
         ],
     };
@@ -567,25 +761,6 @@ class _CardInicio extends StatelessWidget {
                                                 fontWeight: FontWeight.w600,
                                                 shadows:
                                                     sombrasContornoTituloCardEstudos)),
-                                        if (!deitado) ...[
-                                          const SizedBox(height: 2),
-                                          SizedBox(
-                                            width: boxCard.maxWidth * 0.58,
-                                            child: Text(
-                                                (textoCurto ?? texto)
-                                                    .toUpperCase(),
-                                                key: Key(
-                                                    '$chave-descricao$sufixoChave'),
-                                                maxLines: 3,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: const TextStyle(
-                                                    fontSize: 9,
-                                                    fontWeight: FontWeight.w600,
-                                                    letterSpacing: .4,
-                                                    height: 1.15,
-                                                    color: Color(0xCCFFFFFF))),
-                                          ),
-                                        ],
                                       ],
                                     ),
                                   ),

@@ -74,6 +74,8 @@ class ArtigoPraticarCp {
     required this.questoes,
     required this.flashcards,
     required this.licao,
+    this.leiNome = 'Código Penal',
+    this.rotuloArtigo = '',
   });
   final int numero;
   final String titulo;
@@ -82,8 +84,14 @@ class ArtigoPraticarCp {
   final List<QuestaoPrime> questoes;
   final List<FlashcardPrime> flashcards;
   final LicaoArtigoCp licao;
-  String get rotulo => 'Art. $numeroº';
-  String get assunto => 'Código Penal, $rotulo, $titulo';
+
+  /// Regra 650: o mesmo player da trilha piloto serve a Lei
+  /// Seca interativa de qualquer lei, com o nome da lei dela.
+  final String leiNome;
+  final String rotuloArtigo;
+  String get rotulo =>
+      rotuloArtigo.isNotEmpty ? rotuloArtigo : 'Art. $numeroº';
+  String get assunto => '$leiNome, $rotulo, $titulo';
 }
 
 QuestaoPrime _questaoDoConteudo(
@@ -1409,6 +1417,12 @@ class _TelaLicaoCpPlayerState extends State<TelaLicaoCpPlayer> {
   String? _selecionado;
   final Map<int, String> _classificacoes = {};
   List<String> _ordem = const [];
+
+  // Ligacao de termos, regra 650: termo tocado espera o
+  // trecho, trechos embaralhados uma vez por exercicio.
+  final Map<int, int> _ligacoes = {};
+  int? _ligarTermo;
+  List<int> _ligarOrdemTrechos = const [];
   final List<(int, int)> _cacaSelecionadas = [];
   final Set<String> _palavrasEncontradas = {};
   bool _verificado = false;
@@ -1436,6 +1450,8 @@ class _TelaLicaoCpPlayerState extends State<TelaLicaoCpPlayer> {
   void _prepararExercicio() {
     _selecionado = null;
     _classificacoes.clear();
+    _ligacoes.clear();
+    _ligarTermo = null;
     _cacaSelecionadas.clear();
     _palavrasEncontradas.clear();
     _verificado = false;
@@ -1450,12 +1466,27 @@ class _TelaLicaoCpPlayerState extends State<TelaLicaoCpPlayer> {
     } else {
       _ordem = const [];
     }
+    if (exercicio.tipo == 'ligar') {
+      _ligarOrdemTrechos = [
+        for (var i = 0; i < exercicio.respostas.length; i++) i,
+      ]..shuffle(Random(widget.artigo.numero * 100 + _idx + 7));
+      if (_ligarOrdemTrechos.length > 1 &&
+          _ligarOrdemTrechos.every((i) => _ligarOrdemTrechos[i] == i)) {
+        _ligarOrdemTrechos = [
+          ..._ligarOrdemTrechos.skip(1),
+          _ligarOrdemTrechos.first,
+        ];
+      }
+    } else {
+      _ligarOrdemTrechos = const [];
+    }
   }
 
   bool get _podeVerificar {
     if (_verificado) return false;
     return switch (_exercicio.tipo) {
       'classificar' => _classificacoes.length == _exercicio.itens.length,
+      'ligar' => _ligacoes.length == _exercicio.itens.length,
       'organizar' => _ordem.length == _exercicio.ordem.length,
       'caca_palavra' =>
         _palavrasEncontradas.length == _exercicio.palavras.length,
@@ -1469,6 +1500,9 @@ class _TelaLicaoCpPlayerState extends State<TelaLicaoCpPlayer> {
       'classificar' => [
         for (var i = 0; i < exercicio.itens.length; i++)
           _classificacoes[i] == exercicio.respostas[i],
+      ].every((e) => e),
+      'ligar' => [
+        for (var i = 0; i < exercicio.itens.length; i++) _ligacoes[i] == i,
       ].every((e) => e),
       'organizar' => _ordem.join('|') == exercicio.ordem.join('|'),
       'caca_palavra' =>
@@ -1514,7 +1548,7 @@ class _TelaLicaoCpPlayerState extends State<TelaLicaoCpPlayer> {
       mode: 'licoes',
       total: widget.artigo.licao.exercicios.length,
       correct: _acertos,
-      tabelaNome: 'Código Penal',
+      tabelaNome: widget.artigo.leiNome,
       artigoNumero: '${widget.artigo.numero}',
     );
     await registrarUsoFuncao('licoes', referencia: widget.artigo.licao.id);
@@ -1556,7 +1590,9 @@ class _TelaLicaoCpPlayerState extends State<TelaLicaoCpPlayer> {
   }
 
   Future<void> _sair() async {
-    if (await _confirmarSaida() && mounted) Navigator.of(context).pop();
+    if (await _confirmarSaida() && mounted) {
+      Navigator.of(context).pop(_concluida ? _pontuacao : null);
+    }
   }
 
   void _verArtigo() {
@@ -1580,7 +1616,7 @@ class _TelaLicaoCpPlayerState extends State<TelaLicaoCpPlayer> {
                 children: [
                   Expanded(
                     child: Text(
-                      '${widget.artigo.rotulo} do Código Penal',
+                      '${widget.artigo.rotulo} de ${widget.artigo.leiNome}',
                       style: const TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.w700,
@@ -1717,6 +1753,135 @@ class _TelaLicaoCpPlayerState extends State<TelaLicaoCpPlayer> {
           ),
           const SizedBox(height: 10),
         ],
+      ],
+    );
+  }
+
+  /// Ligacao de termos, regra 650: toca no termo, toca no
+  /// trecho onde ele aparece. Ligacao feita mostra o numero
+  /// do par nos dois lados, tocar de novo desfaz.
+  Widget _ligar() {
+    final exercicio = _exercicio;
+    Widget cartao({
+      required Key chave,
+      required String texto,
+      required bool ativo,
+      required int? par,
+      required bool? certo,
+      required VoidCallback? onTap,
+    }) {
+      final cor = certo == true
+          ? const Color(0xFF22C55E)
+          : certo == false
+          ? const Color(0xFFFF3B30)
+          : ativo
+          ? const Color(0xFFB91C3A)
+          : corBordaPraticar;
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Material(
+          color: cor.withValues(alpha: ativo || certo != null ? .14 : .04),
+          borderRadius: BorderRadius.circular(16),
+          child: InkWell(
+            key: chave,
+            borderRadius: BorderRadius.circular(16),
+            onTap: onTap,
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: cor, width: ativo ? 1.6 : 1),
+              ),
+              child: Row(
+                children: [
+                  if (par != null) ...[
+                    CircleAvatar(
+                      radius: 13,
+                      backgroundColor: cor,
+                      child: Text(
+                        '${par + 1}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                  ],
+                  Expanded(
+                    child: PesoNormalSemNegritoForcadoEstudos(
+                      child: Text(
+                        texto,
+                        style: const TextStyle(
+                          fontFamily: 'Barlow',
+                          fontSize: 15,
+                          height: 1.45,
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Termos',
+          style: TextStyle(color: corMutedTexto, fontSize: 13),
+        ),
+        const SizedBox(height: 8),
+        for (var i = 0; i < exercicio.itens.length; i++)
+          cartao(
+            chave: Key('licao-ligar-termo-$i'),
+            texto: exercicio.itens[i],
+            ativo: _ligarTermo == i,
+            par: _ligacoes.containsKey(i) ? i : null,
+            certo: _verificado ? _ligacoes[i] == i : null,
+            onTap: _verificado
+                ? null
+                : () => setState(() {
+                    if (_ligacoes.containsKey(i)) {
+                      _ligacoes.remove(i);
+                      _ligarTermo = i;
+                    } else {
+                      _ligarTermo = _ligarTermo == i ? null : i;
+                    }
+                  }),
+          ),
+        const SizedBox(height: 6),
+        const Text(
+          'Trechos do artigo',
+          style: TextStyle(color: corMutedTexto, fontSize: 13),
+        ),
+        const SizedBox(height: 8),
+        for (final j in _ligarOrdemTrechos)
+          cartao(
+            chave: Key('licao-ligar-trecho-$j'),
+            texto: exercicio.respostas[j],
+            ativo: false,
+            par: _ligacoes.entries
+                .where((e) => e.value == j)
+                .map((e) => e.key)
+                .firstOrNull,
+            certo: _verificado
+                ? _ligacoes.entries.any((e) => e.key == j && e.value == j)
+                : null,
+            onTap: _verificado || _ligarTermo == null
+                ? null
+                : () => setState(() {
+                    _ligacoes.removeWhere((_, trecho) => trecho == j);
+                    _ligacoes[_ligarTermo!] = j;
+                    _ligarTermo = null;
+                  }),
+          ),
       ],
     );
   }
@@ -1909,6 +2074,7 @@ class _TelaLicaoCpPlayerState extends State<TelaLicaoCpPlayer> {
     final exercicio = _exercicio;
     return switch (exercicio.tipo) {
       'classificar' => _classificar(),
+      'ligar' => _ligar(),
       'organizar' => _organizar(),
       'caca_palavra' => _cacaPalavra(),
       _ => Column(
@@ -1971,7 +2137,7 @@ class _TelaLicaoCpPlayerState extends State<TelaLicaoCpPlayer> {
         ),
         const SizedBox(height: 12),
         OutlinedButton(
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: () => Navigator.of(context).pop(_pontuacao),
           child: Text(widget.rotuloVoltar),
         ),
       ],

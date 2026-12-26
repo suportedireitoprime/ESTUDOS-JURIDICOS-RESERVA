@@ -57,6 +57,7 @@ class ArtigoSq3rCp {
     required this.revisar,
     required this.pegadinhas,
     required this.fraseGuardar,
+    this.rotuloArtigo,
   });
   final int numero;
   final String titulo;
@@ -68,7 +69,10 @@ class ArtigoSq3rCp {
   final List<String> revisar;
   final List<String> pegadinhas;
   final String fraseGuardar;
-  String get rotulo => 'Art. $numeroº';
+
+  /// Rotulo publicado da Lei Seca, por exemplo Art. 121-A.
+  final String? rotuloArtigo;
+  String get rotulo => rotuloArtigo ?? 'Art. $numeroº';
 }
 
 const artigosSq3rCodigoPenal = <ArtigoSq3rCp>[
@@ -275,6 +279,7 @@ class ArtigoComparativasCp {
     required this.conclusao,
     required this.pegadinhas,
     required this.fraseGuardar,
+    this.rotuloArtigo,
   });
   final int numero;
   final String titulo;
@@ -285,7 +290,10 @@ class ArtigoComparativasCp {
   final String conclusao;
   final List<String> pegadinhas;
   final String fraseGuardar;
-  String get rotulo => 'Art. $numeroº';
+
+  /// Rotulo publicado da Lei Seca, por exemplo Art. 121-A.
+  final String? rotuloArtigo;
+  String get rotulo => rotuloArtigo ?? 'Art. $numeroº';
 }
 
 const artigosComparativasCodigoPenal = <ArtigoComparativasCp>[
@@ -606,8 +614,12 @@ class _SecaoMetodoCp extends StatelessWidget {
 }
 
 class FolhaSq3rArtigoCp extends StatelessWidget {
-  const FolhaSq3rArtigoCp({super.key, required this.artigo});
+  const FolhaSq3rArtigoCp(
+      {super.key, required this.artigo, this.leiNome = 'Código Penal'});
   final ArtigoSq3rCp artigo;
+
+  /// Lei da folha, regra 656, piloto CP como padrao.
+  final String leiNome;
 
   @override
   Widget build(BuildContext context) {
@@ -616,11 +628,13 @@ class FolhaSq3rArtigoCp extends StatelessWidget {
       cor: _cianoSq3r,
       corEscura: _cianoEscuroSq3r,
       corTitulo: _cianoClaroSq3r,
-      tituloAppBar: 'SQ3R, Código Penal ${artigo.rotulo}',
+      tituloAppBar: 'SQ3R, $leiNome ${artigo.rotulo}',
+      leiNome: leiNome,
       chaveExportar: 'sq3r-cp-exportar-pdf-${artigo.numero}',
       onExportar: () => exportarPdfSq3rCp(context, [artigo],
           nomeArquivo:
-              'Resumo SQ3R - Codigo Penal - Artigo ${artigo.numero}.pdf'),
+              'Resumo SQ3R - $leiNome - ${artigo.rotulo}.pdf',
+          leiNome: leiNome),
       rotulo: artigo.rotulo,
       titulo: artigo.titulo,
       subtitulo: 'SQ3R, Explorar, Perguntar, Ler, Recitar e Revisar',
@@ -659,8 +673,12 @@ class FolhaSq3rArtigoCp extends StatelessWidget {
 }
 
 class FolhaComparativasArtigoCp extends StatelessWidget {
-  const FolhaComparativasArtigoCp({super.key, required this.artigo});
+  const FolhaComparativasArtigoCp(
+      {super.key, required this.artigo, this.leiNome = 'Código Penal'});
   final ArtigoComparativasCp artigo;
+
+  /// Lei da folha, regra 656, piloto CP como padrao.
+  final String leiNome;
 
   @override
   Widget build(BuildContext context) {
@@ -669,11 +687,13 @@ class FolhaComparativasArtigoCp extends StatelessWidget {
       cor: _rosaComparativas,
       corEscura: _rosaEscuroComparativas,
       corTitulo: _rosaClaroComparativas,
-      tituloAppBar: 'Comparativas, Código Penal ${artigo.rotulo}',
+      tituloAppBar: 'Comparativas, $leiNome ${artigo.rotulo}',
+      leiNome: leiNome,
       chaveExportar: 'comparativas-cp-exportar-pdf-${artigo.numero}',
       onExportar: () => exportarPdfComparativasCp(context, [artigo],
           nomeArquivo:
-              'Resumo Tabelas Comparativas - Codigo Penal - Artigo ${artigo.numero}.pdf'),
+              'Resumo Tabelas Comparativas - $leiNome - ${artigo.rotulo}.pdf',
+          leiNome: leiNome),
       rotulo: artigo.rotulo,
       titulo: artigo.titulo,
       subtitulo: 'Tabela comparativa, lado a lado para não confundir',
@@ -766,6 +786,7 @@ class _FolhaBaseCp extends StatelessWidget {
     required this.subtitulo,
     required this.textoLei,
     required this.filhos,
+    this.leiNome = 'Código Penal',
   });
   final String chaveFolha;
   final Color cor;
@@ -779,6 +800,7 @@ class _FolhaBaseCp extends StatelessWidget {
   final String subtitulo;
   final String textoLei;
   final List<Widget> filhos;
+  final String leiNome;
 
   @override
   Widget build(BuildContext context) {
@@ -844,7 +866,7 @@ class _FolhaBaseCp extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('CÓDIGO PENAL, ${rotulo.toUpperCase()}',
+                        Text('${leiNome.toUpperCase()}, ${rotulo.toUpperCase()}',
                             style: const TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
@@ -978,16 +1000,18 @@ Future<void> exportarPdfSq3rCp(
   BuildContext context,
   List<ArtigoSq3rCp> artigos, {
   required String nomeArquivo,
+  String leiNome = 'Código Penal',
 }) =>
-    _exportarPdf(context, gerarPdfSq3rCp(artigos),
+    _exportarPdf(context, gerarPdfSq3rCp(artigos, leiNome: leiNome),
         nomeArquivo: nomeArquivo, registro: 'resumos_sq3r_cp_pdf');
 
 Future<void> exportarPdfComparativasCp(
   BuildContext context,
   List<ArtigoComparativasCp> artigos, {
   required String nomeArquivo,
+  String leiNome = 'Código Penal',
 }) =>
-    _exportarPdf(context, gerarPdfComparativasCp(artigos),
+    _exportarPdf(context, gerarPdfComparativasCp(artigos, leiNome: leiNome),
         nomeArquivo: nomeArquivo, registro: 'resumos_comparativas_cp_pdf');
 
 Future<void> _exportarPdf(
@@ -1072,7 +1096,8 @@ class _FolhaPdf {
   }
 }
 
-Uint8List gerarPdfSq3rCp(List<ArtigoSq3rCp> artigos) {
+Uint8List gerarPdfSq3rCp(List<ArtigoSq3rCp> artigos,
+    {String leiNome = 'Código Penal'}) {
   final folhas = <_FolhaPdf>[];
   for (final artigo in artigos) {
     final f = _FolhaPdf('0.03 0.57 0.70', '0.08 0.37 0.45');
@@ -1081,7 +1106,7 @@ Uint8List gerarPdfSq3rCp(List<ArtigoSq3rCp> artigos) {
     const fundo = '0.93 0.99 1.00';
     const fundoLei = '0.98 0.98 0.98';
     const fundoPegadinha = '1.00 0.95 0.95';
-    f.add('SQ3R, CODIGO PENAL, ART. ${artigo.numero}', 10, true, escura, null,
+    f.add('SQ3R, ${leiNome.toUpperCase()}, ${artigo.rotulo.toUpperCase()}', 10, true, escura, null,
         0, 92);
     f.add(artigo.titulo, 20, true, escura, null, 6, 46);
     f.add('Texto da lei', 11, true, escura, fundoLei, 14);
@@ -1114,7 +1139,8 @@ Uint8List gerarPdfSq3rCp(List<ArtigoSq3rCp> artigos) {
   return _montarPdf(folhas);
 }
 
-Uint8List gerarPdfComparativasCp(List<ArtigoComparativasCp> artigos) {
+Uint8List gerarPdfComparativasCp(List<ArtigoComparativasCp> artigos,
+    {String leiNome = 'Código Penal'}) {
   final folhas = <_FolhaPdf>[];
   for (final artigo in artigos) {
     final f = _FolhaPdf('0.86 0.15 0.47', '0.62 0.09 0.30');
@@ -1123,7 +1149,7 @@ Uint8List gerarPdfComparativasCp(List<ArtigoComparativasCp> artigos) {
     const fundo = '0.99 0.95 0.97';
     const fundoLei = '0.98 0.98 0.98';
     const fundoPegadinha = '1.00 0.95 0.95';
-    f.add('TABELAS COMPARATIVAS, CODIGO PENAL, ART. ${artigo.numero}', 10,
+    f.add('TABELAS COMPARATIVAS, ${leiNome.toUpperCase()}, ${artigo.rotulo.toUpperCase()}', 10,
         true, escura, null, 0, 92);
     f.add(artigo.titulo, 20, true, escura, null, 6, 46);
     f.add('Texto da lei', 11, true, escura, fundoLei, 14);

@@ -15,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'design_vacatio.dart' show voltarEstudos;
+import 'motion_navegacao_estudos.dart';
 import 'main.dart'
     show
         leadingBotaoVoltarEstudos, larguraLeadingBotaoVoltarEstudos, BotaoVoltarEstudos, alturaCabecalhoFixoEstudos,
@@ -425,7 +426,17 @@ class _TelaNovidadesState extends State<TelaNovidades> {
                                     color: corTexto)),
                           ),
                           const SizedBox(width: 8),
-                          Container(
+                          MolaNumeroMotion(
+                            valor: filtradas.length.toDouble(),
+                            construir: (context, valor, filho) =>
+                                Transform.scale(
+                                    scale: 1 +
+                                        (valor - filtradas.length)
+                                                .abs()
+                                                .clamp(0.0, 1.0) *
+                                            0.08,
+                                    child: filho),
+                            filho: Container(
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 8, vertical: 2),
                             decoration: BoxDecoration(
@@ -437,6 +448,7 @@ class _TelaNovidadesState extends State<TelaNovidades> {
                                 '${filtradas.length} ${filtradas.length == 1 ? 'ato' : 'atos'}',
                                 style: const TextStyle(
                                     fontSize: 10, color: Color(0xFF34D399))),
+                            ),
                           ),
                         ]),
                         const SizedBox(height: 2),
@@ -1101,11 +1113,18 @@ class TelaInteiroTeorNovidade extends StatelessWidget {
                     mode: LaunchMode.externalApplication),
               ),
           ],
-          bottom: const TabBar(
-            labelColor: corTexto,
-            unselectedLabelColor: corMutedTexto,
-            indicatorColor: corPrincipal,
-            tabs: [Tab(text: 'Inteiro Teor'), Tab(text: 'Explicação')],
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(48),
+            child: Builder(
+              builder: (context) => AbasElasticasMotion(
+                controlador: DefaultTabController.of(context),
+                abas: const ['Inteiro Teor', 'Explicação'],
+                corSelecionada: corTexto,
+                corNaoSelecionada: corMutedTexto,
+                corIndicador: corPrincipal,
+                tamanhoFonte: 14,
+              ),
+            ),
           ),
         ),
         body: TabBarView(children: [

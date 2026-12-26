@@ -99,12 +99,7 @@ void main() {
       expect(find.byKey(const Key('folha-player-global')), findsOneWidget);
 
       Navigator.of(contexto).pop();
-      // Sem pumpAndSettle: o miniplayer volta tocando, com
-      // animacao viva, e o settle nunca assenta. Avancar em
-      // passos curtos roda a saida da folha quadro a quadro.
-      for (var i = 0; i < 30 && player.folhaPlayerAberta; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
+      await tester.pumpAndSettle();
       await abertura;
       expect(player.folhaPlayerAberta, isFalse);
       expect(find.byKey(const Key('miniplayer-global')), findsOneWidget);

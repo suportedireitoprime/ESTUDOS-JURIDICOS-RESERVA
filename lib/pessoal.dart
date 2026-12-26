@@ -1,4 +1,5 @@
 import 'meu_espaco.dart';
+import 'motion_conta_estudos.dart';
 import 'registro_erros.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -766,14 +767,18 @@ class LayoutPessoalVacatio extends StatelessWidget {
                   BotaoVoltarEstudos(onPressed: () => Navigator.maybePop(context)),
                   if (icone != null) ...[
                     const SizedBox(width: 8),
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: corIcone.withValues(alpha: .15),
-                        shape: BoxShape.circle,
+                    SeloContagemMotionEstudos(
+                      quantidade: contagem ?? 0,
+                      cor: corPrincipal,
+                      filho: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: corIcone.withValues(alpha: .15),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(icone, size: 20, color: corIcone),
                       ),
-                      child: Icon(icone, size: 20, color: corIcone),
                     ),
                   ],
                 ]),
@@ -790,9 +795,16 @@ class LayoutPessoalVacatio extends StatelessWidget {
                           fontWeight: FontWeight.w700,
                           letterSpacing: .4)),
                   if (contagem != null)
-                    Text('$contagem ${contagem == 1 ? 'item' : 'itens'}',
-                        style: const TextStyle(
-                            fontSize: 12, color: corMutedTexto)),
+                    Row(mainAxisSize: MainAxisSize.min, children: [
+                      ContadorRolanteMotionEstudos(
+                        valor: contagem!,
+                        estilo: const TextStyle(
+                            fontSize: 12, color: corMutedTexto),
+                      ),
+                      Text(' ${contagem == 1 ? 'item' : 'itens'}',
+                          style: const TextStyle(
+                              fontSize: 12, color: corMutedTexto)),
+                    ]),
                 ],
               ),
               Expanded(
@@ -814,7 +826,9 @@ class LayoutPessoalVacatio extends StatelessWidget {
                           ? [
                               _EsqueletoPessoalVacatio(desktop: desktop),
                             ]
-                          : filhos,
+                          : [
+                              EntradaEscalonadaMotionEstudos(filhos: filhos),
+                            ],
                     ),
               ),
             ),
@@ -874,23 +888,26 @@ class VazioPessoalVacatio extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final conteudo = Column(children: [
-      if (!molduraTracejada) ...[
-        Icon(icone, size: 48, color: corMutedTexto.withValues(alpha: .4)),
-        const SizedBox(height: 12),
-      ],
-      Text(texto,
-          textAlign: TextAlign.center,
-          style: const TextStyle(color: corMutedTexto, fontSize: 14)),
-      if (dica != null) ...[
-        const SizedBox(height: 4),
-        Text(dica!,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12, color: corMutedTexto)),
-      ],
-    ]);
+    final conteudo = molduraTracejada
+        ? Column(children: [
+            Text(texto,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: corMutedTexto, fontSize: 14)),
+            if (dica != null) ...[
+              const SizedBox(height: 4),
+              Text(dica!,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 12, color: corMutedTexto)),
+            ],
+          ])
+        : EstadoVazioMotionEstudos(
+            titulo: texto,
+            mensagem: dica,
+            corDestaque: corPrincipal,
+            tamanhoIlustracao: 110,
+          );
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: molduraTracejada ? 0 : 80),
+      padding: EdgeInsets.symmetric(vertical: molduraTracejada ? 0 : 40),
       child: molduraTracejada
           ? Container(
               width: double.infinity,
@@ -1197,18 +1214,15 @@ class _TelaMeusAvisosVacatioState extends State<TelaMeusAvisosVacatio> {
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            InkWell(
-              onTap: () => _alternar(aviso),
-              customBorder: const CircleBorder(),
-              child: Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Icon(
-                  aviso.ativo
-                      ? Icons.notifications
-                      : Icons.notifications_off_outlined,
-                  size: 20,
-                  color: aviso.ativo ? corPrincipal : corMutedTexto,
-                ),
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: InterruptorMotionEstudos(
+                ligado: aviso.ativo,
+                aoMudar: (_) => _alternar(aviso),
+                corLigado: corPrincipal,
+                largura: 48,
+                altura: 28,
+                rotulo: aviso.ativo ? 'Desligar aviso' : 'Ligar aviso',
               ),
             ),
             const SizedBox(width: 12),
@@ -1366,7 +1380,8 @@ class _FolhaNovoAvisoVacatioState extends State<_FolhaNovoAvisoVacatio> {
     final margemInferior = MediaQuery.viewInsetsOf(context).bottom;
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + margemInferior),
-      child: Column(
+      child: SingleChildScrollView(
+        child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1376,9 +1391,11 @@ class _FolhaNovoAvisoVacatioState extends State<_FolhaNovoAvisoVacatio> {
                   fontSize: 18,
                   fontWeight: FontWeight.w700)),
           const SizedBox(height: 12),
-          TextField(
-            controller: _titulo,
-            decoration: const InputDecoration(hintText: 'Título'),
+          CampoContornoMotionEstudos(
+            rotulo: 'Título',
+            controlador: _titulo,
+            corDestaque: corPrincipal,
+            prefixo: const Icon(Icons.notifications_active_outlined),
           ),
           const SizedBox(height: 12),
           TextField(
@@ -1427,20 +1444,16 @@ class _FolhaNovoAvisoVacatioState extends State<_FolhaNovoAvisoVacatio> {
             ),
           ]),
           const SizedBox(height: 12),
-          Wrap(spacing: 8, children: [
-            for (final (id, rotulo) in _recorrencias)
-              ChoiceChip(
-                label: Text(rotulo),
-                selected: _recorrencia == id,
-                selectedColor: corPrincipal,
-                labelStyle: TextStyle(
-                    color: _recorrencia == id ? Colors.white : corMutedTexto,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700),
-                backgroundColor: corMuted,
-                onSelected: (_) => setState(() => _recorrencia = id),
-              ),
-          ]),
+          EscolhaUnicaMotionEstudos<String>(
+            opcoes: [
+              for (final (id, rotulo) in _recorrencias)
+                OpcaoEscolhaMotion<String>(valor: id, rotulo: rotulo),
+            ],
+            valor: _recorrencia,
+            aoMudar: (id) => setState(() => _recorrencia = id),
+            alturaLinha: 44,
+            cor: corPrincipal,
+          ),
           const SizedBox(height: 16),
           Row(children: [
             Expanded(
@@ -1453,22 +1466,22 @@ class _FolhaNovoAvisoVacatioState extends State<_FolhaNovoAvisoVacatio> {
             ),
             const SizedBox(width: 8),
             Expanded(
-              child: FilledButton(
-                onPressed: _salvando ? null : _criar,
-                style: FilledButton.styleFrom(
-                    backgroundColor: corPrincipal,
-                    foregroundColor: Colors.white),
-                child: _salvando
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white))
-                    : const Text('Criar'),
+              child: LayoutBuilder(
+                builder: (context, limites) => BotaoEstadoMotionEstudos(
+                  fase: _salvando
+                      ? FaseBotaoMotion.carregando
+                      : FaseBotaoMotion.pronto,
+                  rotulo: 'Criar',
+                  aoTocar: _salvando ? null : _criar,
+                  largura: limites.maxWidth,
+                  altura: 48,
+                  cor: corPrincipal,
+                ),
               ),
             ),
           ]),
         ],
+        ),
       ),
     );
   }
@@ -1548,10 +1561,10 @@ class _TelaMinhasLeisVacatioState extends State<TelaMinhasLeisVacatio> {
       titulo: 'Minhas leis',
       contagem: _carregando ? null : _leis.length,
       carregando: _carregando,
-      acaoDireita: InkWell(
-        onTap: _organizar,
-        borderRadius: BorderRadius.circular(999),
-        child: Container(
+      acaoDireita: ToqueMolaMotionEstudos(
+        aoTocar: _organizar,
+        rotulo: 'Organizar',
+        filho: Container(
           height: 36,
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
@@ -2405,16 +2418,25 @@ class _TelaMeusLivrosVacatioState extends State<TelaMeusLivrosVacatio> {
                           if (pct != null)
                             Padding(
                               padding: const EdgeInsets.only(top: 8),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(999),
-                                child: LinearProgressIndicator(
-                                  value: pct / 100,
-                                  minHeight: 4,
-                                  backgroundColor: corMuted,
-                                  valueColor: const AlwaysStoppedAnimation(
-                                      corPrincipal),
+                              child: Row(children: [
+                                AnelProgressoMotionEstudos(
+                                  valor: pct / 100,
+                                  tamanho: 40,
+                                  espessura: 5,
+                                  cores: const [corPrincipal, corPrincipal],
+                                  corTrilha: corMuted,
+                                  rotulo: 'Progresso de leitura',
+                                  conteudo: (context, valor) => Text(
+                                    '${(valor * 100).round()}%',
+                                    style: const TextStyle(
+                                        fontSize: 9, color: corMutedTexto),
+                                  ),
                                 ),
-                              ),
+                                const SizedBox(width: 8),
+                                Text('$pct% lido',
+                                    style: const TextStyle(
+                                        fontSize: 11, color: corMutedTexto)),
+                              ]),
                             ),
                         ]),
                   ),

@@ -13,6 +13,7 @@ export 'conta_servicos.dart';
 import 'conta_planos.dart'
     show AssinaturaVacatio, OrigemAssinatura, SupabaseContaGateway;
 import 'login.dart' show sairVacatio;
+import 'motion_conta_estudos.dart';
 import 'main.dart' show leadingBotaoVoltarEstudos, larguraLeadingBotaoVoltarEstudos, corPrincipal, margemSeguranca, supabaseAnonKey;
 import 'plataforma.dart';
 import 'precos_planos_estudos.dart';
@@ -328,16 +329,22 @@ class _TelaContaState extends State<TelaConta> {
               if ((_perfil?['categoria_perfil'] ?? '').toString().isNotEmpty)
                 Text('Perfil de estudo: ${_perfil!['categoria_perfil']}'),
               const SizedBox(height: 12),
-              TextField(
-                controller: _nome,
-                decoration: const InputDecoration(
-                  labelText: 'Nome de exibição',
-                  border: OutlineInputBorder(),
-                ),
+              CampoContornoMotionEstudos(
+                rotulo: 'Nome de exibição',
+                controlador: _nome,
+                corDestaque: corPrincipal,
+                prefixo: const Icon(Icons.person_outline),
               ),
               const SizedBox(height: 12),
-              FilledButton(
-                  onPressed: _salvarNome, child: const Text('Salvar nome')),
+              LayoutBuilder(
+                builder: (context, limites) => BotaoEstadoMotionEstudos(
+                  fase: FaseBotaoMotion.pronto,
+                  rotulo: 'Salvar nome',
+                  aoTocar: _salvarNome,
+                  largura: limites.maxWidth,
+                  cor: corPrincipal,
+                ),
+              ),
               const SizedBox(height: 12),
               OutlinedButton(
                 onPressed: () async {
@@ -353,18 +360,18 @@ class _TelaContaState extends State<TelaConta> {
             Text('Minha assinatura',
                 style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 12),
-            Card(
-              child: ListTile(
-                leading: Icon(
-                  (_assinatura?.premium ?? false)
-                      ? Icons.workspace_premium
-                      : Icons.person_outline,
-                  color: corPrincipal,
+            LayoutBuilder(
+              builder: (context, limites) => Center(
+                child: CartaoMembroMotionEstudos(
+                  ativo: _assinatura?.premium ?? false,
+                  titulo: _assinatura?.resumo ?? 'Conferindo a assinatura',
+                  estado: _assinatura?.origem == null
+                      ? 'Banco de Estudos Jurídicos na VPS.'
+                      : 'Origem: ${_assinatura!.origem}. Banco de Estudos Jurídicos.',
+                  titular: usuario?.email,
+                  cor: corPrincipal,
+                  largura: limites.maxWidth.clamp(0, 380).toDouble(),
                 ),
-                title: Text(_assinatura?.resumo ?? 'Conferindo a assinatura'),
-                subtitle: Text(_assinatura?.origem == null
-                    ? 'Banco de Estudos Jurídicos na VPS.'
-                    : 'Origem: ${_assinatura!.origem}. Banco de Estudos Jurídicos.'),
               ),
             ),
             const SizedBox(height: 8),
@@ -386,16 +393,41 @@ class _TelaContaState extends State<TelaConta> {
                       Text(plano.nome,
                           style: Theme.of(context).textTheme.titleLarge),
                       const SizedBox(height: 6),
-                      Text('${plano.preco}${plano.periodo}',
-                          style: Theme.of(context).textTheme.headlineMedium),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Expanded(
+                            child: PrecoQuedaMotionEstudos(
+                              preco: plano.id == 'anual'
+                                  ? precoMensalEstudos * 12
+                                  : valoresPlanosEstudos[plano.id] ?? 0,
+                              precoPromocao: plano.id == 'anual'
+                                  ? precoAnualEstudos
+                                  : null,
+                              estilo:
+                                  Theme.of(context).textTheme.headlineMedium,
+                              corPromocao: corPrincipal,
+                            ),
+                          ),
+                          if (plano.periodo.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: Text(plano.periodo),
+                            ),
+                        ],
+                      ),
                       Text(plano.detalhe),
                       const SizedBox(height: 12),
                       for (final beneficio in plano.beneficios)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 6),
                           child: Row(children: [
-                            const Icon(Icons.check,
-                                color: corPrincipal, size: 18),
+                            const CaixaMarcacaoMotionEstudos(
+                              marcado: true,
+                              aoMudar: null,
+                              tamanho: 20,
+                              cor: corPrincipal,
+                            ),
                             const SizedBox(width: 8),
                             Expanded(child: Text(beneficio)),
                           ]),
@@ -415,24 +447,41 @@ class _TelaContaState extends State<TelaConta> {
             Text('Ajustes', style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 12),
             Text('Tamanho da fonte de leitura: ${_fonteLeitura.round()}'),
-            Slider(
-              value: _fonteLeitura,
-              min: 14,
-              max: 24,
-              divisions: 10,
-              onChanged: (v) async {
-                setState(() => _fonteLeitura = v);
+            ControleBalaoMotionEstudos(
+              valor: _fonteLeitura,
+              minimo: 14,
+              maximo: 24,
+              cor: corPrincipal,
+              rotulo: 'Tamanho da fonte de leitura',
+              rotuloValor: (v) => '${v.round()}',
+              aoMudar: (v) async {
+                final inteiro = v.roundToDouble();
+                setState(() => _fonteLeitura = inteiro);
                 final prefs = await SharedPreferences.getInstance();
-                await prefs.setDouble('fonte_leitura', v);
+                await prefs.setDouble('fonte_leitura', inteiro);
               },
             ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Lembrete diário de estudo'),
-              subtitle:
-                  Text('Todos os dias às ${_horaLembrete.format(context)}'),
-              value: _lembreteAtivo,
-              onChanged: _alternarLembrete,
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Lembrete diário de estudo'),
+                      Text(
+                        'Todos os dias às ${_horaLembrete.format(context)}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                InterruptorMotionEstudos(
+                  ligado: _lembreteAtivo,
+                  aoMudar: _alternarLembrete,
+                  corLigado: corPrincipal,
+                  rotulo: 'Lembrete diário de estudo',
+                ),
+              ],
             ),
             OutlinedButton.icon(
               onPressed: _escolherHora,

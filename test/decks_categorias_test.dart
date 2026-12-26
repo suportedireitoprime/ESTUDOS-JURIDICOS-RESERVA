@@ -7,19 +7,6 @@ import 'dart:io';
 import 'package:estudos_juridicos_flutter/licoes_estrutura.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
-// Regra 598: gigante quebrado em arquivos parte da mesma
-// biblioteca. O teste le a biblioteca inteira, arquivo
-// principal mais as partes declaradas nele, na ordem.
-String _lerBiblioteca(String caminho) {
-  final principal = File(caminho).readAsStringSync();
-  final pasta = caminho.substring(0, caminho.lastIndexOf('/'));
-  final partes = RegExp(r"^part '([^']+)';", multiLine: true)
-      .allMatches(principal)
-      .map((m) => File('$pasta/${m.group(1)}').readAsStringSync());
-  return [principal, ...partes].join('\n');
-}
-
 void main() {
   test('categoria das trilhas de Licoes regra 566', () {
     TrilhaLicoes t(String slug, String nome, [String tipo = 'lei']) =>
@@ -62,7 +49,7 @@ void main() {
       'lib/questoes_prime_pagina.dart',
       'lib/licoes_estrutura.dart',
     ]) {
-      final fonte = _lerBiblioteca(arquivo);
+      final fonte = File(arquivo).readAsStringSync();
       for (final titulo in titulos) {
         expect(fonte, contains(titulo), reason: '$arquivo sem $titulo');
       }

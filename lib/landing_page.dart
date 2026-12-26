@@ -10,6 +10,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'motion_cenas_estudos.dart';
 import 'precos_planos_estudos.dart';
 
 // Tokens do Vacatio (index.css): foreground hsl(0 0% 98%),
@@ -3395,7 +3396,13 @@ class _CartaoPlanoState extends State<_CartaoPlano> {
   Widget build(BuildContext context) {
     final plano = widget.plano;
     final recomendado = plano.$4;
-    return Stack(
+    // Fatia decorativa motion: feixe de borda so no plano
+    // recomendado, pausando fora de vista na rolagem.
+    return CenaPausavelMotion(
+      filho: FeixeBordaMotion(
+        ativo: recomendado,
+        raio: 12,
+        filho: Stack(
       clipBehavior: Clip.none,
       children: [
         Container(
@@ -3508,7 +3515,9 @@ class _CartaoPlanoState extends State<_CartaoPlano> {
               ),
             ),
           ),
-      ],
+        ],
+        ),
+      ),
     );
   }
 }
@@ -3656,7 +3665,12 @@ class _FinalCta extends StatelessWidget {
     final desktop = MediaQuery.sizeOf(context).width >= 1024;
     return Container(
       color: _primaria,
-      child: Stack(
+      // Fatia decorativa motion: unico shader desta tela, nos
+      // feixes sobre a chamada final, pausando fora de vista.
+      child: CenaPausavelMotion(
+        filho: FeixesLuzMotion(
+          intensidade: 0.55,
+          filho: Stack(
         children: [
           const Positioned(top: 0, left: 0, right: 0, child: _FitaListrada()),
           Padding(
@@ -3710,7 +3724,9 @@ class _FinalCta extends StatelessWidget {
               ),
             ),
           ),
-        ],
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -1,4 +1,4 @@
-// /radar-360 convertido do aplicativo real: pages/Radar360.tsx, a
+// /radar-360 convertido do Vacatio real: pages/Radar360.tsx, a
 // resenha diaria do Planalto, com o detalhe de
 // components/vademecum/LeiOrdinariaDetail.tsx. Mesma tabela
 // resenha_diaria do mesmo Supabase e funcao nossa
@@ -331,10 +331,7 @@ class _TelaRadar360State extends State<TelaRadar360> {
           ),
         ],
       ),
-      // Rolagem unica: dias, busca, chips e lista rolam juntos.
-      // Antes o Expanded espremia o estado de erro e os chips
-      // altos da fonte ampliada estouravam a coluna por baixo.
-      corpo: ListView(
+      corpo: Column(
         children: [
           Container(
             decoration: BoxDecoration(
@@ -491,10 +488,11 @@ class _TelaRadar360State extends State<TelaRadar360> {
               ),
             ),
           ),
-          Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1024),
-              child: _carregando && filtrados.isEmpty
+          Expanded(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1024),
+                child: _carregando && filtrados.isEmpty
                     ? const Padding(
                         padding: EdgeInsets.fromLTRB(16, 12, 16, 112),
                         child: CarregandoRadar(barras: 5),
@@ -527,19 +525,15 @@ class _TelaRadar360State extends State<TelaRadar360> {
                           icone: Icons.info_outline,
                         ),
                       )
-                    : Padding(
+                    : ListView.builder(
                         padding: const EdgeInsets.fromLTRB(16, 12, 16, 112),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            for (final item in filtrados)
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 10),
-                                child: _cartaoAto(item),
-                              ),
-                          ],
+                        itemCount: filtrados.length,
+                        itemBuilder: (context, i) => Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: _cartaoAto(filtrados[i]),
                         ),
                       ),
+              ),
             ),
           ),
         ],
@@ -1051,7 +1045,7 @@ class _DetalheResenhaRadarState extends State<_DetalheResenhaRadar> {
                                       fontSize: 8,
                                       height: 1,
                                       letterSpacing: 1.4,
-                                      fontWeight: FontWeight.w400,
+                                      fontWeight: FontWeight.w600,
                                       color: corNumeroArtigoRotulo,
                                     ),
                                   ),
@@ -1061,8 +1055,10 @@ class _DetalheResenhaRadarState extends State<_DetalheResenhaRadar> {
                           ),
                           const SizedBox(width: 12),
                           Expanded(
-                            child: Text.rich(
-                              TextSpan(
+                            child: RichText(
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              text: TextSpan(
                                 style: const TextStyle(
                                   fontFamily: 'Barlow',
                                   fontSize: 12.5,
@@ -1089,8 +1085,6 @@ class _DetalheResenhaRadarState extends State<_DetalheResenhaRadar> {
                                   ),
                                 ],
                               ),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
                           const Icon(

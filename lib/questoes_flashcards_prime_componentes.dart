@@ -402,36 +402,25 @@ class _BotaoVerComentarioCompletoState
                         ),
                       ),
                     ),
-                    // Build 176 erro 2: icone mais rotulo estouravam
-                    // 11 a 33px na largura da sessao. FittedBox
-                    // encolhe o conjunto so o necessario, sem cortar
-                    // o texto nem encostar nas bordas.
                     Center(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.chat_bubble_outline,
-                                color: cor,
-                                size: 21,
-                              ),
-                              const SizedBox(width: 9),
-                              Text(
-                                'Ver comentário completo',
-                                maxLines: 1,
-                                style: TextStyle(
-                                  color: cor,
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w400,
-                                ),
-                              ),
-                            ],
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.chat_bubble_outline,
+                            color: cor,
+                            size: 21,
                           ),
-                        ),
+                          const SizedBox(width: 9),
+                          Text(
+                            'Ver comentário completo',
+                            style: TextStyle(
+                              color: cor,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w400,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],

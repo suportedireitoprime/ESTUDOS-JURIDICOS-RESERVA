@@ -505,7 +505,7 @@ class _FerramentasCarrosselVacatioState
                                 Positioned.fill(
                                   child: Semantics(
                                     label:
-                                        '${ferramenta.labelCurto}, ${ferramenta.descCurta}',
+                                        ferramenta.labelCurto,
                                     button: true,
                                     onTap: () =>
                                         widget.onAbrir(ferramenta.labelCurto),
@@ -659,27 +659,6 @@ class _FerramentasCarrosselVacatioState
                                                                         .white,
                                                                     shadows:
                                                                         sombrasContornoTituloCardEstudos)),
-                                                            const SizedBox(
-                                                                height: 2),
-                                                            Text(
-                                                                ferramenta.descCurta
-                                                                    .toUpperCase(),
-                                                                maxLines: 1,
-                                                                softWrap:
-                                                                    false,
-                                                                overflow:
-                                                                    TextOverflow
-                                                                        .ellipsis,
-                                                                style: const TextStyle(
-                                                                    fontSize:
-                                                                        9,
-                                                                    fontWeight:
-                                                                        FontWeight
-                                                                            .w700,
-                                                                    letterSpacing:
-                                                                        .4,
-                                                                    color: Color(
-                                                                        0xCCFFFFFF))),
                                                           ]),
                                                     ),
                                                   ),

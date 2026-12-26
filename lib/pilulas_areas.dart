@@ -5,7 +5,7 @@
 part of 'pilulas.dart';
 
 /// Áreas de pílulas com cor e títulos, de data/pilulas.ts do real.
-const _areasPilulasInicio = <AreaPilulas>[
+const areasPilulas = <AreaPilulas>[
   AreaPilulas(
     id: "penal",
     nome: "Direito Penal",
@@ -171,6 +171,16 @@ const _areasPilulasInicio = <AreaPilulas>[
         faixa: "Arts. 359-I a 359-U",
         inicio: 359,
         fim: 359,
+      ),
+      // Regra 654: arts. 360 e 361 tem pilula pronta no
+      // catalogo completo e ficavam fora de todo titulo.
+      TituloPilulas(
+        id: "pe-finais",
+        rotulo: "Disposições Finais",
+        nome: "Disposições finais",
+        faixa: "Arts. 360 a 361",
+        inicio: 360,
+        fim: 361,
       ),
     ],
   ),
@@ -830,9 +840,196 @@ const _areasPilulasInicio = <AreaPilulas>[
       ),
     ],
   ),
-];
-
-const areasPilulas = <AreaPilulas>[
-  ..._areasPilulasInicio,
-  ..._areasPilulasFinal,
+  AreaPilulas(
+    id: "consumidor",
+    nome: "Direito do Consumidor",
+    lei: "Código de Defesa do Consumidor",
+    cor: Color(0xFF60A5FA),
+    titulos: [
+      TituloPilulas(
+        id: "cdc-i",
+        rotulo: "Título I",
+        nome: "Dos direitos do consumidor",
+        faixa: "Arts. 1º a 60",
+        inicio: 1,
+        fim: 60,
+      ),
+      TituloPilulas(
+        id: "cdc-ii",
+        rotulo: "Título II",
+        nome: "Das infrações penais",
+        faixa: "Arts. 61º a 80",
+        inicio: 61,
+        fim: 80,
+      ),
+      TituloPilulas(
+        id: "cdc-iii",
+        rotulo: "Título III",
+        nome: "Da defesa do consumidor em juízo",
+        faixa: "Arts. 81º a 104",
+        inicio: 81,
+        fim: 104,
+      ),
+      TituloPilulas(
+        id: "cdc-iv",
+        rotulo: "Título IV",
+        nome: "Do Sistema Nacional de Defesa do Consumidor",
+        faixa: "Arts. 105º a 108",
+        inicio: 105,
+        fim: 108,
+      ),
+      TituloPilulas(
+        id: "cdc-v",
+        rotulo: "Título V",
+        nome: "Da convenção coletiva de consumo",
+        faixa: "Arts. 109º a 112",
+        inicio: 109,
+        fim: 112,
+      ),
+      TituloPilulas(
+        id: "cdc-vi",
+        rotulo: "Título VI",
+        nome: "Disposições finais",
+        faixa: "Arts. 113º a 119",
+        inicio: 113,
+        fim: 119,
+      ),
+    ],
+  ),
+  AreaPilulas(
+    id: "empresarial",
+    nome: "Direito Empresarial",
+    lei: "Código Civil e Lei das S.A.",
+    cor: Color(0xFFA78BFA),
+    titulos: [
+      TituloPilulas(
+        id: "emp-i",
+        rotulo: "Título I",
+        nome: "Do empresário",
+        faixa: "Arts. 966º a 980",
+        inicio: 966,
+        fim: 980,
+      ),
+      TituloPilulas(
+        id: "emp-ii",
+        rotulo: "Título II",
+        nome: "Da sociedade",
+        faixa: "Arts. 981º a 1141",
+        inicio: 981,
+        fim: 1141,
+      ),
+      TituloPilulas(
+        id: "emp-iii",
+        rotulo: "Título III",
+        nome: "Do estabelecimento",
+        faixa: "Arts. 1142º a 1149",
+        inicio: 1142,
+        fim: 1149,
+      ),
+      TituloPilulas(
+        id: "emp-iv",
+        rotulo: "Título IV",
+        nome: "Dos institutos complementares",
+        faixa: "Arts. 1150º a 1195",
+        inicio: 1150,
+        fim: 1195,
+      ),
+    ],
+  ),
+  AreaPilulas(
+    id: "previdenciario",
+    nome: "Direito Previdenciário",
+    lei: "Lei 8.213",
+    cor: Color(0xFF34D399),
+    titulos: [
+      TituloPilulas(
+        id: "prev-i",
+        rotulo: "Título I",
+        nome: "Da finalidade e dos princípios básicos da previdência social",
+        faixa: "Arts. 1º a 5",
+        inicio: 1,
+        fim: 5,
+      ),
+      TituloPilulas(
+        id: "prev-ii",
+        rotulo: "Título II",
+        nome: "Do plano de benefícios da previdência social",
+        faixa: "Arts. 6º a 103",
+        inicio: 6,
+        fim: 103,
+      ),
+      TituloPilulas(
+        id: "prev-iii",
+        rotulo: "Título III",
+        nome: "Da organização da previdência social",
+        faixa: "Arts. 104º a 124",
+        inicio: 104,
+        fim: 124,
+      ),
+      TituloPilulas(
+        id: "prev-iv",
+        rotulo: "Título IV",
+        nome: "Das disposições gerais e transitórias",
+        faixa: "Arts. 125º a 156",
+        inicio: 125,
+        fim: 156,
+      ),
+    ],
+  ),
+  AreaPilulas(
+    id: "ambiental",
+    nome: "Direito Ambiental",
+    lei: "Lei 6.938 e Lei 9.605",
+    cor: Color(0xFF4ADE80),
+    titulos: [
+      TituloPilulas(
+        id: "amb-todos",
+        rotulo: "Título único",
+        nome: "Lei 6.938, Política Nacional do Meio Ambiente",
+        faixa: "Arts. 1º a 21",
+        inicio: 1,
+        fim: 21,
+      ),
+    ],
+  ),
+  AreaPilulas(
+    id: "crianca-adolescente",
+    nome: "Criança e Adolescente",
+    lei: "Estatuto da Criança e do Adolescente",
+    cor: Color(0xFFF43F5E),
+    titulos: [
+      TituloPilulas(
+        id: "eca-i",
+        rotulo: "Livro I, Título I",
+        nome: "Disposições preliminares",
+        faixa: "Arts. 1º a 6",
+        inicio: 1,
+        fim: 6,
+      ),
+      TituloPilulas(
+        id: "eca-ii",
+        rotulo: "Livro I, Título II",
+        nome: "Dos direitos fundamentais",
+        faixa: "Arts. 7º a 69",
+        inicio: 7,
+        fim: 69,
+      ),
+      TituloPilulas(
+        id: "eca-iii",
+        rotulo: "Livro I, Título III",
+        nome: "Da prevenção",
+        faixa: "Arts. 70º a 85",
+        inicio: 70,
+        fim: 85,
+      ),
+      TituloPilulas(
+        id: "eca-iv",
+        rotulo: "Livro II",
+        nome: "Parte especial",
+        faixa: "Arts. 86º a 267",
+        inicio: 86,
+        fim: 267,
+      ),
+    ],
+  ),
 ];

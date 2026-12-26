@@ -126,7 +126,7 @@ void main() {
     tester.view.physicalSize = const Size(1366, 768);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    // Lei na build desde a regra 611, cache semeado de reserva.
+    // Lei fora da build: cache semeado com o original do disco.
     await tester.runAsync(() => semearCacheLeisDoDisco(['cp']));
     await tester.pumpWidget(const VacatioApp());
     await tester.pump(const Duration(milliseconds: 2400));
@@ -144,7 +144,7 @@ void main() {
     // nascer, com teto, igual ao padrao das Aulas.
     for (var i = 0;
         i < 240 &&
-            find.textContaining('TÍTULO I').evaluate().isEmpty;
+            find.textContaining('CAPÍTULOS (').evaluate().isEmpty;
         i++) {
       await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 100)));

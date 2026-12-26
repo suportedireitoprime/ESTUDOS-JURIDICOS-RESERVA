@@ -663,10 +663,17 @@ class TelaLeiSecaAudioEstudos extends StatefulWidget {
     this.leiSlugInicial,
     this.artigoInicial,
     this.leiNomeInicial,
+    this.faixaInicial,
+    this.faixaFinal,
   });
   final String? leiSlugInicial;
   final int? artigoInicial;
   final String? leiNomeInicial;
+  // Recorte de Lei Seca do Inicio, regra 644: folha abre ja
+  // filtrada na faixa de artigos, Sancoes CP 32 a 95 e
+  // Direitos Fundamentais CF 5 a 17.
+  final int? faixaInicial;
+  final int? faixaFinal;
   @override
   State<TelaLeiSecaAudioEstudos> createState() =>
       _TelaLeiSecaAudioEstudosState();
@@ -693,7 +700,8 @@ class _TelaLeiSecaAudioEstudosState extends State<TelaLeiSecaAudioEstudos> {
   void initState() {
     super.initState();
     _carregarCatalogo();
-    if (widget.leiSlugInicial != null && widget.artigoInicial != null) {
+    if (widget.leiSlugInicial != null &&
+        (widget.artigoInicial != null || widget.faixaInicial != null)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) unawaited(_abrirArtigoAtlas());
       });
@@ -720,6 +728,8 @@ class _TelaLeiSecaAudioEstudosState extends State<TelaLeiSecaAudioEstudos> {
       context,
       lei: lei,
       artigoInicial: widget.artigoInicial,
+      faixaInicial: widget.faixaInicial,
+      faixaFinal: widget.faixaFinal,
     );
   }
 
@@ -1401,6 +1411,8 @@ Future<void> abrirFolhaArtigosLeiSeca(
   BuildContext context, {
   required LeiLeiSecaAudio lei,
   int? artigoInicial,
+  int? faixaInicial,
+  int? faixaFinal,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -1419,6 +1431,8 @@ Future<void> abrirFolhaArtigosLeiSeca(
             lei: lei,
             rolagem: rolagem,
             artigoInicial: artigoInicial,
+            faixaInicial: faixaInicial,
+            faixaFinal: faixaFinal,
           ),
     ),
   );
@@ -1455,10 +1469,14 @@ class _FolhaArtigosLeiSeca extends StatefulWidget {
     required this.lei,
     required this.rolagem,
     this.artigoInicial,
+    this.faixaInicial,
+    this.faixaFinal,
   });
   final LeiLeiSecaAudio lei;
   final ScrollController rolagem;
   final int? artigoInicial;
+  final int? faixaInicial;
+  final int? faixaFinal;
 
   @override
   State<_FolhaArtigosLeiSeca> createState() => _FolhaArtigosLeiSecaState();
@@ -1595,9 +1613,20 @@ class _FolhaArtigosLeiSecaState extends State<_FolhaArtigosLeiSeca> {
         return numero == artigoAtlas;
       }).toList();
     }
+    var base = [..._todos];
+    if (widget.faixaInicial != null && widget.faixaFinal != null) {
+      base = base.where((a) {
+        final numero = int.tryParse(
+          RegExp(r'^\d+').firstMatch(a.numero.trim())?.group(0) ?? '',
+        );
+        return numero != null &&
+            numero >= widget.faixaInicial! &&
+            numero <= widget.faixaFinal!;
+      }).toList();
+    }
     var lista = termo.isEmpty
-        ? [..._todos]
-        : _todos
+        ? base
+        : base
               .where(
                 (a) =>
                     _normalizarBuscaLeiSeca(a.rotulo).contains(termo) ||

@@ -160,7 +160,7 @@ void main() {
     expect(recebidas, ['O que é habeas corpus?']);
     expect(find.textContaining('protege a liberdade', findRichText: true),
         findsOneWidget);
-    expect(find.textContaining('Fontes usadas'), findsOneWidget);
+    expect(find.text('Fontes'), findsOneWidget);
 
     final prefs = await SharedPreferences.getInstance();
     final bruto = prefs.getString(chaveHistoricoChatJuridico);

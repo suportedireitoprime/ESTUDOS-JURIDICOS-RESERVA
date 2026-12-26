@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-/// Animacoes da lista de artigos iguais as do aplicativo real.
+/// Animacoes da lista de artigos iguais as do Vacatio.
 ///
 /// Cascata de entrada de 0,42 segundo, atraso de 22 milissegundos por item
 /// ate o nono, subindo 14 pixels e crescendo de 0,985 para 1. Reflexo
@@ -110,7 +110,7 @@ class _CascataArtigoVacatioState extends State<CascataArtigoVacatio>
 }
 
 /// Reflexo que percorre o card ou o selo, igual ao animate-card-shine do
-/// Aplicativo real, na cor clara do vermelho dos Estudos Juridicos.
+/// Vacatio, na cor clara do vermelho dos Estudos Juridicos.
 /// Reflexo uma unica vez, sem repetir e sem pesar a rolagem.
 class ReflexoArtigoVacatio extends StatefulWidget {
   const ReflexoArtigoVacatio({

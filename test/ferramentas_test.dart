@@ -41,14 +41,13 @@ Widget _tutorialSemAnimacao(Widget tela) => MaterialApp(
       home: tela,
     );
 
-// Catalogo atual, regra 534: Horus e Offline sairam de
-// Ferramentas e Radar Juridico entrou depois de Boletins.
 const _ferramentas = [
   'Dicionário Jurídico',
+  'Horus',
   'Notícias',
   'Boletins Jurídicos',
-  'Radar Jurídico',
   'Temática',
+  'Modo Offline',
   'Blog Jurídico',
   'Locais Jurídicos',
   'Versão Desktop',
@@ -67,8 +66,6 @@ const _duplicadas = [
   'Resumos Jurídicos',
   'Mapas Mentais',
   'Tutoriais',
-  'Horus',
-  'Modo Offline',
 ];
 
 void main() {
@@ -157,27 +154,9 @@ void main() {
     expect(campoTutoriais.decoration?.fillColor, const Color(0xFF0A0A0C),
         reason: 'barra de Tutoriais com fundo preto');
     expect(find.text('Começando pelo Início'), findsOneWidget);
-    // Introducao e Vade Mecum narrados ficam no topo, o
-    // cartao do passo a passo nasce abaixo da dobra.
-    await tester.ensureVisible(find.byKey(const Key('tutorial-inicio')));
-    await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.byKey(const Key('tutorial-inicio')));
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.textContaining('Toque em Início no rodapé'), findsOneWidget);
-    // A busca saiu da arvore ao descer ate o cartao: lista
-    // preguicosa desmonta o topo. Rolar de volta ate ela,
-    // igual a pessoa faz, em vez de ensureVisible num
-    // elemento que nao existe mais.
-    await tester.scrollUntilVisible(
-      find.byKey(const Key('tutoriais-busca')),
-      -300,
-      scrollable: find
-          .descendant(
-              of: find.byType(ListView).first,
-              matching: find.byType(Scrollable))
-          .first,
-    );
-    await tester.pump(const Duration(milliseconds: 400));
     await tester.enterText(
         find.byKey(const Key('tutoriais-busca')), 'chat');
     await tester.pump();
@@ -252,7 +231,7 @@ void main() {
     expect(find.textContaining('portas que você mais abre'),
         findsOneWidget,
         reason: 'copy curta explica por que as cinco sao o rodape');
-    expect(find.textContaining('sem caçar menu'), findsOneWidget);
+    expect(find.textContaining('Sem caçar menu'), findsOneWidget);
     expect(find.byKey(const Key('tutorial-introducao-tela-sem-zoom')),
         findsOneWidget,
         reason: 'tela no tamanho proporcional, sem zoom'); 
@@ -292,7 +271,7 @@ void main() {
     expect(find.byKey(const Key('tutorial-introducao-tempo')),
         findsOneWidget,
         reason: 'tempo do tutorial visivel para verificar');
-    expect(find.text('0:00 / 1:37'), findsOneWidget,
+    expect(find.text('0:00 / 2:46'), findsOneWidget,
         reason: 'decorrido sobre o total das narracoes');
     // Sem player nem rodape embaixo tocando, ordem de Mason
     // em 2026-12-19: nada ocupando a base. Toque na tela
@@ -326,12 +305,10 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('INTRODUÇÃO · 2 DE 8'), findsOneWidget);
-    // Etapa 2 atual e a busca universal, nao Ferramentas.
-    expect(find.textContaining('Abre sem lista misturada'),
+    expect(find.textContaining('Apoio rápido para não parar'),
         findsOneWidget,
-        reason: 'copy curta explica a busca universal');
-    expect(find.textContaining('separa funções, leis, artigos'),
-        findsOneWidget);
+        reason: 'copy curta explica para que servem Ferramentas');
+    expect(find.textContaining('estudo offline'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byKey(const Key('tutorial-introducao-tela-1')),
         findsOneWidget,
@@ -407,20 +384,15 @@ void main() {
       telasReais: [for (var i = 0; i < 8; i++) telaViva()],
     )));
     await tester.pump();
-    // Etapa Ferramentas e a terceira: Cinco atalhos, Busca
-    // universal e so entao Ferramentas, cuja narracao manda
-    // deslizar para o lado e o carrossel tem que deslizar
-    // de verdade. Um deslize so parava na Busca, que nao
-    // rola nem desliza carrossel nenhum.
-    for (var i = 0; i < 2; i++) {
-      await tester.fling(
-          find.byKey(const Key('tutorial-introducao-toque-tela')),
-          const Offset(-300, 0),
-          1000);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 600));
-    }
-    expect(find.text('INTRODUÇÃO · 3 DE 8'), findsOneWidget);
+    // Etapa Ferramentas: a narracao manda deslizar para o
+    // lado e o carrossel tem que deslizar de verdade.
+    await tester.fling(
+        find.byKey(const Key('tutorial-introducao-toque-tela')),
+        const Offset(-300, 0),
+        1000);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('INTRODUÇÃO · 2 DE 8'), findsOneWidget);
     await tester.tap(
         find.byKey(const Key('tutorial-introducao-player-pausado')));
     await tester.pump();
@@ -446,7 +418,7 @@ void main() {
     expect(horizontal.pixels, greaterThan(100),
         reason: 'carrossel deslizou para o lado de verdade, '
             'junto com o dedo e com a frase falada');
-    expect(find.textContaining('/ 1:37'), findsOneWidget,
+    expect(find.textContaining('/ 2:46'), findsOneWidget,
         reason: 'tempo decorrido sobre o total visivel');
   });
 

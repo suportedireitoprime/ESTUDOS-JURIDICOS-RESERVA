@@ -147,11 +147,11 @@ void main() {
 
     expect(
       tester.widget<Text>(find.text('Visão geral')).style?.fontWeight,
-      FontWeight.w700,
+      FontWeight.w600,
     );
     expect(
       tester.widget<Text>(find.text('Online 5 min')).style?.fontWeight,
-      FontWeight.w400,
+      FontWeight.w500,
     );
     expect(find.text('PRESENÇA E CADASTRO'), findsOneWidget);
     expect(find.text('TRIAGEM DA ASSINATURA'), findsOneWidget);
@@ -456,15 +456,8 @@ void main() {
           findsOneWidget,
           reason: card.key,
         );
-        // Hora no fuso do aparelho, igual a tela: no CI em UTC
-        // o evento das 20:14 de Brasilia aparece 23:14.
-        final horaEvento =
-            DateTime.parse('2026-12-23T20:14:00-03:00').toLocal();
-        final horaEsperada =
-            '${horaEvento.hour.toString().padLeft(2, '0')}:'
-            '${horaEvento.minute.toString().padLeft(2, '0')}';
         expect(
-          find.descendant(of: folha, matching: find.text(horaEsperada)),
+          find.descendant(of: folha, matching: find.text('20:14')),
           findsOneWidget,
           reason: card.key,
         );
@@ -584,7 +577,7 @@ void main() {
       expect(find.text('Pessoas cadastradas'), findsNothing);
       expect(
         tester.widget<Text>(find.text('Cadastros')).style?.fontWeight,
-        FontWeight.w700,
+        FontWeight.w600,
       );
       expect(
         find.byKey(const ValueKey('admin-cadastro-filtro-google')),
@@ -597,7 +590,7 @@ void main() {
       expect(find.text('Escolhas da triagem'), findsOneWidget);
       expect(
         tester.widget<Text>(find.text('Escolhas da triagem')).style?.fontWeight,
-        FontWeight.w400,
+        FontWeight.w500,
       );
       expect(
         tester
@@ -630,7 +623,7 @@ void main() {
       expect(find.text('Ana Souza'), findsOneWidget);
       expect(
         tester.widget<Text>(find.text('Ana Souza')).style?.fontWeight,
-        FontWeight.w400,
+        FontWeight.w600,
       );
       expect(
         tester.getTopLeft(find.text('Escolhas da triagem')).dy,

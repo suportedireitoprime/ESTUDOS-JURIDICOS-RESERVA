@@ -60,6 +60,7 @@ import 'versao_app.dart';
 import 'captura_audio.dart';
 import 'voz_vacatio.dart';
 import 'main.dart';
+import 'motion_navegacao_estudos.dart';
 import 'rotas_deferred.dart';
 
 
@@ -608,7 +609,8 @@ class TelaTodasFuncoes extends StatelessWidget {
           oculta: true, obs: 'referência, ainda não migrada'),
     ];
 
-    return TelaCatalogoRotasEstudos(
+    return EscopoMovimentoMotion(
+        filho: TelaCatalogoRotasEstudos(
       rotas: rotas,
       onAbrir: (contexto, rota) {
         if (rota.rota == '/chat-juridico' ||
@@ -649,7 +651,7 @@ class TelaTodasFuncoes extends StatelessWidget {
           ),
         );
       },
-    );
+        ));
   }
 }
 

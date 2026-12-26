@@ -57,10 +57,7 @@ const catalogoFerramentas = <FerramentaCatalogo>[
     labelCurto: 'Dicionário',
     desc: 'Termos e conceitos do Direito',
     descCurta: 'Termos',
-    // Regra 606: paleta escura da familia, titulo branco
-    // com contraste de pelo menos 4,5 em toda parada,
-    // incluindo o clareamento de 22 por cento do topo.
-    cor: Color(0xFF1E40AF),
+    cor: Color(0xFF2196FF),
     icone: Icons.menu_book_outlined,
   ),
   FerramentaCatalogo(
@@ -69,8 +66,8 @@ const catalogoFerramentas = <FerramentaCatalogo>[
     labelCurto: 'Notícias',
     desc: 'Notícias jurídicas e atualizações',
     descCurta: 'Do dia',
-    cor: Color(0xFF9F1239),
-    corTela: Color(0xFF9D174D),
+    cor: Color(0xFFFF2E63),
+    corTela: Color(0xFFFF4081),
     icone: Icons.newspaper_outlined,
   ),
   FerramentaCatalogo(
@@ -79,7 +76,7 @@ const catalogoFerramentas = <FerramentaCatalogo>[
     labelCurto: 'Boletins',
     desc: 'Vídeo diário com as normas quentes',
     descCurta: 'Normas novas',
-    cor: Color(0xFF991B1B),
+    cor: Color(0xFFFF3B30),
     icone: Icons.movie_creation_outlined,
     iconeTela: Icons.movie_outlined,
   ),
@@ -89,7 +86,7 @@ const catalogoFerramentas = <FerramentaCatalogo>[
     labelCurto: 'Radar Jurídico',
     desc: 'Leis novas publicadas no Diário Oficial',
     descCurta: 'Leis novas',
-    cor: Color(0xFF9A3412),
+    cor: Color(0xFFFF9100),
     icone: Icons.radar_outlined,
   ),
   FerramentaCatalogo(
@@ -98,7 +95,7 @@ const catalogoFerramentas = <FerramentaCatalogo>[
     labelCurto: 'Temática',
     desc: 'Filmes e séries jurídicas, quero ver e já vi',
     descCurta: 'Filmes e séries',
-    cor: Color(0xFF881337),
+    cor: Color(0xFFFF1744),
     // Cinema, nao filme generico: Boletins ja usa claquete e a
     // cena da Tematica e pipoca de cinema, sem repetir.
     icone: Icons.theaters_outlined,
@@ -110,8 +107,8 @@ const catalogoFerramentas = <FerramentaCatalogo>[
     labelCurto: 'Blog',
     desc: 'Artigos e análises completas sobre o Direito',
     descCurta: 'Artigos',
-    cor: Color(0xFF9D174D),
-    corTela: Color(0xFF9F1239),
+    cor: Color(0xFFFF4081),
+    corTela: Color(0xFFFF2E63),
     icone: Icons.description_outlined,
     iconeTela: Icons.article_outlined,
   ),
@@ -121,7 +118,7 @@ const catalogoFerramentas = <FerramentaCatalogo>[
     labelCurto: 'Locais Jurídicos',
     desc: 'Fóruns, bibliotecas e delegacias perto de você',
     descCurta: 'Perto de você',
-    cor: Color(0xFF14532D),
+    cor: Color(0xFF00E676),
     icone: Icons.place_outlined,
   ),
   FerramentaCatalogo(
@@ -130,7 +127,7 @@ const catalogoFerramentas = <FerramentaCatalogo>[
     labelCurto: 'Desktop',
     desc: 'Estude no computador com tudo sincronizado',
     descCurta: 'No computador',
-    cor: Color(0xFF5B21B6),
+    cor: Color(0xFF651FFF),
     icone: Icons.monitor_outlined,
   ),
 ];

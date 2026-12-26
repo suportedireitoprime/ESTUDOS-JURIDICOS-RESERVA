@@ -45,13 +45,13 @@ void main() {
     expect(primeiraLinha.data, 'Biblioteca');
     expect(primeiraLinha.style?.fontFamily, 'PlayfairDisplay');
     expect(primeiraLinha.style?.fontSize, 28);
-    expect(primeiraLinha.style?.fontWeight, FontWeight.w400);
+    expect(primeiraLinha.style?.fontWeight, FontWeight.w500);
     expect(primeiraLinha.style?.color, Colors.white);
     expect(segundaLinha.data, 'Jurídica');
     expect(segundaLinha.style?.fontFamily, 'PlayfairDisplay');
     expect(segundaLinha.style?.fontStyle, FontStyle.italic);
     expect(segundaLinha.style?.fontSize, 30);
-    expect(segundaLinha.style?.fontWeight, FontWeight.w400);
+    expect(segundaLinha.style?.fontWeight, FontWeight.w700);
     expect(segundaLinha.style?.color, const Color(0xFFE61942));
     expect(descricaoTitulo.style?.fontSize, 12.5);
     expect(
@@ -104,7 +104,7 @@ void main() {
     ]) {
       expect(find.text(rotulo), findsOneWidget);
       expect(tester.widget<Text>(find.text(rotulo)).style?.fontWeight,
-          FontWeight.w400,
+          FontWeight.w500,
           reason: 'titulo de funcao da Biblioteca sem negrito');
       expect(tester.getRect(find.text(rotulo)).top, greaterThan(250),
           reason: 'funcao $rotulo abaixo do painel e da busca');
@@ -555,15 +555,7 @@ void folhaDoLivro() {
     // em 20 segundos e mostra o erro honesto. Avancar o relogio
     // encerra esse timer antes de desmontar a tela.
     await tester.pump(const Duration(seconds: 21));
-    // Carga deferred da transcricao conclui no relogio real:
-    // esperar de verdade antes de desmontar, build 176 erro 4
-    // sobrou timer zero do loadLibrary na verificacao final.
-    await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 300)));
-    await tester.pump();
     await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
   });
 
   testWidgets('aba selecionada fica preenchida de vermelho por inteiro',

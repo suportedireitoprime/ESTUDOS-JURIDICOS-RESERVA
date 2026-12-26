@@ -89,7 +89,10 @@ class AreaPilulas {
   final List<TituloPilulas> titulos;
 }
 
-/// Pílula com áudio confirmado no real, com Cornell e resumo.
+/// Pílula com áudio confirmado no R2, com Cornell e resumo.
+/// Artigo com letra guarda o identificador inteiro em
+/// [artigoId], como 121-A, e [numero] fica só com a parte
+/// numérica para faixa de título e ordenação.
 class PilulaDisponivel {
   const PilulaDisponivel({
     required this.areaId,
@@ -99,6 +102,7 @@ class PilulaDisponivel {
     required this.audioUrl,
     required this.cornell,
     required this.resumo,
+    this.artigoId = '',
   });
   final String areaId;
   final int numero;
@@ -107,9 +111,34 @@ class PilulaDisponivel {
   final String audioUrl;
   final List<ParCornellVacatio> cornell;
   final String resumo;
+  final String artigoId;
 
-  String get artigo => numero <= 9 ? 'Art. $numeroº' : 'Art. $numero';
+  String get idArtigo => artigoId.isEmpty ? '$numero' : artigoId;
+
+  String get artigo => idArtigo.contains('-')
+      ? 'Art. $idArtigo'
+      : (numero <= 9 ? 'Art. $numeroº' : 'Art. $numero');
 }
+
+/// Regra 654, ordem de Wesley em 2026-12-26: as 6.728
+/// pílulas já produzidas das 10 leis principais, com áudio
+/// no R2, entram no Estudos pelo catálogo gravado na tabela
+/// pilulas_catalogo do Supabase. Contagem por área conferida
+/// no catálogo de origem e no R2, sem duplicar o CPP, que
+/// tinha 42 linhas repetidas de artigo com letra.
+const totalPilulasProntasCatalogo = 6728;
+const totalPilulasCatalogoPorArea = <String, int>{
+  'penal': 434,
+  'civil': 2092,
+  'constitucional': 283,
+  'administrativo': 263,
+  'processo-civil': 1074,
+  'processo-penal': 853,
+  'trabalho': 1025,
+  'tributario': 245,
+  'consumidor': 130,
+  'crianca-adolescente': 329,
+};
 
 /// Leis do catálogo que já têm área de pílulas com títulos próprios,
 /// do PILULAS_LEI_AREA real. As demais abrem pílulas em breve.
@@ -137,16 +166,168 @@ AreaPilulas? areaDaLeiPilulas(String leiId) {
   return null;
 }
 
-/// Pílulas prontas de uma área, em ordem de artigo: é a fila da lei.
-List<PilulaDisponivel> pilulasDaArea(String areaId) =>
-    pilulasDisponiveis.where((p) => p.areaId == areaId).toList()
-      ..sort((a, b) => a.numero.compareTo(b.numero));
+/// Catálogo completo carregado do banco, por área. Antes de
+/// carregar, vale a prévia local das 100 pílulas, regra 642,
+/// para a lista abrir no primeiro quadro sem spinner.
+final _catalogoPilulasCarregado = <String, List<PilulaDisponivel>>{};
+final _catalogoPilulasCarregando = <String, Future<List<PilulaDisponivel>>>{};
 
-PilulaDisponivel? pilulaDisponivelDe(String areaId, int numero) {
-  for (final pilula in pilulasDisponiveis) {
-    if (pilula.areaId == areaId && pilula.numero == numero) return pilula;
+/// Registra o catálogo de uma área já resolvido, do banco ou
+/// do cache do aparelho, em ordem de artigo.
+void registrarCatalogoPilulasCarregado(
+  String areaId,
+  List<PilulaDisponivel> pilulas,
+) {
+  if (pilulas.isEmpty) return;
+  _catalogoPilulasCarregado[areaId] = [...pilulas]
+    ..sort((a, b) {
+      final porNumero = a.numero.compareTo(b.numero);
+      return porNumero != 0 ? porNumero : a.idArtigo.compareTo(b.idArtigo);
+    });
+}
+
+bool catalogoPilulasCarregado(String areaId) =>
+    _catalogoPilulasCarregado.containsKey(areaId);
+
+/// Pílulas prontas de uma área, em ordem de artigo: é a fila
+/// da lei. Com o catálogo carregado são todas as da lei, sem
+/// ele a prévia local dos artigos 1 a 10.
+List<PilulaDisponivel> pilulasDaArea(String areaId) {
+  final carregadas = _catalogoPilulasCarregado[areaId];
+  if (carregadas != null) return carregadas;
+  return pilulasDisponiveis.where((p) => p.areaId == areaId).toList()
+    ..sort((a, b) => a.numero.compareTo(b.numero));
+}
+
+/// Identificador canônico do artigo: 1º vira 1, 121 A e
+/// 121a viram 121-A, milhar sem ponto.
+String normalizarArtigoPilulas(String bruto) {
+  final limpo = bruto.trim().toUpperCase().replaceAll('º', '');
+  final casamento = RegExp(r'^(\d[\d.]*)\s*-?\s*([A-Z]+)?$').firstMatch(limpo);
+  if (casamento == null) return limpo.replaceAll(' ', '');
+  final numero = int.parse(casamento.group(1)!.replaceAll('.', ''));
+  final letra = casamento.group(2) ?? '';
+  return letra.isEmpty ? '$numero' : '$numero-$letra';
+}
+
+PilulaDisponivel? pilulaDisponivelArtigoDe(String areaId, String artigo) {
+  final alvo = normalizarArtigoPilulas(artigo);
+  for (final pilula in pilulasDaArea(areaId)) {
+    if (pilula.idArtigo == alvo) return pilula;
   }
   return null;
+}
+
+PilulaDisponivel? pilulaDisponivelDe(String areaId, int numero) =>
+    pilulaDisponivelArtigoDe(areaId, '$numero');
+
+String _duracaoTextoPilulas(num? segundos) {
+  if (segundos == null || segundos <= 0) return '2 min';
+  final total = segundos.round();
+  return '${total ~/ 60} min ${'${total % 60}'.padLeft(2, '0')} s';
+}
+
+/// Linha da tabela pilulas_catalogo virando pílula tocável,
+/// com o link do áudio no R2 gravado na linha. Artigo dos
+/// 1 a 10 com texto local mais completo usa o local, sem
+/// perder o identificador com letra quando houver.
+PilulaDisponivel pilulaDisponivelDeLinhaCatalogo(Map<String, dynamic> linha) {
+  final areaId = '${linha['area_id'] ?? ''}';
+  final artigoId = normalizarArtigoPilulas('${linha['artigo'] ?? ''}');
+  for (final local in pilulasDisponiveis) {
+    if (local.areaId == areaId && local.idArtigo == artigoId) return local;
+  }
+  final cornellBruto = linha['cornell'];
+  return PilulaDisponivel(
+    areaId: areaId,
+    numero: (linha['numero'] as num?)?.toInt() ??
+        int.parse(artigoId.split('-').first),
+    artigoId: artigoId,
+    titulo: '${linha['titulo'] ?? 'Artigo $artigoId'}',
+    duracao: _duracaoTextoPilulas(linha['duracao_segundos'] as num?),
+    audioUrl: normalizarUrlR2Compartilhado('${linha['audio_url'] ?? ''}'),
+    resumo: '${linha['resumo'] ?? ''}',
+    cornell: [
+      if (cornellBruto is List)
+        for (final par in cornellBruto)
+          if (par is Map)
+            ParCornellVacatio(
+              '${par['pergunta'] ?? ''}',
+              '${par['resposta'] ?? ''}',
+            ),
+    ],
+  );
+}
+
+/// Carrega o catálogo completo de uma área da tabela
+/// pilulas_catalogo, com cache no aparelho. Sem rede e sem
+/// cache, volta a prévia local das 100, sem inventar áudio.
+/// Pedidos iguais ao mesmo tempo dividem o mesmo carregamento.
+Future<List<PilulaDisponivel>> carregarCatalogoPilulasArea(
+  String areaId,
+) {
+  final carregadas = _catalogoPilulasCarregado[areaId];
+  if (carregadas != null) return Future.value(carregadas);
+  return _catalogoPilulasCarregando.putIfAbsent(areaId, () async {
+    try {
+      final chaveCache = 'pilulas-catalogo-regra652-$areaId.json';
+      final emCache = await CacheConteudoRemoto.lerBytesCache(chaveCache);
+      if (emCache != null && emCache.isNotEmpty) {
+        final linhas = jsonDecode(utf8.decode(emCache));
+        if (linhas is List && linhas.isNotEmpty) {
+          registrarCatalogoPilulasCarregado(areaId, [
+            for (final linha in linhas)
+              if (linha is Map)
+                pilulaDisponivelDeLinhaCatalogo(
+                  linha.cast<String, dynamic>(),
+                ),
+          ]);
+          return pilulasDaArea(areaId);
+        }
+      }
+      final cliente = Supabase.instance.client;
+      final linhas = <Map<String, dynamic>>[];
+      for (var inicio = 0;; inicio += 1000) {
+        final pagina = await cliente
+            .from('pilulas_catalogo')
+            .select(
+              'area_id, artigo, numero, titulo, resumo, cornell, '
+              'duracao_segundos, audio_url, ordem',
+            )
+            .eq('area_id', areaId)
+            .order('ordem', ascending: true)
+            .range(inicio, inicio + 999);
+        final lista = (pagina as List).cast<Map<String, dynamic>>();
+        linhas.addAll(lista);
+        if (lista.length < 1000) break;
+      }
+      if (linhas.isNotEmpty) {
+        await CacheConteudoRemoto.gravarBytesCache(
+          chaveCache,
+          utf8.encode(jsonEncode(linhas)),
+        );
+        registrarCatalogoPilulasCarregado(
+          areaId,
+          linhas.map(pilulaDisponivelDeLinhaCatalogo).toList(),
+        );
+      }
+    } catch (_) {
+      // Sem Supabase, sem rede ou tabela ainda não migrada:
+      // a prévia local segue valendo e a próxima abertura
+      // tenta de novo, sem erro na cara da pessoa.
+    } finally {
+      _catalogoPilulasCarregando.remove(areaId);
+    }
+    return pilulasDaArea(areaId);
+  });
+}
+
+/// Aquece o catálogo das 10 leis em segundo plano, uma por
+/// vez, para entrar na lei já com todas as pílulas ligadas.
+Future<void> carregarCatalogoPilulasTodas() async {
+  for (final areaId in totalPilulasCatalogoPorArea.keys) {
+    await carregarCatalogoPilulasArea(areaId);
+  }
 }
 
 /// Busca sem acento e sem pontuação, para 11.343 casar com 11343,

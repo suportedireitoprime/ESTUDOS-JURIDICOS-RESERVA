@@ -7,22 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:estudos_juridicos_flutter/licoes_estrutura.dart';
 
 void main() {
-// Regra 598: arquivo gigante quebrado em partes da mesma
-// biblioteca. A trava le a biblioteca inteira, cabecalho mais
-// partes, nunca so o arquivo principal.
-String _lerComPartes(String caminho) {
-  final fonte = File(caminho).readAsStringSync();
-  final buffer = StringBuffer(fonte);
-  for (final parte
-      in RegExp(r"^part '([^']+)';", multiLine: true).allMatches(fonte)) {
-    buffer.writeln(
-      File('${File(caminho).parent.path}/${parte.group(1)}')
-          .readAsStringSync(),
-    );
-  }
-  return buffer.toString();
-}
-
   LicaoCatalogo item(int ordem, String artigo, {String? capitulo}) =>
       LicaoCatalogo(
         chave: 'lei:cp:$ordem',
@@ -57,15 +41,14 @@ String _lerComPartes(String caminho) {
   });
 
   test('regra 568 faixa animada, card igual e sem descricao', () {
-    final licoes = _lerComPartes('lib/licoes_estrutura.dart');
-    final trilha = _lerComPartes('lib/trilha_praticar.dart');
-    final questoes = _lerComPartes('lib/questoes_prime_pagina.dart');
+    final licoes = File('lib/licoes_estrutura.dart').readAsStringSync();
+    final trilha = File('lib/trilha_praticar.dart').readAsStringSync();
+    final questoes = File('lib/questoes_prime_pagina.dart').readAsStringSync();
     for (final trecho in [
-      'licoes-faixa-capitulo',
-      'licoes-trilha-continuar',
-      'Buscar capítulo ou artigo',
-      'licoes-capitulos',
-      '_abrirCapituloLicoes',
+      'licoes-titulos',
+      'TitulosCapitulosAudioEstudos',
+      'Buscar título, capítulo ou artigo',
+      'itensCapitulo',
       'capitulo_ordem',
     ]) {
       expect(licoes, contains(trecho), reason: trecho);

@@ -41,6 +41,18 @@ const corPainelResumos = Color(0xFF10B981);
           const Color(0xFFBEF264),
           'assets/images/fluxogramas-painel.webp'
         ),
+      // Mapas e Palacio na Lei Seca, regra 656: cor propria
+      // do formato e capa de Resumos, sem asset novo na build.
+      'mapas' => (
+          const Color(0xFF8A2BE2),
+          const Color(0xFFD8B4FE),
+          'assets/images/praticar/resumos-hero.webp'
+        ),
+      'palacio' => (
+          const Color(0xFF6D28D9),
+          const Color(0xFFC4B5FD),
+          'assets/images/praticar/resumos-hero.webp'
+        ),
       _ => (
           corPainelResumos,
           const Color(0xFF86EFAC),
@@ -59,6 +71,7 @@ String metodoCanonicoResumo(String? metodo) => switch (metodo) {
       'comparativas' => 'comparativas',
       'fluxograma' => 'fluxograma',
       'mapas' => 'mapas',
+      'palacio' => 'palacio',
       _ => 'conceituais',
     };
 
@@ -73,6 +86,7 @@ String rotuloMetodoResumo(String? metodo) =>
       'comparativas' => 'Tabelas Comparativas',
       'fluxograma' => 'Fluxograma',
       'mapas' => 'Mapas Mentais',
+      'palacio' => 'Palácio da Memória',
       _ => 'Conceitual',
     };
 

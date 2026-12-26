@@ -1,7 +1,5 @@
-import 'dart:convert';
 import 'dart:io';
 
-import 'package:estudos_juridicos_flutter/conteudo_remoto.dart';
 import 'package:estudos_juridicos_flutter/design_vacatio.dart';
 import 'package:estudos_juridicos_flutter/estudo.dart' show TelaResumos;
 import 'package:estudos_juridicos_flutter/mapas_mentais_prime.dart';
@@ -12,19 +10,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'apoio_leis_disco.dart';
 import 'apoio_mapas_piloto.dart';
-
-/// Mapas quebrados em partes da mesma biblioteca na regra
-/// 598: conferir a biblioteca inteira, nao so a casca.
-String _fonteMapasPrime() => [
-      'lib/mapas_mentais_prime.dart',
-      'lib/mapas_mentais_prime_dados.dart',
-      'lib/mapas_mentais_prime_funcoes.dart',
-      'lib/mapas_mentais_prime_componentes.dart',
-      'lib/mapas_mentais_prime_tela.dart',
-      'lib/mapas_mentais_prime_visualizador.dart',
-      'lib/mapas_mentais_prime_folha_pdf.dart',
-      'lib/mapas_mentais_prime_diagrama.dart',
-    ].map((f) => File(f).readAsStringSync()).join();
 
 Future<void> _bombear(WidgetTester tester) async {
   await tester.pump();
@@ -154,7 +139,7 @@ void main() {
       ),
       'Direito Penal - Crimes Contra a Vida - 7. Infanticídio - Diagrama.pdf',
     );
-    final fonte = _fonteMapasPrime();
+    final fonte = File('lib/mapas_mentais_prime.dart').readAsStringSync();
     expect(fonte, contains('fileNameOverrides: [nome]'));
     expect(
       fonte,
@@ -437,19 +422,15 @@ void main() {
     );
     expect(tester.takeException(), isNull);
 
-    // Favoritos abre a tela dedicada do atalho, sem aba
-    // Materias: voltar dela devolve a tela de areas e a busca
-    // do painel continua sendo a unica busca da tela.
     await tester.tap(find.text('Favoritos'));
     await _bombear(tester);
-    expect(find.byKey(const Key('tela-atalho-resumos-favoritos')),
-        findsOneWidget);
-    expect(find.text('Posse'), findsWidgets);
-    await tester.tap(find.byKey(const Key('resumos-atalho-voltar-favoritos')));
+    await tester.drag(find.byType(ListView).first, const Offset(0, -700));
     await _bombear(tester);
-    expect(find.byKey(const Key('tela-atalho-resumos-favoritos')),
-        findsNothing);
-    await tester.enterText(find.byType(TextField).first, 'posse');
+    expect(find.text('Posse', skipOffstage: false), findsWidgets);
+
+    await tester.tap(find.text('Matérias'));
+    await _bombear(tester);
+    await tester.enterText(find.byType(TextField), 'posse');
     await _bombear(tester);
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 150)),
@@ -1003,23 +984,7 @@ void main() {
       categoria: 'codigos',
       slug: 'cp',
     );
-    // Cache de artigos mudou para a chave v2: semear a v2 com
-    // o original do disco, igual ao aparelho depois da busca.
-    final dadosCp = jsonDecode(
-        await File('assets/leis/cp.json').readAsString()) as Map;
-    final registrosCp = dadosCp['artigos'] as List;
-    await CacheConteudoRemoto.gravarJsonCache('vade_mecum_artigos_v2/cp', [
-      for (var i = 0; i < registrosCp.length; i++)
-        if (registrosCp[i] is List && (registrosCp[i] as List).length >= 3)
-          <String, dynamic>{
-            'id': 'cp-$i',
-            'numero': '${(registrosCp[i] as List)[0]}',
-            'epigrafe': '${(registrosCp[i] as List)[1]}',
-            'texto': '${(registrosCp[i] as List)[2]}',
-            'ordem': i,
-            'capitulo': '',
-          },
-    ]);
+    await semearCacheLeisDoDisco(['cp']);
     final artigos = await carregarArtigosMapaPrime(item);
     // Mesma base embutida do Vade Mecum, sem esperar o banco:
     // 429 artigos com epigrafe e texto para a descricao da lista.
@@ -1063,7 +1028,7 @@ void main() {
       startsWith('(Revogado'),
     );
     expect(identical(artigos, artigosMapaPrimeEmCache(item)), isTrue);
-    final fonte = _fonteMapasPrime();
+    final fonte = File('lib/mapas_mentais_prime.dart').readAsStringSync();
     expect(fonte, contains('buscarArtigosLeiRemota'));
     expect(fonte, contains('take(_limiteArtigosMapa)'));
     expect(fonte, contains('mapas-artigos-mostrar-mais'));
@@ -1214,7 +1179,7 @@ void main() {
     );
     // Medida com o estilo herdado e altura de linha explicita
     // igual na medida e no card, trava do overflow do art. 15.
-    final fonte = _fonteMapasPrime();
+    final fonte = File('lib/mapas_mentais_prime.dart').readAsStringSync();
     // Ver com fundo roxo solido e sem verde, ordem de Mason em
     // 2026-12-19, nos dois lugares: subtemas e artigos.
     expect(fonte, isNot(contains('0xFF059669')));

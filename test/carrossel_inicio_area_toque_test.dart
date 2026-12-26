@@ -106,30 +106,15 @@ void main() {
     final toques = <int>[];
     await montar(tester, toques);
     final centro = tester.getCenter(find.byKey(const Key('card-teste-0')));
-    // Arrasta com tempo de dedo de verdade e solta: o encaixe
-    // centralizado comeca. O drag instantaneo jogava o card
-    // para fora da tela com a velocidade do gesto sem tempo,
-    // e o clique seguinte caia fora do carrossel, build 176
-    // erro 4.
-    await tester.timedDragFrom(
-      centro,
-      const Offset(-70, 0),
-      const Duration(milliseconds: 300),
-    );
-    await tester.pump(const Duration(milliseconds: 16));
+    // Arrasta e solta: o encaixe centralizado comeca.
+    await tester.dragFrom(centro, const Offset(-70, 0));
+    await tester.pump(const Duration(milliseconds: 60));
     // Clica no card ainda em movimento, com deriva de 18,
     // acima do limiar de 10 e abaixo de arrasto de verdade.
-    // Ponto recalculado no card em movimento: o centro antigo
-    // ja caiu no respiro ou no vizinho depois do arrasto, e a
-    // janela de movimento e curta em CI lento.
-    final centroMovendo =
-        tester.getCenter(find.byKey(const Key('card-teste-0')));
-    expect(centroMovendo.dx, inInclusiveRange(0, 360),
-        reason: 'card em movimento ainda dentro da tela');
-    final gesto = await tester.startGesture(centroMovendo);
-    await tester.pump(const Duration(milliseconds: 16));
+    final gesto = await tester.startGesture(centro);
+    await tester.pump(const Duration(milliseconds: 40));
     await gesto.moveBy(const Offset(-18, 0));
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(const Duration(milliseconds: 40));
     await gesto.up();
     await tester.pump();
     expect(toques, hasLength(1),

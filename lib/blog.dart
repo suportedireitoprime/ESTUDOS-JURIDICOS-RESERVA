@@ -28,6 +28,7 @@ import 'zoom_entrada_capa.dart';
 import 'blog_casos.dart';
 import 'blog_senado_cronologia.dart';
 import 'conteudo_remoto.dart';
+import 'motion_cenas_estudos.dart';
 import 'r2_compartilhado.dart';
 
 const _roxo = Color(0xFFE61942);
@@ -37,7 +38,6 @@ const _roxo = Color(0xFFE61942);
 /// filosofo, nao vermelho. So o brilho do painel muda, o
 /// vermelho principal do Blog continua no resto da tela.
 const _roxoPainelBlog = Color(0xFFA855F7);
-const _roxoEscuroBlog = Color(0xFF4C1D95);
 const _violetaClaro = Color(0xFFFF8FA3);
 const _principal = Color(0xFFE61942);
 const _fundo = Color(0xFF181819);
@@ -366,7 +366,7 @@ Widget imagemPostBlog(String imagem, {int? cacheWidth}) {
     cacheWidth: cacheWidth,
     fit: BoxFit.cover,
     erro: Container(
-      color: _roxoEscuroBlog,
+      color: const Color(0xFF7F1D1D),
       alignment: Alignment.center,
       child: const Icon(
         Icons.broken_image_outlined,
@@ -701,6 +701,19 @@ class _TelaBlogState extends State<TelaBlog> {
                             repetir: false,
                           ),
                         ),
+                        // Fatia decorativa motion: vagalumes na
+                        // capa, sem toque e pausando fora de vista.
+                        const Positioned.fill(
+                          child: IgnorePointer(
+                            child: CenaPausavelMotion(
+                              filho: VagalumesMotion(
+                                quantidade: 34,
+                                cor: Color(0xFFC4B5FD),
+                                filho: SizedBox.expand(),
+                              ),
+                            ),
+                          ),
+                        ),
                         Positioned(
                           top: insetTopo + 20,
                           left: 16,
@@ -968,9 +981,20 @@ class _TelaBlogState extends State<TelaBlog> {
               child: Padding(
                 padding: EdgeInsets.symmetric(vertical: 48),
                 child: Center(
-                  child: Text(
-                    'Nenhum artigo publicado na base agora.',
-                    style: TextStyle(color: _muted),
+                  // Fatia decorativa motion: estado vazio nasce
+                  // em tinta, uma vez so, sem loop.
+                  child: RevelacaoTintaMotion(
+                    visivel: true,
+                    filho: Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 16,
+                      ),
+                      child: Text(
+                        'Nenhum artigo publicado na base agora.',
+                        style: TextStyle(color: _muted),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -1417,8 +1441,6 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
   bool _favorito = false;
   int _nota = 0;
   List<String> _comentarios = const [];
-  String? _avisoFolha;
-  Timer? _avisoFolhaTimer;
 
   bool get _ehCasoSuzane => '${widget.post.id}' == idCasoSuzaneBlog;
   ArtigoSenadoCronologia? get _artigoLocal =>
@@ -1472,7 +1494,6 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
 
   @override
   void dispose() {
-    _avisoFolhaTimer?.cancel();
     unawaited(_assinaturaPosicao?.cancel());
     unawaited(_assinaturaEstado?.cancel());
     _paginasCtrl.dispose();
@@ -1884,20 +1905,6 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
     ).whenComplete(controller.dispose);
   }
 
-  /// Aviso dentro da propria folha do artigo. SnackBar do
-  /// Scaffold nasce atras da folha modal, fora da vista, e
-  /// ainda fica na fila ou na saida do aviso anterior, como
-  /// no toque em voltar logo depois do aviso do play. Aqui
-  /// o aviso novo substitui o anterior na hora, sem fila.
-  void _mostrarAvisoFolha(String texto) {
-    if (!mounted) return;
-    _avisoFolhaTimer?.cancel();
-    setState(() => _avisoFolha = texto);
-    _avisoFolhaTimer = Timer(const Duration(seconds: 4), () {
-      if (mounted) setState(() => _avisoFolha = null);
-    });
-  }
-
   Future<void> _favoritar() async {
     final favs = (await lerListaComDono('blog_favoritos_v1')).toSet();
     _favorito
@@ -1906,8 +1913,12 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
     await gravarListaComDono('blog_favoritos_v1', favs.toList());
     if (mounted) {
       setState(() => _favorito = !_favorito);
-      _mostrarAvisoFolha(
-        _favorito ? 'Artigo favoritado.' : 'Artigo removido dos favoritos.',
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _favorito ? 'Artigo favoritado.' : 'Artigo removido dos favoritos.',
+          ),
+        ),
       );
     }
   }
@@ -1923,8 +1934,10 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
     } catch (erro, stack) {
       registrarErroEstudos(erro, stack, 'blog-compartilhar');
       if (mounted) {
-        _mostrarAvisoFolha(
-          'Não foi possível abrir o compartilhamento agora.',
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Não foi possível abrir o compartilhamento agora.'),
+          ),
         );
       }
     }
@@ -1986,7 +1999,11 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
       child: InkWell(
         key: chave,
         customBorder: const CircleBorder(),
-        onTap: ativo ? acao : () => _mostrarAvisoFolha(avisoInativo),
+        onTap: ativo
+            ? acao
+            : () => ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(avisoInativo)),
+              ),
         child: SizedBox(
           width: 48,
           height: 48,
@@ -2044,8 +2061,12 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
     }
     final fonte = _fonteAudio;
     if (fonte.isEmpty) {
-      _mostrarAvisoFolha(
-        'A narração gravada deste artigo ainda está sendo gerada.',
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'A narração gravada deste artigo ainda está sendo gerada.',
+          ),
+        ),
       );
       return;
     }
@@ -2114,7 +2135,11 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
           _audioCarregado = false;
           if (mounted && geracao == _geracaoNarracao) {
             setState(() => _tocando = false);
-            _mostrarAvisoFolha('A narração não conseguiu começar agora.');
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('A narração não conseguiu começar agora.'),
+              ),
+            );
           }
         }),
       );
@@ -2123,7 +2148,11 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
       _audioCarregado = false;
       if (mounted && geracao == _geracaoNarracao) {
         setState(() => _tocando = false);
-        _mostrarAvisoFolha('A narração não conseguiu começar agora.');
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('A narração não conseguiu começar agora.'),
+          ),
+        );
       }
     }
   }
@@ -2466,7 +2495,7 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
                                 style: TextStyle(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w400,
-                                  color: _roxoEscuroBlog,
+                                  color: Color(0xFF7F1D1D),
                                 ),
                               ),
                             ),
@@ -2666,7 +2695,6 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
               linhaNarrada: segmentoTexto,
               segmentoInicial: segmentoInicial,
               chaveLinhaNarrada: contemNarrado ? _chaveLinhaNarrada : null,
-              aoAvisar: _mostrarAvisoFolha,
             ),
           ],
         ),
@@ -2761,46 +2789,6 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
             ),
           ),
           Positioned(left: 0, right: 0, bottom: 0, child: _menuFlutuanteBlog()),
-          if (_avisoFolha != null)
-            Positioned(
-              left: 16,
-              right: 76,
-              bottom: 132,
-              child: IgnorePointer(
-                child: Semantics(
-                  liveRegion: true,
-                  child: Container(
-                    key: const Key('aviso-folha-blog'),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 12,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF2E3036).withValues(alpha: .97),
-                      border: Border.all(
-                        color: _roxo.withValues(alpha: .55),
-                      ),
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x66000000),
-                          blurRadius: 24,
-                          offset: Offset(0, 8),
-                        ),
-                      ],
-                    ),
-                    child: Text(
-                      _avisoFolha!,
-                      style: const TextStyle(
-                        fontSize: 13.5,
-                        height: 1.35,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
         ],
       ),
     );
@@ -2869,7 +2857,7 @@ class _FioInvestigacaoPainter extends CustomPainter {
     final vermelho = const Color(0xFFB91C1C);
     // Grade de quadro de investigacao e carimbo de processo,
     // bem atras do texto, preenchendo a tela sem poluir.
-    final grade = Paint()..color = _roxoEscuroBlog.withValues(alpha: .045);
+    final grade = Paint()..color = const Color(0xFF7F1D1D).withValues(alpha: .045);
     for (var x = 34.0; x < size.width; x += 34) {
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), grade);
     }
@@ -3016,7 +3004,6 @@ class MarkdownArtigoBlog extends StatefulWidget {
     this.segmentoInicial = 0,
     this.chaveLinhaNarrada,
     this.temaCaso = false,
-    this.aoAvisar,
   });
   final String texto;
 
@@ -3032,10 +3019,6 @@ class MarkdownArtigoBlog extends StatefulWidget {
   /// Papel recortado dos Casos Juridicos: texto escuro sobre
   /// papel claro, titulo vermelho e grifo ambar com brilho.
   final bool temaCaso;
-
-  /// Aviso dentro da folha que hospeda o artigo, quando houver.
-  /// Sem ele, o aviso de link usa o SnackBar do Scaffold.
-  final void Function(String)? aoAvisar;
   @override
   State<MarkdownArtigoBlog> createState() => _MarkdownArtigoBlogState();
 }
@@ -3091,14 +3074,9 @@ class _MarkdownArtigoBlogState extends State<MarkdownArtigoBlog> {
       }
     }
     if (!abriu && mounted) {
-      const aviso = 'Não foi possível abrir este link agora.';
-      if (widget.aoAvisar != null) {
-        widget.aoAvisar!(aviso);
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text(aviso)),
-        );
-      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Não foi possível abrir este link agora.')),
+      );
     }
   }
 
@@ -3643,7 +3621,7 @@ class _MarkdownArtigoBlogState extends State<MarkdownArtigoBlog> {
                           color: Colors.white.withValues(alpha: .72),
                           border: Border.all(color: const Color(0xFFB91C1C).withValues(alpha: .55)),
                           borderRadius: BorderRadius.circular(20),
-                          boxShadow: [BoxShadow(color: _roxoEscuroBlog.withValues(alpha: .18), blurRadius: 18, offset: const Offset(0, 8))],
+                          boxShadow: [BoxShadow(color: const Color(0xFF7F1D1D).withValues(alpha: .18), blurRadius: 18, offset: const Offset(0, 8))],
                         )
                       : null,
                   child: ClipRRect(
@@ -3723,7 +3701,7 @@ class _MarkdownArtigoBlogState extends State<MarkdownArtigoBlog> {
                 border: TableBorder.all(color: _roxo.withValues(alpha: .35)),
                 children: [
                   TableRow(
-                    decoration: BoxDecoration(color: widget.temaCaso ? _roxoEscuroBlog : const Color(0xFF3B1D73)),
+                    decoration: BoxDecoration(color: widget.temaCaso ? const Color(0xFF7F1D1D) : const Color(0xFF3B1D73)),
                     children: [
                       for (final c in cabecalho)
                         Padding(

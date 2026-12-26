@@ -25,6 +25,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'auth_config.dart';
 import 'design_vacatio.dart' show BrilhoAmbiente;
 import 'feed_posts_modelo.dart';
+import 'motion_cenas_estudos.dart';
 export 'feed_posts_modelo.dart';
 import 'feed.dart'
     show
@@ -925,6 +926,24 @@ class _TelaFeedDesktopState extends State<TelaFeedDesktop> {
           border: Border.all(color: _borda),
         ),
         child: Column(children: [
+          // Fatia decorativa motion: curvas de nivel no estado
+          // vazio, faixa limitada e pausando fora de vista.
+          const CenaPausavelMotion(
+            filho: ClipRRect(
+              borderRadius: BorderRadius.all(Radius.circular(12)),
+              child: SizedBox(
+                height: 132,
+                width: double.infinity,
+                child: CurvasNivelMotion(
+                  mostrarPicos: false,
+                  corLinha: Color(0xFF60A5FA),
+                  corBaixa: Color(0xFF172554),
+                  corAlta: Color(0xFF1E3A8A),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
           const Icon(Icons.newspaper_outlined,
               size: 32, color: Color(0x9960A5FA)),
           const SizedBox(height: 12),

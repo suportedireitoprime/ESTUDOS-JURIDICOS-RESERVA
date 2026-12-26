@@ -1,4 +1,5 @@
 import 'registro_erros.dart';
+import 'motion_conta_estudos.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
@@ -922,18 +923,17 @@ class _TelaItensContaVacatioState extends State<TelaItensContaVacatio> {
       TipoItemMeuEspaco.recente =>
         '${lei == null ? 'Norma completa' : descricaoNumeroAnoLei(lei)} · ${tempoRelativoVacatio(item.data)}',
     };
-    return Dismissible(
+    return LinhaDeslizarMotionEstudos(
       key: ValueKey(item.chave),
-      direction: DismissDirection.endToStart,
-      background: Container(
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: 20),
-        decoration: BoxDecoration(
-            color: corPrincipal, borderRadius: BorderRadius.circular(16)),
-        child: const Icon(Icons.delete_outline, color: Colors.white),
+      corSuperficie: Colors.transparent,
+      acaoFim: AcaoDeslizarMotion(
+        icone: Icons.delete_outline,
+        rotulo: 'Excluir',
+        cor: corPrincipal,
+        removeItem: true,
+        aoAcionar: () => _excluir(item),
       ),
-      onDismissed: (_) => _excluir(item),
-      child: Card(
+      filho: Card(
         margin: EdgeInsets.zero,
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
@@ -1025,8 +1025,14 @@ class _TelaItensContaVacatioState extends State<TelaItensContaVacatio> {
             Text(visual.titulo,
                 style:
                     const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-            Text('${_itens.length} ${_itens.length == 1 ? 'item' : 'itens'}',
-                style: const TextStyle(fontSize: 12, color: corMutedTexto)),
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              ContadorRolanteMotionEstudos(
+                valor: _itens.length,
+                estilo: const TextStyle(fontSize: 12, color: corMutedTexto),
+              ),
+              Text(' ${_itens.length == 1 ? 'item' : 'itens'}',
+                  style: const TextStyle(fontSize: 12, color: corMutedTexto)),
+            ]),
           ]),
         ]),
       ),
@@ -1050,20 +1056,13 @@ class _TelaItensContaVacatioState extends State<TelaItensContaVacatio> {
                     const SizedBox(height: 16),
                     if (filtrados.isEmpty)
                       Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 64),
-                        child: Column(children: [
-                          Icon(visual.icone,
-                              size: 48,
-                              color: corMutedTexto.withValues(alpha: .4)),
-                          const SizedBox(height: 12),
-                          Text(visual.vazio,
-                              style: const TextStyle(color: corMutedTexto)),
-                          const SizedBox(height: 4),
-                          Text(visual.dica,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                  fontSize: 12, color: corMutedTexto)),
-                        ]),
+                        padding: const EdgeInsets.symmetric(vertical: 32),
+                        child: EstadoVazioMotionEstudos(
+                          titulo: visual.vazio,
+                          mensagem: visual.dica,
+                          corDestaque: visual.cor,
+                          tamanhoIlustracao: 110,
+                        ),
                       ),
                     for (final entrada in grupos.entries) ...[
                       Padding(
@@ -1187,10 +1186,10 @@ class _TelaMeuEspacoVacatioState extends State<TelaMeuEspacoVacatio> {
           VoidCallback aoTocar) =>
       Card(
         margin: EdgeInsets.zero,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: aoTocar,
-          child: Padding(
+        child: ToqueMolaMotionEstudos(
+          aoTocar: aoTocar,
+          rotulo: rotulo,
+          filho: Padding(
             padding: const EdgeInsets.all(12),
             child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1356,10 +1355,12 @@ class _TelaMeuEspacoVacatioState extends State<TelaMeuEspacoVacatio> {
                           border: Border.all(color: corBorda),
                           borderRadius: BorderRadius.circular(16),
                         ),
-                        child: const Text(
-                          'Ainda não há atividade. Favorite artigos, faça anotações e grifos, tudo aparece aqui.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: corMutedTexto),
+                        child: const EstadoVazioMotionEstudos(
+                          titulo: 'Ainda não há atividade.',
+                          mensagem:
+                              'Favorite artigos, faça anotações e grifos, tudo aparece aqui.',
+                          corDestaque: corPrincipal,
+                          tamanhoIlustracao: 100,
                         ),
                       )
                     else

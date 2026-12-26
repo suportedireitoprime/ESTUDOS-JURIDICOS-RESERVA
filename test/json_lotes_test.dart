@@ -31,18 +31,7 @@ void main() {
         reason: 'JSON unico antigo fora: $asset',
       );
     }
-    // Regra 598: mapas_mentais_prime quebrado em partes da mesma
-    // biblioteca, cache e lotes moram nas partes.
-    final mapas = [
-      'lib/mapas_mentais_prime.dart',
-      'lib/mapas_mentais_prime_dados.dart',
-      'lib/mapas_mentais_prime_funcoes.dart',
-      'lib/mapas_mentais_prime_componentes.dart',
-      'lib/mapas_mentais_prime_tela.dart',
-      'lib/mapas_mentais_prime_visualizador.dart',
-      'lib/mapas_mentais_prime_folha_pdf.dart',
-      'lib/mapas_mentais_prime_diagrama.dart',
-    ].map((p) => File(p).readAsStringSync()).join('\n');
+    final mapas = File('lib/mapas_mentais_prime.dart').readAsStringSync();
     expect(mapas, contains('_prontosRemotosMapaEmCache'));
     expect(mapas, contains('buscarMapasConteudo'));
     expect(mapas, contains('aprofundarVisuaisMapaPrimeEmLotes'));

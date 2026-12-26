@@ -71,14 +71,7 @@ void main() {
   });
 
   test('tres inicios usam a contagem unica', () {
-    // Regra 598: questoes_prime_pagina partido em partes da
-    // mesma biblioteca, a trava le o conjunto.
-    final questoes = [
-      'lib/questoes_prime_pagina.dart',
-      'lib/questoes_prime_pagina_apoio.dart',
-      'lib/questoes_prime_pagina_tela.dart',
-      'lib/questoes_prime_pagina_filtro.dart',
-    ].map((caminho) => File(caminho).readAsStringSync()).join('\n');
+    final questoes = File('lib/questoes_prime_pagina.dart').readAsStringSync();
     final flashcards = File(
       'lib/flashcards_prime_pagina.dart',
     ).readAsStringSync();

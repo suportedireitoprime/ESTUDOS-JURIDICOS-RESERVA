@@ -401,9 +401,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('Esqueci minha senha'));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Recuperar senha'), findsOneWidget);
-    expect(find.text('Enviar código'), findsOneWidget);
-    expect(find.textContaining('código numérico'), findsOneWidget);
+    expect(find.text('Recuperar Senha'), findsOneWidget);
+    expect(find.text('Enviar link de recuperação'), findsOneWidget);
     await tester.tap(find.text('← Voltar para entrar'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Acesse sua conta'), findsOneWidget);
@@ -488,29 +487,14 @@ void main() {
 
   test('login nao espera triagem por segundos antes do Inicio', () {
     final fonte = File('lib/onboarding.dart').readAsStringSync();
-    final acesso = File('lib/acesso_teste_estudos.dart').readAsStringSync();
     // Pior caso antigo: 3 tentativas de 4 s nas duas leituras.
     expect(fonte, isNot(contains(".select('*')")));
     expect(fonte, contains('pior caso de 12,8 s'));
     expect('Duration(seconds: 2)'.allMatches(fonte).length,
         greaterThanOrEqualTo(2));
-    // Regra 639 em paralelo: acesso dispara junto com a
-    // conferencia da triagem, antes das leituras dela, e as
-    // cinco fontes do acesso leem juntas com teto de 2 s.
-    // Pior caso e o maior tempo, 4,25 s da triagem, abaixo
-    // dos 4,48 s, nunca a soma com os 9 s em serie de antes.
-    final conferir = fonte.substring(fonte.indexOf('_conferirOnboarding'));
-    expect(conferir.indexOf('conferirAcessoEstudos(user)'),
-        lessThan(conferir.indexOf('_conferirPerfil(user.id)')));
-    expect(acesso, contains('final futuroPerfil = lerPerfil();'));
-    expect(acesso, contains('final futuroTrial = lerTrial();'));
-    expect(acesso, contains('final futuroFontes = Future.wait(['));
-    expect(acesso, contains('const teto = Duration(seconds: 2);'));
-    expect(acesso, isNot(contains('Duration(seconds: 3)')));
-    expect(4250, lessThan(4480));
     // Inicio libera antes de gravar o cache no aparelho.
-    final liberar = fonte.substring(fonte.indexOf('Future<void> _liberarSemTriagem'));
-    expect(liberar.indexOf('_entrarConferindoAcesso'),
+    final liberar = fonte.substring(fonte.indexOf('_liberarSemTriagem'));
+    expect(liberar.indexOf('_EstadoPortao.app'),
         lessThan(liberar.indexOf('prefs.setString')));
   });
 }

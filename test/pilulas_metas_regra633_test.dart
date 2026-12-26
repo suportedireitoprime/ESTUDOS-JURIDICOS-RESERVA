@@ -75,7 +75,7 @@ void main() {
     final tela = File('lib/pilulas_tela.dart').readAsStringSync();
     expect(tela, contains('nome: item.rotulo'));
     expect(tela, contains("'\${titulo.rotulo} · \${titulo.nome}'"));
-    expect(tela, contains("rotuloMetas: 'Ver metas'"));
+    expect(tela, contains("'Ver todas'"));
     expect(tela, contains('_abrirMetasLei'));
     expect(tela, contains('Pílulas escutadas'));
     expect(tela, contains('Minutos escutados'));

@@ -8,7 +8,6 @@
 // dado de cartao e salvo ou registrado, ele so vai no corpo da chamada,
 // igual ao real.
 import 'dart:async';
-import 'temporizador_contagem.dart';
 import 'dart:convert';
 import 'dart:math';
 
@@ -19,7 +18,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'auth_config.dart';
 import 'funil_assinatura_estudos.dart';
-import 'detalhes_design_estudos.dart' show ConfirmacaoCheckConfetesEstudos;
+import 'motion_conta_estudos.dart';
 import 'precos_planos_estudos.dart';
 import 'conta_planos.dart'
     show
@@ -883,7 +882,7 @@ class _TelaCheckoutVacatioState extends State<TelaCheckoutVacatio>
     // Um timer so: contagem de 1 em 1 segundo e conferencia
     // do Pix a cada 5 batidas, sem timer permanente duplicado.
     var batidas = 0;
-    _timerContagemPix = temporizadorCadaSegundoEstudos((_) {
+    _timerContagemPix = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted || _pixConfirmado || _pixExpirado) return;
       batidas++;
       final restante = pix.restanteEm(_agora());
@@ -996,10 +995,9 @@ class _TelaCheckoutVacatioState extends State<TelaCheckoutVacatio>
     }
   }
 
-  Future<void> _copiarPix() async {
-    final payload = _pix?.copiaECola;
-    if (payload == null) return;
-    await Clipboard.setData(ClipboardData(text: payload));
+  // O BotaoCopiarMotionEstudos copia o codigo; aqui fica so o
+  // aviso e o estado copiado, igual ao comportamento anterior.
+  void _aoCopiarPix() {
     if (!mounted) return;
     setState(() => _pixCopiado = true);
     avisoVacatio(context, 'Código PIX copiado!');
@@ -1166,67 +1164,31 @@ class _TelaCheckoutVacatioState extends State<TelaCheckoutVacatio>
             style: TextStyle(fontSize: 12, color: corMutedTextoConta),
           ),
           const SizedBox(height: 6),
-          DropdownButtonFormField<int>(
-            initialValue: _parcelas,
-            dropdownColor: corCardConta,
-            decoration: InputDecoration(
-              filled: true,
-              fillColor: corCardConta,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: corBordaConta),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: corBordaConta),
-              ),
-            ),
-            items: [
-              for (var n = 1; n <= 12; n++)
-                DropdownMenuItem(
-                  value: n,
-                  child: Text(
-                    '${n}x de ${formatarRealVacatio(_valor / n)} ${n == 1 ? '(à vista)' : 'sem juros'}',
-                  ),
-                ),
-            ],
-            onChanged: (v) => setState(() => _parcelas = v ?? 1),
+          ListaSuspensaMotionEstudos<int>(
+            itens: [for (var n = 1; n <= 12; n++) n],
+            valor: _parcelas,
+            dica: 'Parcelas',
+            corDestaque: corPrincipalConta,
+            corMenu: corCardConta,
+            rotuloDe: (n) =>
+                '${n}x de ${formatarRealVacatio(_valor / n)} ${n == 1 ? '(à vista)' : 'sem juros'}',
+            aoMudar: (v) => setState(() => _parcelas = v),
           ),
           const SizedBox(height: 16),
         ],
-        FilledButton(
-          onPressed: _processando ? null : _pagarCartao,
-          style: FilledButton.styleFrom(
-            backgroundColor: corPrincipalConta,
-            minimumSize: const Size.fromHeight(48),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-          child: _processando
-              ? const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    ),
-                    SizedBox(width: 8),
-                    Text('Processando...'),
-                  ],
-                )
-              : Text(
-                  'Pagar ${_vitalicio && _parcelas > 1 ? '$_parcelas'
+        LayoutBuilder(
+          builder: (context, limites) => BotaoEstadoMotionEstudos(
+            fase: _processando
+                ? FaseBotaoMotion.carregando
+                : FaseBotaoMotion.pronto,
+            rotulo:
+                'Pagar ${_vitalicio && _parcelas > 1 ? '$_parcelas'
                             'x de ${formatarRealVacatio(_valor / _parcelas)}' : formatarRealVacatio(_valor)}',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w400,
-                  ),
-                ),
+            aoTocar: _processando ? null : _pagarCartao,
+            largura: limites.maxWidth,
+            altura: 52,
+            cor: corPrincipalConta,
+          ),
         ),
         const SizedBox(height: 16),
         const _RodapeSeguroCheckout(),
@@ -1240,34 +1202,9 @@ class _TelaCheckoutVacatioState extends State<TelaCheckoutVacatio>
       padding: const EdgeInsets.fromLTRB(margemConta, 16, margemConta, 32),
       children: [
         if (_pixConfirmado) ...[
+          // O sucesso toma a tela no build, com titulo, mensagem
+          // e o botao Voltar ao app.
           const SizedBox(height: 32),
-          const Center(child: ConfirmacaoCheckConfetesEstudos()),
-          const SizedBox(height: 16),
-          const Center(
-            child: Text(
-              'Pagamento confirmado!',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-            ),
-          ),
-          const SizedBox(height: 8),
-          const Center(
-            child: Text(
-              'Seu plano Premium já está ativo.',
-              style: TextStyle(color: corMutedTextoConta, fontSize: 14),
-            ),
-          ),
-          const SizedBox(height: 24),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: FilledButton.styleFrom(
-              backgroundColor: corPrincipalConta,
-              minimumSize: const Size.fromHeight(48),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            child: const Text('Voltar ao app'),
-          ),
         ] else if (pix == null) ...[
           _campo(
             rotulo: 'CPF',
@@ -1276,38 +1213,17 @@ class _TelaCheckoutVacatioState extends State<TelaCheckoutVacatio>
             teclado: TextInputType.number,
             mascara: mascaraCpfVacatio,
           ),
-          FilledButton(
-            onPressed: _processando ? null : _gerarPix,
-            style: FilledButton.styleFrom(
-              backgroundColor: corPrincipalConta,
-              minimumSize: const Size.fromHeight(48),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
+          LayoutBuilder(
+            builder: (context, limites) => BotaoEstadoMotionEstudos(
+              fase: _processando
+                  ? FaseBotaoMotion.carregando
+                  : FaseBotaoMotion.pronto,
+              rotulo: 'Gerar PIX, ${formatarRealVacatio(_valor)}',
+              aoTocar: _processando ? null : _gerarPix,
+              largura: limites.maxWidth,
+              altura: 52,
+              cor: corPrincipalConta,
             ),
-            child: _processando
-                ? const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      ),
-                      SizedBox(width: 8),
-                      Text('Gerando PIX...'),
-                    ],
-                  )
-                : Text(
-                    'Gerar PIX, ${formatarRealVacatio(_valor)}',
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w400,
-                    ),
-                  ),
           ),
           const SizedBox(height: 12),
           const Center(
@@ -1320,10 +1236,12 @@ class _TelaCheckoutVacatioState extends State<TelaCheckoutVacatio>
           ),
         ] else if (_pixExpirado) ...[
           const SizedBox(height: 32),
-          const Icon(
-            Icons.timer_off_outlined,
-            color: Color(0xFFE0A23C),
-            size: 64,
+          const Center(
+            child: IndicadorVerificacaoMotionEstudos(
+              fase: FaseVerificacaoMotion.falha,
+              tamanho: 72,
+              corFalha: Color(0xFFE0A23C),
+            ),
           ),
           const SizedBox(height: 16),
           const Center(
@@ -1428,16 +1346,18 @@ class _TelaCheckoutVacatioState extends State<TelaCheckoutVacatio>
                   ),
                 ),
               ),
-              IconButton(
-                tooltip: 'Copiar código PIX',
-                onPressed: pix.temCopiaECola ? _copiarPix : null,
-                icon: Icon(
-                  _pixCopiado ? Icons.check : Icons.copy_outlined,
-                  color: _pixCopiado
+              if (pix.temCopiaECola) ...[
+                const SizedBox(width: 8),
+                BotaoCopiarMotionEstudos(
+                  texto: pix.copiaECola ?? '',
+                  rotulo: 'Copiar',
+                  rotuloCopiado: 'Copiado',
+                  cor: _pixCopiado
                       ? const Color(0xFF10B981)
                       : corMutedTextoConta,
+                  aoCopiar: _aoCopiarPix,
                 ),
-              ),
+              ],
             ],
           ),
           const SizedBox(height: 16),
@@ -1453,13 +1373,11 @@ class _TelaCheckoutVacatioState extends State<TelaCheckoutVacatio>
           const Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              SizedBox(
-                width: 12,
-                height: 12,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: corPrincipalConta,
-                ),
+              IndicadorVerificacaoMotionEstudos(
+                fase: FaseVerificacaoMotion.conferindo,
+                tamanho: 28,
+                espessura: 3,
+                cor: corPrincipalConta,
               ),
               SizedBox(width: 8),
               Flexible(
@@ -1503,13 +1421,46 @@ class _TelaCheckoutVacatioState extends State<TelaCheckoutVacatio>
     ];
     return Scaffold(
       backgroundColor: corFundoConta,
-      body: Column(
-        children: [
-          CabecalhoAreaVacatio(
-            titulo: 'Checkout',
-            icone: Icons.credit_card_outlined,
-            subtitulo: widget.plano.nome,
+      body: SucessoTelaMotionEstudos(
+        concluido: _pixConfirmado,
+        titulo: 'Pagamento confirmado!',
+        mensagem: 'Seu plano Premium já está ativo.',
+        cor: const Color(0xFF12734A),
+        acao: FilledButton(
+          onPressed: () => Navigator.pop(context, true),
+          style: FilledButton.styleFrom(
+            backgroundColor: Colors.white,
+            foregroundColor: const Color(0xFF12734A),
+            minimumSize: const Size(220, 52),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
           ),
+          child: const Text('Voltar ao app'),
+        ),
+        filho: Column(
+          children: [
+            CabecalhoAreaVacatio(
+              titulo: 'Checkout',
+              icone: Icons.credit_card_outlined,
+              subtitulo: widget.plano.nome,
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                margemConta,
+                12,
+                margemConta,
+                0,
+              ),
+              child: EtapasPacoteMotionEstudos(
+                etapas: const ['Plano', 'Pagamento', 'Premium ativo'],
+                atual: _pixConfirmado
+                    ? 2
+                    : (_pix != null || _processando ? 1 : 0),
+                cor: corPrincipalConta,
+                corPacote: corPrincipalConta,
+              ),
+            ),
           Container(
             margin: const EdgeInsets.fromLTRB(margemConta, 12, margemConta, 0),
             padding: const EdgeInsets.all(4),
@@ -1530,13 +1481,14 @@ class _TelaCheckoutVacatioState extends State<TelaCheckoutVacatio>
               dividerColor: Colors.transparent,
             ),
           ),
-          Expanded(
-            child: TabBarView(
-              controller: _controladorAbas,
-              children: [_abaCartao(), _abaPix()],
+            Expanded(
+              child: TabBarView(
+                controller: _controladorAbas,
+                children: [_abaCartao(), _abaPix()],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

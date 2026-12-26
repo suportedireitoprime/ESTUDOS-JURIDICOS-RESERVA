@@ -36,22 +36,14 @@ void main() {
   });
 
   test('Praticar Flashcards e Simulados usam superficie clara', () {
-    // Regra 598: questoes_prime_pagina quebrado em partes da
-    // mesma biblioteca, a superficie mora nas partes.
-    final questoes = [
-      'lib/questoes_prime_pagina.dart',
-      'lib/questoes_prime_pagina_apoio.dart',
-      'lib/questoes_prime_pagina_tela.dart',
-      'lib/questoes_prime_pagina_filtro.dart',
-    ].map((p) => File(p).readAsStringSync()).join('\n');
+    final questoes = File('lib/questoes_prime_pagina.dart').readAsStringSync();
     final flashcards =
         File('lib/flashcards_prime_pagina.dart').readAsStringSync();
     final simulados =
         File('lib/simulados_prime_pagina.dart').readAsStringSync();
     expect(questoes, contains('tileColor: corFundoPraticar'));
-    // corFundoPraticar e o alias de corSuperficieLista (conferido
-    // no primeiro teste), flashcards usa o alias.
     expect(flashcards, contains('color: corFundoPraticar'));
+    expect(flashcards, contains('color: corSuperficieLista'));
     expect(simulados, contains('color: corSuperficieLista'));
     expect(simulados, isNot(contains('corCard.withValues(alpha: .65)')));
   });

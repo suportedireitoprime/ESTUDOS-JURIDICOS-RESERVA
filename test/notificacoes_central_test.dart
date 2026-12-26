@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:estudos_juridicos_flutter/notificacoes_central.dart';
+import 'package:estudos_juridicos_flutter/notificacoes_conta.dart';
 
 void main() {
   final agora = DateTime(2026, 12, 19, 12);
@@ -147,7 +148,7 @@ void main() {
     expect(main, contains('TelaBoletins('));
     expect(main, isNot(contains('Push de verdade depende')));
     expect(central, contains("settings: const RouteSettings(name: '/notificacoes')"));
-    expect(central, contains('begin: const Offset(-1.0, 0.0)'));
+    expect(central, contains('begin: const Offset(1.0, 0.0)'));
     expect(central, contains(".from('noticias_juridicas')"));
     expect(central, contains(".from('boletins_juridicos')"));
     expect(central, contains('onPostgresChanges'));
@@ -165,9 +166,7 @@ void main() {
       'regra 535: sem contorno, capa presente e ordem recente primeiro',
       (tester) async {
     SharedPreferences.setMockInitialValues({});
-    // Altura maior: os 4 cards nao cabem em 844 e a lista
-    // preguicosa nem monta o quarto, o de 20 de dezembro.
-    tester.view.physicalSize = const Size(390, 1600);
+    tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     // Entrada embaralhada de proposito, igual a geracao em lote
@@ -215,19 +214,11 @@ void main() {
     // Capa real em cada card, nunca icone generico com imagem.
     expect(find.byType(Image), findsNWidgets(4));
     // Nenhum card com contorno, nem o laranja de nao lida.
-    // So os containers de dentro de cada card: o Divider da
-    // tela monta Container com borda inferior propria e nao
-    // e contorno de card.
-    for (final dia in [23, 22, 21, 20]) {
-      final card = find.byKey(Key('notificacao-boletim:$dia'));
-      expect(card, findsOneWidget);
-      for (final container in tester.widgetList<Container>(
-          find.descendant(of: card, matching: find.byType(Container)))) {
-        final decoracao = container.decoration;
-        if (decoracao is BoxDecoration) {
-          expect(decoracao.border, isNull,
-              reason: 'card boletim:$dia com contorno');
-        }
+    for (final container
+        in tester.widgetList<Container>(find.byType(Container))) {
+      final decoracao = container.decoration;
+      if (decoracao is BoxDecoration) {
+        expect(decoracao.border, isNull);
       }
     }
   });
@@ -251,5 +242,23 @@ void main() {
     expect(central, isNot(contains('Border.all')));
     expect(central, contains('WebHtmlElementStrategy.fallback'));
     expect(central, contains('dataRef.isNotEmpty ? dataRef : criado'));
+  });
+
+  test('vigia 2026-12-25: item lido e apagado entra uma vez, como apagado',
+      () {
+    final linhas = linhasEstadoNotificacoesEstudos(
+      usuarioId: 'usuario-1',
+      lidas: {'noticia:1', 'noticia:2'},
+      apagadas: {'noticia:1'},
+    );
+    expect(linhas, hasLength(2));
+    expect(
+      linhas.singleWhere((l) => l['item_id'] == 'noticia:1')['estado'],
+      'apagada',
+    );
+    expect(
+      linhas.singleWhere((l) => l['item_id'] == 'noticia:2')['estado'],
+      'lida',
+    );
   });
 }

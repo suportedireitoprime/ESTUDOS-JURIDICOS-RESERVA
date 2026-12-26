@@ -4,6 +4,7 @@
 // BibliotecaAreasList, LivroCard e LivroDetailSheet.
 // Mesmos textos, cores, tamanhos, capas 2/3 e tabelas do codigo React.
 import 'registro_erros.dart';
+import 'motion_estudo_estudos.dart';
 import 'tema_estudos.dart' show leadingBotaoVoltarEstudos, larguraLeadingBotaoVoltarEstudos;
 import 'dart:async';
 import 'dart:convert';
@@ -637,6 +638,21 @@ class _TelaBibliotecaState extends State<TelaBiblioteca> {
                 subtitulo: 'Obras mais lidas e procuradas na biblioteca'),
             _CarrosselLivros(dados.emAlta,
                 comPosicao: true, origem: 'em-alta', onAbrir: _abrirLivro),
+            // Motion studio: leque com as capas reais em alta,
+            // toque abre o mesmo livro do carrossel.
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: LequeCapasMotion(
+                aberto: true,
+                capas: [
+                  for (var i = 0; i < dados.emAlta.take(5).length; i++)
+                    CapaHeroBiblioteca(dados.emAlta[i],
+                        tag: 'leque-$i', raio: 10),
+                ],
+                onTocarCapa: (i) => _abrirLivro(dados.emAlta[i]),
+                rotuloSemantico: 'Capas em alta',
+              ),
+            ),
           ],
           const _DivisorBiblioteca(),
           const _CabecalhoSecao('Explorar Catálogo'),
@@ -665,6 +681,29 @@ class _TelaBibliotecaState extends State<TelaBiblioteca> {
           if (dados.selecionados.isNotEmpty) ...[
             const _CabecalhoSecao('Selecionados para você'),
             _CarrosselSelecionados(dados.selecionados, onAbrir: _abrirLivro),
+            // Motion studio: prateleira com os selecionados reais,
+            // tocar puxa o livro e abre o mesmo detalhe.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+              child: PrateleiraLivrosMotion(
+                livros: [
+                  for (var i = 0;
+                      i < dados.selecionados.take(6).length;
+                      i++)
+                    LivroPrateleiraEstudos(
+                      titulo: dados.selecionados[i].titulo,
+                      capa: CapaHeroBiblioteca(dados.selecionados[i],
+                          tag: 'prateleira-$i', raio: 6),
+                      cor: _principal,
+                      altura: 150,
+                    ),
+                ],
+                selecionado: null,
+                onSelecionar: (i) {
+                  if (i != null) _abrirLivro(dados.selecionados[i]);
+                },
+              ),
+            ),
             const _DivisorBiblioteca(),
           ],
           Padding(
@@ -3434,15 +3473,41 @@ class _DetalheLivroState extends State<_DetalheLivro> {
                   ],
                 ]),
                 const SizedBox(height: 16),
+                // Motion studio: livro abrindo com a capa real e
+                // fita marcador ligada ao favorito real.
+                Center(
+                  child: LivroAbrindoMotion(
+                    aberto: true,
+                    capa: CapaLivroBiblioteca(livro, raio: 8),
+                    pagina: Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: Text(livro.titulo,
+                          style: const TextStyle(
+                              color: Color(0xFF402B12), fontSize: 12)),
+                    ),
+                    largura: 130,
+                    altura: 190,
+                    rotuloSemantico: livro.titulo,
+                  ),
+                ),
+                const SizedBox(height: 16),
                 _AbasFolhaLivro(
                     aba: _aba, onMudar: (i) => setState(() => _aba = i)),
                 const SizedBox(height: 16),
                 if (_aba == 0)
                   _carregandoSobre && _sobre.isEmpty
                       ? const _TextoAba('Carregando…', centralizado: true)
-                      : _TextoAba(_sobre.isEmpty
-                          ? sobreReservaLivro(livro)
-                          : _sobre)
+                      : FitaMarcadorMotion(
+                          marcado: _fav,
+                          onMudar: (_) async {
+                            final novo =
+                                await BibliotecaLocal.alternarFavorito(livro);
+                            if (mounted) setState(() => _fav = novo);
+                          },
+                          filho: _TextoAba(_sobre.isEmpty
+                              ? sobreReservaLivro(livro)
+                              : _sobre),
+                        )
                 else
                   _AbaAnalise(
                       ano: _ano,

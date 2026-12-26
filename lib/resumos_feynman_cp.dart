@@ -44,6 +44,7 @@ class ArtigoFeynmanCp {
     required this.ensineDeVolta,
     required this.pegadinhas,
     required this.fraseGuardar,
+    this.rotuloArtigo,
   });
   final int numero;
   final String titulo;
@@ -66,7 +67,10 @@ class ArtigoFeynmanCp {
   final List<String> pegadinhas;
   final String fraseGuardar;
 
-  String get rotulo => 'Art. $numeroº';
+  /// Rotulo publicado da Lei Seca, por exemplo Art. 121-A.
+  final String? rotuloArtigo;
+
+  String get rotulo => rotuloArtigo ?? 'Art. $numeroº';
 }
 
 const artigosFeynmanCodigoPenal = <ArtigoFeynmanCp>[
@@ -342,8 +346,12 @@ class SecaoFeynmanCodigoPenal extends StatelessWidget {
 /// modo revisao que esconde a explicacao ate tocar, deixando so
 /// as perguntas do ensine de volta para responder de cabeca.
 class FolhaFeynmanArtigoCp extends StatefulWidget {
-  const FolhaFeynmanArtigoCp({super.key, required this.artigo});
+  const FolhaFeynmanArtigoCp(
+      {super.key, required this.artigo, this.leiNome = 'Código Penal'});
   final ArtigoFeynmanCp artigo;
+
+  /// Lei da folha, regra 656, piloto CP como padrao.
+  final String leiNome;
 
   @override
   State<FolhaFeynmanArtigoCp> createState() => _FolhaFeynmanArtigoCpState();
@@ -366,7 +374,7 @@ class _FolhaFeynmanArtigoCpState extends State<FolhaFeynmanArtigoCp> {
             : null,
         backgroundColor: _ambarEscuroFeynman,
         foregroundColor: Colors.white,
-        title: Text('Feynman, Código Penal ${artigo.rotulo}',
+        title: Text('Feynman, ${widget.leiNome} ${artigo.rotulo}',
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w400)),
         actions: [
           IconButton(
@@ -396,7 +404,7 @@ class _FolhaFeynmanArtigoCpState extends State<FolhaFeynmanArtigoCp> {
               ),
               onPressed: () => exportarPdfFeynmanCp(context, [artigo],
                   nomeArquivo:
-                      'Resumo Feynman - Codigo Penal - Artigo ${artigo.numero}.pdf'),
+                      'Resumo Feynman - ${widget.leiNome} - ${artigo.rotulo}.pdf', leiNome: widget.leiNome),
               icon: const Icon(Icons.picture_as_pdf_outlined, size: 16),
               label: const Text('Exportar PDF'),
             ),
@@ -431,7 +439,7 @@ class _FolhaFeynmanArtigoCpState extends State<FolhaFeynmanArtigoCp> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('CÓDIGO PENAL, ${artigo.rotulo.toUpperCase()}',
+                        Text('${widget.leiNome.toUpperCase()}, ${artigo.rotulo.toUpperCase()}',
                             style: const TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
@@ -660,9 +668,10 @@ Future<void> exportarPdfFeynmanCp(
   BuildContext context,
   List<ArtigoFeynmanCp> artigos, {
   required String nomeArquivo,
+  String leiNome = 'Código Penal',
 }) async {
   try {
-    final bytes = gerarPdfFeynmanCp(artigos);
+    final bytes = gerarPdfFeynmanCp(artigos, leiNome: leiNome);
     await SharePlus.instance.share(
       ShareParams(
         files: [
@@ -724,7 +733,8 @@ String _escaparPdf(String texto) => _limparPdf(texto)
 /// laranja clara, pegadinhas em caixa vermelha e frase para
 /// guardar, uma folha por artigo, quebrando de pagina sem
 /// cortar caixa no meio da linha.
-Uint8List gerarPdfFeynmanCp(List<ArtigoFeynmanCp> artigos) {
+Uint8List gerarPdfFeynmanCp(List<ArtigoFeynmanCp> artigos,
+    {String leiNome = 'Código Penal'}) {
   final paginas = <List<(String, int, bool, String, String?, double)>>[];
 
   for (final artigo in artigos) {
@@ -746,7 +756,7 @@ Uint8List gerarPdfFeynmanCp(List<ArtigoFeynmanCp> artigos) {
     const fundoEnsine = '1.00 0.97 0.93';
     const fundoPegadinha = '1.00 0.95 0.95';
 
-    add('METODO FEYNMAN, CODIGO PENAL, ART. ${artigo.numero}', 10, true,
+    add('METODO FEYNMAN, ${leiNome.toUpperCase()}, ${artigo.rotulo.toUpperCase()}', 10, true,
         ambarEscuro, null, 0, 92);
     add(artigo.titulo, 20, true, ambarEscuro, null, 6, 46);
     add('Texto da lei', 11, true, ambarEscuro, fundoLei, 14, 88);

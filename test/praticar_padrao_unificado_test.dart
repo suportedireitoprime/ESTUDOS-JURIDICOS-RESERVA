@@ -8,41 +8,34 @@ import 'package:material_ui/material_ui.dart';
 void main() {
   test('regra 538 Flashcards e Questoes no mesmo padrao', () {
     final flash = File('lib/flashcards_prime_pagina.dart').readAsStringSync();
-    // Regra 598: Questoes quebrada em parts da mesma biblioteca.
+    // Questoes quebrou em partes da mesma biblioteca, regra 598:
+    // a trava le a biblioteca inteira, nao so o arquivo raiz.
     final questoes = [
       'lib/questoes_prime_pagina.dart',
       'lib/questoes_prime_pagina_apoio.dart',
       'lib/questoes_prime_pagina_tela.dart',
       'lib/questoes_prime_pagina_filtro.dart',
-    ].map((f) => File(f).readAsStringSync()).join('\n');
+    ].map((p) => File(p).readAsStringSync()).join('\n');
     final simulados =
         File('lib/simulados_prime_pagina.dart').readAsStringSync();
     final padrao = File('lib/praticar_padrao_estudos.dart').readAsStringSync();
 
-    // Cabecalho com Filtro Rapido so em Questoes: em
-    // Flashcards ele saiu nas regras 552 e 558, mais novas
-    // que a 538, e o filtro segue no Filtro avancado.
-    // Regra 624.
+    // Cabecalho com Filtro Rapido so em Questoes: em Flashcards
+    // ele saiu nas regras 552 e 558, mais novas que a 538, e o
+    // filtro segue no botao Filtro avancado. Regra 624.
+    expect(questoes, contains('CabecalhoHubPraticarEstudos('));
     expect(flash, isNot(contains('CabecalhoHubPraticarEstudos(')));
+    expect(flash, contains("Key('flashcards-filtro-avancado')"));
     // Mesmo componente nas duas telas, so muda a cor da funcao.
-    // CabecalhoHub so em Questoes hoje: Flashcards trocou pelo
-    // Desafio de hoje (regra 558) com Filtro avancado em texto, e
-    // o ChipGrupo ficou sem uso nas duas depois do filtro novo.
     for (final fonte in [flash, questoes]) {
       expect(fonte, contains("import 'praticar_padrao_estudos.dart';"));
       expect(fonte, contains('AtalhoPraticarEstudos('));
       expect(fonte, contains('TituloListaPraticarEstudos('));
       expect(fonte, contains('BuscaPraticarEstudos('));
-      // Chip de grupo unico nas duas telas, regra 624, sem
-      // ChoiceChip solto no criar deck e nas abas de desafios.
       expect(fonte, contains('ChipGrupoPraticarEstudos('));
       expect(fonte, contains('CardAreaPraticarEstudos('));
       expect(fonte, contains('BotaoAreaPraticarEstudos('));
-      expect(fonte, contains('DesafioHojePraticarEstudos('));
     }
-    expect(questoes, contains('CabecalhoHubPraticarEstudos('));
-    expect(flash, contains('flashcards-filtro-avancado'));
-    expect(padrao, contains('class ChipGrupoPraticarEstudos'));
     expect(flash, contains('corFuncao: _azulClaro'));
     expect(questoes, contains('corQuestoesEstudos'));
 

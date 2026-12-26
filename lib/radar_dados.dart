@@ -1,4 +1,4 @@
-// Dados do Radar convertidos do aplicativo real:
+// Dados do Radar convertidos do Vacatio real:
 // services/radarService.ts, services/radarTramitacaoService.ts,
 // services/atualizacaoService.ts e components/radar/RankingPanel.tsx.
 // Mesmo Supabase da VPS (radar_deputados, radar_senadores,

@@ -7,6 +7,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class GatewayFake implements QuestoesFlashcardsGateway {
+  @override
+  Future<Map<String, dynamic>> contagensFiltroFlashcards({
+    String? segmento,
+    String? area,
+    String? materia,
+  }) async => const {};
   String? questaoRespondida;
   String? alternativaRespondida;
   String? statusCard;
@@ -35,13 +41,6 @@ class GatewayFake implements QuestoesFlashcardsGateway {
 
   @override
   Future<List<String>> temasFlashcards(String area) async => const [];
-
-  @override
-  Future<Map<String, dynamic>> contagensFiltroFlashcards({
-    String? segmento,
-    String? area,
-    String? materia,
-  }) async => const {};
 
   @override
   Future<List<FlashcardPrime>> flashcards(FiltroFlashcardsPrime filtro) async {
@@ -228,11 +227,7 @@ void main() {
     final gateway = GatewayFake();
     final artigo = artigoPraticarCp(5)!;
     final questao = artigo.questoes.first;
-    // 430 de largura: em 390 a fonte de teste sem a Barlow
-    // estoura 33 px na linha titulo e selo do comentario,
-    // cuja largura minima de palavra nao existe na fonte real.
-    await _pump(tester, TelaPraticarArtigoCp(numero: 5, gateway: gateway),
-        tamanho: const Size(430, 844));
+    await _pump(tester, TelaPraticarArtigoCp(numero: 5, gateway: gateway));
 
     await tester.tap(find.byKey(const Key('praticar-artigo-questoes')));
     await tester.pump();
@@ -309,13 +304,8 @@ void main() {
     );
 
     expect(find.text(artigo.flashcards.first.pergunta), findsOneWidget);
-    // Regra 610: entrada flutuante de 420 ms termina antes de
-    // virar, e os botoes so nascem no verso depois da virada.
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(find.byKey(const Key('flashcard-compreendido')), findsNothing);
     await tester.tap(find.byKey(const Key('flashcard-cartao')));
-    await tester.pump(const Duration(milliseconds: 600));
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 700));
     await tester.tap(find.byKey(const Key('flashcard-compreendido')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 700));

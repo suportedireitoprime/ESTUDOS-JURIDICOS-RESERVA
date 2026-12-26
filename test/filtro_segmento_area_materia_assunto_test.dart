@@ -3,19 +3,6 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:estudos_juridicos_flutter/questoes_flashcards_prime.dart';
 
-/// Regra 598: arquivo gigante quebrado em partes da mesma
-/// biblioteca. O teste le a biblioteca inteira, raiz mais as
-/// partes na ordem declarada, nunca so a raiz, senao o filtro
-/// que mora na parte some da leitura sem ter sumido do app.
-String _lerBiblioteca(String caminho) {
-  final raiz = File(caminho).readAsStringSync();
-  final pasta = caminho.substring(0, caminho.lastIndexOf('/') + 1);
-  final partes = RegExp(r"^part '([a-z0-9_]+\.dart)';", multiLine: true)
-      .allMatches(raiz)
-      .map((m) => File('$pasta${m.group(1)}').readAsStringSync());
-  return [raiz, ...partes].join('\n');
-}
-
 void main() {
   test('regra 593 contagem materia curta assunto so da materia', () {
     final linhas = <Map<String, dynamic>>[
@@ -60,9 +47,11 @@ void main() {
   });
 
   test('regra 593 ordem obrigatoria sem todos opcionais livres', () {
-    final questoes = _lerBiblioteca('lib/questoes_prime_pagina.dart');
-    final flashcards = _lerBiblioteca('lib/flashcards_prime_pagina.dart');
-    final motor = _lerBiblioteca('lib/questoes_flashcards_prime.dart');
+    final questoes = File('lib/questoes_prime_pagina.dart').readAsStringSync();
+    final flashcards =
+        File('lib/flashcards_prime_pagina.dart').readAsStringSync();
+    final motor =
+        File('lib/questoes_flashcards_prime.dart').readAsStringSync();
     final sql = File(
       'docs/sql/filtro_segmento_area_materia_assunto_2026_12_24.sql',
     ).readAsStringSync();

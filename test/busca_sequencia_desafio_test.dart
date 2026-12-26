@@ -48,10 +48,7 @@ void main() {
 
   testWidgets('card mostra dias seguidos, recorde e aviso',
       (tester) async {
-    // Largura maior so neste teste de conteudo: a fonte de
-    // teste sem a Plus Jakarta estoura a altura fixa do card
-    // em 360; layout estreito e coberto em desafio_carrossel.
-    tester.view.physicalSize = const Size(560, 900);
+    tester.view.physicalSize = const Size(360, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(MaterialApp(
@@ -62,13 +59,8 @@ void main() {
             meta: 20,
             feitoHoje: 5,
             unidade: 'cards',
-            // Dias relativos a hoje de verdade: usar a data fixa
-            // dos testes unitarios quebrava no dia seguinte, a
-            // sequencia virava quebrou e o aviso sumia.
-            sequencia: calcularSequenciaDesafioEstudos({
-              DateTime.now().subtract(const Duration(days: 2)),
-              DateTime.now().subtract(const Duration(days: 1)),
-            }, DateTime.now()),
+            sequencia: calcularSequenciaDesafioEstudos(
+                {dia(-2), dia(-1)}, DateTime.now()),
             onComecar: () {},
             onVerTodos: () {},
           ),
@@ -90,7 +82,7 @@ void main() {
     expect(licoes, contains('calcularSequenciaDesafioEstudos'));
     for (final arquivo in [
       'lib/flashcards_prime_pagina.dart',
-      'lib/questoes_prime_pagina_tela.dart',
+      'lib/questoes_prime_pagina.dart',
     ]) {
       final fonte = File(arquivo).readAsStringSync();
       expect(fonte, contains('sequencia: calcularSequenciaDesafioEstudos'),

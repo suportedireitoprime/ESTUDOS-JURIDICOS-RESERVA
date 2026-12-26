@@ -125,9 +125,7 @@ void main() {
     ]);
     final player = File('lib/player_transcricao.dart').readAsStringSync();
     expect(player, contains('grifo-chip-'));
-    // Regra 603: negrito global fora, chip do grifo em w400.
-    expect(player, contains('fontWeight: FontWeight.w400'));
-    expect(player, isNot(contains('FontWeight.w800')));
+    expect(player, contains('FontWeight.w800'));
     expect(player, contains('card-flutuante-alt-'));
     expect(player, contains('Descartada, e o porquê'));
     expect(player, contains('A certa, e o porquê'));

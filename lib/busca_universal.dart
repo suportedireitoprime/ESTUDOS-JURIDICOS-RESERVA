@@ -1,4 +1,5 @@
 import 'busca_buraco_negro.dart' show BuracoNegroBuscaVacatio;
+import 'motion_navegacao_estudos.dart';
 import 'tela_lei_aberta.dart' show TelaLeiAberta;
 import 'dart:async';
 
@@ -1538,8 +1539,15 @@ class _TelaBuscaUniversalState extends State<TelaBuscaUniversal> {
       padding: const EdgeInsets.fromLTRB(24, 42, 24, 24),
       child: Column(
         children: [
-          const Icon(Icons.travel_explore_rounded,
-              size: 38, color: Color(0xFFFFC98A)),
+          const Stack(alignment: Alignment.center, children: [
+            FormaMorfanteMotion(
+              forma: FormaGeometricaMotion.flor,
+              tamanho: 72,
+              cores: [Color(0xFF3A2A12), Color(0xFF6B4A16)],
+            ),
+            Icon(Icons.travel_explore_rounded,
+                size: 38, color: Color(0xFFFFC98A)),
+          ]),
           const SizedBox(height: 14),
           Text(
             titulo,
@@ -1602,14 +1610,17 @@ class _TelaBuscaUniversalState extends State<TelaBuscaUniversal> {
                 ),
                 if (carregando || quantidade != null) ...[
                   const SizedBox(width: 6),
-                  Text(
-                    carregando ? '…' : '$quantidade',
+                  ValoresAnimadosMotion(
+                    valores: [(quantidade ?? 0).toDouble()],
+                    construir: (context, valores) => Text(
+                    carregando ? '…' : '${valores.first.round()}',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w400,
                       color: ativo
                           ? Colors.white.withValues(alpha: 0.82)
                           : const Color(0xFFFFC98A).withValues(alpha: 0.9),
+                    ),
                     ),
                   ),
                 ],

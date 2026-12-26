@@ -1,28 +1,10 @@
 import 'dart:io';
 
 import 'package:estudos_juridicos_flutter/login.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  // Fonte real do aplicativo: sem ela o teste mede na fonte
-  // quadrada de teste, bem mais larga que Barlow e Playfair da
-  // tela, e a landing estoura so na metrica em 360 com fonte
-  // ampliada.
-  setUpAll(() async {
-    TestWidgetsFlutterBinding.ensureInitialized();
-    for (final peso in [400, 500, 600, 700, 800]) {
-      final fonte = FontLoader('Barlow')
-        ..addFont(rootBundle.load('assets/fonts/barlow-$peso.ttf'));
-      await fonte.load();
-    }
-    final playfair = FontLoader('PlayfairDisplay')
-      ..addFont(rootBundle.load('assets/fonts/playfair.ttf'))
-      ..addFont(rootBundle.load('assets/fonts/playfair-italic.ttf'));
-    await playfair.load();
-  });
-
   test('regra 606 bloco legal fora da frase, sem link embutido', () {
     final fonte = File('lib/login.dart').readAsStringSync();
     expect(fonte, contains("_blocoLegalCadastro()"));
@@ -43,9 +25,8 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      MaterialApp(
-        theme: ThemeData(fontFamily: 'Barlow'),
-        home: const MediaQuery(
+      const MaterialApp(
+        home: MediaQuery(
           data: MediaQueryData(textScaler: TextScaler.linear(1.6)),
           child: TelaLogin(),
         ),

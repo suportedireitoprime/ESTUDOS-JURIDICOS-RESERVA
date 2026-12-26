@@ -4,7 +4,6 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart'
     show DeviceGestureSettings, kPrimaryButton;
-import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter/rendering.dart'
     show BoxHitTestResult, RenderBox, RenderObjectWithChildMixin;
 import 'package:material_ui/material_ui.dart';
@@ -147,7 +146,7 @@ class _ToqueResponsivoCarrosselEstudosState
   // encosta e a rolagem segura o encaixe na hora, entao o
   // movimento de agora se prova pelo deslocamento mudando
   // logo antes do toque, nao pelo estado depois dele.
-  Duration? _ultimoMovimento;
+  DateTime? _ultimoMovimento;
   int? _ponteiro;
   Offset _inicio = Offset.zero;
   Offset _ultimaPosicao = Offset.zero;
@@ -178,15 +177,9 @@ class _ToqueResponsivoCarrosselEstudosState
     super.dispose();
   }
 
-  // Tempo do engine, nao o relogio de parede: em CI lento o
-  // tempo real entre o ultimo movimento e o dedo encostar
-  // passava dos 150 ms e o clique durante o encaixe morria,
-  // build 176 erro 4. Timestamp do quadro e timestamp do
-  // dedo sao a mesma base monotona do engine.
-  void _aoMover() => _ultimoMovimento =
-      SchedulerBinding.instance.currentSystemFrameTimeStamp;
+  void _aoMover() => _ultimoMovimento = DateTime.now();
 
-  bool _carrosselEmMovimento(Duration agora) {
+  bool get _carrosselEmMovimento {
     final controle = widget.controle;
     if (controle == null) return false;
     if (controle.hasClients &&
@@ -195,7 +188,8 @@ class _ToqueResponsivoCarrosselEstudosState
     }
     final ultimo = _ultimoMovimento;
     return ultimo != null &&
-        agora - ultimo < const Duration(milliseconds: 150);
+        DateTime.now().difference(ultimo) <
+            const Duration(milliseconds: 150);
   }
 
   void _aoEncostar(PointerDownEvent evento) {
@@ -206,8 +200,7 @@ class _ToqueResponsivoCarrosselEstudosState
       _inicioEm = evento.timeStamp;
       _ultimoEm = evento.timeStamp;
       _maiorDeriva = 0;
-      _emMovimentoAoEncostar =
-          _carrosselEmMovimento(evento.timeStamp);
+      _emMovimentoAoEncostar = _carrosselEmMovimento;
     }
     widget.onPointerDown?.call(evento);
   }
@@ -259,35 +252,19 @@ class _ToqueResponsivoCarrosselEstudosState
   void _clicarCardDebaixoDoDedo(PointerUpEvent evento) {
     final ponteiro = _proximoPonteiroSintetico++;
     final ligacao = WidgetsBinding.instance;
-    // Para o encaixe no ponto de soltura antes do clique:
-    // com a rolagem balistica viva, o reconhecedor de arrasto
-    // do Scrollable ganha a arena no encostar para segurar a
-    // rolagem e o toque do card morre sem abrir, build 176
-    // erro 4. Clicar e a intencao, parar o encaixe aqui e o
-    // comportamento certo e o card fica debaixo do dedo.
-    final controle = widget.controle;
-    if (controle != null && controle.hasClients) {
-      controle.jumpTo(controle.offset);
-    }
-    // No quadro seguinte, nunca aninhado dentro do despacho do
-    // dedo que soltou, para a arena do clique sintetico nascer
-    // limpa, sem o gesto original ainda em despacho.
-    ligacao.addPostFrameCallback((_) {
-      ligacao.handlePointerEvent(PointerDownEvent(
-        pointer: ponteiro,
-        position: evento.position,
-        kind: evento.kind,
-        buttons: kPrimaryButton,
-        timeStamp: evento.timeStamp + const Duration(milliseconds: 1),
-      ));
-      ligacao.handlePointerEvent(PointerUpEvent(
-        pointer: ponteiro,
-        position: evento.position,
-        kind: evento.kind,
-        timeStamp: evento.timeStamp + const Duration(milliseconds: 2),
-      ));
-    });
-    ligacao.ensureVisualUpdate();
+    ligacao.handlePointerEvent(PointerDownEvent(
+      pointer: ponteiro,
+      position: evento.position,
+      kind: evento.kind,
+      buttons: kPrimaryButton,
+      timeStamp: evento.timeStamp + const Duration(milliseconds: 1),
+    ));
+    ligacao.handlePointerEvent(PointerUpEvent(
+      pointer: ponteiro,
+      position: evento.position,
+      kind: evento.kind,
+      timeStamp: evento.timeStamp + const Duration(milliseconds: 2),
+    ));
   }
 
   @override

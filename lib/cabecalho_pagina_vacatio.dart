@@ -1,4 +1,4 @@
-// PageHeader do aplicativo real (components/vademecum/PageHeader.tsx):
+// PageHeader do Vacatio real (components/vademecum/PageHeader.tsx):
 // fixo no topo, 64 de altura, voltar circular de 48, titulo e subtitulo
 // centralizados com laterais flexiveis iguais, borda inferior.
 import 'package:material_ui/material_ui.dart';

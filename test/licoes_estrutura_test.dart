@@ -1,32 +1,15 @@
 // Trava da estrutura de Licoes, regra 468: trilhas de leis e
 // sumulas, etapas fixas, progresso percentual, sequencia de
-// dias, painel com busca propria e atalhos, folha da trilha
-// com Todos, Concluidos e Favoritos. Conteudo em massa nao e
+// dias, painel com busca propria e atalhos, lei em tela
+// inteira com titulos em alternancia regra 650. Conteudo nao e
 // inventado, etapa sem conteudo diz aguardando.
 import 'dart:io';
 
 import 'package:estudos_juridicos_flutter/licoes_estrutura.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  // Fonte real do aplicativo: sem ela o teste mede na fonte
-  // quadrada de teste, bem mais larga que a Barlow da tela, e
-  // o cartao do desafio e os decks estouram so na metrica.
-  setUpAll(() async {
-    TestWidgetsFlutterBinding.ensureInitialized();
-    for (final peso in [400, 500, 600, 700, 800]) {
-      final fonte = FontLoader('Barlow')
-        ..addFont(rootBundle.load('assets/fonts/barlow-$peso.ttf'));
-      await fonte.load();
-    }
-    final playfair = FontLoader('PlayfairDisplay')
-      ..addFont(rootBundle.load('assets/fonts/playfair.ttf'))
-      ..addFont(rootBundle.load('assets/fonts/playfair-italic.ttf'));
-    await playfair.load();
-  });
-
   test('etapas fixas da licao na ordem', () {
     expect(etapasLicaoEstudos.map((e) => e.$1).toList(), [
       'texto',
@@ -116,9 +99,8 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      MaterialApp(
-        theme: ThemeData(fontFamily: 'Barlow'),
-        home: const TelaLicoesEstrutura(
+      const MaterialApp(
+        home: TelaLicoesEstrutura(
           trilhasIniciais: [
             TrilhaLicoes(
               slug: 'lei:cp',
@@ -146,22 +128,18 @@ void main() {
     }
     await tester.drag(find.byType(ListView).first, const Offset(0, -700));
     await tester.pump(const Duration(milliseconds: 300));
-    // Secoes novas: decks por categoria e leis mais cobradas,
-    // titulo renderizado em caixa alta.
-    expect(find.text('DECKS POR CATEGORIA'), findsOneWidget);
-    expect(find.text('LEIS MAIS COBRADAS'), findsOneWidget);
+    expect(find.text('CONSTITUIÇÃO E CÓDIGOS'), findsOneWidget);
     expect(find.text('Código Penal'), findsWidgets);
     expect(find.textContaining('427 lições'), findsWidgets);
   });
 
-  testWidgets('folha da trilha com barra e filtros', (tester) async {
+  testWidgets('lei em tela inteira com barra e titulos regra 650', (tester) async {
     tester.view.physicalSize = const Size(390, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      MaterialApp(
-        theme: ThemeData(fontFamily: 'Barlow'),
-        home: const TelaLicoesEstrutura(
+      const MaterialApp(
+        home: TelaLicoesEstrutura(
           trilhasIniciais: [
             TrilhaLicoes(
               slug: 'lei:cp',
@@ -187,12 +165,11 @@ void main() {
       find.text('0 de 427 lições concluídas nesta trilha'),
       findsOneWidget,
     );
-    // Favoritos tambem e atalho do painel atras da folha.
-    for (final rotulo in ['Todos', 'Concluídos', 'Favoritos']) {
-      expect(find.text(rotulo), findsWidgets, reason: rotulo);
-    }
-    expect(find.byKey(const Key('licoes-filtro-concluidos')), findsOneWidget);
-    expect(find.byKey(const Key('licoes-filtro-favoritos')), findsOneWidget);
+    // Regra 650: sem tags Todos, Concluidos e Favoritos na
+    // lei aberta, menu de titulos igual ao das Pilulas.
+    expect(find.byKey(const Key('licoes-filtro-concluidos')), findsNothing);
+    expect(find.byKey(const Key('licoes-filtro-favoritos')), findsNothing);
+    expect(find.byKey(const Key('licoes-titulos')), findsOneWidget);
   });
 
   test('atalhos de licoes tocaveis pela chave', () {
@@ -213,12 +190,10 @@ void main() {
     for (final trecho in [
       'Desafio diário',
       'licoes-desafio-continuar',
-      'licoes-capitulos',
+      'licoes-titulos',
       'licoes-voltar-topo',
-      'licoes-fechar-trilha',
-      'licoes-faixa-capitulo',
-      'licoes-trilha-continuar',
-      'licoes-fechar-etapas',
+      'TitulosCapitulosAudioEstudos',
+      'licoes-titulo-',
     ]) {
       expect(fonte, contains(trecho), reason: trecho);
     }
@@ -251,9 +226,8 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      MaterialApp(
-        theme: ThemeData(fontFamily: 'Barlow'),
-        home: const TelaLicoesEstrutura(
+      const MaterialApp(
+        home: TelaLicoesEstrutura(
           trilhasIniciais: [
             TrilhaLicoes(
               slug: 'lei:cf',

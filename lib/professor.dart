@@ -10,7 +10,7 @@
 // transcricao dos dois lados. Nenhuma chave entra no aplicativo, so o token
 // efemero que o servidor entrega para a sessao da pessoa logada Premium.
 import 'registro_erros.dart';
-import 'temporizador_contagem.dart';
+import 'motion_estudo_estudos.dart';
 import 'tema_estudos.dart' show BotaoVoltarEstudos;
 import 'dart:async';
 import 'dart:convert';
@@ -1313,7 +1313,7 @@ class _TelaProfessorState extends State<TelaProfessor>
   void _iniciarLimite([int limiteSegundos = limiteSegundosProfessorLive]) {
     _timerLimite?.cancel();
     _restanteSegundos = limiteSegundos.clamp(30, 300);
-    _timerLimite = temporizadorCadaSegundoEstudos((_) {
+    _timerLimite = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted || _sessao == null) return;
       setState(() => _restanteSegundos--);
       if (_restanteSegundos <= 0) _despedir(motivoLimite: true);
@@ -2722,7 +2722,31 @@ class _TelaProfessorState extends State<TelaProfessor>
                   margin: const EdgeInsets.only(bottom: 8),
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                   decoration: BoxDecoration(color: fala.quem == 'professor' ? _zinc900.withValues(alpha: .95) : _principal.withValues(alpha: .92), borderRadius: BorderRadius.circular(14), border: fala.quem == 'professor' ? Border.all(color: _zinc800) : null),
-                  child: PesoNormalSemNegritoForcadoEstudos(child: Text(fala.texto, maxLines: 4, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, height: 1.35, fontWeight: FontWeight.w400, color: Colors.white))),
+                  child: PesoNormalSemNegritoForcadoEstudos(
+                    child: fala.quem == 'professor'
+                        // Motion studio: fala do professor chegando
+                        // em fluxo enquanto ele explica.
+                        ? TextoFluxoMotion(
+                            texto: fala.texto,
+                            fluxo:
+                                _status == StatusProfessorLive.falando &&
+                                    !_pausado,
+                            estilo: const TextStyle(
+                                fontSize: 12,
+                                height: 1.35,
+                                fontWeight: FontWeight.w400,
+                                color: Colors.white),
+                          )
+                        : Text(fala.texto,
+                            maxLines: 4,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                                fontSize: 12,
+                                height: 1.35,
+                                fontWeight: FontWeight.w400,
+                                color: Colors.white)),
+                  ),
                 ),
             ]),
           ),
@@ -2745,7 +2769,23 @@ class _TelaProfessorState extends State<TelaProfessor>
           const Text('Professor Jurídico IA', textAlign: TextAlign.center, style: TextStyle(fontFamily: 'PlusJakartaSans', fontSize: 20, fontWeight: FontWeight.w700, color: Colors.white)),
           const SizedBox(height: 4),
           _pausado ? const Text('Conversa pausada', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: _zinc400)) : _statusLivre(),
-          if (_aoVivo && !_pausado) ...[const SizedBox(height: 8), const _OndaSonoraProfessor()],
+          if (_aoVivo && !_pausado) ...[
+            const SizedBox(height: 8),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              OrbeVozMotion(
+                tamanho: 64,
+                estado: _status == StatusProfessorLive.falando
+                    ? EstadoOrbeVozEstudos.falando
+                    : _status == StatusProfessorLive.ouvindo
+                        ? EstadoOrbeVozEstudos.ouvindo
+                        : _status == StatusProfessorLive.conectando
+                            ? EstadoOrbeVozEstudos.pensando
+                            : EstadoOrbeVozEstudos.pronta,
+              ),
+              const SizedBox(width: 12),
+              const _OndaSonoraProfessor(),
+            ]),
+          ],
           if (_anexoNome != null) ...[
             const SizedBox(height: 8),
             Chip(avatar: const Icon(Icons.attach_file, size: 14, color: Colors.white), label: Text(_anexoNome!, style: const TextStyle(fontSize: 11, color: Colors.white)), backgroundColor: _zinc900, side: const BorderSide(color: _zinc800)),

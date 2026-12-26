@@ -13,6 +13,7 @@ import 'auth_config.dart';
 import 'design_vacatio.dart' show voltarEstudos;
 import 'registro_erros.dart';
 import 'tema_estudos.dart' show BotaoVoltarEstudos;
+import 'motion_conta_estudos.dart';
 
 const _fundo = Color(0xFF181819);
 const _card = Color(0xFF2E3036);
@@ -492,8 +493,20 @@ class _SeloStatus extends StatelessWidget {
         border: Border.all(color: cor.withValues(alpha: .55)),
         borderRadius: BorderRadius.circular(999),
       ),
-      child: Text(rotuloStatusSuporteEstudos(status),
-          style: TextStyle(fontFamily: 'Barlow', fontSize: 12, fontWeight: FontWeight.w400, color: cor)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        PontoPresencaMotionEstudos(
+          presenca: switch (status) {
+            'em_atendimento' || 'resolvido' => PresencaMotion.online,
+            'aguardando_usuario' => PresencaMotion.ausente,
+            'fechado' => PresencaMotion.offline,
+            _ => PresencaMotion.ocupado,
+          },
+          tamanho: 9,
+        ),
+        const SizedBox(width: 6),
+        Text(rotuloStatusSuporteEstudos(status),
+            style: TextStyle(fontFamily: 'Barlow', fontSize: 12, fontWeight: FontWeight.w400, color: cor)),
+      ]),
     );
   }
 }
@@ -506,7 +519,11 @@ class _AvatarSuporte extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final foto = chamado.fotoUrl.startsWith('http') ? chamado.fotoUrl : '';
-    return CircleAvatar(
+    return FotoAnelMotionEstudos(
+      tamanho: raio * 2,
+      espessuraAnel: 2.5,
+      respiroAnel: 2,
+      filho: CircleAvatar(
       radius: raio,
       backgroundColor: _muted,
       foregroundImage: foto.isEmpty ? null : NetworkImage(foto),
@@ -518,6 +535,7 @@ class _AvatarSuporte extends StatelessWidget {
             fontSize: raio * .72,
             fontWeight: FontWeight.w400,
             color: _texto),
+      ),
       ),
     );
   }
@@ -808,9 +826,12 @@ class _TelaSuporteChamadosEstudosState extends State<TelaSuporteChamadosEstudos>
                     ? Center(
                         child: Padding(
                           padding: const EdgeInsets.all(24),
-                          child: FilledButton.tonal(
-                            onPressed: () => unawaited(_carregar()),
-                            child: Text(_erro!, textAlign: TextAlign.center),
+                          child: ErroConexaoMotionEstudos(
+                            tentando: _carregando,
+                            aoTentarDeNovo: () => unawaited(_carregar()),
+                            titulo: _erro!,
+                            mensagem: 'Confira a conexão e tente de novo.',
+                            cor: _principal,
                           ),
                         ),
                       )
@@ -818,26 +839,15 @@ class _TelaSuporteChamadosEstudosState extends State<TelaSuporteChamadosEstudos>
                         ? Center(
                             child: Padding(
                               padding: const EdgeInsets.all(28),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(Icons.support_agent_outlined, size: 52, color: _principal),
-                                  const SizedBox(height: 14),
-                                  Text(
-                                    widget.admin ? 'Nenhum chamado aqui.' : 'Nenhum chamado ainda.',
-                                    textAlign: TextAlign.center,
-                                    style: const TextStyle(
-                                        fontFamily: 'Barlow', fontSize: 18, fontWeight: FontWeight.w700, color: _texto),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    widget.admin
-                                        ? 'Quando alguém pedir ajuda, o chamado aparece aqui na hora.'
-                                        : 'Toque em Novo chamado, conte o problema e acompanhe a conversa aqui.',
-                                    textAlign: TextAlign.center,
-                                    style: const TextStyle(fontFamily: 'Barlow', color: _textoMuted),
-                                  ),
-                                ],
+                              child: EstadoVazioMotionEstudos(
+                                titulo: widget.admin
+                                    ? 'Nenhum chamado aqui.'
+                                    : 'Nenhum chamado ainda.',
+                                mensagem: widget.admin
+                                    ? 'Quando alguém pedir ajuda, o chamado aparece aqui na hora.'
+                                    : 'Toque em Novo chamado, conte o problema e acompanhe a conversa aqui.',
+                                corDestaque: _principal,
+                                tamanhoIlustracao: 120,
                               ),
                             ),
                           )
@@ -912,28 +922,36 @@ class _TelaSuporteChamadosEstudosState extends State<TelaSuporteChamadosEstudos>
                                                   _SeloStatus(chamado.status),
                                                   if (naoLidas > 0) ...[
                                                     const SizedBox(height: 6),
-                                                    Badge(
-                                                        label: Text('$naoLidas não lidas'),
-                                                        backgroundColor: _principal),
+                                                    SeloContagemMotionEstudos(
+                                                      quantidade: naoLidas,
+                                                      cor: _principal,
+                                                      filho: const Icon(
+                                                        Icons
+                                                            .notifications_active_outlined,
+                                                        size: 22,
+                                                        color: _texto,
+                                                      ),
+                                                    ),
+                                                    const SizedBox(height: 2),
+                                                    Text('$naoLidas não lidas',
+                                                        style: const TextStyle(
+                                                            fontFamily: 'Barlow',
+                                                            fontSize: 11,
+                                                            color: _textoMuted)),
                                                   ],
                                                 ],
                                               ),
                                             ],
                                           ),
-                                          // Assunto uma vez so: para a pessoa ele ja
-                                          // e o titulo do card, no admin o titulo e
-                                          // o nome e o assunto vem aqui embaixo.
-                                          if (widget.admin) ...[
-                                            const SizedBox(height: 10),
-                                            Text('#${chamado.numero} ${chamado.assunto}',
-                                                maxLines: 2,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: const TextStyle(
-                                                    fontFamily: 'Barlow',
-                                                    fontSize: 15,
-                                                    fontWeight: FontWeight.w400,
-                                                    color: _texto)),
-                                          ],
+                                          const SizedBox(height: 10),
+                                          Text('#${chamado.numero} ${chamado.assunto}',
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                  fontFamily: 'Barlow',
+                                                  fontSize: 15,
+                                                  fontWeight: FontWeight.w400,
+                                                  color: _texto)),
                                           const SizedBox(height: 8),
                                           Wrap(
                                             spacing: 6,
@@ -1101,19 +1119,18 @@ class _TelaNovoChamadoSuporteState extends State<_TelaNovoChamadoSuporte> {
                         decoration: _decoracao('Descreva seu problema ou sugestão...'),
                       ),
                       const SizedBox(height: 16),
-                      FilledButton.icon(
-                        onPressed: _enviando ? null : _enviar,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: _principal,
-                          foregroundColor: Colors.white,
-                          minimumSize: const Size.fromHeight(50),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      LayoutBuilder(
+                        builder: (context, limites) =>
+                            BotaoEstadoMotionEstudos(
+                          fase: _enviando
+                              ? FaseBotaoMotion.carregando
+                              : FaseBotaoMotion.pronto,
+                          rotulo: 'Abrir chamado',
+                          aoTocar: _enviando ? null : _enviar,
+                          largura: limites.maxWidth,
+                          altura: 52,
+                          cor: _principal,
                         ),
-                        icon: _enviando
-                            ? const SizedBox(
-                                width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                            : const Icon(Icons.send_outlined),
-                        label: const Text('Abrir chamado'),
                       ),
                       const SizedBox(height: 12),
                       const Text(
@@ -1377,9 +1394,15 @@ class _TelaConversaSuporteEstudosState extends State<TelaConversaSuporteEstudos>
                 ? const Center(child: CircularProgressIndicator(color: _principal))
                 : _erro != null
                     ? Center(
-                        child: FilledButton.tonal(
-                          onPressed: () => unawaited(_carregar()),
-                          child: Text(_erro!),
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: ErroConexaoMotionEstudos(
+                            tentando: _carregando,
+                            aoTentarDeNovo: () => unawaited(_carregar()),
+                            titulo: _erro!,
+                            mensagem: 'Confira a conexão e tente de novo.',
+                            cor: _principal,
+                          ),
                         ),
                       )
                     : ListView.builder(
@@ -1396,9 +1419,13 @@ class _TelaConversaSuporteEstudosState extends State<TelaConversaSuporteEstudos>
                               : widget.admin
                                   ? _chamado.nome
                                   : 'Você';
-                          return Align(
-                            alignment: minha ? Alignment.centerRight : Alignment.centerLeft,
-                            child: Container(
+                          return EntradaEscalonadaMotionEstudos(
+                            filhos: [
+                              Align(
+                                alignment: minha
+                                    ? Alignment.centerRight
+                                    : Alignment.centerLeft,
+                                child: Container(
                               constraints: BoxConstraints(
                                 maxWidth: MediaQuery.sizeOf(context).width * .82,
                               ),
@@ -1434,7 +1461,9 @@ class _TelaConversaSuporteEstudosState extends State<TelaConversaSuporteEstudos>
                                           color: minha ? Colors.white70 : _textoMuted)),
                                 ],
                               ),
-                            ),
+                                ),
+                              ),
+                            ],
                           );
                         },
                       ),
@@ -1482,15 +1511,16 @@ class _TelaConversaSuporteEstudosState extends State<TelaConversaSuporteEstudos>
                     ),
                   ),
                   const SizedBox(width: 8),
-                  IconButton.filled(
+                  BotaoEstadoMotionEstudos(
                     key: const Key('suporte-enviar-mensagem'),
-                    tooltip: 'Enviar',
-                    onPressed: _enviando ? null : _enviar,
-                    style: IconButton.styleFrom(backgroundColor: _principal, foregroundColor: Colors.white),
-                    icon: _enviando
-                        ? const SizedBox(
-                            width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                        : const Icon(Icons.send),
+                    fase: _enviando
+                        ? FaseBotaoMotion.carregando
+                        : FaseBotaoMotion.pronto,
+                    rotulo: 'Enviar',
+                    aoTocar: _enviando ? null : _enviar,
+                    largura: 104,
+                    altura: 50,
+                    cor: _principal,
                   ),
                 ],
               ),

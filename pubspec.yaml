@@ -2,7 +2,7 @@
 name: estudos_juridicos_flutter
 description: Estudos Juridicos em Flutter, novo aplicativo Android e iOS, referencia nas funcoes do Vacatio.
 publish_to: 'none'
-version: 1.57.0+73
+version: 1.58.0+74
 
 environment:
   sdk: ^3.14.0
@@ -50,6 +50,7 @@ dependencies:
   google_mlkit_text_recognition: ^1.0.3
   google_mlkit_translation: ^1.0.3
   material_ui: ^1.14.0
+  flutter_motion_studio: ^0.5.0
   a2ui_flutter: ^0.8.0
   a2ui_core: ^0.12.0
   a2ui_agent: ^0.8.0

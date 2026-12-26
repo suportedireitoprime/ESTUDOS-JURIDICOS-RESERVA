@@ -27,8 +27,10 @@ import 'praticar_padrao_estudos.dart';
 import 'zoom_entrada_capa.dart';
 import 'r2_compartilhado.dart';
 import 'registro_erros.dart';
+import 'motion_estudo_estudos.dart';
 import 'rolagem_fluida.dart';
 import 'tema_estudos.dart';
+import 'motion_studio_estudos.dart';
 
 const _fundo = Color(0xFF181819);
 const _card = Color(0xFF2E3036);
@@ -2044,15 +2046,16 @@ class _TelaAulasInterativasState extends State<TelaAulasInterativas> {
     final percentual = (fracao.clamp(0, 1) * 100).round();
     return Row(children: [
       Expanded(
-        child: LinearProgressIndicator(
+        // Piloto flutter_motion_studio regra 655: barra de
+        // progresso animada do pacote, chave e semantica iguais.
+        child: Semantics(
           key: chave,
-          value: fracao.clamp(0, 1).toDouble(),
-          minHeight: 8,
-          borderRadius: BorderRadius.circular(999),
-          backgroundColor: Colors.white.withValues(alpha: 0.08),
-          color: cor,
-          semanticsLabel: 'Progresso',
-          semanticsValue: '$percentual%',
+          label: 'Progresso',
+          value: '$percentual%',
+          child: BarraProgressoMotionEstudos(
+            valor: fracao.clamp(0, 1).toDouble(),
+            cor: cor,
+          ),
         ),
       ),
       const SizedBox(width: 8),
@@ -2820,6 +2823,29 @@ class _PlayerAulaInterativaState extends State<PlayerAulaInterativa> {
                               duracaoAudio: _duracao,
                               tocando: _tocando,
                             ),
+                            const SizedBox(height: 24),
+                            // Motion studio: trilha das etapas reais
+                            // da aula, toque vai para a etapa.
+                            TrilhaLicoesMotion(
+                              icones: [
+                                for (var i = 0;
+                                    i < conteudo.etapas.length;
+                                    i++)
+                                  i < _idx
+                                      ? Icons.check_circle_outline
+                                      : Icons.play_circle_outline,
+                              ],
+                              rotulos: [
+                                for (var i = 0;
+                                    i < conteudo.etapas.length;
+                                    i++)
+                                  'Etapa ${i + 1}',
+                              ],
+                              atual: _idx,
+                              onTocar: (i) => _irPara(i),
+                              espacamento: 64,
+                              cor: cor,
+                            ),
                           ],
                           ),
                         ),
@@ -3150,12 +3176,20 @@ class _EtapaConteudoState extends State<_EtapaConteudo> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (etapa.kicker.isNotEmpty)
-          Text(etapa.kicker.toUpperCase(),
-              style: TextStyle(
-                  color: widget.cor,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 1.1)),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            decoration: BoxDecoration(
+              color: widget.cor.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: widget.cor.withValues(alpha: 0.55)),
+            ),
+            child: Text(etapa.kicker.toUpperCase(),
+                style: TextStyle(
+                    color: widget.cor,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 1.1)),
+          ),
         if (etapa.titulo.isNotEmpty) ...[
           const SizedBox(height: 8),
           Text(etapa.titulo,
@@ -3167,7 +3201,12 @@ class _EtapaConteudoState extends State<_EtapaConteudo> {
         ],
         if (imagem != null) ...[
           const SizedBox(height: 16),
-          ClipRRect(
+          Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: widget.cor.withValues(alpha: 0.45)),
+            ),
+            child: ClipRRect(
             borderRadius: BorderRadius.circular(18),
             child: Image.network(
               imagem,
@@ -3177,6 +3216,7 @@ class _EtapaConteudoState extends State<_EtapaConteudo> {
               cacheWidth: 1080,
               errorBuilder: (_, __, ___) => const SizedBox.shrink(),
             ),
+            ),
           ),
         ],
         const SizedBox(height: 16),
@@ -3185,39 +3225,60 @@ class _EtapaConteudoState extends State<_EtapaConteudo> {
     );
   }
 
-  /// Corpo da etapa em blocos Markdown: título com barra da cor da
-  /// disciplina, tópico com marcador, passo numerado, citação em
-  /// cartão e tabela de verdade, mesmo texto sem virar texto corrido.
+  /// Corpo da etapa em blocos visuais padrão, regra 653: texto
+  /// dividido em cartões com fundo próprio, título em faixa com
+  /// seta, tópicos agrupados, passos numerados em fluxo com seta
+  /// para baixo, citação em placa, tabela com cabeçalho e placas
+  /// de atenção, exemplo e para guardar quando o próprio texto
+  /// pede. Nenhuma palavra do conteúdo muda.
   List<Widget> _paragrafos(String corpo) {
     const estilo =
         TextStyle(color: Color(0xFFE7DCE1), fontSize: 16, height: 1.55);
+    final blocos = blocosMarkdownDoCorpo(corpo);
     final widgets = <Widget>[];
-    for (final bloco in blocosMarkdownDoCorpo(corpo)) {
+    var i = 0;
+    while (i < blocos.length) {
+      final bloco = blocos[i];
       switch (bloco.tipo) {
         case TipoBlocoAula.titulo:
-          widgets.add(Padding(
-            padding: const EdgeInsets.only(top: 8, bottom: 12),
+          widgets.add(Container(
+            margin: const EdgeInsets.only(top: 6, bottom: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(colors: [
+                widget.cor.withValues(alpha: 0.30),
+                _card,
+              ]),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: widget.cor.withValues(alpha: 0.55)),
+            ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  width: 4,
-                  height: bloco.nivel <= 2 ? 26 : 22,
-                  margin: const EdgeInsets.only(top: 2, right: 10),
+                  width: 30,
+                  height: 30,
+                  alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: widget.cor,
-                    borderRadius: BorderRadius.circular(4),
+                    shape: BoxShape.circle,
                   ),
+                  child: const Icon(Icons.arrow_forward,
+                      color: Colors.white, size: 17),
                 ),
+                const SizedBox(width: 12),
                 Expanded(
-                  child: RichText(
-                    text: _spanNegrito(
-                      bloco.texto,
-                      TextStyle(
-                        color: Colors.white,
-                        fontSize: bloco.nivel <= 2 ? 20 : 18,
-                        fontWeight: FontWeight.w400,
-                        height: 1.3,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: RichText(
+                      text: _spanNegrito(
+                        bloco.texto,
+                        TextStyle(
+                          color: Colors.white,
+                          fontSize: bloco.nivel <= 2 ? 20 : 18,
+                          fontWeight: FontWeight.w400,
+                          height: 1.3,
+                        ),
                       ),
                     ),
                   ),
@@ -3225,95 +3286,286 @@ class _EtapaConteudoState extends State<_EtapaConteudo> {
               ],
             ),
           ));
+          i++;
         case TipoBlocoAula.topico:
-          widgets.add(Padding(
-            padding: const EdgeInsets.only(bottom: 10, left: 4),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          final itens = <BlocoMarkdownAula>[];
+          while (i < blocos.length &&
+              blocos[i].tipo == TipoBlocoAula.topico) {
+            itens.add(blocos[i]);
+            i++;
+          }
+          widgets.add(Container(
+            margin: const EdgeInsets.only(bottom: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            decoration: BoxDecoration(
+              color: _card,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFF444852)),
+            ),
+            child: Column(
               children: [
-                Container(
-                  width: 8,
-                  height: 8,
-                  margin: const EdgeInsets.only(top: 8, right: 12),
-                  decoration: BoxDecoration(
-                    color: widget.cor,
-                    shape: BoxShape.circle,
+                for (var j = 0; j < itens.length; j++) ...[
+                  if (j > 0)
+                    const Divider(height: 1, color: Color(0xFF444852)),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 11),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.check_circle,
+                            color: widget.cor, size: 20),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: RichText(
+                              text: _spanNegrito(itens[j].texto, estilo)),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                Expanded(
-                    child: RichText(text: _spanNegrito(bloco.texto, estilo))),
+                ],
               ],
             ),
           ));
         case TipoBlocoAula.numerado:
+          final passos = <BlocoMarkdownAula>[];
+          while (i < blocos.length &&
+              blocos[i].tipo == TipoBlocoAula.numerado) {
+            passos.add(blocos[i]);
+            i++;
+          }
           widgets.add(Padding(
-            padding: const EdgeInsets.only(bottom: 10, left: 2),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            padding: const EdgeInsets.only(bottom: 14),
+            child: Column(
               children: [
-                Container(
-                  width: 26,
-                  height: 26,
-                  margin: const EdgeInsets.only(right: 12),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: widget.cor.withValues(alpha: 0.18),
-                    shape: BoxShape.circle,
-                    border: Border.all(color: widget.cor),
-                  ),
-                  child: Text(
-                    '${bloco.numero}',
-                    style: TextStyle(
-                      color: widget.cor,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w400,
+                for (var j = 0; j < passos.length; j++) ...[
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: _card,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: const Color(0xFF444852)),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          width: 30,
+                          height: 30,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: widget.cor,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Text(
+                            '${passos[j].numero}',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w400,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 3),
+                            child: RichText(
+                                text: _spanNegrito(passos[j].texto, estilo)),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: RichText(text: _spanNegrito(bloco.texto, estilo)),
-                  ),
-                ),
+                  if (j < passos.length - 1)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 13, top: 2, bottom: 2),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Icon(Icons.arrow_downward,
+                            color: widget.cor, size: 20),
+                      ),
+                    ),
+                ],
               ],
             ),
           ));
         case TipoBlocoAula.citacao:
-          widgets.add(Container(
-            margin: const EdgeInsets.only(bottom: 14),
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: _card,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: _borda),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(Icons.format_quote, color: widget.cor, size: 20),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: RichText(
-                    text: _spanNegrito(
-                      bloco.texto,
-                      estilo.copyWith(fontStyle: FontStyle.italic),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+          widgets.add(_placaAula(
+            rotulo: 'CITAÇÃO',
+            icone: Icons.format_quote,
+            corPlaca: widget.cor,
+            fundo: const Color(0xFF241A2E),
+            texto: bloco.texto,
+            estilo: estilo.copyWith(fontStyle: FontStyle.italic),
           ));
+          i++;
         case TipoBlocoAula.tabela:
           widgets.add(_tabelaMarkdown(bloco.linhas));
+          i++;
         case TipoBlocoAula.paragrafo:
-          widgets.add(Padding(
-            padding: const EdgeInsets.only(bottom: 14),
-            child: RichText(text: _spanNegrito(bloco.texto, estilo)),
-          ));
+          widgets.add(_paragrafoVisual(bloco.texto, estilo,
+              destaque: widgets.isEmpty));
+          i++;
       }
     }
     return widgets;
+  }
+
+  /// Placa padrão da aula: rótulo curto, ícone e fundo próprio,
+  /// usada em atenção, exemplo, para guardar e citação.
+  Widget _placaAula({
+    required String rotulo,
+    required IconData icone,
+    required Color corPlaca,
+    required Color fundo,
+    required String texto,
+    required TextStyle estilo,
+  }) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: fundo,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: corPlaca),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icone, color: corPlaca, size: 20),
+              const SizedBox(width: 8),
+              Text(rotulo,
+                  style: TextStyle(
+                      color: corPlaca,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 1.2)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          RichText(text: _spanNegrito(texto, estilo)),
+        ],
+      ),
+    );
+  }
+
+  /// Parágrafo em cartão. Parágrafo longo é dividido em partes
+  /// de até duas frases, separadas por linha, para não virar
+  /// parede de texto. Placa entra só quando o texto pede.
+  Widget _paragrafoVisual(String texto, TextStyle estilo,
+      {required bool destaque}) {
+    final minusculo = texto.toLowerCase();
+    bool contem(List<String> termos) => termos.any(minusculo.contains);
+    if (contem(const [
+      'atenção',
+      'atencao',
+      'cuidado',
+      'pegadinha',
+      'não confunda',
+      'nao confunda',
+      'cai em prova',
+      'prova cobra',
+      'exceção importante',
+      'excecao importante',
+    ])) {
+      return _placaAula(
+        rotulo: 'ATENÇÃO',
+        icone: Icons.warning_amber_rounded,
+        corPlaca: const Color(0xFFF59E0B),
+        fundo: const Color(0xFF2E2103),
+        texto: texto,
+        estilo: estilo,
+      );
+    }
+    if (contem(const ['por exemplo', 'exemplo:', 'imagine', 'pense em'])) {
+      return _placaAula(
+        rotulo: 'EXEMPLO',
+        icone: Icons.lightbulb_outline,
+        corPlaca: const Color(0xFF38BDF8),
+        fundo: const Color(0xFF0B2233),
+        texto: texto,
+        estilo: estilo,
+      );
+    }
+    if (contem(const [
+          'em resumo',
+          'portanto',
+          'para guardar',
+          'guarde isto',
+          'conclusão:',
+          'conclusao:',
+        ]) ||
+        minusculo.startsWith('logo,')) {
+      return _placaAula(
+        rotulo: 'PARA GUARDAR',
+        icone: Icons.bookmark_outline,
+        corPlaca: widget.cor,
+        fundo: widget.cor.withValues(alpha: 0.14),
+        texto: texto,
+        estilo: estilo,
+      );
+    }
+    final frases = texto
+        .split(RegExp(r'(?<=[.?!])\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ])'))
+        .where((f) => f.trim().isNotEmpty)
+        .toList();
+    final partes = <String>[];
+    if (texto.length > 300 && frases.length >= 3) {
+      for (var j = 0; j < frases.length; j += 2) {
+        partes.add(frases.skip(j).take(2).join(' '));
+      }
+    } else {
+      partes.add(texto);
+    }
+    final estiloTexto =
+        destaque ? estilo.copyWith(fontSize: 17, height: 1.6) : estilo;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: destaque
+            ? LinearGradient(colors: [
+                widget.cor.withValues(alpha: 0.26),
+                _card,
+              ])
+            : null,
+        color: destaque ? null : _card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+            color: destaque
+                ? widget.cor.withValues(alpha: 0.55)
+                : const Color(0xFF444852)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (var j = 0; j < partes.length; j++) ...[
+            if (j > 0) ...[
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Container(
+                    width: 26,
+                    height: 3,
+                    decoration: BoxDecoration(
+                      color: widget.cor,
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  const Expanded(
+                      child: Divider(height: 1, color: Color(0xFF444852))),
+                ],
+              ),
+              const SizedBox(height: 12),
+            ],
+            RichText(text: _spanNegrito(partes[j], estiloTexto)),
+          ],
+        ],
+      ),
+    );
   }
 
   /// Tabela responsiva: duas colunas cabem na tela, tabela larga
@@ -3337,7 +3589,29 @@ class _EtapaConteudoState extends State<_EtapaConteudo> {
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: _borda),
             ),
-            child: Table(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: double.infinity,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                  color: widget.cor.withValues(alpha: 0.30),
+                  child: Row(
+                    children: [
+                      Icon(Icons.table_chart_outlined,
+                          color: widget.cor, size: 18),
+                      const SizedBox(width: 8),
+                      Text('TABELA',
+                          style: TextStyle(
+                              color: widget.cor,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 1.2)),
+                    ],
+                  ),
+                ),
+                Table(
               border: const TableBorder(
                 horizontalInside: BorderSide(color: _borda),
                 verticalInside: BorderSide(color: _borda),
@@ -3374,6 +3648,8 @@ class _EtapaConteudoState extends State<_EtapaConteudo> {
                         ),
                     ],
                   ),
+              ],
+                ),
               ],
             ),
           );

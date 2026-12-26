@@ -1,4 +1,4 @@
-// Internas e funcoes soltas convertidas do aplicativo real:
+// Internas e funcoes soltas convertidas do Vacatio real:
 // pages/ApresentacaoPlayer.tsx, rota /apresentacao/:id do livro, e
 // pages/OutrasNormasLista.tsx, rota /normas/:slug. Mesmo Supabase:
 // apresentacoes_narradas, apresentacao_slides, apresentacao_likes,

@@ -16,13 +16,7 @@ void main() {
     expect(flash, contains("titulo: 'Códigos'"));
     expect(flash, isNot(contains("titulo: 'Código Penal',\n                    sub:")));
     expect(flash, contains('_escolhaLeiFlashcards'));
-    // Regra 598: Questoes quebrada em parts da mesma biblioteca.
-    final questoes = [
-      'lib/questoes_prime_pagina.dart',
-      'lib/questoes_prime_pagina_apoio.dart',
-      'lib/questoes_prime_pagina_tela.dart',
-      'lib/questoes_prime_pagina_filtro.dart',
-    ].map((f) => File(f).readAsStringSync()).join('\n');
+    final questoes = File('lib/questoes_prime_pagina.dart').readAsStringSync();
     expect(questoes, contains('_escolhaLeiQuestoes'));
     expect(questoes, contains('_abrirTrilhaQuestao(area)'));
     final licoes = File('lib/licoes_estrutura.dart').readAsStringSync();
@@ -59,15 +53,7 @@ void main() {
     );
     expect(rotulosFlashcardPrime(materia).$1, 'TEMA');
     expect(rotulosFlashcardPrime(materia).$4, 'Reserva Legal');
-    // Regra 598: sessao quebrada em parts da mesma biblioteca.
-    final fonte = [
-      'lib/questoes_flashcards_prime.dart',
-      'lib/questoes_flashcards_prime_dados.dart',
-      'lib/questoes_flashcards_prime_gateway.dart',
-      'lib/questoes_flashcards_prime_componentes.dart',
-      'lib/questoes_flashcards_prime_tela_questoes.dart',
-      'lib/questoes_flashcards_prime_tela_flashcards.dart',
-    ].map((f) => File(f).readAsStringSync()).join('\n');
+    final fonte = File('lib/questoes_flashcards_prime.dart').readAsStringSync();
     expect(fonte, contains('Color(0xFF16A34A)'));
     expect(fonte, isNot(contains('Toque para virar')));
     expect(fonte, isNot(contains('Toque para voltar')));

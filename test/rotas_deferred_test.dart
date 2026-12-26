@@ -37,31 +37,20 @@ void main() {
         if (f.path.endsWith('.dart')) f.uri.pathSegments.last: f
     };
     final abertura = <String>{};
-    final partes = <String>{};
     final pilha = ['main.dart'];
     while (pilha.isNotEmpty) {
       final nome = pilha.removeLast();
       if (!abertura.add(nome)) continue;
       final texto = arquivos[nome]?.readAsStringSync() ?? '';
       for (final m in RegExp(
-              r"^(import|export|part) '([a-z0-9_]+\.dart)'([^;]*);",
+              r"^(?:import|export|part) '([a-z0-9_]+\.dart)'([^;]*);",
               multiLine: true)
           .allMatches(texto)) {
-        if ((m.group(3) ?? '').contains('deferred as')) continue;
-        if (arquivos.containsKey(m.group(2))) {
-          // Parte da mesma biblioteca, regra 598, nao e
-          // biblioteca nova na abertura.
-          if (m.group(1) == 'part') partes.add(m.group(2)!);
-          pilha.add(m.group(2)!);
-        }
+        if ((m.group(2) ?? '').contains('deferred as')) continue;
+        if (arquivos.containsKey(m.group(1))) pilha.add(m.group(1)!);
       }
     }
-    // Teto medido na build 176 erro 4: 80 arquivos, 79
-    // bibliotecas sem a parte catalogo_leis. O teto antigo de
-    // 74 nasceu errado no commit das regras 594 a 616, quando
-    // a abertura ja tinha 79 arquivos, sem nenhuma biblioteca
-    // deferred puxada de volta. Daqui para frente so encolhe.
-    expect(abertura.difference(partes).length, lessThanOrEqualTo(79),
+    expect(abertura.length, lessThanOrEqualTo(74),
         reason: 'abertura das levas deferred so encolhe');
     final deferredInternas = pesadas.toSet();
     for (final arquivo in Directory('lib').listSync().whereType<File>()) {

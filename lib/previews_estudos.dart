@@ -6,6 +6,8 @@
 import 'package:flutter/widget_previews.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'motion_cenas_estudos.dart';
+
 const _vermelho = Color(0xFFE61942);
 const _fundo = Color(0xFF181819);
 const _card = Color(0xFF2E3036);
@@ -215,5 +217,176 @@ Widget previewEstadoErro() {
         ),
       ),
     ),
+  );
+}
+
+// Cenas decorativas do flutter_motion_studio 0.5.0, fatia
+// decorativa de 2026-12-26. Preview isolado nao entra na
+// abertura do aplicativo, e cada preview mostra um componente
+// so, shader incluido, para conferir no PC sem pesar tela real.
+Widget _cenaMotion(Widget filho) {
+  return _moldura(
+    ClipRRect(
+      borderRadius: BorderRadius.circular(20),
+      child: SizedBox(height: 240, width: double.infinity, child: filho),
+    ),
+  );
+}
+
+@Preview(name: 'Aurora Motion', group: 'Cenas Motion', size: Size(390, 300))
+Widget previewAuroraMotion() {
+  return _cenaMotion(
+    const AuroraMotion(
+      filho: Center(
+        child: Text('Estudos Jurídicos',
+            style: TextStyle(color: Colors.white, fontSize: 22)),
+      ),
+    ),
+  );
+}
+
+@Preview(name: 'Fundo Seda Motion', group: 'Cenas Motion', size: Size(390, 300))
+Widget previewFundoSedaMotion() {
+  return _cenaMotion(const FundoSedaMotion());
+}
+
+@Preview(name: 'Amanhecer Motion', group: 'Cenas Motion', size: Size(390, 300))
+Widget previewAmanhecerMotion() {
+  return _cenaMotion(const AmanhecerMotion());
+}
+
+@Preview(name: 'Genesis Motion', group: 'Cenas Motion', size: Size(390, 300))
+Widget previewGenesisMotion() {
+  return _cenaMotion(
+    const ColoredBox(
+      color: Color(0xFF101418),
+      child: GenesisMotion(particulas: 1200),
+    ),
+  );
+}
+
+@Preview(
+    name: 'Figura Particulas Motion',
+    group: 'Cenas Motion',
+    size: Size(390, 300))
+Widget previewFiguraParticulasMotion() {
+  return _cenaMotion(
+    const ColoredBox(
+      color: Color(0xFF101418),
+      child: FiguraParticulasMotion(
+        figura: FiguraParticulasEstudos.texto('DIREITO'),
+        quantidade: 1400,
+        rotuloSemantico: 'Direito em particulas',
+      ),
+    ),
+  );
+}
+
+@Preview(name: 'Tinta Agua Motion', group: 'Cenas Motion', size: Size(390, 300))
+Widget previewTintaAguaMotion() {
+  return _cenaMotion(const TintaAguaMotion());
+}
+
+@Preview(
+    name: 'Curvas Nivel Motion', group: 'Cenas Motion', size: Size(390, 300))
+Widget previewCurvasNivelMotion() {
+  return _cenaMotion(const CurvasNivelMotion(mostrarPicos: false));
+}
+
+@Preview(name: 'Anel Texto Motion', group: 'Cenas Motion', size: Size(390, 300))
+Widget previewAnelTextoMotion() {
+  return _cenaMotion(
+    const ColoredBox(
+      color: Color(0xFF101418),
+      child: AnelTextoMotion(
+        'ESTUDOS JURIDICOS ',
+        estilo: TextStyle(color: Colors.white, fontSize: 30),
+        filho: Icon(Icons.balance_outlined, color: _vermelho, size: 54),
+      ),
+    ),
+  );
+}
+
+@Preview(
+    name: 'Globo Plasma Motion', group: 'Cenas Motion', size: Size(390, 300))
+Widget previewGloboPlasmaMotion() {
+  return _cenaMotion(
+    const ColoredBox(color: Color(0xFF101418), child: GloboPlasmaMotion()),
+  );
+}
+
+@Preview(
+    name: 'Globo Pontos Motion', group: 'Cenas Motion', size: Size(390, 300))
+Widget previewGloboPontosMotion() {
+  return _cenaMotion(
+    const ColoredBox(
+      color: Colors.white,
+      child: GloboPontosMotion(pontos: 1400, rotuloSemantico: 'Globo'),
+    ),
+  );
+}
+
+@Preview(
+    name: 'Caleidoscopio Motion', group: 'Cenas Motion', size: Size(390, 300))
+Widget previewCaleidoscopioMotion() {
+  return _cenaMotion(
+    const CaleidoscopioMotion(
+      filho: ColoredBox(
+        color: Color(0xFF7F1D1D),
+        child: Center(
+          child: Icon(Icons.balance_outlined, color: Colors.white, size: 64),
+        ),
+      ),
+    ),
+  );
+}
+
+@Preview(
+    name: 'Carta Abrindo Motion', group: 'Cenas Motion', size: Size(390, 340))
+Widget previewCartaAbrindoMotion() {
+  return _moldura(
+    const Center(
+      child: CartaAbrindoMotion(
+        aberta: true,
+        filho: Padding(
+          padding: EdgeInsets.all(20),
+          child: Text(
+            'Resumo do dia: artigo, ideia central e pegadinhas.',
+            style: TextStyle(color: Color(0xFF402B12), height: 1.4),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+@Preview(name: 'Cena Clima Motion', group: 'Cenas Motion', size: Size(390, 300))
+Widget previewCenaClimaMotion() {
+  return _cenaMotion(
+    const CenaClimaMotion(clima: ClimaEstudos.chuva, noite: true),
+  );
+}
+
+@Preview(
+    name: 'Flor Respiracao Motion',
+    group: 'Cenas Motion',
+    size: Size(390, 340))
+Widget previewFlorRespiracaoMotion() {
+  return _moldura(const Center(child: FlorRespiracaoMotion(tamanho: 220)));
+}
+
+@Preview(
+    name: 'Painel Letras Motion', group: 'Cenas Motion', size: Size(390, 220))
+Widget previewPainelLetrasMotion() {
+  return _moldura(
+    const Center(child: PainelLetrasMotion(texto: 'OAB 2026')),
+  );
+}
+
+@Preview(
+    name: 'Harpa Cordas Motion', group: 'Cenas Motion', size: Size(390, 300))
+Widget previewHarpaCordasMotion() {
+  return _cenaMotion(
+    const ColoredBox(color: Color(0xFF101418), child: HarpaCordasMotion()),
   );
 }

@@ -245,7 +245,11 @@ Deno.serve(async (req) => {
               data: { deep_link: "/planos", url: "/planos", tipo: "trial" },
               android: {
                 priority: "high",
-                notification: { channel_id: "estudos_juridicos_push" },
+                notification: {
+                    channel_id: "estudos_juridicos_push",
+                    icon: "ic_notificacao_balanca",
+                    color: "#DC2626",
+                  },
               },
               apns: { payload: { aps: { sound: "default" } } },
             },

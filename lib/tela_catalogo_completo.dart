@@ -46,6 +46,7 @@ import 'filmes_capas.dart';
 import 'icones_lei_pilulas.dart';
 import 'versao_app.dart';
 import 'main.dart';
+import 'motion_navegacao_estudos.dart';
 import 'rotas_deferred.dart';
 
 /// Ver todos do Explorar Catalogo: as 138 leis com busca, igual ao
@@ -78,7 +79,10 @@ class _TelaCatalogoCompletoState extends State<TelaCatalogoCompleto> {
         leading: Navigator.canPop(context)
             ? leadingBotaoVoltarEstudos(
                 onPressed: () => Navigator.maybePop(context))
-            : null,title: Text('Catálogo completo (${leis.length})')),
+            : null,title: ValoresAnimadosMotion(
+              valores: [leis.length.toDouble()],
+              construir: (context, valores) => Text(
+                  'Catálogo completo (${valores.first.round()})'))),
       body: Column(children: [
         Padding(
           padding:
@@ -211,10 +215,18 @@ class _TelaFavoritosArtigosState extends State<TelaFavoritosArtigos> {
           ? const Center(
               child: Padding(
                 padding: EdgeInsets.all(24),
-                child: Text(
-                    'Nenhum artigo favoritado ainda. Toque na estrela de um artigo para guardar aqui.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: corMutedTexto)),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  FormaMorfanteMotion(
+                    forma: FormaGeometricaMotion.estrela,
+                    tamanho: 56,
+                    cores: [Color(0xFF92400E), Color(0xFFF59E0B)],
+                  ),
+                  SizedBox(height: 12),
+                  Text(
+                      'Nenhum artigo favoritado ainda. Toque na estrela de um artigo para guardar aqui.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: corMutedTexto)),
+                ]),
               ),
             )
           : ListView.separated(

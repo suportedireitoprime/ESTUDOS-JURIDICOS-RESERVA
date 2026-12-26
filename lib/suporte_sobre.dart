@@ -25,6 +25,7 @@ import 'tema_estudos.dart'
 
 import 'auth_config.dart';
 import 'design_vacatio.dart' show voltarEstudos;
+import 'motion_cenas_estudos.dart';
 import 'rolagem_fluida.dart' show MarcaBarraFlutuanteEstudos;
 import 'suporte_chamados.dart' show TelaSuporteChamadosEstudos;
 
@@ -650,6 +651,15 @@ class _TelaSobreVacatioState extends State<TelaSobreVacatio> {
                                   fontSize: 14,
                                   color: corMutedTextoSuporte,
                                 ),
+                              ),
+                              const SizedBox(height: 8),
+                              // Fatia decorativa motion: floreio de
+                              // papel sob a marca, uma vez so.
+                              const FloreioMotion(
+                                visivel: true,
+                                estilo: EstiloFloreioEstudos.onda,
+                                cor: corPrincipalSuporte,
+                                tamanho: Size(200, 44),
                               ),
                             ],
                           ),

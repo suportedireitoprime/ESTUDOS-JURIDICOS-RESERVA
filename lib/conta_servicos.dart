@@ -29,7 +29,7 @@ class LembreteService {
       await _plugin.initialize(
         onDidReceiveNotificationResponse: tratarRespostaNotificacao,
         settings: const InitializationSettings(
-          android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+          android: AndroidInitializationSettings('@drawable/ic_notificacao_balanca'),
           // Sem pedir permissao ao inicializar: no iOS o
           // padrao do plugin pede alerta, selo e som na hora,
           // fora de contexto. Quem pede e pedirPermissao, no
@@ -155,6 +155,8 @@ class LembreteService {
           importance: Importance.low,
           priority: Priority.low,
           onlyAlertOnce: true,
+          icon: '@drawable/ic_notificacao_balanca',
+          color: Color(0xFFDC2626),
           ongoing: true,
           autoCancel: false,
           showProgress: true,
@@ -194,6 +196,8 @@ class LembreteService {
           importance: Importance.low,
           priority: Priority.low,
           onlyAlertOnce: true,
+          icon: '@drawable/ic_notificacao_balanca',
+          color: Color(0xFFDC2626),
         ),
       ),
     );
@@ -231,6 +235,8 @@ class LembreteService {
       channelDescription: 'Lembrete diário de estudo em Estudos Jurídicos',
       importance: Importance.high,
       priority: Priority.high,
+      icon: '@drawable/ic_notificacao_balanca',
+      color: Color(0xFFDC2626),
     ),
     iOS: DarwinNotificationDetails(),
   );

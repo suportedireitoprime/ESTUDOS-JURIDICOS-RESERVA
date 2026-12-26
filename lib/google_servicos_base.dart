@@ -329,7 +329,7 @@ class ServicosGoogleEstudos {
       await LembreteService.garantirCanais();
       await _notificacoes.initialize(
         settings: const InitializationSettings(
-          android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+          android: AndroidInitializationSettings('@drawable/ic_notificacao_balanca'),
           // Sem pedir permissao na abertura, regra 481: no
           // iOS o padrao do plugin pede ao inicializar. O
           // pedido fica no contexto, cadastro, conta ou play.

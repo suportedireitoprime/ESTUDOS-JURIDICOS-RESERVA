@@ -770,10 +770,14 @@ class TelaLeiSecaAudioDeferred extends StatelessWidget {
     this.leiSlugInicial,
     this.artigoInicial,
     this.leiNomeInicial,
+    this.faixaInicial,
+    this.faixaFinal,
   });
   final String? leiSlugInicial;
   final int? artigoInicial;
   final String? leiNomeInicial;
+  final int? faixaInicial;
+  final int? faixaFinal;
 
   @override
   Widget build(BuildContext context) {
@@ -784,6 +788,8 @@ class TelaLeiSecaAudioDeferred extends StatelessWidget {
         leiSlugInicial: leiSlugInicial,
         artigoInicial: artigoInicial,
         leiNomeInicial: leiNomeInicial,
+        faixaInicial: faixaInicial,
+        faixaFinal: faixaFinal,
       ),
     );
   }
@@ -2348,12 +2354,7 @@ Future<void> abrirBuscaUniversalEstudosDeferred(
 /// parte no toque, regra 484. Chamar ao tocar o audio e ao
 /// comecar a subir a folha, nunca aguardar no caminho.
 void precarregarTranscricaoPlayerEstudos() {
-  // Zona raiz igual a toda carga deferred deste arquivo:
-  // loadLibrary direto na zona de quem chamou prendia a
-  // conclusao e deixava timer zero pendente no teste da
-  // Biblioteca, build 176 erro 4.
-  unawaited(_carregarBibliotecaDeferred(player_transcricao.loadLibrary)
-      .catchError((Object _) {}));
+  unawaited(player_transcricao.loadLibrary().catchError((Object _) {}));
 }
 
 class SecaoTranscricaoPlayerEstudos extends StatelessWidget {
