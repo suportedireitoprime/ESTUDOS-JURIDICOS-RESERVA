@@ -309,7 +309,6 @@ void main() {
   testWidgets('avisos liga, exclui com confirmacao e cria pela folha',
       (tester) async {
     final semantica = tester.ensureSemantics();
-    addTearDown(semantica.dispose);
     telaGrande(tester);
     final fonte = FontePessoalFake()
       ..listaAvisos = [
@@ -326,6 +325,12 @@ void main() {
     expect(find.text('Prova da OAB'), findsOneWidget);
     expect(find.text('SEMANAL'), findsOneWidget);
 
+    // A entrada escalonada comeca com opacidade zero e o
+    // FadeTransition exclui a semantica nesse instante; o rotulo
+    // do interruptor so entra na arvore quando a entrada de
+    // 700ms termina.
+    await tester.pump(const Duration(milliseconds: 800));
+    expect(find.bySemanticsLabel('Desligar aviso'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('Desligar aviso'));
     await tester.pump();
     expect(fonte.chamadas, contains('alternarAviso:a1'));
@@ -334,26 +339,38 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Excluir este aviso?'), findsOneWidget);
     await tester.tap(find.text('Excluir').last);
-    await tester.pumpAndSettle();
+    // Sem pumpAndSettle daqui em diante: o estado vazio tem
+    // animacao idle em loop e nunca assenta.
+    await tester.pump(const Duration(milliseconds: 400));
     expect(fonte.chamadas, contains('excluirAviso:a1'));
     expect(find.text('Nenhum aviso agendado.'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Novo aviso'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Novo aviso'), findsOneWidget);
+    // A folha rola e o Criar nasce fora da tela.
+    await tester.ensureVisible(find.text('Criar'));
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.text('Criar'));
     await tester.pump();
     expect(find.text('Preencha título e data'), findsOneWidget);
     await tester.enterText(find.byType(TextField).first, 'Prazo');
+    await tester.ensureVisible(find.text('Data'));
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.text('Data'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.text('OK'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.ensureVisible(find.text('Diária'));
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.text('Diária'));
     await tester.pump();
+    await tester.ensureVisible(find.text('Criar'));
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.text('Criar'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(fonte.chamadas, contains('criarAviso:Prazo:diaria'));
+    semantica.dispose();
   });
 
   testWidgets('minhas leis agrupa, organiza e acrescenta', (tester) async {
