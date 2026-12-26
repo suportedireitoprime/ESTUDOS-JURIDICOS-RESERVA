@@ -37,7 +37,6 @@ import 'busca_universal.dart' hide TelaBuscaUniversal;
 import 'conteudo_remoto.dart';
 import 'deep_links.dart';
 import 'compartilhado.dart' hide TelaCompartilhadoVacatio;
-import 'explorar.dart';
 import 'inicio.dart';
 import 'pdf_abertura_progressiva.dart';
 import 'player_global.dart';
@@ -130,13 +129,6 @@ class TelaTodasFuncoes extends StatelessWidget {
     final rotas = <RotaCatalogoEstudos>[
       r(Icons.home_outlined, 'Início', '/', 'Início',
           abrir: (_) => const TelaLeis(inicio: true)),
-      r(Icons.explore_outlined, 'Explorar', '/explorar', 'Início',
-          oculta: true,
-          abrir: (c) => TelaExplorarVacatio(
-                onVoltar: () => Navigator.of(c).maybePop(),
-                abrirBiblioteca: (_) => VacatioNav.trocarAba?.call(3),
-                abrirAulas: (_) => VacatioNav.trocarAba?.call(2),
-              )),
       r(Icons.search, 'Buscar', '/buscar', 'Início',
           abrir: (_) => const TelaBuscaLeis()),
       r(Icons.auto_awesome_outlined, 'Busca universal', '/busca-universal',

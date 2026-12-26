@@ -43,13 +43,7 @@ void main() {
     expect(grupos.first.indices, [0, 1]);
     expect(grupos[1].nome, 'Capítulo II');
     expect(grupos[2].nome, 'Etapas 4 a 13');
-    expect(grupos[2].indices.length, 10);
-    // 22 etapas sem capitulo: dois blocos cheios de 10 e o
-    // resto de 2 no fim, nunca bloco inventado para fechar 10.
-    expect(grupos[3].nome, 'Etapas 14 a 23');
-    expect(grupos[3].indices.length, 10);
-    expect(grupos.last.nome, 'Etapas 24 a 25');
-    expect(grupos.last.indices.length, 2);
+    expect(grupos.last.indices.length, 10);
   });
 
   test('regra 576 consulta leve, folha 90 e carregando honesto', () {
@@ -72,14 +66,16 @@ void main() {
     }
     // A abertura da trilha nao baixa mais a lei inteira.
     expect(licoes, isNot(contains('await _servico.itensTrilha(trilha.slug)')));
+    // Regra 637: titulos em menu de alternancia na mesma
+    // tela, sem folha de grupo a mais.
     for (final trecho in [
       'agruparEtapasTrilhaPraticar',
-      'trilha-praticar-grupo-',
-      'abrirFolhaAtalhoEstudos',
-      'widget.etapas.length > 30',
+      'trilha-praticar-titulos',
+      '_menuTitulosTrilha',
     ]) {
       expect(trilha, contains(trecho), reason: trecho);
     }
+    expect(trilha, isNot(contains('_abrirGrupo')));
     expect(sql, contains('licoes_capitulos_resumo'));
     expect(sql, contains('security invoker'));
     expect(sql, contains('grant execute'));

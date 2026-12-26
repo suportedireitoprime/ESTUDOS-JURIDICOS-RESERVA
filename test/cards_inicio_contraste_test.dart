@@ -36,7 +36,7 @@ void main() {
   test('paletas dos cards do Inicio sem cor clara atras do titulo', () {
     final fontes = {
       'lib/inicio.dart': File('lib/inicio.dart').readAsStringSync(),
-      'lib/explorar.dart': File('lib/explorar.dart').readAsStringSync(),
+      'lib/secoes_inicio.dart': File('lib/secoes_inicio.dart').readAsStringSync(),
     };
     // Cores claras que confundiam com o titulo branco no print.
     const proibidas = [
@@ -49,7 +49,7 @@ void main() {
     ];
     for (final e in fontes.entries) {
       // So a parte dos cards: explorar tem cena desenhada depois.
-      final trecho = e.key.endsWith('explorar.dart')
+      final trecho = e.key.endsWith('secoes_inicio.dart')
           ? e.value.substring(0, e.value.indexOf('class _Cena'))
           : e.value;
       for (final cor in proibidas) {

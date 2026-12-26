@@ -4,8 +4,6 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:estudos_juridicos_flutter/conteudo_remoto.dart'
-    show CacheConteudoRemoto;
 import 'package:estudos_juridicos_flutter/pilulas.dart';
 import 'package:estudos_juridicos_flutter/player_global.dart';
 
@@ -91,21 +89,6 @@ FaixaPlayerGlobal faixa(String id) => FaixaPlayerGlobal(
   subtitulo: 'Pílulas',
   url: 'https://exemplo.invalid/$id.mp3',
 );
-
-/// O apoio semeia a chave antiga vade_mecum_artigos/<id>, mas a
-/// leitura atual usa vade_mecum_artigos_v2/<slugBanco>. Copiar
-/// para a chave nova, senao a tela nao acha artigo nenhum.
-Future<void> _semearCpNaChaveAtual() async {
-  await semearCacheLeisDoDisco(['cp']);
-  final artigos =
-      await CacheConteudoRemoto.lerJsonCache('vade_mecum_artigos/cp');
-  if (artigos != null) {
-    await CacheConteudoRemoto.gravarJsonCache(
-      'vade_mecum_artigos_v2/cp',
-      artigos,
-    );
-  }
-}
 
 void main() {
   group('player global', () {
@@ -301,7 +284,10 @@ void main() {
       }
       expect(soma, 131);
       expect(leisDaCategoriaPilulas('constituicoes'), isEmpty);
-      expect(leisDaCategoriaPilulas('codigos').map((l) => l.id), contains('cf88'));
+      expect(
+        leisDaCategoriaPilulas('codigos').map((l) => l.id),
+        contains('cf88'),
+      );
       expect(
         leisDaCategoriaPilulas('codigos').map((l) => l.id),
         containsAll(codigosPrincipaisPilulas),
@@ -357,82 +343,93 @@ void main() {
     });
   });
 
-  testWidgets('pilulas painel padrao aulas, atalhos folha, principais e catalogo', (
-    tester,
-  ) async {
-    SharedPreferences.setMockInitialValues({});
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final player = PlayerGlobalVacatio(motor: MotorFalso());
-    addTearDown(player.dispose);
+  testWidgets(
+    'pilulas painel padrao aulas, atalhos folha, principais e catalogo',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final player = PlayerGlobalVacatio(motor: MotorFalso());
+      addTearDown(player.dispose);
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: TelaPilulasVacatio(
-          player: player,
-          pessoais: PilulasPessoaisVacatio(sincronizar: false),
+      await tester.pumpWidget(
+        MaterialApp(
+          home: TelaPilulasVacatio(
+            player: player,
+            pessoais: PilulasPessoaisVacatio(sincronizar: false),
+          ),
         ),
-      ),
-    );
-    await tester.pump(const Duration(milliseconds: 100));
-
-    // Painel padrao do Aprenda em audio igual Aulas Interativas,
-    // ordem de Wesley em 2026-12-23: bordas arredondadas, busca
-    // encaixada atras do painel e atalhos Em Alta, Favoritos,
-    // Recentes e Desempenho, sem carrossel Em Alta na tela.
-    expect(find.byKey(const Key('pilulas-painel-padrao-aulas')),
-        findsOneWidget);
-    expect(find.text('Pílulas'), findsOneWidget);
-    expect(find.text('em áudio'), findsOneWidget);
-    expect(
-      find.text(
-        'Um artigo por vez, em áudio curto, para entender hoje e lembrar amanhã.',
-      ),
-      findsOneWidget,
-    );
-    expect(find.byKey(const Key('pilulas-busca-preta-padrao')),
-        findsOneWidget);
-    for (final atalho in ['Em Alta', 'Favoritos', 'Recentes', 'Desempenho']) {
-      expect(find.text(atalho), findsOneWidget);
-    }
-    expect(find.text('EM ALTA'), findsNothing);
-    expect(find.text('CÓDIGOS PRINCIPAIS'), findsOneWidget);
-    expect(find.text('EXPLORAR CATÁLOGO'), findsOneWidget);
-    expect(find.text('Mais no catálogo'), findsNothing);
-    expect(find.text('OUTROS CÓDIGOS'), findsNothing);
-    expect(find.byKey(const Key('miniplayer-global')), findsNothing);
-
-    // Em Alta real da conta: sem abertura registrada, folha
-    // honesta sem ranking fixo fingindo mais ouvidas.
-    await tester.tap(find.text('Em Alta'));
-    for (var i = 0; i < 6; i++) {
+      );
       await tester.pump(const Duration(milliseconds: 100));
-    }
-    expect(find.byKey(const Key('tela-atalho-aprenda-audio-pilulas-em-alta')),
-        findsOneWidget);
-    expect(
+
+      // Painel padrao do Aprenda em audio igual Aulas Interativas,
+      // ordem de Wesley em 2026-12-23: bordas arredondadas, busca
+      // encaixada atras do painel e atalhos Em Alta, Favoritos,
+      // Recentes e Desempenho, sem carrossel Em Alta na tela.
+      expect(
+        find.byKey(const Key('pilulas-painel-padrao-aulas')),
+        findsOneWidget,
+      );
+      expect(find.text('Pílulas'), findsOneWidget);
+      expect(find.text('em áudio'), findsOneWidget);
+      expect(
+        find.text(
+          'Um artigo por vez, em áudio curto, para entender hoje e lembrar amanhã.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('pilulas-busca-preta-padrao')),
+        findsOneWidget,
+      );
+      for (final atalho in ['Em Alta', 'Favoritos', 'Recentes', 'Desempenho']) {
+        expect(find.text(atalho), findsOneWidget);
+      }
+      expect(find.text('EM ALTA'), findsNothing);
+      expect(find.text('CÓDIGOS PRINCIPAIS'), findsOneWidget);
+      expect(find.text('EXPLORAR CATÁLOGO'), findsOneWidget);
+      expect(find.text('Mais no catálogo'), findsNothing);
+      expect(find.text('OUTROS CÓDIGOS'), findsNothing);
+      expect(find.byKey(const Key('miniplayer-global')), findsNothing);
+
+      // Em Alta real da conta: sem abertura registrada, folha
+      // honesta sem ranking fixo fingindo mais ouvidas.
+      await tester.tap(find.text('Em Alta'));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(
+        find.byKey(const Key('tela-atalho-aprenda-audio-pilulas-em-alta')),
+        findsOneWidget,
+      );
+      expect(
         find.textContaining('Ainda sem pílulas ouvidas registradas'),
-        findsOneWidget);
-    expect(find.text('Art. 5º · Territorialidade'), findsNothing);
-    await tester.tap(
-        find.byKey(const Key('voltar-tela-atalho-pilulas-em-alta')));
-    for (var i = 0; i < 6; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-    expect(find.byKey(const Key('tela-atalho-aprenda-audio-pilulas-em-alta')),
-        findsNothing);
+        findsOneWidget,
+      );
+      expect(find.text('Art. 5º · Territorialidade'), findsNothing);
+      await tester.tap(
+        find.byKey(const Key('voltar-tela-atalho-pilulas-em-alta')),
+      );
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(
+        find.byKey(const Key('tela-atalho-aprenda-audio-pilulas-em-alta')),
+        findsNothing,
+      );
 
-    await tester.enterText(
-      find.byKey(const Key('pilulas-busca-preta-padrao')),
-      'consolidacao',
-    );
-    await tester.pump();
-    expect(find.text('CÓDIGOS PRINCIPAIS'), findsNothing);
-    expect(find.text('Consolidação das Leis do Trabalho'), findsWidgets);
+      await tester.enterText(
+        find.byKey(const Key('pilulas-busca-preta-padrao')),
+        'consolidacao',
+      );
+      await tester.pump();
+      expect(find.text('CÓDIGOS PRINCIPAIS'), findsNothing);
+      expect(find.text('Consolidação das Leis do Trabalho'), findsWidgets);
 
-    await tester.pumpWidget(const SizedBox.shrink());
-  });
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 
   testWidgets(
     'tocar artigo abre folha com Cornell e fechar mantem miniplayer tocando',
@@ -444,7 +441,7 @@ void main() {
       final motor = MotorFalso();
       final player = PlayerGlobalVacatio(motor: motor);
       // Lei fora da build: cache semeado com o original do disco.
-      await tester.runAsync(_semearCpNaChaveAtual);
+      await tester.runAsync(() => semearCacheLeisDoDisco(['cp']));
       addTearDown(player.dispose);
 
       // Com o overlay global junto, igual ao aplicativo real: a tela
@@ -472,15 +469,6 @@ void main() {
       expect(find.text('Código Penal'), findsWidgets);
       expect(find.text('Títulos'), findsOneWidget);
       final linhaArtigo5 = find.text('Art. 5º · Territorialidade');
-      // Artigos carregam do cache fora do relogio falso: esperar
-      // a linha nascer, com teto, antes de rolar ate ela.
-      for (var i = 0; i < 20 && linhaArtigo5.evaluate().isEmpty; i++) {
-        await tester.runAsync(
-          () async => Future<void>.delayed(const Duration(milliseconds: 100)),
-        );
-        await tester.pump();
-      }
-      expect(linhaArtigo5, findsOneWidget);
       await tester.scrollUntilVisible(
         linhaArtigo5,
         120,
@@ -571,77 +559,41 @@ void main() {
     },
   );
 
-  testWidgets(
-    'folha da lei com barra, Todos Concluidos Favoritos e progresso da conta',
-    (tester) async {
-      SharedPreferences.setMockInitialValues({
-        'estruturas_progresso_pilulas':
-            '{"cp:5":{"percentual":100,"concluida":true,"favorito":true,"aberturas":3}}',
-      });
-      tester.view.physicalSize = const Size(500, 844);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      final player = PlayerGlobalVacatio(motor: MotorFalso());
-      addTearDown(player.dispose);
-      await tester.runAsync(_semearCpNaChaveAtual);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: TelaPilulasVacatio(
-            player: player,
-            pessoais: PilulasPessoaisVacatio(sincronizar: false),
-            leiInicialId: 'cp',
-          ),
+  testWidgets('sem Estrutura da lei e com Ver metas, regra 634', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'estruturas_progresso_pilulas': '{"cp:5":{"percentual":100,"concluida":true,"favorito":true,"aberturas":3}}',
+    });
+    tester.view.physicalSize = const Size(500, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final player = PlayerGlobalVacatio(motor: MotorFalso());
+    addTearDown(player.dispose);
+    await tester.runAsync(() => semearCacheLeisDoDisco(['cp']));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: TelaPilulasVacatio(
+          player: player,
+          pessoais: PilulasPessoaisVacatio(sincronizar: false),
+          leiInicialId: 'cp',
         ),
-      );
-      await tester.runAsync(
-        () async => Future<void>.delayed(const Duration(milliseconds: 300)),
-      );
-      await tester.pump();
-      expect(find.byKey(const Key('pilulas-progresso-lei-cp')), findsOneWidget);
-      expect(find.text('1 de 10 pílulas concluídas nesta lei'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('pilulas-folha-lei-cp')));
-      // A folha espera os artigos do cache (disco real) antes de
-      // subir: alternar relogio real e quadro, com teto.
-      for (var i = 0;
-          i < 20 &&
-              find
-                  .byKey(const Key('estrutura-folha-pilulas'))
-                  .evaluate()
-                  .isEmpty;
-          i++) {
-        await tester.runAsync(
-          () async => Future<void>.delayed(const Duration(milliseconds: 100)),
-        );
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-      expect(find.byKey(const Key('estrutura-folha-pilulas')), findsOneWidget);
-      for (final rotulo in ['Todos', 'Concluídos', 'Favoritos']) {
-        expect(find.text(rotulo), findsOneWidget, reason: rotulo);
-      }
-      expect(find.byKey(const Key('estrutura-busca')), findsOneWidget);
-      expect(find.byKey(const Key('estrutura-geral-barra')), findsOneWidget);
-      // A folha ainda esta subindo quando a chave nasce: esperar
-      // o chip entrar na tela, senao o toque acerta fora dela.
-      for (var i = 0;
-          i < 20 &&
-              tester
-                      .getCenter(
-                          find.byKey(const Key('estrutura-filtro-concluidos')))
-                      .dy >
-                  800;
-          i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-      await tester.tap(find.byKey(const Key('estrutura-filtro-concluidos')));
-      await tester.pump(const Duration(milliseconds: 200));
-      expect(
-        find.descendant(
-          of: find.byKey(const Key('estrutura-folha-pilulas')),
-          matching: find.textContaining('Territorialidade'),
-        ),
-        findsOneWidget,
-      );
-      await tester.pumpWidget(const SizedBox.shrink());
-    },
-  );
+      ),
+    );
+    await tester.runAsync(
+      () async => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+    await tester.pump();
+    expect(find.byKey(const Key('pilulas-progresso-lei-cp')), findsOneWidget);
+    expect(find.textContaining('Você ouviu 1 de 10 pílulas'), findsOneWidget);
+    expect(find.text('Estrutura da lei'), findsNothing);
+    expect(find.byKey(const Key('pilulas-folha-lei-cp')), findsNothing);
+    await tester.tap(find.byKey(const Key('pilulas-metas-lei-cp')));
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('Metas'), findsOneWidget);
+    expect(find.text('Pílulas escutadas'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 }

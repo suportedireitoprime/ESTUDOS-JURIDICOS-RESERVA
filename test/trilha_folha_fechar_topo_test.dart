@@ -33,12 +33,10 @@ void main() {
     ]) {
       expect(licoes, contains(trecho), reason: trecho);
     }
-    for (final trecho in [
-      'trilha-praticar-fechar',
-      'trilha-praticar-voltar-topo',
-      '_aoRolar',
-    ]) {
+    // Regra 637 substitui o fechar da Trilhas: so o voltar.
+    for (final trecho in ['trilha-praticar-voltar-topo', '_aoRolar']) {
       expect(trilha, contains(trecho), reason: trecho);
     }
+    expect(trilha, isNot(contains('trilha-praticar-fechar')));
   });
 }

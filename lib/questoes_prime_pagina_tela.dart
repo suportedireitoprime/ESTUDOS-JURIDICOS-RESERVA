@@ -1,4 +1,6 @@
-// Parte de questoes_prime_pagina.dart, regra 598, mesma biblioteca.
+// Parte de questoes_prime_pagina.dart, regra 598: arquivo gigante quebrado por
+// tela, lista, player e dados, mesma biblioteca, sem mudar
+// comportamento. Nao importar direto, importar questoes_prime_pagina.dart.
 
 part of 'questoes_prime_pagina.dart';
 
@@ -1442,6 +1444,10 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
     VoidCallback? onTapCard,
     String? tituloLei,
     bool compacto = false,
+    // Regra 637: nas categorias, Codigos, Estatutos e
+    // irmas, o botao e Acessar e abre a lei nos titulos,
+    // nao Continuar praticando direto.
+    bool acessarTitulos = false,
   }) {
     final total = _i(area['total'] ?? area['total_questoes']);
     final respondidas = _i(area['respondidas']);
@@ -1462,10 +1468,8 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
           ? '${_fmt(respondidas)} respondidas · total aguardando banco'
           : 'Progresso aguardando banco',
       percentual: total > 0 || respondidas == 0 ? '$percentual%' : '-%',
-      chavePercentual: Key(
-          'questoes-progresso-percentual-${_chaveArea(nome)}${compacto ? '-lei' : ''}'),
-      chaveBarra: Key(
-          'questoes-progresso-${_chaveArea(nome)}${compacto ? '-lei' : ''}'),
+      chavePercentual: Key('questoes-progresso-percentual-${_chaveArea(nome)}'),
+      chaveBarra: Key('questoes-progresso-${_chaveArea(nome)}'),
       fracao: fracao,
       semanticaProgresso: total > 0
           ? 'Progresso em $nome: $respondidas de $total questões respondidas, $percentual por cento'
@@ -1473,17 +1477,22 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
           ? 'Progresso em $nome: $respondidas questões respondidas, total aguardando dados do banco'
           : 'Progresso em $nome: 0 por cento, aguardando dados do banco',
       onTap: onTapCard ?? () => _modalAreaQuestao(area),
-      acao: _botaoAreaQuestao(area, compacto: compacto),
+      acao: _botaoAreaQuestao(area, acessarTitulos: acessarTitulos),
     );
   }
 
   // Acao da lista de areas no padrao unico, regra 538: pilula na
   // cor da funcao, rotulo nascendo do progresso real.
-  Widget _botaoAreaQuestao(Map<String, dynamic> area, {bool compacto = false}) {
+  Widget _botaoAreaQuestao(
+    Map<String, dynamic> area, {
+    bool acessarTitulos = false,
+  }) {
     final nome = _s(area['area'] ?? area['disciplina']);
     final total = _i(area['total'] ?? area['total_questoes']);
     final respondidas = _i(area['respondidas']);
-    final rotulo = total > 0 && respondidas >= total
+    final rotulo = acessarTitulos
+        ? 'Acessar'
+        : total > 0 && respondidas >= total
         ? 'Revisar'
         : respondidas > 0
         ? 'Continuar'
@@ -1491,12 +1500,15 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
     // Botao da lista pratica direto em 1 toque, regra 553. Tocar no
     // card continua abrindo Trilhas ou Filtro, no maximo 2 cliques.
     return BotaoAreaPraticarEstudos(
-      key: Key(
-          'questoes-area-iniciar-${_chaveArea(nome)}${compacto ? '-lei' : ''}'),
+      key: Key('questoes-area-iniciar-${_chaveArea(nome)}'),
       rotulo: rotulo,
       cor: corQuestoesEstudos,
       onTap: () {
         if (_abrindo) return;
+        if (acessarTitulos) {
+          _abrirTrilhaQuestao(area);
+          return;
+        }
         _praticar(
           FiltroQuestoesPrime(
             disciplinas: [nome],
@@ -1707,6 +1719,7 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
               _cardAreaQuestao(
                 area,
                 onTapCard: () => _abrirTrilhaQuestao(area),
+                acessarTitulos: true,
               ),
               const SizedBox(height: respiroItemPraticarEstudos),
             ],

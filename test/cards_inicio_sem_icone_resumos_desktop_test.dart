@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('cards do Inicio sem icone branco no canto regra 619', () {
     for (final arquivo in [
-      'lib/explorar.dart',
+      'lib/secoes_inicio.dart',
       'lib/inicio.dart',
       'lib/ferramentas_carrossel.dart',
     ]) {

@@ -40,7 +40,7 @@ void main() {
         reason: 'import duplicado voltou');
     for (final morto in [
       "import 'inicio.dart';",
-      "import 'explorar.dart';",
+      "import 'secoes_inicio.dart';",
       "import 'login.dart';",
       "import 'onboarding.dart';",
       "import 'splash.dart';",

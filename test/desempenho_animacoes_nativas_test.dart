@@ -63,13 +63,9 @@ void main() {
     // TickerMode e MediaQuery nesse callback, fora de build e
     // didChangeDependencies. Cache lido em didChangeDependencies
     // e callback so usa campo, igual cenas ja corrigidas.
-    // Regra 598: o carrossel de Ferramentas saiu de
-    // explorar.dart para ferramentas_carrossel.dart e o
-    // sincronizador dele se chama _sincronizarAnimacoes,
-    // sem parametro. A trava segue o codigo real.
     for (final caminho in [
       'lib/design_vacatio.dart',
-      'lib/ferramentas_carrossel.dart',
+      'lib/secoes_inicio.dart',
       'lib/biblioteca.dart',
       'lib/boletins.dart',
       'lib/busca_buraco_negro.dart',
@@ -78,20 +74,14 @@ void main() {
     ]) {
       final fonte = File(caminho).readAsStringSync();
       final sincronizadores = RegExp(
-        r'void _sincronizar(?:Ken|Fluxo|Animacoes)?\((?:\[bool\? visivel\])?\) \{([\s\S]*?)\n  \}',
+        r'void _sincronizar(?:Ken|Fluxo)?\(\[bool\? visivel\]\) \{([\s\S]*?)\n  \}',
       ).allMatches(fonte);
       expect(sincronizadores, isNotEmpty, reason: caminho);
       for (final trecho in sincronizadores) {
         expect(trecho.group(1), isNot(contains('context')), reason: caminho);
       }
     }
-    // Regra 587: card do Inicio parado, sem animacao de
-    // pressao. O _pressionar antigo saiu junto com o
-    // controlador, entao nao ha callback para ler
-    // dependencia herdada fora de hora.
     final card = File('lib/card_animacao_elegante.dart').readAsStringSync();
-    expect(card, isNot(contains('_pressionar')));
-    expect(card, isNot(contains('AnimationController')));
-    expect(card, contains('Widget build(BuildContext context) => child;'));
+    expect(card, contains('void _pressionar(bool valor) {\n    if (_reduzirMovimento)'));
   });
 }

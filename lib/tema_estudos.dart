@@ -264,3 +264,224 @@ class RelogioCompartilhadoEstudos {
     _reagendar();
   }
 }
+
+/// Regra 638: desempenho padronizado, ordem de Wesley em
+/// 2026-12-25 as 18:51. Todas as funcoes de desempenho aparecem
+/// em lista igual as materias das Aulas, icone solto colorido sem
+/// quadrado atras, titulo inteiro, detalhe, valor a direita e
+/// barra de progresso. No topo, menu de alternancia unico:
+/// Estatisticas em lista a esquerda e Graficos a direita, a
+/// pessoa alterna entre os dois jeitos de ver o mesmo numero
+/// real, sem inventar dado. Componente unico usado na tela de
+/// estatisticas da pessoa, na tela de desempenho do Inicio e no
+/// desempenho de Questoes, Flashcards e Licoes.
+enum ModoDesempenhoEstudos { lista, graficos }
+
+class AlternanciaDesempenhoEstudos extends StatelessWidget {
+  const AlternanciaDesempenhoEstudos({
+    super.key,
+    required this.modo,
+    required this.onChanged,
+    this.cor = corPrincipal,
+  });
+
+  final ModoDesempenhoEstudos modo;
+  final ValueChanged<ModoDesempenhoEstudos> onChanged;
+  final Color cor;
+
+  @override
+  Widget build(BuildContext context) {
+    final graficos = modo == ModoDesempenhoEstudos.graficos;
+    return Container(
+      key: const Key('desempenho-alternancia'),
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: corSuperficieLista,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: corBordaLista),
+      ),
+      child: Stack(children: [
+        Positioned.fill(
+          child: AnimatedAlign(
+            duration: const Duration(milliseconds: 260),
+            curve: Curves.easeOutCubic,
+            alignment:
+                graficos ? Alignment.centerRight : Alignment.centerLeft,
+            child: FractionallySizedBox(
+              widthFactor: .5,
+              heightFactor: 1,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: cor,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+            ),
+          ),
+        ),
+        Row(children: [
+          _opcao(
+            chave: const Key('desempenho-alternancia-lista'),
+            icone: Icons.view_list_outlined,
+            rotulo: 'Estatísticas',
+            selecionado: !graficos,
+            onTap: () => onChanged(ModoDesempenhoEstudos.lista),
+          ),
+          _opcao(
+            chave: const Key('desempenho-alternancia-graficos'),
+            icone: Icons.bar_chart_outlined,
+            rotulo: 'Gráficos',
+            selecionado: graficos,
+            onTap: () => onChanged(ModoDesempenhoEstudos.graficos),
+          ),
+        ]),
+      ]),
+    );
+  }
+
+  Widget _opcao({
+    required Key chave,
+    required IconData icone,
+    required String rotulo,
+    required bool selecionado,
+    required VoidCallback onTap,
+  }) =>
+      Expanded(
+        child: Semantics(
+          button: true,
+          selected: selecionado,
+          label: rotulo,
+          child: InkWell(
+            key: chave,
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(999),
+            child: SizedBox(
+              height: 48,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icone,
+                      size: 19,
+                      color: selecionado ? Colors.white : corMutedTexto),
+                  const SizedBox(width: 7),
+                  Flexible(
+                    child: Text(
+                      rotulo,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: selecionado ? Colors.white : corMutedTexto,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+/// Linha de funcao de desempenho em lista, igual a lista de
+/// materias das Aulas: icone solto na cor da funcao, titulo,
+/// detalhe embaixo, valor a direita, barra inteira e seta so
+/// quando tocar abre detalhe de verdade.
+class LinhaDesempenhoEstudos extends StatelessWidget {
+  const LinhaDesempenhoEstudos({
+    super.key,
+    required this.icone,
+    required this.cor,
+    required this.titulo,
+    this.detalhe = '',
+    this.valor = '',
+    this.fracao,
+    this.onTap,
+  });
+
+  final IconData icone;
+  final Color cor;
+  final String titulo;
+  final String detalhe;
+  final String valor;
+  final double? fracao;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final conteudo = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(icone, color: cor, size: 30),
+          const SizedBox(width: 13),
+          Expanded(
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(titulo,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          color: corTexto,
+                          fontSize: 15.5,
+                          height: 1.25,
+                          fontWeight: FontWeight.w400)),
+                  if (detalhe.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(detalhe,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            color: corMutedTexto,
+                            fontSize: 12.5,
+                            height: 1.3,
+                            fontWeight: FontWeight.w400)),
+                  ],
+                ]),
+          ),
+          if (valor.isNotEmpty) ...[
+            const SizedBox(width: 10),
+            Text(valor,
+                maxLines: 1,
+                style: const TextStyle(
+                    color: corTexto,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w400)),
+          ],
+          if (onTap != null) ...[
+            const SizedBox(width: 4),
+            const Icon(Icons.chevron_right, color: corMutedTexto, size: 20),
+          ],
+        ]),
+        if (fracao != null) ...[
+          const SizedBox(height: 11),
+          LinearProgressIndicator(
+            value: fracao!.clamp(0.0, 1.0),
+            minHeight: 7,
+            backgroundColor: Colors.white.withValues(alpha: .08),
+            valueColor: AlwaysStoppedAnimation(cor),
+            borderRadius: BorderRadius.circular(999),
+          ),
+        ],
+      ]),
+    );
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: corSuperficieLista,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: corBordaLista),
+      ),
+      child: onTap == null
+          ? conteudo
+          : Material(
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(16),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(onTap: onTap, child: conteudo),
+            ),
+    );
+  }
+}

@@ -9,10 +9,8 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'folha_atalho_estudos.dart';
 import 'praticar_padrao_estudos.dart'
     show
-        BotaoFecharVermelhoFlutuanteEstudos,
         BotaoVoltarTopoFlutuanteEstudos,
         limiteVoltarTopoTrilhaEstudos;
 import 'tema_estudos.dart';
@@ -126,12 +124,17 @@ class _TelaTrilhaPraticarState extends State<TelaTrilhaPraticar> {
   Map<String, ResultadoEtapaTrilha> _resultados = const {};
   bool _abrindo = false;
   String _busca = '';
+  final _buscaCtrl = TextEditingController();
   final _rolagem = ScrollController();
   bool _mostrarTopo = false;
+  // Regra 637: grupo do menu de alternancia dos titulos,
+  // igual as Pilulas, sem abrir folha a mais.
+  int _grupoSelecionado = 0;
 
   @override
   void dispose() {
     _rolagem.dispose();
+    _buscaCtrl.dispose();
     super.dispose();
   }
 
@@ -263,7 +266,7 @@ class _TelaTrilhaPraticarState extends State<TelaTrilhaPraticar> {
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
               children: [
                 Padding(
-                  padding: const EdgeInsets.only(right: 60),
+                  padding: EdgeInsets.zero,
                   child: Text(
                     widget.subtitulo,
                     style: const TextStyle(
@@ -358,6 +361,7 @@ class _TelaTrilhaPraticarState extends State<TelaTrilhaPraticar> {
                   const SizedBox(height: 12),
                   TextField(
                     key: const Key('trilha-praticar-busca'),
+                    controller: _buscaCtrl,
                     style: const TextStyle(color: Colors.white),
                     decoration: InputDecoration(
                       hintText: 'Buscar artigo, capítulo ou assunto',
@@ -387,55 +391,87 @@ class _TelaTrilhaPraticarState extends State<TelaTrilhaPraticar> {
                       style: TextStyle(color: corMutedTexto),
                     ),
                   ),
-                // Regra 575: trilha grande mostra primeiro os
-                // capitulos, tocar abre as etapas do capitulo em
-                // folha de 90%. Trilha curta segue a lista direta.
-                if (widget.etapas.length > 30)
-                  for (final grupo in agruparEtapasTrilhaPraticar(
-                    widget.etapas,
-                  ))
-                    if (_busca.isEmpty ||
-                        grupo.nome.toLowerCase().contains(_busca) ||
-                        grupo.indices.any(
-                          (i) =>
-                              widget.etapas[i].titulo.toLowerCase().contains(
-                                _busca,
-                              ) ||
-                              widget.etapas[i].subtitulo.toLowerCase().contains(
-                                _busca,
-                              ),
-                        ))
-                      _cartaoGrupo(grupo),
-                if (widget.etapas.length <= 30)
-                  for (var i = 0; i < widget.etapas.length; i++)
-                    if (_busca.isEmpty ||
+                // Regra 637, ordem de Wesley em 2026-12-25 as
+                // 18:50: menu de alternancia igual ao das
+                // Pilulas com os titulos, Titulo I com todas as
+                // questoes daquele titulo na mesma tela, sem
+                // abrir folha a mais, alternando elegante.
+                // Busca atravessa todos os titulos.
+                Builder(
+                  builder: (context) {
+                    final grupos = agruparEtapasTrilhaPraticar(
+                      widget.etapas,
+                    );
+                    if (grupos.isEmpty) return const SizedBox.shrink();
+                    final selecionado = _grupoSelecionado.clamp(
+                      0,
+                      grupos.length - 1,
+                    );
+                    bool combina(int i) =>
+                        _busca.isEmpty ||
                         widget.etapas[i].titulo.toLowerCase().contains(
                           _busca,
                         ) ||
-                        widget.etapas[i].capituloTexto.toLowerCase().contains(
-                          _busca,
-                        ) ||
+                        widget.etapas[i].capituloTexto
+                            .toLowerCase()
+                            .contains(_busca) ||
                         widget.etapas[i].subtitulo.toLowerCase().contains(
                           _busca,
-                        )) ...[
-                      if (widget.etapas[i].capituloTexto.isNotEmpty &&
-                          (i == 0 ||
-                              widget.etapas[i - 1].capituloTexto !=
-                                  widget.etapas[i].capituloTexto))
-                        _faixaCapitulo(i, widget.etapas[i].capituloTexto),
-                      _etapa(i, widget.etapas[i]),
-                    ],
+                        );
+                    final indices = _busca.isNotEmpty
+                        ? [
+                            for (var i = 0; i < widget.etapas.length; i++)
+                              if (combina(i)) i,
+                          ]
+                        : grupos[selecionado].indices;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (grupos.length > 1) ...[
+                          _menuTitulosTrilha(grupos, selecionado),
+                          const SizedBox(height: 16),
+                        ],
+                        if (_busca.isEmpty && grupos.length > 1) ...[
+                          Text(
+                            grupos[selecionado].nome,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w400,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                        for (final i in indices) ...[
+                          if (_busca.isNotEmpty &&
+                              widget.etapas[i].capituloTexto.isNotEmpty &&
+                              (i == indices.first ||
+                                  widget.etapas[i - 1].capituloTexto !=
+                                      widget.etapas[i].capituloTexto))
+                            _faixaCapitulo(
+                              i,
+                              widget.etapas[i].capituloTexto,
+                            ),
+                          _etapa(i, widget.etapas[i]),
+                        ],
+                        if (indices.isEmpty)
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 24),
+                            child: Text(
+                              'Nada encontrado nesta busca.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: corMutedTexto),
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
               ],
             ),
           ),
-          Positioned(
-            top: 8,
-            right: 16,
-            child: BotaoFecharVermelhoFlutuanteEstudos(
-              key: const Key('trilha-praticar-fechar'),
-              onPressed: () => Navigator.maybePop(context),
-            ),
-          ),
+          // Regra 637: sem botao fechar X a direita, so o
+          // voltar a esquerda, ordem de Wesley em 2026-12-25.
           Positioned(
             right: 16,
             bottom: 20,
@@ -454,145 +490,114 @@ class _TelaTrilhaPraticarState extends State<TelaTrilhaPraticar> {
     );
   }
 
-  /// Card do capitulo na trilha grande, regra 576: nome,
-  /// faixa de etapas, contagem, estrelas e progresso. Tocar
-  /// abre folha de baixo para cima ate 90% com as etapas dele.
-  Widget _cartaoGrupo(GrupoEtapasTrilhaPraticar grupo) {
-    var total = 0;
-    var feitos = 0;
-    var acertos = 0;
-    for (final i in grupo.indices) {
-      final etapa = widget.etapas[i];
-      total += etapa.total;
-      final r = _resultados[etapa.id];
-      if (r != null) {
-        feitos += r.feitos.clamp(0, etapa.total);
-        acertos += r.acertos;
-      }
-    }
-    final pct = total == 0 ? 0 : (feitos * 100 / total).round();
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Material(
-        color: corFundoPraticar,
-        borderRadius: BorderRadius.circular(18),
-        child: InkWell(
-          key: Key('trilha-praticar-grupo-${grupo.indices.first}'),
-          borderRadius: BorderRadius.circular(18),
-          onTap: () => unawaited(_abrirGrupo(grupo)),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: 42,
-                      height: 42,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            widget.cor,
-                            Color.lerp(widget.cor, Colors.black, .35)!,
+  /// Menu de alternancia dos titulos, regra 637: mesmo
+  /// desenho das Pilulas, card de 140 com Titulo I, Titulo
+  /// II dentro e a faixa de questoes pequena, nome completo
+  /// fora do card, carrossel sangrando ate as bordas.
+  Widget _menuTitulosTrilha(
+    List<GrupoEtapasTrilhaPraticar> grupos,
+    int selecionado,
+  ) {
+    String rotuloCurto(String nome) =>
+        RegExp(
+          r'^(t[ií]tulo|cap[ií]tulo)\s+[ivxlcdm0-9]+',
+          caseSensitive: false,
+        ).firstMatch(nome)?.group(0) ??
+        nome;
+    return SizedBox(
+      height: 76,
+      child: OverflowBox(
+        alignment: Alignment.centerLeft,
+        minWidth: 0,
+        maxWidth: MediaQuery.sizeOf(context).width,
+        child: Transform.translate(
+          offset: const Offset(-16, 0),
+          child: SizedBox(
+            width: MediaQuery.sizeOf(context).width,
+            child: ListView.separated(
+              key: const Key('trilha-praticar-titulos'),
+              scrollDirection: Axis.horizontal,
+              cacheExtent: 180,
+              padding: const EdgeInsets.only(left: 16, right: 16),
+              itemCount: grupos.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 10),
+              itemBuilder: (context, g) {
+                final grupo = grupos[g];
+                final ativo = g == selecionado && _busca.isEmpty;
+                final total = grupo.indices.fold<int>(
+                  0,
+                  (t, i) => t + widget.etapas[i].total,
+                );
+                return SizedBox(
+                  width: 140,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      key: Key('trilha-praticar-titulo-$g'),
+                      borderRadius: BorderRadius.circular(16),
+                      onTap: () => setState(() {
+                        _grupoSelecionado = g;
+                        _busca = '';
+                        _buscaCtrl.clear();
+                      }),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          gradient: ativo
+                              ? LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                    widget.cor,
+                                    Color.lerp(widget.cor, Colors.black, .28)!,
+                                  ],
+                                )
+                              : null,
+                          color: ativo
+                              ? null
+                              : Colors.white.withValues(
+                                  alpha: g.isEven ? .055 : .02,
+                                ),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                rotuloCurto(grupo.nome),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w400,
+                                  height: 1.2,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              '$total ${widget.rotuloItem}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: .7),
+                                fontSize: 11,
+                                fontWeight: FontWeight.w400,
+                              ),
+                            ),
                           ],
                         ),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Text(
-                        '${grupo.indices.first + 1}',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w400,
-                        ),
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            grupo.nome,
-                            softWrap: true,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 15.5,
-                              fontWeight: FontWeight.w400,
-                              height: 1.3,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Etapas ${grupo.indices.first + 1} a ${grupo.indices.last + 1} · $total ${widget.rotuloItem}',
-                            style: const TextStyle(
-                              color: corMutedTexto,
-                              fontSize: 12.5,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        _estrelas(estrelasEtapaTrilha(feitos, acertos)),
-                        const SizedBox(height: 2),
-                        Text(
-                          '$pct%',
-                          style: const TextStyle(
-                            color: corMutedTexto,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const Icon(Icons.chevron_right, color: corMutedTexto),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                LinearProgressIndicator(
-                  value: total == 0 ? 0 : feitos / total,
-                  color: widget.cor,
-                  backgroundColor: corBordaPraticar,
-                  minHeight: 6,
-                  borderRadius: BorderRadius.circular(99),
-                ),
-              ],
+                  ),
+                );
+              },
             ),
           ),
         ),
       ),
     );
-  }
-
-  Future<void> _abrirGrupo(GrupoEtapasTrilhaPraticar grupo) async {
-    await abrirFolhaAtalhoEstudos(
-      context,
-      builder: (contextoFolha) => StatefulBuilder(
-        builder: (contexto, setFolha) => ListView(
-          key: Key('trilha-praticar-grupo-folha-${grupo.indices.first}'),
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
-          children: [
-            _faixaCapitulo(grupo.indices.first, grupo.nome),
-            for (final i in grupo.indices)
-              _etapa(
-                i,
-                widget.etapas[i],
-                onDepois: () {
-                  if (contexto.mounted) setFolha(() {});
-                  if (mounted) setState(() {});
-                },
-              ),
-          ],
-        ),
-      ),
-    );
-    if (mounted) setState(() {});
   }
 
   /// Faixa do capitulo, regra 568: cita o capitulo de forma

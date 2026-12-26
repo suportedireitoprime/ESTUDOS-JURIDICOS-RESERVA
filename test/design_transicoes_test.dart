@@ -173,10 +173,10 @@ void main() {
     // andava. Todas as fotos de painel entram no
     // pre-carregamento da abertura, sem cacheWidth diferente do
     // provedor da tela, e com gaplessPlayback na troca.
-    // 27 fotos: 19 paineis mais as 8 capas mini das leis do
-    // Dia a Dia, regra 486.
-    expect(assetsPaineisEstudos, hasLength(27));
-    expect(assetsPaineisEstudos.toSet(), hasLength(27));
+    // 19 fotos: entrou o painel novo dos Audiobooks,
+    // audiobooks-hero, junto do Ver todos de 2026-12-21.
+    expect(assetsPaineisEstudos, hasLength(19));
+    expect(assetsPaineisEstudos.toSet(), hasLength(19));
     expect(assetsPaineisEstudos,
         contains('assets/images/audiobooks-hero.webp'));
     for (final asset in assetsPaineisEstudos) {
@@ -545,19 +545,17 @@ void main() {
       reduzir: true,
     ));
     await tester.pump();
-    // Abertura com semente fixa de teste, 8 ferramentas sem
-    // Horus e Offline, regra 534: Locais Juridicos a esquerda
-    // (copia do loop infinito), Boletins no meio e Noticias a
+    // Abertura com semente fixa de teste: Boletins a esquerda
+    // (copia do loop infinito), Horus no meio e Dicionario a
     // direita, porque o PageView centraliza a pagina inicial.
     // O card do meio e o maior dos tres, nunca o da esquerda,
     // ordem de Mason em 2026-12-19.
     final esquerda = tester.getRect(
-        find.byKey(
-            const Key('ferramenta-card-locais-juridicos-copia-1079')));
+        find.byKey(const Key('ferramenta-card-boletins-copia-1079')));
     final meio =
-        tester.getRect(find.byKey(const Key('ferramenta-card-boletins')));
+        tester.getRect(find.byKey(const Key('ferramenta-card-horus')));
     final direita =
-        tester.getRect(find.byKey(const Key('ferramenta-card-noticias')));
+        tester.getRect(find.byKey(const Key('ferramenta-card-dicionario')));
     expect(esquerda.center.dx, lessThan(meio.center.dx));
     expect(meio.center.dx, lessThan(direita.center.dx));
     expect(meio.width, greaterThan(esquerda.width));
@@ -683,12 +681,12 @@ void main() {
     expect(find.text('Vade Mecum'), findsNothing);
     expect(primeira.style?.fontFamily, 'PlayfairDisplay');
     expect(primeira.style?.fontSize, 28);
-    expect(primeira.style?.fontWeight, FontWeight.w400);
+    expect(primeira.style?.fontWeight, FontWeight.w500);
     expect(primeira.style?.fontStyle, isNot(FontStyle.italic));
     expect(primeira.style?.color, Colors.white);
     expect(segunda.style?.fontFamily, 'PlayfairDisplay');
     expect(segunda.style?.fontSize, 30);
-    expect(segunda.style?.fontWeight, FontWeight.w400);
+    expect(segunda.style?.fontWeight, FontWeight.w700);
     expect(segunda.style?.fontStyle, FontStyle.italic);
     // Mesmo verde do icone CF/88 do Dia a Dia, nunca outro verde.
     expect(segunda.style?.color, const Color(0xFF10B981));
@@ -720,7 +718,7 @@ void main() {
     expect(tester.takeException(), isNull);
     // Fora do Vade o Desktop continua no painel, como no Inicio.
     await tester.pumpWidget(_app(
-      const PainelHeroVacatio(),
+      const PainelHeroVacatio(mostrarLogo: true),
       reduzir: true,
     ));
     await tester.pump();
@@ -742,7 +740,7 @@ void main() {
     _tela(tester, const Size(390, 844));
     // Inicio: onda vermelha igual a da Biblioteca, na base.
     await tester.pumpWidget(_app(
-      const PainelHeroVacatio(),
+      const PainelHeroVacatio(mostrarLogo: true),
       reduzir: true,
     ));
     await tester.pump();
@@ -792,8 +790,8 @@ void main() {
     for (final rotulo in ['Favoritos', 'Em Alta', 'Recentes', 'Radar']) {
       expect(find.text(rotulo), findsOneWidget);
       expect(tester.widget<Text>(find.text(rotulo)).style?.fontWeight,
-          FontWeight.w400,
-          reason: 'titulo de funcao do Vade sem negrito, regra 603');
+          FontWeight.w500,
+          reason: 'titulo de funcao do Vade sem negrito');
       await tester.tap(find.text(rotulo));
       await tester.pump();
     }

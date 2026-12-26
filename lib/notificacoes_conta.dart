@@ -19,6 +19,32 @@ bool _atualizando = false;
 
 String _texto(Object? v) => v?.toString().trim() ?? '';
 
+/// Linhas do upsert de notificacoes_estado, uma por item.
+/// Item em lidas e apagadas ao mesmo tempo entra uma vez so,
+/// como apagada: duas linhas com a mesma chave no mesmo
+/// comando fazem o Postgres recusar o lote inteiro com
+/// erro 21000 e nada daquele lote salva.
+List<Map<String, Object>> linhasEstadoNotificacoesEstudos({
+  required String usuarioId,
+  required Set<String> lidas,
+  required Set<String> apagadas,
+}) {
+  final estadoPorItem = <String, String>{
+    for (final id in lidas)
+      if (id.isNotEmpty) id: 'lida',
+    for (final id in apagadas)
+      if (id.isNotEmpty) id: 'apagada',
+  };
+  return [
+    for (final entrada in estadoPorItem.entries)
+      {
+        'user_id': usuarioId,
+        'item_id': entrada.key,
+        'estado': entrada.value,
+      },
+  ];
+}
+
 Future<({Set<String> lidas, Set<String> apagadas})>
 estadoNotificacoesEstudos() async {
   final prefs = await SharedPreferences.getInstance();
@@ -58,6 +84,9 @@ estadoNotificacoesEstudos() async {
         lidas.add(id);
       }
     }
+    // Apagada manda sobre lida: o mesmo item nao fica nos
+    // dois conjuntos, senao o upsert em lote e recusado.
+    lidas.removeAll(apagadas);
     // Reserva do aparelho sobe para a conta sem apagar a conta.
     await gravarEstadoNotificacoesEstudos(
       lidas: lidas,
@@ -83,6 +112,7 @@ Future<void> gravarEstadoNotificacoesEstudos({
       ..addAll(lidas);
     final a = (prefs.getStringList(chaveNotificacoesApagadas) ?? []).toSet()
       ..addAll(apagadas);
+    l.removeAll(a);
     await prefs.setStringList(chaveNotificacoesLidas, l.toList());
     await prefs.setStringList(chaveNotificacoesApagadas, a.toList());
   }
@@ -91,12 +121,11 @@ Future<void> gravarEstadoNotificacoesEstudos({
     final cliente = Supabase.instance.client;
     final usuario = cliente.auth.currentUser;
     if (usuario == null) return;
-    final linhas = <Map<String, Object>>[
-      for (final id in lidas)
-        {'user_id': usuario.id, 'item_id': id, 'estado': 'lida'},
-      for (final id in apagadas)
-        {'user_id': usuario.id, 'item_id': id, 'estado': 'apagada'},
-    ];
+    final linhas = linhasEstadoNotificacoesEstudos(
+      usuarioId: usuario.id,
+      lidas: lidas,
+      apagadas: apagadas,
+    );
     for (var i = 0; i < linhas.length; i += 200) {
       await cliente
           .from('notificacoes_estado')

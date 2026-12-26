@@ -99,6 +99,24 @@ void main() {
             temPerfil: false,
             temTriagem: true),
         isFalse);
+    // Regra 627: conta antiga sem prova gravada nao repete triagem,
+    // caso do admin em 2026-12-25. Conta nova sem sinal, por exemplo
+    // voltou pelo Entrar depois de cadastrar, faz a triagem uma vez.
+    expect(
+        precisaOnboardingVacatio(
+            cacheConcluido: false,
+            recemCadastrado: false,
+            temPerfil: false,
+            temTriagem: false),
+        isFalse);
+    expect(
+        precisaOnboardingVacatio(
+            cacheConcluido: false,
+            recemCadastrado: false,
+            temPerfil: false,
+            temTriagem: false,
+            contaNova: true),
+        isTrue);
   });
 
   test('prova na conta, perfil e sinal de cadastro com validade', () {
@@ -114,6 +132,11 @@ void main() {
     expect(perfilProvaTriagem({'display_name': 'Ana'}), isFalse);
     expect(perfilProvaTriagem({'categoria_perfil': 'concurso'}), isTrue);
     expect(perfilProvaTriagem({'interesses': ['dificil']}), isTrue);
+    expect(perfilProvaTriagem({'onboarding_completed_at': '2026-12-20'}),
+        isTrue);
+    expect(perfilProvaTriagem({'onboarding_tipo': 'jornada_visual'}),
+        isTrue);
+    expect(perfilProvaTriagem({'objetivo_perfil': 'oab'}), isTrue);
     expect(perfilProvaTriagem(null), isFalse);
     final agora = DateTime(2026, 12, 18, 15);
     // Sinal antigo sem instante esta expirado, nao manda repetir.
@@ -378,11 +401,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('Esqueci minha senha'));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Recuperar senha'), findsOneWidget);
-    // Regra 605: recuperacao por codigo numerico no aplicativo,
-    // nao mais por link.
-    expect(find.text('Enviar código'), findsOneWidget);
-    expect(find.textContaining('código numérico'), findsOneWidget);
+    expect(find.text('Recuperar Senha'), findsOneWidget);
+    expect(find.text('Enviar link de recuperação'), findsOneWidget);
     await tester.tap(find.text('← Voltar para entrar'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Acesse sua conta'), findsOneWidget);

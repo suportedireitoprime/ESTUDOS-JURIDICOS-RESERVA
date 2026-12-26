@@ -115,6 +115,25 @@ void main() {
     expect(find.text('Sua área mais forte no volume'), findsOneWidget);
     expect(find.textContaining('Direito Penal, com 20 atividades'),
         findsOneWidget);
+    // Regra 638: abre em lista igual as materias das Aulas, tocar
+    // na linha abre o detalhe; graficos a direita na alternancia
+    // mostra a grade compacta de antes.
+    await tester.scrollUntilVisible(
+        find.byKey(const Key('estatisticas-lista-metricas')), -300,
+        scrollable: find.byType(Scrollable).first);
+    expect(find.text('Estatísticas'), findsOneWidget);
+    expect(find.text('Gráficos'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('estatisticas-card-questoes')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('estatisticas-folha-detalhe-questoes')),
+        findsOneWidget);
+    await tester.tap(find.byKey(const Key('estatisticas-folha-fechar')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+        find.byKey(const Key('desempenho-alternancia-graficos')), -300,
+        scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.byKey(const Key('desempenho-alternancia-graficos')));
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
         find.byKey(const Key('estatisticas-cards-3-por-linha')), -300,
         scrollable: find.byType(Scrollable).first);

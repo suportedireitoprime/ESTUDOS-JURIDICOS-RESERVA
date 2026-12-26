@@ -14,7 +14,7 @@ import 'package:estudos_juridicos_flutter/biblioteca.dart' show LivroBiblioteca;
 import 'dart:async';
 import 'dart:io';
 
-import 'package:estudos_juridicos_flutter/explorar.dart';
+import 'package:estudos_juridicos_flutter/secoes_inicio.dart';
 import 'package:estudos_juridicos_flutter/livro_audio_resumo.dart';
 import 'package:estudos_juridicos_flutter/player_global.dart';
 import 'package:material_ui/material_ui.dart';
@@ -152,9 +152,8 @@ void main() {
       find.byKey(const Key('inicio-audiobooks-carrossel-audiobooks')),
       findsOneWidget,
     );
-    // Notas musicais paradas no fundo vermelho do card,
-    // regra 587: sem subir, sem relogio.
-    expect(find.byKey(const Key('nota-musical-parada-0')), findsWidgets);
+    // Notas musicais subindo no fundo vermelho do card.
+    expect(find.byKey(const Key('nota-musical-subindo-0')), findsWidgets);
     // Progresso guardado aparece no card como metade deste
     // audio, nunca como metade da obra de varias horas.
     expect(
@@ -493,7 +492,7 @@ void main() {
           body: SingleChildScrollView(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: SecoesExplorarVacatio(
+              child: SecoesInicioVacatio(
                 abrirBiblioteca: (_) {},
                 abrirAulas: (_) {},
                 carregarLivrosAudiobooks: () async => const [],

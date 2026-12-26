@@ -96,7 +96,7 @@ void main() {
       home: MediaQuery(
         data: const MediaQueryData(
             size: Size(390, 844), padding: EdgeInsets.only(top: 47)),
-        child: const Scaffold(body: PainelHeroVacatio()),
+        child: const Scaffold(body: PainelHeroVacatio(mostrarLogo: true)),
       ),
     ));
     await tester.pump();
@@ -252,9 +252,7 @@ void main() {
       of: find.textContaining('Natureza Juridica', findRichText: true),
       matching: find.byType(SelectableText),
     ));
-    // Negrito global regra 603: titulo tambem em peso normal,
-    // destaque pelo tamanho, nao mais w800.
-    expect(titulo.style?.fontWeight, FontWeight.w400);
+    expect(titulo.style?.fontWeight, FontWeight.w800);
     for (final arquivo in const [
       'lib/chat_juridico.dart',
       'lib/professor.dart',

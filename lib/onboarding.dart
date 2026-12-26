@@ -13,6 +13,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'acesso_teste_estudos.dart';
 import 'auth_config.dart';
 import 'conta_servicos.dart' show LembreteService, PushService;
 import 'conta_comum.dart' show ehEmailAdminVacatio;
@@ -155,10 +156,15 @@ bool perfilProvaTriagem(Map<String, dynamic>? perfil) {
   }
 
   return preenchido('desktop_onboarding_done_at') ||
+      preenchido('onboarding_completed_at') ||
+      preenchido('onboarding_tipo') ||
       preenchido('status_perfil') ||
       preenchido('categoria_perfil') ||
       preenchido('genero_perfil') ||
       preenchido('faixa_etaria') ||
+      preenchido('objetivo_perfil') ||
+      preenchido('dificuldade_perfil') ||
+      preenchido('rotina_perfil') ||
       preenchido('interesses');
 }
 
@@ -181,6 +187,10 @@ bool sinalCadastroRecente(String? valor, DateTime agora) {
 /// Quem ja concluiu nunca repete: vale a conclusao salva no aparelho,
 /// a prova na conta, o perfil, a resposta da triagem ou ser admin.
 /// Sinal de cadastro nenhum derruba uma conclusao ja gravada.
+/// Conta antiga sem prova gravada tambem nao repete, regra 627: a
+/// triagem dela pode ter sido feita em versao anterior sem registro
+/// neste banco, caso do admin em 2026-12-25, conta de 174 dias sem
+/// nenhum campo de triagem. Triagem e so para conta recem-criada.
 bool precisaOnboardingVacatio({
   required bool cacheConcluido,
   required bool recemCadastrado,
@@ -188,9 +198,11 @@ bool precisaOnboardingVacatio({
   required bool temTriagem,
   bool admin = false,
   bool metadadosConta = false,
+  bool contaNova = false,
 }) {
   if (cacheConcluido || admin || metadadosConta) return false;
-  return !(temPerfil || temTriagem);
+  if (temPerfil || temTriagem) return false;
+  return recemCadastrado || contaNova;
 }
 
 const doresTriagemVacatio = <(String, String, String, String)>[
@@ -1652,6 +1664,7 @@ enum _EstadoPortao {
   onboarding,
   salvando,
   notificacoes,
+  testeAcabou,
   app,
   novaSenha,
   configuracao
@@ -1694,6 +1707,17 @@ class _PortaoAuthState extends State<PortaoAuthVacatio> {
         userId,
         Supabase.instance.client.auth.currentUser?.id,
       );
+
+  /// Regra 639: depois da triagem, confere assinatura e teste
+  /// antes de liberar o conteudo. Admin e assinante nunca caem
+  /// na tela de teste acabado, falha de leitura libera.
+  Future<void> _entrarConferindoAcesso(User user, int geracao) async {
+    final decisao = await conferirAcessoEstudos(user);
+    if (!_aindaValida(geracao, user.id)) return;
+    setState(() => _estado = decisao == DecisaoAcessoEstudos.testeAcabou
+        ? _EstadoPortao.testeAcabou
+        : _EstadoPortao.app);
+  }
 
   bool get _configurado => supabaseAnonKeyVacatio.isNotEmpty;
 
@@ -1850,6 +1874,7 @@ class _PortaoAuthState extends State<PortaoAuthVacatio> {
         temTriagem: temTriagem,
         admin: admin,
         metadadosConta: metadados,
+        contaNova: contaNova,
       );
       if (!precisa) {
         await _liberarSemTriagem(prefs, user,
@@ -1863,7 +1888,7 @@ class _PortaoAuthState extends State<PortaoAuthVacatio> {
         // login, em vez de repetir a triagem a cada entrada.
         await prefs.remove('just_signed_up');
         if (_aindaValida(geracao, user.id)) {
-          setState(() => _estado = _EstadoPortao.app);
+          await _entrarConferindoAcesso(user, geracao);
         }
         return;
       }
@@ -1890,7 +1915,7 @@ class _PortaoAuthState extends State<PortaoAuthVacatio> {
         final perfil = await db
             .from('profiles')
             .select(
-                'desktop_onboarding_done_at,status_perfil,categoria_perfil,genero_perfil,faixa_etaria,interesses')
+                'desktop_onboarding_done_at,onboarding_completed_at,onboarding_tipo,status_perfil,categoria_perfil,genero_perfil,faixa_etaria,objetivo_perfil,dificuldade_perfil,rotina_perfil,interesses')
             .eq('id', userId)
             .maybeSingle()
             .timeout(const Duration(seconds: 2));
@@ -1933,10 +1958,10 @@ class _PortaoAuthState extends State<PortaoAuthVacatio> {
     required int geracao,
   }) async {
     if (!_aindaValida(geracao, user.id)) return;
-    // Inicio primeiro: gravar o cache no aparelho nao segura a
-    // entrada. As 3 escritas locais rodam em segundo plano e a
-    // prova na conta idem, sem prender a tela de login.
-    setState(() => _estado = _EstadoPortao.app);
+    // Regra 639: confere acesso antes do Inicio, sem mostrar o
+    // conteudo para quem terminou o teste e nao assinou. Gravar
+    // o cache no aparelho roda em segundo plano, sem segurar.
+    unawaited(_entrarConferindoAcesso(user, geracao));
     unawaited(() async {
       try {
         await Future.wait([
@@ -2074,8 +2099,11 @@ class _PortaoAuthState extends State<PortaoAuthVacatio> {
     if (!mounted || !_aindaValida(geracao, user.id)) return;
     final desktopWeb =
         kIsWeb && MediaQuery.sizeOf(context).width >= 1024;
-    setState(() => _estado =
-        desktopWeb ? _EstadoPortao.app : _EstadoPortao.notificacoes);
+    if (desktopWeb) {
+      await _entrarConferindoAcesso(user, geracao);
+    } else {
+      setState(() => _estado = _EstadoPortao.notificacoes);
+    }
   }
 
   @override
@@ -2145,10 +2173,15 @@ class _PortaoAuthState extends State<PortaoAuthVacatio> {
         );
       case _EstadoPortao.notificacoes:
         return PassoNotificacoesVacatio(
-          onDone: (_) => setState(() => _estado =
-              Supabase.instance.client.auth.currentUser == null
-                  ? _EstadoPortao.landing
-                  : _EstadoPortao.app),
+          onDone: (_) {
+            final user = Supabase.instance.client.auth.currentUser;
+            if (user == null) {
+              setState(() => _estado = _EstadoPortao.landing);
+            } else {
+              unawaited(
+                  _entrarConferindoAcesso(user, _conferencia.iniciar(user.id)));
+            }
+          },
         );
       case _EstadoPortao.novaSenha:
         return TelaNovaSenhaVacatio(
@@ -2159,6 +2192,19 @@ class _PortaoAuthState extends State<PortaoAuthVacatio> {
             } else {
               _userIdConferido = null;
               unawaited(_conferirOnboarding(user));
+            }
+          },
+        );
+      case _EstadoPortao.testeAcabou:
+        return TelaTesteAcabouEstudos(
+          onConferirDeNovo: () {
+            final user = Supabase.instance.client.auth.currentUser;
+            if (user == null) {
+              setState(() => _estado = _EstadoPortao.landing);
+            } else {
+              setState(() => _estado = _EstadoPortao.conferindo);
+              unawaited(
+                  _entrarConferindoAcesso(user, _conferencia.iniciar(user.id)));
             }
           },
         );

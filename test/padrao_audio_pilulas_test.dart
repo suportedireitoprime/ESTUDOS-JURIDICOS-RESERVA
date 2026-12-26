@@ -26,14 +26,17 @@ void main() {
       onRecentes: () {},
       onDesempenho: () {},
     );
-    expect(
-      acoes.map((a) => a.$2).toList(),
-      ['Em Alta', 'Favoritos', 'Recentes', 'Desempenho'],
-    );
+    expect(acoes.map((a) => a.$2).toList(), [
+      'Em Alta',
+      'Favoritos',
+      'Recentes',
+      'Desempenho',
+    ]);
   });
 
-  testWidgets('componentes da lista aberta no padrao das Pilulas',
-      (tester) async {
+  testWidgets('componentes da lista aberta no padrao das Pilulas', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(412, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -65,7 +68,6 @@ void main() {
                 cor: Colors.blue,
                 itens: [
                   ItemTituloAudioEstudos(
-                    rotulo: 'Título I',
                     nome: 'Das pessoas naturais',
                     faixa: 'Arts. 1º a 39',
                     ativo: true,
@@ -98,7 +100,9 @@ void main() {
     expect(find.text('CP'), findsOneWidget);
     expect(find.text('Penal'), findsOneWidget);
     expect(find.text('Estrutura da lei'), findsOneWidget);
-    expect(find.text('TÍTULO I'), findsOneWidget);
+    expect(find.text('TÍTULO I'), findsNothing);
+    expect(find.text('Das pessoas naturais'), findsOneWidget);
+    expect(find.text('Arts. 1º a 39'), findsOneWidget);
     expect(find.text('Todos'), findsOneWidget);
     expect(find.text('Concluídos'), findsOneWidget);
     expect(find.text('Favoritos'), findsOneWidget);

@@ -39,7 +39,7 @@ import 'rotas_canonicas.dart';
 import 'conteudo_remoto.dart';
 import 'deep_links.dart';
 import 'conta_comum.dart' show normalizarEmailVacatio;
-import 'explorar.dart';
+import 'secoes_inicio.dart';
 import 'horus_modelos.dart' show AbaHorus;
 import 'inicio.dart';
 import 'pdf_abertura_progressiva.dart';
@@ -83,7 +83,7 @@ export 'rotas_deferred.dart'
 export 'rotas_deferred.dart' show TelaChatHorus, TelaLicoes, TelaQuestoes;
 export 'rotas_deferred.dart' show TelaPraticarOpcoesVacatio;
 export 'rotas_deferred.dart' show TelaFeedDesktop;
-export 'explorar.dart' show SecoesExplorarVacatio, TelaExplorarVacatio;
+export 'secoes_inicio.dart' show SecoesInicioVacatio;
 export 'rotas_deferred.dart' show TelaFerramentasVacatio;
 export 'ferramentas_painel.dart' show PainelFuncaoVacatio;
 export 'rotas_deferred.dart' show TelaHorus;
@@ -424,6 +424,55 @@ class _ObservadorUrlEstudos extends NavigatorObserver {
   void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
     super.didReplace(newRoute: newRoute, oldRoute: oldRoute);
     _sincronizar(newRoute);
+  }
+}
+
+/// Observa a pilha da area de conteudo do desktop, regra
+/// 630: pagina empurrada por cima do Inicio, como o Vade
+/// Mecum aberto pelo card, nao e o Inicio, mesmo com a aba
+/// e o item do menu lateral ainda em Inicio. Sem isto a
+/// barra inferior do web aparecia fora do Inicio, print de
+/// Wesley em 2026-12-25. Rota inicial zera a contagem, para
+/// remontagem do Navigator nao herdar profundidade velha.
+class _ObservadorRotaDesktopEstudos extends NavigatorObserver {
+  _ObservadorRotaDesktopEstudos(this.aoMudar);
+  final void Function(bool empurrada) aoMudar;
+  int _profundidade = 0;
+
+  void _avisar() => aoMudar(_profundidade > 1);
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    super.didPush(route, previousRoute);
+    _profundidade = route.isFirst ? 1 : _profundidade + 1;
+    _avisar();
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    super.didPop(route, previousRoute);
+    _profundidade =
+        (previousRoute?.isFirst ?? true) ? 1 : _profundidade - 1;
+    if (_profundidade < 1) _profundidade = 1;
+    _avisar();
+  }
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    super.didRemove(route, previousRoute);
+    if (!route.isFirst) {
+      _profundidade =
+          (previousRoute?.isFirst ?? true) ? 1 : _profundidade - 1;
+      if (_profundidade < 1) _profundidade = 1;
+    }
+    _avisar();
+  }
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    super.didReplace(newRoute: newRoute, oldRoute: oldRoute);
+    if (newRoute?.isFirst ?? false) _profundidade = 1;
+    _avisar();
   }
 }
 
@@ -884,6 +933,26 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
   NavigatorState? get _navDesktop => _chaveNavDesktop.currentState;
   String? _caminhoDeepLinkAtual;
   final _perguntaChat = ValueNotifier<String>('');
+  // Regra 630: barra inferior do web desktop so no Inicio
+  // de verdade, sem pagina empurrada por cima dele. Nullable
+  // pelo hot reload, null vale falso.
+  bool? _rotaEmpurradaDesktop;
+  bool? _rebuildRotaDesktopAgendado;
+  late final _observadorRotaDesktop =
+      _ObservadorRotaDesktopEstudos(_aoMudarRotaDesktop);
+
+  void _aoMudarRotaDesktop(bool empurrada) {
+    if ((_rotaEmpurradaDesktop ?? false) == empurrada) return;
+    _rotaEmpurradaDesktop = empurrada;
+    if (_rebuildRotaDesktopAgendado ?? false) return;
+    _rebuildRotaDesktopAgendado = true;
+    // Push e pop acontecem no meio da navegacao, reconstruir
+    // so no pos-quadro para nunca setState durante o build.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _rebuildRotaDesktopAgendado = false;
+      if (mounted) setState(() {});
+    });
+  }
 
   // Explosao leve de brilho no contorno da aba escolhida, ordem
   // de Mason em 2026-12-19. Troca de verdade dispara e
@@ -970,9 +1039,6 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
       'radar': const TelaRadar(),
       'boletins': const TelaBoletins(),
       'novidades': const TelaNovidades(),
-      'explorar': Builder(
-          builder: (context) => _telaExplorar(context,
-              onVoltar: () => _selecionarDesktop('inicio'))),
       'ferramentas': TelaFerramentasVacatio(
         onVoltar: () => _selecionarDesktop('inicio'),
         abrirBiblioteca: (context) => TelaBiblioteca(
@@ -1071,7 +1137,7 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
       'tutoriais': 4
     };
     const extras = <String>{
-      'feed', 'blog', 'radar', 'boletins', 'novidades', 'explorar', 'ferramentas', 'pilulas', 'praticar', 'questoes', 'flashcards', 'simulados', 'estudar', 'professor', 'horus', 'offline', 'offline-leis', 'offline-livros', 'biblioteca-offline', 'planos', 'jurisprudencia', 'audioaulas', 'resumos', 'mapas-mentais', 'busca', 'newsletter', 'compartilhado', 'favoritos', 'grifos', 'recentes', 'meu-espaco', 'anotacoes', 'pessoal-leis', 'pessoal-artigos', 'pessoal-livros', 'pessoal-filmes', 'pessoal-avisos', 'pessoal-jurisprudencias', 'pessoal-tematicas', 'lembretes', 'lembretes-estudo', 'lembretes-preferencias', 'configuracoes', 'perfil',
+      'feed', 'blog', 'radar', 'boletins', 'novidades', 'ferramentas', 'pilulas', 'praticar', 'questoes', 'flashcards', 'simulados', 'estudar', 'professor', 'horus', 'offline', 'offline-leis', 'offline-livros', 'biblioteca-offline', 'planos', 'jurisprudencia', 'audioaulas', 'resumos', 'mapas-mentais', 'busca', 'newsletter', 'compartilhado', 'favoritos', 'grifos', 'recentes', 'meu-espaco', 'anotacoes', 'pessoal-leis', 'pessoal-artigos', 'pessoal-livros', 'pessoal-filmes', 'pessoal-avisos', 'pessoal-jurisprudencias', 'pessoal-tematicas', 'lembretes', 'lembretes-estudo', 'lembretes-preferencias', 'configuracoes', 'perfil',
     };
 
     setState(() {
@@ -1122,7 +1188,7 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
         'tutoriais'
       ];
       // Trocar para uma aba central revela a casca principal:
-      // fecha aula, materia, Explorar ou qualquer rota empurrada
+      // fecha aula, materia ou qualquer rota empurrada
       // por cima dela, para o inicio da aba voltar com o menu de
       // rodape visivel no celular, ordem de Mason em 2026-12-19.
       // No desktop, fechar a rota interna da area da direita
@@ -1321,7 +1387,6 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
               abrirPdfLivro: abrirPdfLivroBiblioteca(context),
             ),
           ),
-      '/explorar': () => Builder(builder: _telaExplorar),
       '/me-explique': () => Builder(builder: _telaProfessor),
       '/estudos/questoes': TelaQuestoes.new,
       '/estudos/flashcards': TelaFlashcards.new,
@@ -1489,14 +1554,6 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
   // logo depois, Para agora e Aprenda do seu jeito depois do Para
   // agora. Vade Mecum e a copia literal da antiga Leis.
   // Tocar Aulas abre as Aulas Interativas direto na aba central.
-  Widget _telaExplorar(BuildContext context, {VoidCallback? onVoltar}) =>
-      TelaExplorarVacatio(
-        onVoltar: onVoltar,
-        abrirBiblioteca: (_) => VacatioNav.trocarAba?.call(3),
-        abrirAulas: (_) => VacatioNav.trocarAba?.call(2),
-        abrirProfessor: (c) => Navigator.push(
-            c, RotaProfessorInstantanea(builder: _telaProfessor)),
-      );
   Widget _telaProfessor(BuildContext context) => TelaProfessor(
         onVoltar: () {
           if (Navigator.of(context).canPop()) {
@@ -1582,10 +1639,16 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
           valueListenable: VacatioNav.leiAbertaDesktop,
           builder: (context, leiAberta, _) {
             // Rodape flutuante desktop so no Inicio, ordem de
-            // Wesley em 2026-12-23. Biblioteca e demais telas
-            // ficam sem ele e sem o respiro cinza embaixo.
-            final mostrarMenuFlutuante =
-                !leiAberta && _extraDesktopId == null && _aba == 0;
+            // Wesley em 2026-12-23 e regra 630 de 2026-12-25:
+            // pagina empurrada por cima do Inicio, como o
+            // Vade Mecum do print, tambem fica sem ele e sem
+            // o respiro embaixo. Menu lateral continua e o
+            // celular mantem o rodape normal.
+            final mostrarMenuFlutuante = !leiAberta &&
+                _extraDesktopId == null &&
+                _aba == 0 &&
+                _itemDesktop == 'inicio' &&
+                !(_rotaEmpurradaDesktop ?? false);
             return Row(children: [
             if (!leiAberta)
               MenuLateralDesktopVacatio(
@@ -1604,6 +1667,7 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
                   bottom: mostrarMenuFlutuante ? 104 : 0,
                   child: Navigator(
                   key: _chaveNavDesktop,
+                  observers: [_observadorRotaDesktop],
                   onGenerateRoute: (_) => MaterialPageRoute(
                       builder: (_) => RolagemPaginaEstudos(
                             // Desktop: trocar item do menu remonta a
@@ -2190,16 +2254,14 @@ class PainelArea extends StatelessWidget {
   Widget build(BuildContext context) {
     final biblioteca = titulo == 'Biblioteca';
     return PainelHeroVacatio(
-      titulo: titulo == 'Feed' ||
-              titulo == 'Leis' ||
-              titulo == 'Início' ||
-              titulo == 'Vade Mecum'
+      titulo: titulo == 'Início' || titulo == 'Vade Mecum'
           ? null
           : biblioteca
               ? 'Biblioteca Jurídica'
               : titulo,
       icone: icone,
       capaVadeMecum: titulo == 'Vade Mecum',
+      mostrarLogo: titulo == 'Início',
       animarCapa: titulo != 'Início',
       mostrarMenu: mostrarMenu,
       // So o Inicio tem a chave inicio-menu: aba visitada fica
@@ -2412,25 +2474,13 @@ final catalogoInicial = <Lei>[
 /// abertura. Midia pesada continua fora, no R2.
 class LeisRemotas {
   static final _cache = <String, Future<List<Artigo>>>{};
-  static final _prontas = <String, List<Artigo>>{};
-
-  /// Lista ja resolvida nesta sessao, para a tela abrir no
-  /// primeiro quadro sem Artigos (0) nem carregando.
-  static List<Artigo>? pronta(Lei lei) => _prontas[lei.id];
-
-  /// Precarrega do texto embutido ao tocar no card da lei.
-  static void precarregar(Lei lei) => unawaited(carregar(lei));
 
   static Future<List<Artigo>> carregar(Lei lei) {
     return _cache.putIfAbsent(lei.id, () async {
       final artigos = await _ler(lei);
       // Falha nao fica presa: sem rede na primeira tentativa,
       // a proxima abertura tenta de novo.
-      if (artigos.isEmpty) {
-        _cache.remove(lei.id);
-      } else {
-        _prontas[lei.id] = artigos;
-      }
+      if (artigos.isEmpty) _cache.remove(lei.id);
       return artigos;
     });
   }
@@ -3018,7 +3068,7 @@ class _TelaEmAltaVadeMecumState extends State<_TelaEmAltaVadeMecum> {
               title: Text(lei.nome, maxLines: 2, overflow: TextOverflow.ellipsis),
               subtitle: Text(item.area),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () { LeisRemotas.precarregar(lei); Navigator.push(context, MaterialPageRoute(builder: (_) => TelaLeiAberta(lei: lei))); },
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => TelaLeiAberta(lei: lei))),
             ),
           );
         },
@@ -3064,7 +3114,7 @@ class TelaLeis extends StatelessWidget {
     Widget secoesInicio(String parte) => Padding(
           padding: EdgeInsets.symmetric(
               horizontal: desktop ? 32 : margemSeguranca),
-          child: SecoesExplorarVacatio(
+          child: SecoesInicioVacatio(
             parteInicio: parte,
             abrirBiblioteca: (_) => VacatioNav.trocarAba?.call(3),
             abrirAulas: (_) => VacatioNav.trocarAba?.call(2),
@@ -3077,23 +3127,43 @@ class TelaLeis extends StatelessWidget {
                       builder: (_) => TelaPdf(titulo: titulo, url: url))),
               abrirPdfLivro: abrirPdfLivroBiblioteca(c),
             ),
-            abrirProfessor: (c) => Navigator.push(
-              c,
+          ),
+        );
+    // Regra 629: desktop, Horus, Desempenho, Professor e Chat
+    // Juridico a direita na mesma linha da busca, fundo circular.
+    // Celular mantem a fileira abaixo da busca.
+    Widget acoesInicio({required bool compacto}) => AcoesInicioVacatio(
+          compactoLinhaBusca: compacto,
+          onHorus: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                  settings: const RouteSettings(name: '/horus'),
+                  builder: (_) => const TelaHorus())),
+          onDesempenho: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                  settings: const RouteSettings(name: '/estatisticas'),
+                  builder: (_) => const TelaEstatisticasPessoaDeferred())),
+          onProfessor: () => Navigator.push(
+              context,
               RotaProfessorInstantanea(
                 builder: (_) => TelaProfessor(
-                  onVoltar: () => Navigator.pop(c),
+                  onVoltar: () => Navigator.pop(context),
                   onAbrirPremium: () => Navigator.push(
-                      c,
+                      context,
                       MaterialPageRoute(
                           builder: (_) => const TelaPlanosVacatio())),
                   leisCatalogo: [
                     for (final lei in catalogoCompleto)
-                      LeiProfessor(lei.id, lei.nome, lei.sigla,
-                          lei.descricao, lei.tabela, lei.tags),
+                      LeiProfessor(lei.id, lei.nome, lei.sigla, lei.descricao,
+                          lei.tabela, lei.tags),
                   ],
                 ),
-              ),
-            ),
+              )),
+          onChatJuridico: () => abrirChatJuridicoDeferred(
+            context,
+            onAbrirPremium: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const TelaPlanosVacatio())),
           ),
         );
     return ListView(
@@ -3196,6 +3266,9 @@ class TelaLeis extends StatelessWidget {
                     ? 'Busque rapidamente por número do artigo, sigla do código ou palavra-chave'
                     : 'Buraco negro: número, sigla da lei ou palavra-chave em todas as leis',
                 corDestaque: ehInicio ? corPrincipal : corVadeMecum,
+                acoesLinhaDesktop: ehInicio && desktop
+                    ? acoesInicio(compacto: true)
+                    : null,
               ),
             ),
             // Menu lateral principal fica na capa do Inicio. Vade
@@ -3207,49 +3280,12 @@ class TelaLeis extends StatelessWidget {
                 mostrarMenu: ehInicio,
                 mostrarAcoesPainel: !ehInicio),
           ]),
-          if (ehInicio) ...[
+          if (ehInicio && !desktop) ...[
             const SizedBox(height: 8),
             Padding(
               padding: EdgeInsets.symmetric(
                   horizontal: desktop ? 32 : margemSeguranca),
-              child: AcoesInicioVacatio(
-                onHorus: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        settings: const RouteSettings(name: '/horus'),
-                        builder: (_) => const TelaHorus())),
-                onDesempenho: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        settings:
-                            const RouteSettings(name: '/estatisticas'),
-                        builder: (_) =>
-                            const TelaEstatisticasPessoaDeferred())),
-                onProfessor: () => Navigator.push(
-                    context,
-                    RotaProfessorInstantanea(
-                      builder: (_) => TelaProfessor(
-                        onVoltar: () => Navigator.pop(context),
-                        onAbrirPremium: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                                builder: (_) =>
-                                    const TelaPlanosVacatio())),
-                        leisCatalogo: [
-                          for (final lei in catalogoCompleto)
-                            LeiProfessor(lei.id, lei.nome, lei.sigla,
-                                lei.descricao, lei.tabela, lei.tags),
-                        ],
-                      ),
-                    )),
-                onChatJuridico: () => abrirChatJuridicoDeferred(
-                  context,
-                  onAbrirPremium: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => const TelaPlanosVacatio())),
-                ),
-              ),
+              child: acoesInicio(compacto: false),
             ),
           ],
           // Fileira de funcoes do Vade abaixo da busca, ordem de
@@ -3690,11 +3726,8 @@ class CardLeiVacatio extends StatelessWidget {
         margin: EdgeInsets.zero,
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
-          onTap: () {
-            LeisRemotas.precarregar(lei);
-            Navigator.push(context,
-                MaterialPageRoute(builder: (_) => TelaLeiAberta(lei: lei)));
-          },
+          onTap: () => Navigator.push(context,
+              MaterialPageRoute(builder: (_) => TelaLeiAberta(lei: lei))),
           child: SizedBox(
             height: altura,
             child: Padding(

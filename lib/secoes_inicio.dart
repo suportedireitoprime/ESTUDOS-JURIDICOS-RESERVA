@@ -1,10 +1,8 @@
-import 'rotas_deferred.dart' show RotaProfessorInstantanea, TelaLicoes;
-// Explorar Estudos Jurídicos: porta de descoberta do aplicativo.
-// Reune Aprenda do seu jeito, Filmes Jurídicos, Professor, Chat Jurídico e
-// todas as formas de estudar num lugar so, com cards 2D animados
-// desenhados em codigo e destinos reais. Ordem de Mason em
-// 2026-12-18, etapas um por um sem atropelar Biblioteca, Audioaulas,
-// Questões e Flashcards.
+// Secoes do Inicio dos Estudos Juridicos, regra 628: a tela
+// separada foi excluida por ordem de Wesley em 2026-12-25, as
+// secoes vivem so dentro do Inicio, Pratique e fixe, Aprenda
+// em audio, Resumos e Audiobooks.
+import 'rotas_deferred.dart' show TelaLicoes;
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -13,7 +11,6 @@ import 'audiobooks_secao_inicio.dart';
 import 'biblioteca_modelo.dart' show LivroBiblioteca;
 import 'design_vacatio.dart'
     show
-        alturaPainelImagemEstudos,
         TituloSecaoVacatio,
         shadeVacatio,
         sombrasContornoTituloCardEstudos,
@@ -26,35 +23,27 @@ import 'inicio.dart'
 import 'rotas_deferred.dart'
     show
         TelaAudioaulasAcervoDeferred,
-        TelaBlogDeferred,
-        TelaFilmesJuridicosDeferred,
         TelaMapasMentaisPrimeDeferred,
         TelaPilulasVacatioDeferred,
-        TelaVideoaulasDeferred,
-        TelaDicionario,
-        TelaFeed,
         TelaFlashcards,
-        TelaProfessor,
         TelaQuestoes,
         TelaResumosJuridicos,
         TelaSimuladosPrimePagina,
         abrirChatJuridicoDeferred;
 import 'inicio_personagens.dart' show PersonagemChatJuridico2D;
+import 'professor_personagem.dart' show PersonagemProfessor2D;
 import 'player_global.dart' show abrirUmaVezAudioEstudos;
 import 'main.dart'
     show
         abrirCatalogoLegislacaoEstudos,
         abrirCategoriaLegislacaoEstudos,
         contagensCatalogoVade;
-import 'professor_personagem.dart';
 import 'rolagem_fluida.dart'
     show CarrosselAutomaticoInicioEstudos, CarrosselInicioEstudos;
 
-const _fundo = Color(0xFF181819);
+typedef AbrirDestinoInicio = void Function(BuildContext context);
 
-typedef AbrirDestinoExplorar = void Function(BuildContext context);
-
-/// Secoes do Explorar dentro do Inicio, sem banner nem tela separada.
+/// Secoes do Inicio dentro do Inicio, sem banner nem tela separada.
 /// Hierarquia de uso diario, ordem de Mason em 2026-12-21:
 /// Pratique e fixe, Aprenda em audio,
 /// Ferramentas pelo main e Para agora. Mergulhe no Direito e
@@ -62,75 +51,27 @@ typedef AbrirDestinoExplorar = void Function(BuildContext context);
 /// Videoaulas, Dicionario, Blog e Noticias ja vivem em Ferramentas.
 /// Vade Mecum e Biblioteca ficam no
 /// rodape, sem duplicar no Inicio.
-class SecoesExplorarVacatio extends StatelessWidget {
-  const SecoesExplorarVacatio({
+class SecoesInicioVacatio extends StatelessWidget {
+  const SecoesInicioVacatio({
     super.key,
     required this.abrirBiblioteca,
     required this.abrirAulas,
-    this.abrirProfessor,
     this.abrirLivro,
     this.carregarLivrosAudiobooks,
     this.parteInicio,
   });
 
   /// Parte das secoes do Inicio: 'topo' e Pratique e Aprenda em
-  /// audio, 'restante' e Audiobooks e Para agora. Nulo monta
-  /// todas, para teste e uso completo. Ferramentas mora entre
-  /// as duas partes, montada pelo main com a margem propria
-  /// encostando na direita, ordem de Mason em 2026-12-21.
+  /// audio, 'restante' e Audiobooks. Nulo monta todas.
+  /// Ferramentas mora entre as duas partes, montada pelo main.
   final String? parteInicio;
-  final AbrirDestinoExplorar abrirBiblioteca;
+  final AbrirDestinoInicio abrirBiblioteca;
   final AbrirLivroAudiobooksInicio? abrirLivro;
   final Future<List<LivroBiblioteca>> Function()?
       carregarLivrosAudiobooks;
-  // Aulas mora na aba central do rodape. O card nunca empurra uma
-  // copia da tela por cima da casca, porque voltar da aula cairia
-  // numa copia sem menu de rodape, ordem de Mason em 2026-12-19.
-  final AbrirDestinoExplorar abrirAulas;
-  final AbrirDestinoExplorar? abrirProfessor;
-
-  @override
-  Widget build(BuildContext context) => TelaExplorarVacatio(
-        abrirBiblioteca: abrirBiblioteca,
-        abrirAulas: abrirAulas,
-        abrirProfessor: abrirProfessor,
-        abrirLivro: abrirLivro,
-        carregarLivrosAudiobooks: carregarLivrosAudiobooks,
-        somenteSecoes: true,
-        parteInicio: parteInicio,
-      );
-}
-
-/// Tela Explorar. Biblioteca e Professor entram por callback porque
-/// quem monta a navegacao principal e o main, com aba e catalogo de
-/// leis. Todo o resto abre a tela real direto daqui.
-class TelaExplorarVacatio extends StatelessWidget {
-  const TelaExplorarVacatio({
-    super.key,
-    required this.abrirBiblioteca,
-    required this.abrirAulas,
-    this.abrirProfessor,
-    this.abrirLivro,
-    this.carregarLivrosAudiobooks,
-    this.onVoltar,
-    this.somenteSecoes = false,
-    this.parteInicio,
-  });
-
-  final AbrirDestinoExplorar abrirBiblioteca;
-  final AbrirDestinoExplorar abrirAulas;
-  final AbrirDestinoExplorar? abrirProfessor;
-  final AbrirLivroAudiobooksInicio? abrirLivro;
-  final Future<List<LivroBiblioteca>> Function()?
-      carregarLivrosAudiobooks;
-  final VoidCallback? onVoltar;
-  final bool somenteSecoes;
-  final String? parteInicio;
+  final AbrirDestinoInicio abrirAulas;
 
   void _abrir(BuildContext context, Widget tela, {String? chaveAudio}) {
-    // Regra 607: destino de audio abre uma vez so. Toque
-    // repetido na transicao nao empilha Audioaulas, Pilulas
-    // ou Resumos, e sair da tela libera o proximo toque.
     if (chaveAudio == null) {
       Navigator.push(context, MaterialPageRoute(builder: (_) => tela));
       return;
@@ -144,54 +85,10 @@ class TelaExplorarVacatio extends StatelessWidget {
     );
   }
 
-  // Professor entra e sai sem animacao, ordem de Mason em
-  // 2026-12-19, igual nas outras entradas.
-  void _abrirProfessor(BuildContext context, Widget tela) => Navigator.push(
-      context, RotaProfessorInstantanea(builder: (_) => tela));
-
   @override
-  Widget build(BuildContext context) {
-    if (somenteSecoes) {
-      return _conteudo(
-        context,
-        ordemInicio: true,
-        incluirFiquePorDentro: false,
-      );
-    }
-    final largura = MediaQuery.sizeOf(context).width;
-    final desktop = largura >= 1024;
-    final margem = desktop ? 40.0 : 16.0;
-    return Scaffold(
-      backgroundColor: _fundo,
-      body: ListView(
-        key: const Key('explorar-lista'),
-        padding: const EdgeInsets.only(bottom: 110),
-        children: [
-          _PainelExplorar(
-              onVoltar: () => voltarEstudos(context, onVoltar: onVoltar)),
-          Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1180),
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(margem, 26, margem, 0),
-                child: _conteudo(
-                  context,
-                  ordemInicio: false,
-                  incluirFiquePorDentro: true,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => _conteudo(context);
 
-  Widget _conteudo(
-    BuildContext context, {
-    required bool ordemInicio,
-    required bool incluirFiquePorDentro,
-  }) {
+  Widget _conteudo(BuildContext context) {
     final largura = MediaQuery.sizeOf(context).width;
     final margem = largura >= 1024 ? 40.0 : 16.0;
 
@@ -208,9 +105,8 @@ class TelaExplorarVacatio extends StatelessWidget {
 
     Widget secaoAprenda() => SecaoAprendaDoSeuJeitoVacatio(
           // No Inicio o Ver todos continua so no desktop, pela
-          // regra interna da secao. Na tela Explorar completa ele
+          // regra interna da secao. Na tela Inicio completa ele
           // nao se repete, porque ela ja e a tela de ver todos.
-          mostrarVerTodos: ordemInicio,
           margem: margem,
           onAudioaulas: (c) => _abrir(c, const TelaAudioaulasAcervoDeferred(), chaveAudio: 'audioaulas'),
           // Pilulas mora no Aprenda do seu jeito, ordem de Mason
@@ -260,58 +156,11 @@ class TelaExplorarVacatio extends StatelessWidget {
           onMapas: (c) => _abrir(c, const TelaMapasMentaisPrimeDeferred()),
         );
 
-    Widget secaoParaAgora() => Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const _TituloSecaoExplorar(titulo: 'Para agora'),
-            const SizedBox(height: 14),
-            _GradeExplorar(cards: [
-              _CardExplorar(
-                chave: 'explorar-professor',
-                titulo: 'Professor',
-                texto: 'Fale com o Professor e estude por voz',
-                textoCurto: 'Estude por voz',
-                // Cores vivas, correcao de Mason em
-                // 2026-12-21: Professor e Chat estavam
-                // apagados ao lado do Pratique vibrante.
-                cores: const [
-                  Color(0xFFB44665),
-                  Color(0xFF9F1239),
-                  Color(0xFF7C0E2C)
-                ],
-                cena: _CenaExplorar.professor,
-                onTap: () => abrirProfessor != null
-                    ? abrirProfessor!(context)
-                    : _abrirProfessor(
-                        context,
-                        TelaProfessor(
-                            onVoltar: () => Navigator.maybePop(context))),
-              ),
-              _CardExplorar(
-                chave: 'explorar-chat-juridico',
-                titulo: 'Chat Jurídico',
-                texto: 'Pergunte e receba a resposta na hora',
-                textoCurto: 'Resposta na hora',
-                cores: const [
-                  Color(0xFF497585),
-                  Color(0xFF164E63),
-                  Color(0xFF113D4D)
-                ],
-                cena: _CenaExplorar.chatJuridico,
-                // Horus fora de Ferramentas desde 2026-12-23,
-                // regra 534. Ao lado do Professor entra o Chat
-                // Jurídico em tela toda dedicada.
-                onTap: () => abrirChatJuridicoDeferred(context),
-              ),
-            ]),
-          ],
-        );
-
     Widget secaoPratique() {
       final construtores = <Widget Function(String)>[
-        (sufixo) => _CardExplorar(
+        (sufixo) => _CardInicio(
           sufixoChave: sufixo,
-          chave: 'explorar-questoes',
+          chave: 'inicio-questoes',
           titulo: 'Questões',
           texto: 'Responda, corrija e veja onde errou',
           textoCurto: 'Corrija e aprenda',
@@ -321,176 +170,79 @@ class TelaExplorarVacatio extends StatelessWidget {
           // Questoes vermelho igual ao painel da tela de
           // Questoes, ordem de Wesley em 2026-12-23.
           cores: const [
-            Color(0xFFB44665),
-            Color(0xFF9F1239),
-            Color(0xFF7C0E2C)
+            Color(0xFFF43F5E),
+            Color(0xFFE11D48),
+            Color(0xFF881337)
           ],
-          cena: _CenaExplorar.questoes,
-          deitado: ordemInicio,
+          cena: _CenaInicio.questoes,
+          deitado: true,
           onTap: () => _abrir(context, const TelaQuestoes(praticar: true)),
         ),
-        (sufixo) => _CardExplorar(
+        (sufixo) => _CardInicio(
           sufixoChave: sufixo,
-          chave: 'explorar-flashcards',
+          chave: 'inicio-flashcards',
           titulo: 'Flashcards',
           texto: 'Vire o cartão e fixe o conceito',
           textoCurto: 'Vire e memorize',
           // Flashcards azul igual a tela de Flashcards,
           // ordem de Wesley em 2026-12-23.
           cores: const [
-            Color(0xFF41728E),
-            Color(0xFF0C4A6E),
-            Color(0xFF093A56)
+            Color(0xFF38BDF8),
+            Color(0xFF0EA5E9),
+            Color(0xFF0369A1)
           ],
-          cena: _CenaExplorar.flashcards,
-          deitado: ordemInicio,
+          cena: _CenaInicio.flashcards,
+          deitado: true,
           onTap: () => _abrir(context, const TelaFlashcards()),
         ),
         // Simulados era a funcao que faltava no Pratique e fixe,
         // ordem de Mason em 2026-12-19: a tela real ja existia no
         // Praticar do rodape, faltava o card aqui. Pilulas saiu
         // daqui e foi para o Aprenda do seu jeito.
-        (sufixo) => _CardExplorar(
+        (sufixo) => _CardInicio(
           sufixoChave: sufixo,
-          chave: 'explorar-simulados',
+          chave: 'inicio-simulados',
           titulo: 'Simulados',
           texto: 'Prova completa, com tempo e gabarito',
           textoCurto: 'Prova com tempo',
           cores: const [
-            Color(0xFF7F52C6),
-            Color(0xFF5B21B6),
-            Color(0xFF471A8E)
+            Color(0xFF9D6BFF),
+            Color(0xFF7C3AED),
+            Color(0xFF4C1D95)
           ],
-          cena: _CenaExplorar.simulados,
-          deitado: ordemInicio,
+          cena: _CenaInicio.simulados,
+          deitado: true,
           onTap: () => _abrir(context, const TelaSimuladosPrimePagina()),
         ),
-        (sufixo) => _CardExplorar(
+        (sufixo) => _CardInicio(
           sufixoChave: sufixo,
-          chave: 'explorar-licoes',
+          chave: 'inicio-licoes',
           titulo: 'Lições',
           texto: 'Blocos curtos para avançar todo dia',
           textoCurto: 'Avance todo dia',
           cores: const [
-            Color(0xFF48795B),
-            Color(0xFF14532D),
-            Color(0xFF104123)
+            Color(0xFF00E676),
+            Color(0xFF00C853),
+            Color(0xFF007A4D)
           ],
-          cena: _CenaExplorar.licoes,
-          deitado: ordemInicio,
+          cena: _CenaInicio.licoes,
+          deitado: true,
           onTap: () => _abrir(context, const TelaLicoes()),
         ),
       ];
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const _TituloSecaoExplorar(titulo: 'Pratique e fixe'),
+          const _TituloSecaoInicio(titulo: 'Pratique e fixe'),
           const SizedBox(height: 14),
           // No Inicio, Pratique e fixe abre a tela, no lugar
           // onde Ferramentas estava, com card no formato e no
-          // tamanho de Ferramentas. Na tela Explorar completa a
+          // tamanho de Ferramentas. Na tela Inicio completa a
           // grade continua, porque ali nao ha Ferramentas acima.
-          if (ordemInicio)
-            _CarrosselPratiqueExplorar(construtores: construtores, margem: margem)
-          else
-            _GradeExplorar(cards: [for (final c in construtores) c('')]),
+          _CarrosselPratiqueInicio(construtores: construtores, margem: margem),
         ],
       );
     }
-
-    Widget secaoMergulhe() => Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const _TituloSecaoExplorar(
-              titulo: 'Mergulhe no Direito',
-              texto: 'Filmes e videoaulas por tema',
-              // Biblioteca e Aulas Interativas ja vivem no
-              // Aprenda do seu jeito, ordem de Mason em
-              // 2026-12-18: nao duplicam no Mergulhe.
-            ),
-            const SizedBox(height: 14),
-            _GradeExplorar(cards: [
-              _CardExplorar(
-                chave: 'explorar-filmes-juridicos',
-                titulo: 'Filmes Jurídicos',
-                texto: 'Quero ver, assistindo, já vi e favoritos',
-                textoCurto: 'Assista e favorite',
-                cores: const [
-                  Color(0xFF41768C),
-                  Color(0xFF0B4F6C),
-                  Color(0xFF093E54)
-                ],
-                cena: _CenaExplorar.filmes,
-                onTap: () => _abrir(context, const TelaFilmesJuridicosDeferred()),
-              ),
-              _CardExplorar(
-                chave: 'explorar-videoaulas',
-                titulo: 'Videoaulas',
-                texto: 'Aulas em vídeo por categoria e área',
-                textoCurto: 'Aulas por área',
-                cores: const [
-                  Color(0xFFB44665),
-                  Color(0xFF9F1239),
-                  Color(0xFF7C0E2C)
-                ],
-                cena: _CenaExplorar.videoaulas,
-                onTap: () => _abrir(context, const TelaVideoaulasDeferred()),
-              ),
-            ]),
-          ],
-        );
-
-    Widget secaoFiquePorDentro() => Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const _TituloSecaoExplorar(
-              titulo: 'Fique por dentro',
-              texto: 'Termos, artigos e noticias do mundo jurídico',
-            ),
-            const SizedBox(height: 14),
-            _GradeExplorar(cards: [
-              _CardExplorar(
-                chave: 'explorar-dicionario',
-                titulo: 'Dicionário Jurídico',
-                texto: 'O significado, sem juridiquês',
-                textoCurto: 'Sem juridiquês',
-                cores: const [
-                  Color(0xFF506AC1),
-                  Color(0xFF1E40AF),
-                  Color(0xFF173289)
-                ],
-                cena: _CenaExplorar.dicionario,
-                onTap: () => _abrir(context, const TelaDicionario()),
-              ),
-              _CardExplorar(
-                chave: 'explorar-blog',
-                titulo: 'Blog Jurídico',
-                texto: 'Análises completas para aprofundar',
-                textoCurto: 'Análises completas',
-                cores: const [
-                  Color(0xFFB34A74),
-                  Color(0xFF9D174D),
-                  Color(0xFF7A123C)
-                ],
-                cena: _CenaExplorar.blog,
-                onTap: () => _abrir(context, const TelaBlogDeferred()),
-              ),
-              _CardExplorar(
-                chave: 'explorar-feed',
-                titulo: 'Notícias',
-                texto: 'O que aconteceu hoje no Direito',
-                textoCurto: 'O dia jurídico',
-                cores: const [
-                  Color(0xFFB06146),
-                  Color(0xFF9A3412),
-                  Color(0xFF78290E)
-                ],
-                cena: _CenaExplorar.feed,
-                onTap: () => _abrir(context, const TelaFeed()),
-              ),
-            ]),
-          ],
-        );
 
     // Inicio por probabilidade de uso no dia a dia, ordem de
     // Mason em 2026-12-23: Pratique e fixe
@@ -501,39 +253,16 @@ class TelaExplorarVacatio extends StatelessWidget {
     // fora do Inicio, ja estao em Ferramentas. Vade Mecum,
     // Aulas, Biblioteca e Tutoriais nao duplicam aqui porque ja
     // moram no rodape, sempre a um toque.
-    final secoes = ordemInicio
-        ? switch (parteInicio) {
-            'topo' => <Widget>[
-                secaoPratique(),
-                secaoAprenda(),
-                secaoResumos(),
-              ],
-            'restante' => <Widget>[
-                // Audiobooks depois de Ferramentas, ordem de
-                // Mason em 2026-12-23: Ferramentas o main monta
-                // entre as partes, entao o carrossel abre o
-                // restante. Para agora saiu do Inicio, ordem de
-                // Wesley em 2026-12-23: Professor foi para a
-                // fileira de cima e Chat Juridico ja estava nela,
-                // secao vazia nao fica. Na tela Explorar completa
-                // os dois cards continuam.
-                secaoAudiobooks(),
-              ],
-            _ => <Widget>[
-                secaoPratique(),
-                secaoAprenda(),
-                secaoResumos(),
-                secaoAudiobooks(),
-              ],
-          }
-        : <Widget>[
-            secaoAprenda(),
-            secaoResumos(),
-            secaoParaAgora(),
-            secaoPratique(),
-            secaoMergulhe(),
-            if (incluirFiquePorDentro) secaoFiquePorDentro(),
-          ];
+    final secoes = switch (parteInicio) {
+      'topo' => <Widget>[secaoPratique(), secaoAprenda(), secaoResumos()],
+      'restante' => <Widget>[secaoAudiobooks()],
+      _ => <Widget>[
+          secaoPratique(),
+          secaoAprenda(),
+          secaoResumos(),
+          secaoAudiobooks(),
+        ],
+    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -546,179 +275,8 @@ class TelaExplorarVacatio extends StatelessWidget {
   }
 }
 
-class _PainelExplorar extends StatelessWidget {
-  const _PainelExplorar({required this.onVoltar});
-  final VoidCallback onVoltar;
-
-  @override
-  Widget build(BuildContext context) {
-    final largura = MediaQuery.sizeOf(context).width;
-    final desktop = largura >= 1024;
-    return Container(
-      width: double.infinity,
-      constraints:
-            BoxConstraints(minHeight: alturaPainelImagemEstudos(context)),
-      decoration: const BoxDecoration(
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF134E4A), Color(0xFF0F766E), Color(0xFF042F2E)],
-          stops: [0, .55, 1],
-        ),
-        boxShadow: [
-          BoxShadow(
-              color: Color(0x99000000), blurRadius: 24, offset: Offset(0, 12))
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Stack(children: [
-        const Positioned.fill(child: _BrilhoExplorar()),
-        Positioned(
-          right: -54,
-          top: -54,
-          child: Container(
-            width: 220,
-            height: 220,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                  color: Colors.white.withValues(alpha: .10), width: 30),
-            ),
-          ),
-        ),
-        Padding(
-          padding: EdgeInsets.fromLTRB(
-              desktop ? 56 : 24, 16, desktop ? 56 : 24, 38),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Material(
-                color: Colors.black.withValues(alpha: .35),
-                shape: StadiumBorder(
-                    side: BorderSide(
-                        color: Colors.white.withValues(alpha: .30))),
-                child: InkWell(
-                  key: const Key('explorar-voltar'),
-                  customBorder: const StadiumBorder(),
-                  onTap: onVoltar,
-                  child: const Padding(
-                    padding:
-                        EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(Icons.arrow_back, size: 16, color: Colors.white),
-                      SizedBox(width: 8),
-                      Text('Voltar',
-                          style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w400,
-                              color: Colors.white)),
-                    ]),
-                  ),
-                ),
-              ),
-              SizedBox(height: desktop ? 10 : 30),
-              const Icon(Icons.explore_outlined,
-                  size: 38,
-                  color: Color(0xFFFDE68A),
-                  shadows: [Shadow(color: Color(0xA6FBBF24), blurRadius: 8)]),
-              const SizedBox(height: 10),
-              Text('Explorar',
-                  style: TextStyle(
-                      fontFamily: 'PlayfairDisplay',
-                      fontStyle: FontStyle.italic,
-                      fontWeight: FontWeight.w400,
-                      fontSize: largura >= 640 ? 42 : 34,
-                      height: 1.05,
-                      color: Colors.white)),
-              const SizedBox(height: 10),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 560),
-                child: Text(
-                  'Tudo que você pode aprender, do seu jeito, num lugar só.',
-                  style: TextStyle(
-                      fontFamily: 'PlayfairDisplay',
-                      fontStyle: FontStyle.italic,
-                      fontSize: 15,
-                      height: 1.55,
-                      color: Color(0xD9FFFFFF)),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ]),
-    );
-  }
-}
-
-/// Brilho juridico parado por baixo do painel, regra 587:
-/// imagem pronta sem animar, sem relogio e sem repaint.
-class _BrilhoExplorar extends StatelessWidget {
-  const _BrilhoExplorar();
-  @override
-  Widget build(BuildContext context) => RepaintBoundary(
-        child: CustomPaint(painter: _BrilhoExplorarPainter(.2)),
-      );
-}
-
-class _BrilhoExplorarPainter extends CustomPainter {
-  _BrilhoExplorarPainter(this.t);
-  final double t;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final brilho = Paint()
-      ..shader = RadialGradient(colors: [
-        const Color(0xFF5EEAD4).withValues(alpha: .34),
-        Colors.transparent,
-      ]).createShader(Rect.fromCircle(
-          center: Offset(size.width * .72, size.height * 1.08),
-          radius: size.width * .72));
-    canvas.drawRect(Offset.zero & size, brilho);
-    final icones = <IconData>[
-      Icons.balance_outlined,
-      Icons.gavel_outlined,
-      Icons.menu_book_outlined,
-      Icons.school_outlined,
-      Icons.explore_outlined,
-      Icons.headphones_outlined,
-    ];
-    for (var i = 0; i < icones.length; i++) {
-      final fase = (t + i / icones.length) % 1;
-      final x = size.width * (.08 + .15 * i) +
-          math.sin((t * 2 + i) * math.pi) * 8;
-      final y = size.height * (1.08 - fase * 1.2);
-      final alfa = (math.sin(fase * math.pi) * .20).clamp(0.0, .20);
-      final tp = TextPainter(
-        text: TextSpan(
-          text: String.fromCharCode(icones[i].codePoint),
-          style: TextStyle(
-            fontFamily: icones[i].fontFamily,
-            package: icones[i].fontPackage,
-            fontSize: 24 + (i % 3) * 7,
-            color: Colors.white.withValues(alpha: alfa),
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      tp.paint(canvas, Offset(x, y));
-    }
-  }
-
-  @override
-  bool shouldRepaint(_BrilhoExplorarPainter old) => old.t != t;
-}
-
-/// Titulo de secao igual ao de Ferramentas, ordem de Mason em
-/// 2026-12-19: Pratique e fixe, Para agora e Mergulhe no Direito
-/// usam o TituloSecaoVacatio unico, BebasNeue 22 em caixa alta
-/// com o risquinho vermelho do lado esquerdo. Subtitulo recuado
-/// em 16, alinhado com o comeco do titulo, igual ao de
-/// Ferramentas. Titulo novo de secao usa este widget, nunca
-/// Text solto com outra tipografia.
-class _TituloSecaoExplorar extends StatelessWidget {
-  const _TituloSecaoExplorar({required this.titulo, this.texto});
+class _TituloSecaoInicio extends StatelessWidget {
+  const _TituloSecaoInicio({required this.titulo, this.texto});
   final String titulo;
   // Descricao abaixo do titulo: fora das secoes do Inicio por
   // ordem de Mason em 2026-12-23, so aparece onde texto vier.
@@ -746,32 +304,6 @@ class _TituloSecaoExplorar extends StatelessWidget {
       );
 }
 
-/// Grade responsiva: 2 colunas no celular, 3 no tablet, 4 no desktop.
-/// Card largo sozinho na ultima linha não estica feio.
-class _GradeExplorar extends StatelessWidget {
-  const _GradeExplorar({required this.cards});
-  final List<Widget> cards;
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, box) {
-      final colunas =
-          box.maxWidth >= 1024 ? 4 : (box.maxWidth >= 640 ? 3 : 2);
-      const respiro = 8.0;
-      final larguraCard =
-          (box.maxWidth - respiro * (colunas - 1)) / colunas;
-      return Wrap(
-        spacing: respiro,
-        runSpacing: respiro,
-        children: [
-          for (final card in cards)
-            SizedBox(width: larguraCard, height: 196, child: card),
-        ],
-      );
-    });
-  }
-}
-
 /// Pratique e fixe do Inicio no formato e no tamanho dos cards
 /// de Ferramentas, ordem de Mason em 2026-12-21 pelo print com
 /// Questoes e Flashcards grandes: mesma largura, mesma altura
@@ -779,8 +311,8 @@ class _GradeExplorar extends StatelessWidget {
 /// tamanhoCardFerramentasEstudos para nunca divergirem. Aprenda
 /// do seu jeito mantem o card grande proprio. No desktop os
 /// quatro cards ficam lado a lado neste mesmo tamanho.
-class _CarrosselPratiqueExplorar extends StatelessWidget {
-  const _CarrosselPratiqueExplorar({
+class _CarrosselPratiqueInicio extends StatelessWidget {
+  const _CarrosselPratiqueInicio({
     required this.construtores,
     required this.margem,
   });
@@ -840,7 +372,7 @@ class _CarrosselPratiqueExplorar extends StatelessWidget {
   }
 }
 
-enum _CenaExplorar {
+enum _CenaInicio {
   professor,
   chatJuridico,
   questoes,
@@ -857,8 +389,8 @@ enum _CenaExplorar {
   feed,
 }
 
-class _CardExplorar extends StatelessWidget {
-  const _CardExplorar({
+class _CardInicio extends StatelessWidget {
+  const _CardInicio({
     required this.chave,
     this.sufixoChave = '',
     required this.titulo,
@@ -877,34 +409,34 @@ class _CardExplorar extends StatelessWidget {
   final String titulo;
   final String texto;
   final List<Color> cores;
-  final _CenaExplorar cena;
+  final _CenaInicio cena;
   final VoidCallback onTap;
   // Descricao curta do card compacto, igual a descCurta de
   // Ferramentas: a descricao longa continua na grade do
-  // Explorar completo, onde o card e grande.
+  // Inicio completo, onde o card e grande.
   final String? textoCurto;
   // Deitado e o formato de Ferramentas usado pelo Pratique e
   // fixe do Inicio: raio 16, cena vazada no topo a direita,
   // so o titulo embaixo e chevron pequeno. Descricao dentro
   // do card saiu por ordem de Wesley em 2026-12-23; a grade
-  // do Explorar completo continua com descricao.
+  // do Inicio completo continua com descricao.
   final bool deitado;
 
   IconData get _icone => switch (cena) {
-        _CenaExplorar.professor => Icons.record_voice_over_outlined,
-        _CenaExplorar.chatJuridico => Icons.forum_outlined,
-        _CenaExplorar.questoes => Icons.assignment_outlined,
-        _CenaExplorar.flashcards => Icons.style_outlined,
-        _CenaExplorar.simulados => Icons.timer_outlined,
-        _CenaExplorar.licoes => Icons.school_outlined,
-        _CenaExplorar.pilulas => Icons.medication_outlined,
-        _CenaExplorar.filmes => Icons.movie_outlined,
-        _CenaExplorar.audioaulas => Icons.headphones_outlined,
-        _CenaExplorar.videoaulas => Icons.play_circle_outline,
-        _CenaExplorar.resumos => Icons.summarize_outlined,
-        _CenaExplorar.dicionario => Icons.menu_book_outlined,
-        _CenaExplorar.blog => Icons.article_outlined,
-        _CenaExplorar.feed => Icons.newspaper_outlined,
+        _CenaInicio.professor => Icons.record_voice_over_outlined,
+        _CenaInicio.chatJuridico => Icons.forum_outlined,
+        _CenaInicio.questoes => Icons.assignment_outlined,
+        _CenaInicio.flashcards => Icons.style_outlined,
+        _CenaInicio.simulados => Icons.timer_outlined,
+        _CenaInicio.licoes => Icons.school_outlined,
+        _CenaInicio.pilulas => Icons.medication_outlined,
+        _CenaInicio.filmes => Icons.movie_outlined,
+        _CenaInicio.audioaulas => Icons.headphones_outlined,
+        _CenaInicio.videoaulas => Icons.play_circle_outline,
+        _CenaInicio.resumos => Icons.summarize_outlined,
+        _CenaInicio.dicionario => Icons.menu_book_outlined,
+        _CenaInicio.blog => Icons.article_outlined,
+        _CenaInicio.feed => Icons.newspaper_outlined,
       };
 
   @override
@@ -928,17 +460,17 @@ class _CardExplorar extends StatelessWidget {
     const ordem = [
       'inicio-continue-recentes',
       'inicio-continue-favoritos',
-      'explorar-questoes',
-      'explorar-flashcards',
-      'explorar-simulados',
-      'explorar-licoes',
-      'explorar-professor',
-      'explorar-chat-juridico',
-      'explorar-filmes-juridicos',
-      'explorar-videoaulas',
-      'explorar-dicionario',
-      'explorar-blog',
-      'explorar-feed',
+      'inicio-questoes',
+      'inicio-flashcards',
+      'inicio-simulados',
+      'inicio-licoes',
+      'inicio-professor',
+      'inicio-chat-juridico',
+      'inicio-filmes-juridicos',
+      'inicio-videoaulas',
+      'inicio-dicionario',
+      'inicio-blog',
+      'inicio-feed',
     ];
     final indice = ordem.indexOf(chave);
     return CardAnimadoEleganteEstudos(
@@ -1086,7 +618,7 @@ class _CardExplorar extends StatelessWidget {
             child: IgnorePointer(
               child: RepaintBoundary(
                 key: Key('$chave-cena$sufixoChave'),
-                child: _CenaAnimadaExplorar(
+                child: _CenaAnimadaInicio(
                     cena: cena,
                     tamanho: larguraCena,
                     cor: cor,
@@ -1104,13 +636,13 @@ class _CardExplorar extends StatelessWidget {
 /// Juridico e Biblioteca usam os personagens oficiais parados.
 /// O resto e desenho em codigo no quadro final completo, sem
 /// flutuacao, sem relogio e sem repaint de animacao.
-class _CenaAnimadaExplorar extends StatelessWidget {
-  const _CenaAnimadaExplorar(
+class _CenaAnimadaInicio extends StatelessWidget {
+  const _CenaAnimadaInicio(
       {required this.cena,
       required this.tamanho,
       required this.cor,
       this.sufixoChave = ''});
-  final _CenaExplorar cena;
+  final _CenaInicio cena;
   final double tamanho;
   final Color cor;
   final String sufixoChave;
@@ -1120,14 +652,14 @@ class _CenaAnimadaExplorar extends StatelessWidget {
       RepaintBoundary(child: _conteudo(context));
 
   Widget _conteudo(BuildContext context) {
-    if (cena == _CenaExplorar.professor) {
+    if (cena == _CenaInicio.professor) {
       return SizedBox(
         width: tamanho,
         height: tamanho,
         child: FittedBox(
           fit: BoxFit.contain,
           child: PersonagemProfessor2D(
-              key: Key('explorar-professor-personagem$sufixoChave'),
+              key: Key('inicio-professor-personagem$sufixoChave'),
               falando: false,
               ouvindo: true,
               tamanho: 190,
@@ -1135,14 +667,14 @@ class _CenaAnimadaExplorar extends StatelessWidget {
         ),
       );
     }
-    if (cena == _CenaExplorar.chatJuridico) {
+    if (cena == _CenaInicio.chatJuridico) {
       return SizedBox(
         width: tamanho,
         height: tamanho,
         child: FittedBox(
           fit: BoxFit.contain,
           child: PersonagemChatJuridico2D(
-              key: Key('explorar-chat-juridico-personagem$sufixoChave'),
+              key: Key('inicio-chat-juridico-personagem$sufixoChave'),
               tamanho: 190),
         ),
       );
@@ -1151,15 +683,15 @@ class _CenaAnimadaExplorar extends StatelessWidget {
       width: tamanho,
       height: tamanho,
       child: CustomPaint(
-        painter: _CenaExplorarPainter(cena, 1, cor: cor),
+        painter: _CenaInicioPainter(cena, 1, cor: cor),
       ),
     );
   }
 }
 
-class _CenaExplorarPainter extends CustomPainter {
-  _CenaExplorarPainter(this.cena, this.t, {required this.cor});
-  final _CenaExplorar cena;
+class _CenaInicioPainter extends CustomPainter {
+  _CenaInicioPainter(this.cena, this.t, {required this.cor});
+  final _CenaInicio cena;
   final double t;
   final Color cor;
 
@@ -1300,7 +832,7 @@ class _CenaExplorarPainter extends CustomPainter {
 
   void _detalhesRealistas(Canvas canvas, Size size, double flutua) {
     switch (cena) {
-      case _CenaExplorar.filmes:
+      case _CenaInicio.filmes:
         final feixe = Path()
           ..moveTo(size.width * .20, size.height * .28 + flutua)
           ..lineTo(size.width * .84, size.height * .20 + flutua)
@@ -1326,7 +858,7 @@ class _CenaExplorarPainter extends CustomPainter {
                     size.width * (.20 + onda.abs() * .08), 5),
                 const Radius.circular(99)),
             _p(const Color(0xFFFDE68A)));
-      case _CenaExplorar.audioaulas:
+      case _CenaInicio.audioaulas:
         for (var i = 0; i < 3; i++) {
           canvas.drawArc(
               Rect.fromCircle(
@@ -1347,7 +879,7 @@ class _CenaExplorarPainter extends CustomPainter {
             math.pi * .72,
             false,
             _p(const Color(0xFF2B211C), 10)..style = PaintingStyle.stroke);
-      case _CenaExplorar.videoaulas:
+      case _CenaInicio.videoaulas:
         canvas.drawRRect(
             RRect.fromRectAndRadius(
                 Rect.fromLTWH(size.width * .43, size.height * .73 + flutua,
@@ -1372,7 +904,7 @@ class _CenaExplorarPainter extends CustomPainter {
                     size.width * (.24 + onda.abs() * .10), 5),
                 const Radius.circular(99)),
             _p(const Color(0xFFE61942)));
-      case _CenaExplorar.resumos:
+      case _CenaInicio.resumos:
         for (var i = 0; i < 4; i++) {
           canvas.drawLine(
               Offset(size.width * (.27 + i * .012),
@@ -1789,24 +1321,24 @@ class _CenaExplorarPainter extends CustomPainter {
     // faisca, estrela, seta de virar, colunas, sombra de contato
     // contato nem luz final disputando o
     // quadro, so branco e cor propria do card. Tambem e FPS.
-    final pratique = cena == _CenaExplorar.questoes ||
-        cena == _CenaExplorar.flashcards ||
-        cena == _CenaExplorar.simulados ||
-        cena == _CenaExplorar.licoes;
+    final pratique = cena == _CenaInicio.questoes ||
+        cena == _CenaInicio.flashcards ||
+        cena == _CenaInicio.simulados ||
+        cena == _CenaInicio.licoes;
     if (!pratique) _fundoProfundidade(canvas, size);
     final flutua = onda * size.height * .02;
     if (!pratique) _sombra(canvas, size, flutua);
     final centro = Offset(size.width * .52, size.height * .52 + flutua);
     switch (cena) {
-      case _CenaExplorar.questoes:
+      case _CenaInicio.questoes:
         _cenaQuestoesNova(canvas, size, flutua);
-      case _CenaExplorar.simulados:
+      case _CenaInicio.simulados:
         _cenaSimuladosNova(canvas, size, flutua);
-      case _CenaExplorar.flashcards:
+      case _CenaInicio.flashcards:
         _cenaFlashcardsNova(canvas, size, flutua);
-      case _CenaExplorar.licoes:
+      case _CenaInicio.licoes:
         _cenaLicoesNova(canvas, size, flutua);
-      case _CenaExplorar.pilulas:
+      case _CenaInicio.pilulas:
         canvas.save();
         canvas.translate(centro.dx + onda2 * 1.6, centro.dy);
         canvas.rotate(-.65 + onda * .045);
@@ -1855,7 +1387,7 @@ class _CenaExplorarPainter extends CustomPainter {
             Offset(size.width * .52, size.height * .52 + flutua), 34,
             const Color(0xFF5B21B6));
         _notasMusicaSubindo(canvas, size);
-      case _CenaExplorar.filmes:
+      case _CenaInicio.filmes:
         final tela = RRect.fromRectAndRadius(
           Rect.fromLTWH(size.width * .16, size.height * .24 + flutua,
               size.width * .68, size.height * .48),
@@ -1885,7 +1417,7 @@ class _CenaExplorarPainter extends CustomPainter {
         _icone(canvas, Icons.play_circle_fill, centro, 52,
             const Color(0xFFFDE68A));
         _elementosJuridicosSubindo(canvas, size);
-      case _CenaExplorar.audioaulas:
+      case _CenaInicio.audioaulas:
         // Pessoa de fones ouvindo, notas flutuando.
         canvas.drawCircle(
             Offset(size.width * .52, size.height * .46 + flutua),
@@ -1949,7 +1481,7 @@ class _CenaExplorarPainter extends CustomPainter {
             Offset(size.width * .84, size.height * .34 - onda2 * 5),
             27,
             Colors.white);
-      case _CenaExplorar.videoaulas:
+      case _CenaInicio.videoaulas:
         canvas.drawRRect(
           RRect.fromRectAndRadius(
             Rect.fromLTWH(size.width * .14, size.height * .20 + flutua,
@@ -1966,7 +1498,7 @@ class _CenaExplorarPainter extends CustomPainter {
             Offset(size.width * .80, size.height * .20 + onda2 * 3),
             30,
             const Color(0xFFFDE68A));
-      case _CenaExplorar.resumos:
+      case _CenaInicio.resumos:
         _livro(canvas, size, const Color(0xFF6D28D9),
             const Color(0xFF8B5CF6));
         canvas.drawRRect(
@@ -1983,7 +1515,7 @@ class _CenaExplorarPainter extends CustomPainter {
             Offset(size.width * .82, size.height * .72 + onda2 * 4),
             34,
             const Color(0xFFFDE68A));
-      case _CenaExplorar.dicionario:
+      case _CenaInicio.dicionario:
         _livro(canvas, size, const Color(0xFF1E40AF),
             const Color(0xFF2563EB));
         _icone(
@@ -1992,7 +1524,7 @@ class _CenaExplorarPainter extends CustomPainter {
             Offset(size.width * .80, size.height * .72 + onda2 * 4),
             40,
             const Color(0xFFFDE68A));
-      case _CenaExplorar.blog:
+      case _CenaInicio.blog:
         canvas.drawRRect(
           RRect.fromRectAndRadius(
             Rect.fromLTWH(size.width * .24, size.height * .18 + flutua,
@@ -2020,7 +1552,7 @@ class _CenaExplorarPainter extends CustomPainter {
             Offset(size.width * .84, size.height * .76 + onda2 * 4),
             32,
             const Color(0xFFFDE68A));
-      case _CenaExplorar.feed:
+      case _CenaInicio.feed:
         canvas.drawRRect(
           RRect.fromRectAndRadius(
             Rect.fromLTWH(size.width * .20, size.height * .22 + flutua,
@@ -2051,8 +1583,8 @@ class _CenaExplorarPainter extends CustomPainter {
             Offset(size.width * .84, size.height * .24 + onda2 * 4),
             36,
             const Color(0xFFFDE68A));
-      case _CenaExplorar.professor:
-      case _CenaExplorar.chatJuridico:
+      case _CenaInicio.professor:
+      case _CenaInicio.chatJuridico:
         break;
     }
     if (!pratique) {
@@ -2061,6 +1593,6 @@ class _CenaExplorarPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_CenaExplorarPainter old) =>
+  bool shouldRepaint(_CenaInicioPainter old) =>
       old.t != t || old.cena != cena || old.cor != cor;
 }

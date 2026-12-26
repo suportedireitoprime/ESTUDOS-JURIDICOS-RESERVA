@@ -63,6 +63,7 @@ class FaixaPlayerGlobal {
     this.estudo,
     this.questaoVisual,
     this.mostrarFila = true,
+    this.minimalista = false,
   });
 
   /// Identidade estável da faixa, por exemplo `cp:5`.
@@ -114,6 +115,11 @@ class FaixaPlayerGlobal {
   /// clicado e nao mostra fila, ordem de Wesley em 2026-12-23:
   /// montar centenas de itens embaixo pesava a abertura.
   final bool mostrarFila;
+
+  /// Folha enxuta, regra 633: sem icone acima do titulo,
+  /// titulo limpo e controles so do essencial. Pilulas usa,
+  /// os outros players seguem como estavam.
+  final bool minimalista;
 }
 
 enum ModoRepeticaoPlayer { desligado, fila, faixa }
@@ -249,10 +255,7 @@ class MotorJustAudioVacatio extends MotorAudioVacatio {
       // folga de buffer, sem segurar nem disputar o play.
       unawaited(
         Future<void>.delayed(const Duration(seconds: 20), () async {
-          await CacheConteudoRemoto.baixarBytes(
-            alvo,
-            guardarMemoria: false,
-          );
+          await CacheConteudoRemoto.baixarBytes(alvo, guardarMemoria: false);
         }),
       );
     }
@@ -508,7 +511,8 @@ class PlayerGlobalVacatio extends ChangeNotifier {
     // mesma fila nem volta o audio ao inicio. Carregando ou
     // tocando, mantem. Pausado no meio, retoma de onde parou.
     // Posicao inicial explicita e erro continuam recarregando.
-    final mesmaFila = _fila.length == faixas.length &&
+    final mesmaFila =
+        _fila.length == faixas.length &&
         List.generate(faixas.length, (i) => i).every(
           (i) => _fila[i].id == faixas[i].id && _fila[i].url == faixas[i].url,
         );
@@ -927,7 +931,6 @@ Future<void> abrirUmaVezAudioEstudos(
 bool aberturaAudioEmAndamentoEstudos(String chave) =>
     _aberturasAudioUmaVezEstudos?.containsKey(chave) ?? false;
 
-
 /// Miniplayer cápsula flutuante. Some sem faixa, tocar abre a folha
 /// completa, X encerra o áudio de verdade.
 class MiniplayerGlobalVacatio extends StatelessWidget {
@@ -1294,7 +1297,6 @@ class _OcultarMiniplayerEnquantoRotaAtualEstudosState
   Widget build(BuildContext context) => widget.child;
 }
 
-
 /// Abre a folha completa subindo de baixo. Fechar a folha, pelo voltar,
 /// pelo arrasto ou tocando fora, não para o áudio: ele segue no
 /// miniplayer, igual ao player global do Vacatio real.
@@ -1539,24 +1541,28 @@ class _FolhaPlayerGlobalVacatioState extends State<FolhaPlayerGlobalVacatio> {
                 ),
             ],
           ),
-          const SizedBox(height: 8),
-          Icon(faixa.icone, color: const Color(0xFFFDE68A), size: 28),
-          const SizedBox(height: 6),
+          if (!faixa.minimalista) ...[
+            const SizedBox(height: 8),
+            Icon(faixa.icone, color: const Color(0xFFFDE68A), size: 28),
+          ],
+          const SizedBox(height: 10),
           Text(
             faixa.titulo,
-            style: const TextStyle(
+            style: TextStyle(
               color: Colors.white,
-              fontSize: 25,
-              fontWeight: FontWeight.w900,
-              height: 1.08,
+              fontSize: faixa.minimalista ? 21 : 25,
+              fontWeight: faixa.minimalista ? FontWeight.w400 : FontWeight.w900,
+              height: 1.15,
             ),
           ),
           const SizedBox(height: 4),
           Text(
             faixa.subtitulo,
             style: TextStyle(
-              color: Colors.white.withValues(alpha: .85),
-              fontSize: 15,
+              color: Colors.white.withValues(
+                alpha: faixa.minimalista ? .65 : .85,
+              ),
+              fontSize: faixa.minimalista ? 13 : 15,
               fontWeight: FontWeight.w400,
             ),
           ),
@@ -1636,12 +1642,13 @@ class _FolhaPlayerGlobalVacatioState extends State<FolhaPlayerGlobalVacatio> {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              _botaoControle(
-                tooltip: 'Aleatório',
-                icone: Icons.shuffle,
-                ativo: _player.aleatorio,
-                onPressed: _player.alternarAleatorio,
-              ),
+              if (!faixa.minimalista)
+                _botaoControle(
+                  tooltip: 'Aleatório',
+                  icone: Icons.shuffle,
+                  ativo: _player.aleatorio,
+                  onPressed: _player.alternarAleatorio,
+                ),
               _botaoControle(
                 tooltip: 'Faixa anterior',
                 icone: Icons.skip_previous,
@@ -1683,18 +1690,19 @@ class _FolhaPlayerGlobalVacatioState extends State<FolhaPlayerGlobalVacatio> {
                 icone: Icons.skip_next,
                 onPressed: _player.temProxima ? _player.proxima : null,
               ),
-              _botaoControle(
-                tooltip: switch (_player.repeticao) {
-                  ModoRepeticaoPlayer.desligado => 'Repetir fila',
-                  ModoRepeticaoPlayer.fila => 'Repetir faixa',
-                  ModoRepeticaoPlayer.faixa => 'Desligar repetição',
-                },
-                icone: _player.repeticao == ModoRepeticaoPlayer.faixa
-                    ? Icons.repeat_one
-                    : Icons.repeat,
-                ativo: _player.repeticao != ModoRepeticaoPlayer.desligado,
-                onPressed: _player.alternarRepeticao,
-              ),
+              if (!faixa.minimalista)
+                _botaoControle(
+                  tooltip: switch (_player.repeticao) {
+                    ModoRepeticaoPlayer.desligado => 'Repetir fila',
+                    ModoRepeticaoPlayer.fila => 'Repetir faixa',
+                    ModoRepeticaoPlayer.faixa => 'Desligar repetição',
+                  },
+                  icone: _player.repeticao == ModoRepeticaoPlayer.faixa
+                      ? Icons.repeat_one
+                      : Icons.repeat,
+                  ativo: _player.repeticao != ModoRepeticaoPlayer.desligado,
+                  onPressed: _player.alternarRepeticao,
+                ),
             ],
           ),
           const SizedBox(height: 10),
@@ -1850,9 +1858,7 @@ class _FolhaPlayerGlobalVacatioState extends State<FolhaPlayerGlobalVacatio> {
           onTap: () => _player.irParaIndice(indice),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-            ),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(14)),
             child: Row(
               children: [
                 Icon(

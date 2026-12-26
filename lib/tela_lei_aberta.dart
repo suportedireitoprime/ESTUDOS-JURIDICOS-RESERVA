@@ -39,7 +39,6 @@ import 'busca_universal.dart';
 import 'conteudo_remoto.dart';
 import 'deep_links.dart';
 import 'compartilhado.dart';
-import 'explorar.dart';
 import 'inicio.dart';
 import 'pdf_abertura_progressiva.dart';
 import 'player_global.dart';
@@ -183,12 +182,6 @@ class _TelaLeiAbertaState extends State<TelaLeiAberta> {
       OfflineVacatio.ler().then((v) {
         if (mounted) setState(() => _artigosOffline = v);
       });
-    }
-    final pronta = LeisEmbutidas.pronta(widget.lei);
-    if (pronta != null && pronta.isNotEmpty) {
-      _artigosBanco = pronta;
-      _carregandoBanco = false;
-      _salvoOffline = true;
     }
     _carregarBanco();
     unawaited(registrarRecenteVacatio(widget.lei));
@@ -1354,9 +1347,7 @@ class _TelaLeiAbertaState extends State<TelaLeiAberta> {
                             Flexible(
                               child: Text(
                                   aba == 'Artigos'
-                                      ? (base.isEmpty && _carregandoBanco
-                                          ? 'Artigos'
-                                          : 'Artigos (${base.length})')
+                                      ? 'Artigos (${base.length})'
                                       : aba == 'Favoritos'
                                           ? 'Favoritos (${favoritosLei.length})'
                                           : aba,
@@ -1377,6 +1368,12 @@ class _TelaLeiAbertaState extends State<TelaLeiAberta> {
             ]),
           ),
         ),
+        if (_carregandoBanco)
+          const Padding(
+            padding:
+                EdgeInsets.fromLTRB(margemSeguranca, 14, margemSeguranca, 0),
+            child: LinearProgressIndicator(color: corPrincipal),
+          ),
         if (_abaLei == 'Favoritos' && artigos.isEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(
@@ -1439,7 +1436,7 @@ class _TelaLeiAbertaState extends State<TelaLeiAberta> {
                       (_busca.isNotEmpty
                           ? 'Nenhum artigo nesta lei com esse termo.'
                           : _carregandoBanco
-                              ? ''
+                              ? 'Carregando artigos desta lei...'
                               : 'Nenhum artigo encontrado para esta lei agora.'),
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: corMutedTexto)),

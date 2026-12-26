@@ -190,7 +190,7 @@ void main() {
     final pilulas = File('lib/pilulas_tela.dart').existsSync()
         ? ler('lib/pilulas_tela.dart')
         : ler('lib/pilulas.dart');
-    final explorar = ler('lib/explorar.dart');
+    final explorar = ler('lib/secoes_inicio.dart');
     final inicio = ler('lib/inicio.dart');
 
     expect(secao, contains("abrirUmaVezAudioEstudos('audiobook-imersivo'"));

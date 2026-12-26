@@ -11,7 +11,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('Todas as funções'), findsOneWidget);
-    expect(find.textContaining('167 rotas do código'), findsOneWidget);
+    expect(find.textContaining('165 rotas do código'), findsOneWidget);
     expect(find.byKey(const Key('catalogo-rotas-preview')), findsOneWidget);
     expect(find.byKey(const Key('catalogo-grupo-Início')), findsOneWidget);
 
@@ -19,7 +19,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('rotas em Início'), findsOneWidget);
     expect(find.byKey(const Key('catalogo-rota-/')), findsOneWidget);
-    expect(find.byKey(const Key('catalogo-rota-/explorar')), findsOneWidget);
+    expect(find.byKey(const Key('catalogo-rota-/explorar')), findsNothing);
 
     await tester.tap(find.byKey(const Key('subrotas-preview')));
     // Preview monta a tela real do Inicio, com carrossel e

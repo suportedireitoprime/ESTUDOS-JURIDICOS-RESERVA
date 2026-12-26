@@ -1,7 +1,13 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
-import 'tema_estudos.dart' show leadingBotaoVoltarEstudos, larguraLeadingBotaoVoltarEstudos;
+import 'tema_estudos.dart'
+    show
+        AlternanciaDesempenhoEstudos,
+        LinhaDesempenhoEstudos,
+        ModoDesempenhoEstudos,
+        leadingBotaoVoltarEstudos,
+        larguraLeadingBotaoVoltarEstudos;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -183,6 +189,8 @@ class TelaEstatisticasPessoa extends StatefulWidget {
 
 class _TelaEstatisticasPessoaState extends State<TelaEstatisticasPessoa> {
   late Future<_Dados> _futuro;
+  // Regra 638: lista primeiro, graficos a direita na alternancia.
+  ModoDesempenhoEstudos _modo = ModoDesempenhoEstudos.lista;
 
   @override
   void initState() {
@@ -473,6 +481,11 @@ class _TelaEstatisticasPessoaState extends State<TelaEstatisticasPessoa> {
           diasSemana: diasSemana,
         ),
         const SizedBox(height: 16),
+        AlternanciaDesempenhoEstudos(
+          modo: _modo,
+          onChanged: (m) => setState(() => _modo = m),
+        ),
+        const SizedBox(height: 16),
         LayoutBuilder(builder: (context, caixa) {
           // Cards compactos, sempre 3 por linha, tambem no celular:
           // os 6 numeros cabem em 2 linhas e o detalhe de cada um
@@ -596,6 +609,23 @@ class _TelaEstatisticasPessoaState extends State<TelaEstatisticasPessoa> {
               ],
             ),
           ];
+          if (_modo == ModoDesempenhoEstudos.lista) {
+            return Column(
+              key: const Key('estatisticas-lista-metricas'),
+              children: [
+                for (final m in metricas)
+                  LinhaDesempenhoEstudos(
+                    key: Key('estatisticas-card-${m.chave}'),
+                    icone: m.icone,
+                    cor: m.cor,
+                    titulo: m.rotulo,
+                    detalhe: m.explicacao,
+                    valor: '${m.valor.round()}${m.sufixo}',
+                    onTap: () => _abrirDetalheMetrica(context, m),
+                  ),
+              ],
+            );
+          }
           return GridView.builder(
             key: const Key('estatisticas-cards-3-por-linha'),
             shrinkWrap: true,
@@ -667,7 +697,8 @@ class _TelaEstatisticasPessoaState extends State<TelaEstatisticasPessoa> {
           subtitulo: 'O que os seus números dizem, em português simples',
         ),
         _bloco('Áreas que você mais usa', [
-          if (eixosRadar.length >= 3)
+          if (_modo == ModoDesempenhoEstudos.graficos &&
+              eixosRadar.length >= 3)
             SizedBox(
               key: const Key('estatisticas-radar-areas'),
               height: 300,
@@ -676,6 +707,16 @@ class _TelaEstatisticasPessoaState extends State<TelaEstatisticasPessoa> {
           if (areas.isEmpty)
             const _Vazio(
                 'Pratique questões ou flashcards e suas áreas aparecem aqui.')
+          else if (_modo == ModoDesempenhoEstudos.lista)
+            for (final a in areas)
+              LinhaDesempenhoEstudos(
+                icone: Icons.menu_book_outlined,
+                cor: _principal,
+                titulo: a.area,
+                detalhe: '${a.acertos} acertos',
+                valor: '${a.total}',
+                fracao: a.total / maiorArea,
+              )
           else
             for (final a in areas)
               _linhaBarra(
@@ -684,6 +725,17 @@ class _TelaEstatisticasPessoaState extends State<TelaEstatisticasPessoa> {
                 '${a.total} atividades · ${a.acertos} acertos',
               ),
         ]),
+        if (_modo == ModoDesempenhoEstudos.lista)
+          LinhaDesempenhoEstudos(
+            icone: Icons.calendar_month_outlined,
+            cor: _principal,
+            titulo: 'Sua semana',
+            detalhe:
+                '$sequencia dias de sequência · ${dias.length} dias com estudo registrados',
+            valor: '${semana.fold(0, (a, b) => a + b)}',
+            fracao: diasSemana / 7,
+          ),
+        if (_modo == ModoDesempenhoEstudos.graficos)
         _bloco('Sua semana', [
           SizedBox(
             height: 172,
@@ -740,6 +792,7 @@ class _TelaEstatisticasPessoaState extends State<TelaEstatisticasPessoa> {
               '$sequencia dias de sequência · ${dias.length} dias com estudo registrados',
               style: const TextStyle(color: _muted)),
         ]),
+        if (_modo == ModoDesempenhoEstudos.graficos)
         _bloco('Questões, flashcards e lições', [
           _linhaBarra('Questões',
               questoes == 0 ? 0 : acertosQ / questoes,
@@ -812,6 +865,15 @@ class _TelaEstatisticasPessoaState extends State<TelaEstatisticasPessoa> {
           if (dados.funcoes.isEmpty)
             const _Vazio(
                 'O uso das funções aparece aqui conforme você estuda.')
+          else if (_modo == ModoDesempenhoEstudos.lista)
+            for (final f in dados.funcoes)
+              LinhaDesempenhoEstudos(
+                icone: Icons.apps_outlined,
+                cor: _principal,
+                titulo: f.nome,
+                valor: '${f.usos} usos',
+                fracao: f.usos / dados.funcoes.first.usos,
+              )
           else
             for (final f in dados.funcoes)
               _linhaBarra(f.nome, f.usos / dados.funcoes.first.usos,

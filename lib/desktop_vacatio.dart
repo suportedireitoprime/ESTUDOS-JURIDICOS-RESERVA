@@ -36,8 +36,6 @@ const gruposMenuDesktopVacatio = <(String, List<ItemMenuDesktopVacatio>)>[
     [
       ItemMenuDesktopVacatio('inicio', 'Início', Icons.home_outlined),
       ItemMenuDesktopVacatio(
-          'explorar', 'Explorar', Icons.explore_outlined),
-      ItemMenuDesktopVacatio(
           'vade-mecum', 'Vade Mecum', Icons.balance_outlined),
       ItemMenuDesktopVacatio(
           'biblioteca', 'Biblioteca', Icons.menu_book_outlined),
@@ -462,7 +460,10 @@ class _MenuLateralDesktopVacatioState extends State<MenuLateralDesktopVacatio> {
 /// rodape da area de conteudo, Professor que fala em circulo
 /// vermelho elevado no centro, Questoes e Flashcards a
 /// esquerda, Chat e Simulados a direita. So desktop, a
-/// partir de 1024px. Celular mantem o dock de cinco abas.
+/// partir de 1024px, e so no Inicio de verdade, regra 630
+/// de Wesley em 2026-12-25: fora do Inicio, inclusive
+/// pagina empurrada por cima dele, a barra some e o menu
+/// lateral continua. Celular mantem o dock de cinco abas.
 /// Lei aberta esconde o menu junto do lateral, para nao
 /// cobrir o artigo. Destino de cada item e o mesmo
 /// _selecionarDesktop do menu lateral, sem rota paralela.

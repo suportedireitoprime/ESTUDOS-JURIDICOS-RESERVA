@@ -10,7 +10,7 @@ void main() {
     const arquivos = [
       'lib/card_animacao_elegante.dart',
       'lib/inicio_personagens.dart',
-      'lib/explorar.dart',
+      'lib/secoes_inicio.dart',
       'lib/ferramentas_carrossel.dart',
       'lib/audiobooks_secao_inicio.dart',
     ];

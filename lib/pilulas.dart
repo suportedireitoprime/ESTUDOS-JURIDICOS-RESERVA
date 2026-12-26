@@ -21,12 +21,15 @@
 // Tocar abre o player global com a fila das pílulas da lei, e fechar a
 // folha mantém o áudio no miniplayer cápsula.
 import 'dart:async';
+
 import 'tema_estudos.dart' show BotaoVoltarEstudos;
+
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'capa_lei.dart' show assetCapaLeiMini;
 import 'constituicoes_antigas.dart';
 import 'conteudo_remoto.dart';
 import 'design_vacatio.dart'

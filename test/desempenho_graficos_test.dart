@@ -8,14 +8,7 @@ import 'package:estudos_juridicos_flutter/praticar_padrao_estudos.dart';
 void main() {
   test('regra 561 desempenho graficos nas tres telas sem grade fixa', () {
     final padrao = File('lib/praticar_padrao_estudos.dart').readAsStringSync();
-    // Regra 598: questoes_prime_pagina partido em partes da
-    // mesma biblioteca, a trava le o conjunto.
-    final questoes = [
-      'lib/questoes_prime_pagina.dart',
-      'lib/questoes_prime_pagina_apoio.dart',
-      'lib/questoes_prime_pagina_tela.dart',
-      'lib/questoes_prime_pagina_filtro.dart',
-    ].map((caminho) => File(caminho).readAsStringSync()).join('\n');
+    final questoes = File('lib/questoes_prime_pagina.dart').readAsStringSync();
     final flash = File('lib/flashcards_prime_pagina.dart').readAsStringSync();
     final licoes = File('lib/licoes_estrutura.dart').readAsStringSync();
     expect(padrao, contains('DesempenhoGraficosEstudos'));
@@ -75,6 +68,10 @@ void main() {
     );
     await tester.pump();
     expect(tester.takeException(), isNull);
+    // Regra 638: abre em lista, graficos a direita na alternancia.
+    expect(find.text('Estatísticas'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('desempenho-alternancia-graficos')));
+    await tester.pumpAndSettle();
     expect(find.text('7 dias'), findsOneWidget);
     await tester.tap(find.text('30 dias'));
     await tester.pump();

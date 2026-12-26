@@ -31,6 +31,12 @@ import 'conteudo_remoto.dart';
 import 'r2_compartilhado.dart';
 
 const _roxo = Color(0xFFE61942);
+
+/// Regra 631, ordem de Wesley em 2026-12-25: brilho subindo de
+/// baixo para cima do painel do Blog roxo igual a capa do
+/// filosofo, nao vermelho. So o brilho do painel muda, o
+/// vermelho principal do Blog continua no resto da tela.
+const _roxoPainelBlog = Color(0xFFA855F7);
 const _violetaClaro = Color(0xFFFF8FA3);
 const _principal = Color(0xFFE61942);
 const _fundo = Color(0xFF181819);
@@ -671,7 +677,7 @@ class _TelaBlogState extends State<TelaBlog> {
                             decoration: BoxDecoration(
                               gradient: LinearGradient(
                                 colors: [
-                                  const Color(0xFF7F1D1D)
+                                  const Color(0xFF4C1D95)
                                       .withValues(alpha: .85),
                                   Colors.transparent,
                                   Colors.transparent,
@@ -683,7 +689,7 @@ class _TelaBlogState extends State<TelaBlog> {
                         // HeroAnimatedWave roxo do real, icones subindo em onda
                         const Positioned.fill(
                           child: BrilhoAmbiente(
-                            corDestaque: _roxo,
+                            corDestaque: _roxoPainelBlog,
                             veuLeitura: true,
                             protegerTituloEsquerda: true,
                           ),
@@ -1874,16 +1880,6 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
     ).whenComplete(controller.dispose);
   }
 
-  /// Aviso imediato da folha do artigo: sem esconder o aviso
-  /// anterior, o showSnackBar enfileirava atras dele por 4
-  /// segundos e o toque parecia morto, regra 609, build 176
-  /// erro 4. O aviso novo substitui o velho na hora.
-  void _avisarAgora(String texto) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(texto)));
-  }
-
   Future<void> _favoritar() async {
     final favs = (await lerListaComDono('blog_favoritos_v1')).toSet();
     _favorito
@@ -1892,8 +1888,12 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
     await gravarListaComDono('blog_favoritos_v1', favs.toList());
     if (mounted) {
       setState(() => _favorito = !_favorito);
-      _avisarAgora(
-        _favorito ? 'Artigo favoritado.' : 'Artigo removido dos favoritos.',
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _favorito ? 'Artigo favoritado.' : 'Artigo removido dos favoritos.',
+          ),
+        ),
       );
     }
   }
@@ -1909,7 +1909,11 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
     } catch (erro, stack) {
       registrarErroEstudos(erro, stack, 'blog-compartilhar');
       if (mounted) {
-        _avisarAgora('Não foi possível abrir o compartilhamento agora.');
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Não foi possível abrir o compartilhamento agora.'),
+          ),
+        );
       }
     }
   }
@@ -1972,7 +1976,9 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
         customBorder: const CircleBorder(),
         onTap: ativo
             ? acao
-            : () => _avisarAgora(avisoInativo),
+            : () => ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(avisoInativo)),
+              ),
         child: SizedBox(
           width: 48,
           height: 48,
@@ -2030,8 +2036,12 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
     }
     final fonte = _fonteAudio;
     if (fonte.isEmpty) {
-      _avisarAgora(
-        'A narração gravada deste artigo ainda está sendo gerada.',
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'A narração gravada deste artigo ainda está sendo gerada.',
+          ),
+        ),
       );
       return;
     }
@@ -2100,7 +2110,11 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
           _audioCarregado = false;
           if (mounted && geracao == _geracaoNarracao) {
             setState(() => _tocando = false);
-            _avisarAgora('A narração não conseguiu começar agora.');
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('A narração não conseguiu começar agora.'),
+              ),
+            );
           }
         }),
       );
@@ -2109,7 +2123,11 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
       _audioCarregado = false;
       if (mounted && geracao == _geracaoNarracao) {
         setState(() => _tocando = false);
-        _avisarAgora('A narração não conseguiu começar agora.');
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('A narração não conseguiu começar agora.'),
+          ),
+        );
       }
     }
   }

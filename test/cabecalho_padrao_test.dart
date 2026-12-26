@@ -6,22 +6,6 @@ import 'package:estudos_juridicos_flutter/cabecalho_pagina_vacatio.dart';
 import 'package:estudos_juridicos_flutter/tema_estudos.dart';
 
 void main() {
-// Regra 598: arquivo gigante quebrado em partes da mesma
-// biblioteca. A trava le a biblioteca inteira, cabecalho mais
-// partes, nunca so o arquivo principal.
-String _lerComPartes(String caminho) {
-  final fonte = File(caminho).readAsStringSync();
-  final buffer = StringBuffer(fonte);
-  for (final parte
-      in RegExp(r"^part '([^']+)';", multiLine: true).allMatches(fonte)) {
-    buffer.writeln(
-      File('${File(caminho).parent.path}/${parte.group(1)}')
-          .readAsStringSync(),
-    );
-  }
-  return buffer.toString();
-}
-
   test('regua do cabecalho fixo: Material 3 e Apple HIG', () {
     expect(alturaCabecalhoFixoEstudos, 64);
     expect(alvoToqueCabecalhoEstudos, 48);
@@ -164,7 +148,7 @@ String _lerComPartes(String caminho) {
       'lib/feed_desktop.dart',
       'lib/ferramentas_carrossel.dart',
       'lib/ferramentas_painel.dart',
-      'lib/explorar.dart',
+      'lib/secoes_inicio.dart',
       'lib/grafo_explicacao.dart',
       'lib/internas_normas.dart',
       'lib/novidades.dart',
@@ -200,12 +184,17 @@ String _lerComPartes(String caminho) {
       'lib/flashcards_prime_pagina.dart',
       'lib/simulados_prime_pagina.dart',
     ]) {
-      final fonte = _lerComPartes(arquivo);
+      // Questoes em partes da mesma biblioteca, regra 598 e 624.
+      final fonte = arquivo == 'lib/questoes_prime_pagina.dart'
+          ? [
+              arquivo,
+              'lib/questoes_prime_pagina_apoio.dart',
+              'lib/questoes_prime_pagina_tela.dart',
+              'lib/questoes_prime_pagina_filtro.dart',
+            ].map((p) => File(p).readAsStringSync()).join('\n')
+          : File(arquivo).readAsStringSync();
       expect(fonte, contains('leading: leadingBotaoVoltarEstudos'),
           reason: arquivo);
-      // Circulo amassado antigo banido na biblioteca inteira,
-      // regra 624: o fechar filtro dos Flashcards tambem
-      // trocou white10 por corMuted com alvo de 48.
       expect(fonte, isNot(contains('color: Colors.white10')),
           reason: '$arquivo com circulo amassado antigo');
     }

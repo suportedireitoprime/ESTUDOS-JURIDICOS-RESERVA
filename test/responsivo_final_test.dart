@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:estudos_juridicos_flutter/audioaulas.dart';
 import 'package:estudos_juridicos_flutter/biblioteca.dart';
-import 'package:estudos_juridicos_flutter/explorar.dart';
+import 'package:estudos_juridicos_flutter/secoes_inicio.dart';
 import 'package:estudos_juridicos_flutter/ferramentas.dart';
 import 'package:estudos_juridicos_flutter/filmes_juridicos.dart';
 import 'package:estudos_juridicos_flutter/flashcards_prime_pagina.dart';
@@ -33,13 +33,6 @@ class _GatewayFake implements QuestoesFlashcardsGateway {
   Future<List<String>> areasFlashcards() async => ['Direito Penal'];
   @override
   Future<List<String>> temasFlashcards(String area) async => ['Crimes'];
-  @override
-  Future<Map<String, dynamic>> contagensFiltroFlashcards({
-    String? segmento,
-    String? area,
-    String? materia,
-  }) async => const {};
-
   @override
   Future<List<FlashcardPrime>> flashcards(FiltroFlashcardsPrime filtro) async =>
       const [];
@@ -89,6 +82,8 @@ TelaInicio _inicio() => TelaInicio(
       onPraticar: (_) {},
     );
 
+void _nada(BuildContext context) {}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -131,9 +126,13 @@ void main() {
 
       final telas = <Widget>[
         _inicio(),
-        TelaExplorarVacatio(
-          abrirBiblioteca: (_) {},
-          abrirAulas: (_) {},
+        const Scaffold(
+          body: SingleChildScrollView(
+            child: SecoesInicioVacatio(
+              abrirBiblioteca: _nada,
+              abrirAulas: _nada,
+            ),
+          ),
         ),
         TelaFerramentasVacatio(
           abrirBiblioteca: (_) => const SizedBox.shrink(),

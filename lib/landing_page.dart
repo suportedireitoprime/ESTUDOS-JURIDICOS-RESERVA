@@ -33,6 +33,8 @@ const _gradiente2 = Color(0xFFC11538); // hsl(348 80% 42%)
 const _logo = 'assets/images/logo-estudos-juridicos.webp';
 const _imgTribunal = 'assets/images/landing/auth-courtroom-scene.webp';
 const _imgTrabalho = 'assets/images/landing/direito-do-trabalho.webp';
+const _imgLeiGrifada = 'assets/images/landing/landing-lei-grifada.webp';
+const _imgEstudoApp = 'assets/images/landing/landing-estudo-app.webp';
 const _imgVideoaulas = 'assets/images/landing/landing-videoaulas.webp';
 const _imgBrasao = 'assets/images/brasao-republica.webp';
 
@@ -859,7 +861,7 @@ class _Hero extends StatelessWidget {
     final tamanho = MediaQuery.sizeOf(context);
     if (tamanho.width >= 1024) {
       return _HeroDesktop(
-        altura: math.max(tamanho.height, 760),
+        altura: tamanho.height,
         onIniciarJornada: onIniciarJornada,
         onVerRecursos: onVerRecursos,
       );
@@ -886,7 +888,7 @@ class _HeroDesktop extends StatelessWidget {
   Widget build(BuildContext context) {
     final largura = MediaQuery.sizeOf(context).width;
     final painel = largura * (largura >= 1280 ? 0.40 : 0.42);
-    final titulo = largura >= 1280 ? 72.0 : 60.0;
+    final titulo = altura < 760 ? 56.0 : (largura >= 1280 ? 68.0 : 60.0);
     return Container(
       constraints: BoxConstraints(minHeight: altura),
       color: Colors.black,
@@ -900,7 +902,7 @@ class _HeroDesktop extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                Image.asset(_imgTribunal, fit: BoxFit.cover, cacheWidth: 1024),
+                Image.asset(_imgLeiGrifada, fit: BoxFit.cover, alignment: Alignment.centerLeft, cacheWidth: 880),
                 const DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
@@ -940,7 +942,7 @@ class _HeroDesktop extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                Image.asset(_imgTrabalho, fit: BoxFit.cover, cacheWidth: 1024),
+                Image.asset(_imgEstudoApp, fit: BoxFit.cover, alignment: Alignment.centerRight, cacheWidth: 880),
                 const DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
@@ -1030,7 +1032,7 @@ class _HeroDesktop extends StatelessWidget {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 24),
+                        const SizedBox(height: 16),
                         Text(
                           'TODAS AS LEIS',
                           textAlign: TextAlign.center,
@@ -1042,7 +1044,7 @@ class _HeroDesktop extends StatelessWidget {
                           style: _display(titulo, altura: 0.9),
                         ),
                         _PalavraRotativa(estilo: _display(titulo, altura: 0.9)),
-                        const SizedBox(height: 24),
+                        const SizedBox(height: 16),
                         ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 512),
                           child: Text.rich(
@@ -1087,7 +1089,7 @@ class _HeroDesktop extends StatelessWidget {
                             textAlign: TextAlign.center,
                           ),
                         ),
-                        const SizedBox(height: 32),
+                        const SizedBox(height: 24),
                         Wrap(
                           alignment: WrapAlignment.center,
                           crossAxisAlignment: WrapCrossAlignment.center,
@@ -1190,7 +1192,7 @@ class _HeroMobile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final largura = MediaQuery.sizeOf(context).width;
-    final alturaCapa = (alturaTela * 0.44).clamp(340.0, 440.0);
+    final alturaCapa = (alturaTela * 0.40).clamp(300.0, 400.0);
     final titulo = (largura * 0.10).clamp(34.0, 44.0);
     return Container(
       color: Colors.black,
@@ -1202,7 +1204,7 @@ class _HeroMobile extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                Image.asset(_imgTribunal, fit: BoxFit.cover, cacheWidth: 900),
+                Image.asset(_imgLeiGrifada, fit: BoxFit.cover, alignment: Alignment.centerLeft, cacheWidth: 880),
                 const DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(

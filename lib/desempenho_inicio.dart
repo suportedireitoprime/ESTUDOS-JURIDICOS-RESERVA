@@ -1,7 +1,13 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
-import 'tema_estudos.dart' show leadingBotaoVoltarEstudos, larguraLeadingBotaoVoltarEstudos;
+import 'tema_estudos.dart'
+    show
+        AlternanciaDesempenhoEstudos,
+        LinhaDesempenhoEstudos,
+        ModoDesempenhoEstudos,
+        leadingBotaoVoltarEstudos,
+        larguraLeadingBotaoVoltarEstudos;
 
 import 'estudos_dados.dart' show SessaoEstudoVacatio;
 
@@ -363,7 +369,7 @@ class _RadarPainter extends CustomPainter {
       oldDelegate.eixos != eixos;
 }
 
-class TelaDesempenhoInicio extends StatelessWidget {
+class TelaDesempenhoInicio extends StatefulWidget {
   const TelaDesempenhoInicio({
     super.key,
     required this.sessoes,
@@ -378,6 +384,20 @@ class TelaDesempenhoInicio extends StatelessWidget {
   final int atividadesHoje;
   final int metaDiaria;
   final int sequencia;
+
+  @override
+  State<TelaDesempenhoInicio> createState() => _TelaDesempenhoInicioState();
+}
+
+class _TelaDesempenhoInicioState extends State<TelaDesempenhoInicio> {
+  // Regra 638: lista primeiro, graficos a direita na alternancia.
+  ModoDesempenhoEstudos _modo = ModoDesempenhoEstudos.lista;
+
+  List<SessaoEstudoVacatio> get sessoes => widget.sessoes;
+  DateTime get agora => widget.agora;
+  int get atividadesHoje => widget.atividadesHoje;
+  int get metaDiaria => widget.metaDiaria;
+  int get sequencia => widget.sequencia;
 
   int _total(String modo) => sessoes
       .where((s) => s.mode == modo)
@@ -425,6 +445,41 @@ class TelaDesempenhoInicio extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
         children: [
+          AlternanciaDesempenhoEstudos(
+            modo: _modo,
+            onChanged: (m) => setState(() => _modo = m),
+          ),
+          const SizedBox(height: 16),
+          if (_modo == ModoDesempenhoEstudos.lista) ...[
+            for (final eixo in eixos)
+              LinhaDesempenhoEstudos(
+                icone: _iconeEixo(eixo.rotulo),
+                cor: _principalDesempenho,
+                titulo: eixo.rotulo,
+                detalhe: eixo.detalhe,
+                valor: '${eixo.valor.round()} pts',
+                fracao: eixo.valor / 100,
+              ),
+            LinhaDesempenhoEstudos(
+              icone: Icons.calendar_month_outlined,
+              cor: _principalDesempenho,
+              titulo: 'Sua semana',
+              detalhe:
+                  '$sequencia dias de sequência · Meta de hoje $atividadesHoje de $metaDiaria',
+              valor: '${semana.fold(0, (a, b) => a + b)}',
+              fracao: metaDiaria == 0
+                  ? 0
+                  : atividadesHoje / metaDiaria,
+            ),
+            const Padding(
+              padding: EdgeInsets.only(top: 4),
+              child: Text(
+                'Biblioteca, Audioaulas e Professor ainda não gravam tempo nem acessos nas sessões de estudo. Quando esse registro existir, eles entram aqui sem número inventado.',
+                style: TextStyle(
+                    color: _mutedDesempenho, fontSize: 13, height: 1.4),
+              ),
+            ),
+          ] else ...[
           _bloco('Radar de desempenho', [
             SizedBox(
                 height: 300, child: GraficoRadarDesempenho(eixos: eixos)),
@@ -516,10 +571,21 @@ class TelaDesempenhoInicio extends StatelessWidget {
                   color: _mutedDesempenho, fontSize: 13, height: 1.4),
             ),
           ]),
+          ],
         ],
       ),
     );
   }
+
+  IconData _iconeEixo(String rotulo) => switch (rotulo) {
+        'Questões' => Icons.quiz_outlined,
+        'Flashcards' => Icons.style_outlined,
+        'Lições' => Icons.school_outlined,
+        'Leis' => Icons.menu_book_outlined,
+        'Precisão' => Icons.gps_fixed,
+        'Constância' => Icons.local_fire_department_outlined,
+        _ => Icons.flag_outlined,
+      };
 
   Widget _bloco(String titulo, List<Widget> filhos) => Container(
         margin: const EdgeInsets.only(bottom: 16),

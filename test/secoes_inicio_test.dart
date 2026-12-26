@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:estudos_juridicos_flutter/design_vacatio.dart'
     show TituloSecaoVacatio;
-import 'package:estudos_juridicos_flutter/explorar.dart';
+import 'package:estudos_juridicos_flutter/secoes_inicio.dart';
 import 'package:estudos_juridicos_flutter/ferramentas_carrossel.dart'
     show FerramentasCarrosselVacatio, tamanhoCardFerramentasEstudos;
 import 'package:estudos_juridicos_flutter/inicio.dart'
@@ -12,94 +12,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('Explorar reune aprender, praticar e conteudo', (tester) async {
-    // Altura maior para o Professor do Para agora nascer na tela:
-    // em 900 o centro dele caia em 1098 e o toque nao acertava
-    // (build 170.6).
-    tester.view.physicalSize = const Size(412, 1400);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    var professor = false;
-    var biblioteca = false;
-    var aulas = false;
-    await tester.pumpWidget(
-      MaterialApp(
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(disableAnimations: true),
-          child: child!,
-        ),
-        home: TelaExplorarVacatio(
-          abrirBiblioteca: (_) => biblioteca = true,
-          abrirAulas: (_) => aulas = true,
-          abrirProfessor: (_) => professor = true,
-        ),
-      ),
-    );
-    await tester.pump();
-
-    expect(find.text('Explorar'), findsOneWidget);
-    expect(find.text('APRENDA EM ÁUDIO'), findsOneWidget);
-    // Audioaulas, Resumos, Mapas Mentais, Biblioteca e Aulas
-    // Interativas ja estao no Aprenda do seu jeito, nao duplicam no
-    // Mergulhe no Direito.
-    expect(find.byKey(const Key('explorar-audioaulas')), findsNothing);
-    expect(find.byKey(const Key('explorar-resumos')), findsNothing);
-    expect(find.byKey(const Key('explorar-mapas-mentais')), findsNothing);
-    expect(find.byKey(const Key('explorar-biblioteca')), findsNothing);
-    expect(find.byKey(const Key('explorar-aulas-interativas')), findsNothing);
-    expect(find.byKey(const Key('explorar-professor')), findsOneWidget);
-    // Ao lado do Professor fica o Chat Juridico, Horus fora de Ferramentas, regra 534.
-    expect(find.byKey(const Key('explorar-chat-juridico')), findsOneWidget);
-    expect(find.byKey(const Key('explorar-chat-juridico-personagem')),
-        findsOneWidget);
-    expect(find.byType(PersonagemChatJuridico2D), findsOneWidget);
-    expect(find.byKey(const Key('explorar-horus')), findsNothing);
-    expect(find.text('Horus'), findsNothing);
-
-    await tester.tap(find.byKey(const Key('explorar-professor')));
-    await tester.pump();
-    expect(professor, isTrue);
-
-    for (final chave in [
-      'explorar-questoes',
-      'explorar-flashcards',
-      'explorar-simulados',
-      'explorar-licoes',
-      'explorar-filmes-juridicos',
-      'explorar-videoaulas',
-      'explorar-dicionario',
-      'explorar-blog',
-      'explorar-feed',
-    ]) {
-      await tester.scrollUntilVisible(
-        find.byKey(Key(chave)),
-        320,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.pump();
-      expect(find.byKey(Key(chave)), findsOneWidget, reason: chave);
-      expect(find.byKey(Key('$chave-cena')), findsOneWidget,
-          reason: '$chave cena isolada');
-    }
-
-    // Depois de rolar pelo Mergulhe inteiro, Mapas Mentais, Biblioteca
-    // e Aulas Interativas nao podem ter aparecido: ficam so no
-    // Aprenda do seu jeito.
-    expect(find.byKey(const Key('explorar-mapas-mentais')), findsNothing);
-    expect(find.byKey(const Key('explorar-biblioteca')), findsNothing);
-    expect(find.byKey(const Key('explorar-aulas-interativas')), findsNothing);
-    // Simulados entrou no Pratique e fixe e Pilulas saiu dele
-    // para o Aprenda do seu jeito, ordem de Mason em 2026-12-19.
-    // O card e a cena de Simulados ja foram provados no laco
-    // acima, rolando ate ele. Aqui so a ausencia de Pilulas,
-    // porque card fora da tela sai da arvore da lista.
-    expect(find.byKey(const Key('explorar-pilulas')), findsNothing);
-    expect(biblioteca, isFalse);
-    expect(aulas, isFalse);
-  });
-
   testWidgets('Inicio sem Mergulhe e Fique por dentro, sem Continue',
       (tester) async {
     tester.view.physicalSize = const Size(412, 900);
@@ -114,7 +26,7 @@ void main() {
         ),
         home: Scaffold(
           body: ListView(children: [
-            SecoesExplorarVacatio(
+            SecoesInicioVacatio(
               abrirBiblioteca: (_) {},
               abrirAulas: (_) {},
             ),
@@ -179,7 +91,7 @@ void main() {
     // 2026-12-21: Pratique usa a medida unica de Ferramentas,
     // 128 por 106 em 412, e Aprenda mantem o card grande.
     final cardPratique =
-        tester.getRect(find.byKey(const Key('explorar-questoes')));
+        tester.getRect(find.byKey(const Key('inicio-questoes')));
     final cardAprenda =
         tester.getRect(find.byKey(const Key('inicio-audioaulas')));
     final tamanhoFerramentas = tamanhoCardFerramentasEstudos(412);
@@ -238,27 +150,27 @@ void main() {
     // Para agora saiu do Inicio, ordem de Wesley em 2026-12-23:
     // Professor na fileira de cima, Chat ja estava nela.
     expect(find.text('PARA AGORA'), findsNothing);
-    expect(find.byKey(const Key('explorar-professor')), findsNothing);
-    expect(find.byKey(const Key('explorar-chat-juridico')), findsNothing);
-    expect(find.byKey(const Key('explorar-horus')), findsNothing);
+    expect(find.byKey(const Key('inicio-professor')), findsNothing);
+    expect(find.byKey(const Key('inicio-chat-juridico')), findsNothing);
+    expect(find.byKey(const Key('inicio-horus')), findsNothing);
     // Mergulhe e Fique por dentro fora do Inicio em 2026-12-21,
     // Filmes, Videoaulas, Dicionario, Blog e Noticias ja em
     // Ferramentas, sem duplicar.
     for (final chave in [
-      'explorar-filmes-juridicos',
-      'explorar-videoaulas',
-      'explorar-dicionario',
-      'explorar-blog',
-      'explorar-feed',
+      'inicio-filmes-juridicos',
+      'inicio-videoaulas',
+      'inicio-dicionario',
+      'inicio-blog',
+      'inicio-feed',
     ]) {
       expect(find.byKey(Key(chave)), findsNothing, reason: chave);
     }
     // Mapas Mentais, Biblioteca e Aulas Interativas sairam do
     // Mergulhe, ordem de Mason em 2026-12-18: ja estao no Aprenda
     // do seu jeito, que no Inicio vem depois do Para agora.
-    expect(find.byKey(const Key('explorar-mapas-mentais')), findsNothing);
-    expect(find.byKey(const Key('explorar-biblioteca')), findsNothing);
-    expect(find.byKey(const Key('explorar-aulas-interativas')), findsNothing);
+    expect(find.byKey(const Key('inicio-mapas-mentais')), findsNothing);
+    expect(find.byKey(const Key('inicio-biblioteca')), findsNothing);
+    expect(find.byKey(const Key('inicio-aulas-interativas')), findsNothing);
   });
 
   testWidgets('Audiobooks depois de Ferramentas, fora do topo',
@@ -277,7 +189,7 @@ void main() {
           ),
           home: Scaffold(
             body: ListView(children: [
-              SecoesExplorarVacatio(
+              SecoesInicioVacatio(
                 abrirBiblioteca: (_) {},
                 abrirAulas: (_) {},
                 parteInicio: nome,
@@ -316,7 +228,7 @@ void main() {
               const SizedBox(height: 320),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: SecoesExplorarVacatio(
+                child: SecoesInicioVacatio(
                   abrirBiblioteca: (_) {},
                   abrirAulas: (_) {},
                 ),
@@ -379,7 +291,7 @@ void main() {
     }
   });
 
-  testWidgets('Aprenda desktop tres cards de audio lado a lado e Ver todos no topo',
+  testWidgets('Aprenda desktop tres cards de audio lado a lado sem Ver todos',
       (tester) async {
     var pilulas = false;
     var aulas = false;
@@ -393,9 +305,6 @@ void main() {
           data: MediaQuery.of(context).copyWith(disableAnimations: true),
           child: child!,
         ),
-        routes: {
-          '/explorar': (_) => const Scaffold(body: Text('Tela Explorar')),
-        },
         home: Scaffold(
           body: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 32),
@@ -442,25 +351,23 @@ void main() {
     await tester.pump();
     expect(pilulas, isTrue);
     expect(find.byType(Image), findsNothing);
-    expect(find.text('Ver todos'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('inicio-aprenda-ver-todos')));
-    await tester.pumpAndSettle();
-    expect(find.text('Tela Explorar'), findsOneWidget);
+    expect(find.text('Ver todos'), findsNothing);
+    expect(find.byKey(const Key('inicio-aprenda-ver-todos')), findsNothing);
   });
 
   test('Cards do Inicio com gesto tipico e sem poluir', () {
     // Padrao de Mason em 2026-12-19: cada card do Inicio tem um
     // gesto tipico com comeco, meio e fim no relogio unico, sem
     // muitos elementos soltos poluindo a cena.
-    final explorar = File('lib/explorar.dart').readAsStringSync();
+    final secoes = File('lib/secoes_inicio.dart').readAsStringSync();
     final personagens =
         File('lib/inicio_personagens.dart').readAsStringSync();
-    expect(explorar, contains('Lapis grande apontando'));
-    expect(explorar, contains('Flashcards embaralha e vira'));
-    expect(explorar, contains('verso: vira > .5'));
-    expect(explorar, contains('Trilha pontilhada ligando os degraus'));
-    expect(explorar, contains("popSelo"));
-    expect(explorar, isNot(contains('Caneta dourada pousada')));
+    expect(secoes, contains('Lapis grande apontando'));
+    expect(secoes, contains('Flashcards embaralha e vira'));
+    expect(secoes, contains('verso: vira > .5'));
+    expect(secoes, contains('Trilha pontilhada ligando os degraus'));
+    expect(secoes, contains("popSelo"));
+    expect(secoes, isNot(contains('Caneta dourada pousada')));
     expect(personagens, contains('grifo varrendo a linha'));
     expect(personagens, contains('Uma folha flutuando com grifo'));
     // Ferramentas: todos os icones se mexendo, ordem de Mason
@@ -471,24 +378,17 @@ void main() {
         File('lib/ferramentas_carrossel.dart').readAsStringSync();
     expect(ferramentas, contains('Jornal do dia se escrevendo'));
     expect(ferramentas, contains('Claquete batendo'));
-    // Offline e Horus sairam de Ferramentas, regra 534: cena
-    // da bandeja e coruja nao voltam.
-    expect(ferramentas, isNot(contains('seta baixando para a bandeja')));
-    expect(ferramentas, isNot(contains('Coruja viva')));
+    expect(ferramentas, contains('seta baixando para a bandeja'));
+    expect(ferramentas, contains('Coruja viva'));
     expect(ferramentas, contains('Artigo se escrevendo'));
     expect(ferramentas, contains('pagina virando no'));
     expect(ferramentas, contains('pin de local pulando'));
     expect(ferramentas, contains('graos pulando'));
     expect(ferramentas, contains('Desktop so o computador, sem celular'));
     expect(ferramentas, isNot(contains('Pontos viajando do celular')));
-    // Regra 584: cena e icone parados na pose pronta.
-    expect(ferramentas, contains('Regra 584: cena e icone parados'));
+    expect(ferramentas, contains('_podeAnimarIcones'));
     expect(ferramentas, contains('faseIcone'));
-    // Regra 619 revogou o icone branco do canto: ele nao
-    // volta, e a cena principal continua se mexendo.
-    expect(ferramentas,
-        contains('Sem icone branco no canto superior esquerdo'));
-    expect(ferramentas, isNot(contains('Icone pequeno tambem se')));
+    expect(ferramentas, contains('Icone pequeno tambem se'));
     expect(ferramentas, isNot(contains('So o card do meio anima')));
     expect(ferramentas, isNot(contains('centro &&')));
   });
@@ -498,25 +398,25 @@ void main() {
     // Flashcards parecia cortada sobre a cena clara e as
     // tonalidades estavam apagadas. Descricao larga em 2
     // linhas, cena menor e paleta viva nos 10 cards.
-    final explorar = File('lib/explorar.dart').readAsStringSync();
+    final secoes = File('lib/secoes_inicio.dart').readAsStringSync();
     final inicio = File('lib/inicio.dart').readAsStringSync();
     // Cor do meio de cada card do Pratique na paleta atual.
     for (final cor in [
-      '0xFF9F1239',
-      '0xFF0C4A6E',
-      '0xFF5B21B6',
-      '0xFF14532D',
+      '0xFF0077FF',
+      '0xFFF00080',
+      '0xFF7C3AED',
+      '0xFF00C853',
     ]) {
-      expect(explorar, contains(cor), reason: cor);
+      expect(secoes, contains(cor), reason: cor);
     }
     // Cor do meio dos 6 cards do Aprenda em audio.
     for (final cor in [
-      '0xFF5B21B6',
-      '0xFF9A3412',
-      '0xFF134E4A',
+      '0xFF8A2BE2',
+      '0xFFFF7A00',
+      '0xFF00BFA6',
       '0xFFE61942',
-      '0xFF1E40AF',
-      '0xFF365314',
+      '0xFF2563EB',
+      '0xFF65A30D',
     ]) {
       expect(inicio, contains(cor), reason: cor);
     }
@@ -528,9 +428,7 @@ void main() {
     expect(inicio, contains('static const alturaCardCelular = 184.0'));
     expect(inicio, contains('static const alturaCardTelaLarga = 192.0'));
     expect(inicio, contains('fontSize: 9'));
-    // Descricao curta sem caixa alta, ordem de 2026-12-23.
-    expect(inicio, contains('descricao curta pequena, sem caixa alta'));
-    expect(inicio, isNot(contains('texto.toUpperCase()')));
+    expect(inicio, contains('Text(texto.toUpperCase()'));
     // Titulo Aprenda inteiro sem cortar, regra 499:
     // Barlow estreita em FittedBox scaleDown.
     expect(inicio, contains('fit: BoxFit.scaleDown'));
@@ -539,9 +437,9 @@ void main() {
     expect(inicio, contains('static const larguraMaximaCard = 172.0'));
     // Pratique no tamanho de Ferramentas desde 2026-12-21:
     // medida unica compartilhada, nunca 80 por cento de novo.
-    expect(explorar, contains('tamanhoCardFerramentasEstudos'));
-    expect(explorar, contains('respiroCardFerramentasEstudos'));
-    expect(explorar, isNot(contains('box.maxWidth * .80')));
+    expect(secoes, contains('tamanhoCardFerramentasEstudos'));
+    expect(secoes, contains('respiroCardFerramentasEstudos'));
+    expect(secoes, isNot(contains('box.maxWidth * .80')));
     expect(inicio, contains('inicio-aprenda-tres'));
     // Aprenda em audio com zoom central igual Pratique e Ferramentas.
     expect(inicio, contains('destaqueCentral: true'));
@@ -554,12 +452,11 @@ void main() {
     // deslocando o viewport, Ferramentas sem padding lateral
     // do pai no celular e titulo recuando dentro da secao.
     expect(rolagem, contains('margemEsquerda'));
-    expect(explorar, contains('margemEsquerda: margem'));
+    expect(secoes, contains('margemEsquerda: margem'));
     expect(inicio, contains('margemEsquerda: margem'));
     final audiobooks =
         File('lib/audiobooks_secao_inicio.dart').readAsStringSync();
-    expect(audiobooks,
-        contains('larguraLista = box.maxWidth + widget.margem * 2'));
+    expect(audiobooks, contains('Offset(-widget.margem, 0)'));
     // Abertura com card centralizado e zoom nos 4 carrosseis,
     // ordem de Mason em 2026-12-23: Pratique e Aprenda pelo
     // motor unico, Ferramentas com padEnds verdadeiro e
@@ -574,25 +471,25 @@ void main() {
     final main = File('lib/main.dart').readAsStringSync();
     expect(main, contains('left: desktop ? 32 - 3.8 : 0'));
     expect(ferramentas, contains('left: desktop ? 3.8 : 16'));
-    expect(explorar, contains('boxCard.maxWidth * 0.58'));
+    expect(secoes, contains('boxCard.maxWidth * 0.58'));
     // Aprenda: descricao na largura toda embaixo do titulo.
     expect(inicio, contains('maxLines: 4'));
-    expect(explorar, isNot(contains('box.maxWidth * 0.62')));
+    expect(secoes, isNot(contains('box.maxWidth * 0.62')));
     expect(inicio, isNot(contains('box.maxWidth * 0.62')));
-    expect(explorar, isNot(contains('-veu-descricao')));
+    expect(secoes, isNot(contains('-veu-descricao')));
     expect(inicio, isNot(contains('-veu-descricao')));
-    expect(explorar, isNot(contains('box.maxWidth * 0.68')));
+    expect(secoes, isNot(contains('box.maxWidth * 0.68')));
     expect(inicio, isNot(contains('box.maxWidth * 0.68')));
-    expect(explorar, isNot(contains('box.maxWidth * .46')));
+    expect(secoes, isNot(contains('box.maxWidth * .46')));
     expect(inicio, isNot(contains('box.maxWidth * .46')));
     // Print 2026-12-21 00:15: reflexo ao lado do Professor e
     // cards afastados. Sem brilho colorido vazando, sem
     // reflexo no chao, cena encostada na base e na direita,
     // grade com respiro de 8 para um card encostar no outro.
-    expect(explorar, isNot(contains('reflexo no chao')));
-    expect(explorar, contains('const respiro = 8.0'));
-    expect(explorar, contains('math.min(104.0, boxCard.maxWidth * .44)'));
-    expect(inicio, contains('math.min(158.0, box.maxWidth * .92)'));
+    expect(secoes, isNot(contains('reflexo no chao')));
+    expect(secoes, contains('const respiro = 8.0'));
+    expect(secoes, contains('math.min(104.0, boxCard.maxWidth * .44)'));
+    expect(inicio, contains('math.min(124.0, box.maxWidth * 0.92)'));
     // Print de Mason em 2026-12-21: descricao cortando no
     // Pratique e no Para agora e titulo cortando no
     // audiobook. Causa: Flexible dividindo o resto da
@@ -603,20 +500,20 @@ void main() {
     // dentro e audiobooks, com veu mais leve.
     final audiobooks2 =
         File('lib/audiobooks_secao_inicio.dart').readAsStringSync();
-    expect(explorar, contains('if (!deitado)'));
-    expect(explorar, isNot(contains('Flexible(')));
+    expect(secoes, contains('if (!deitado)'));
+    expect(secoes, isNot(contains('Flexible(')));
     expect(audiobooks2, contains('alignment: Alignment.topLeft'));
     expect(audiobooks2, isNot(contains('0xFF2A0710')));
     for (final cor in [
-      '0xFF9F1239',
-      '0xFF164E63',
-      '0xFF0C4A6E',
-      '0xFF9A3412',
+      '0xFFFF3355',
+      '0xFF00B8D9',
+      '0xFF00C2FF',
+      '0xFFFF9500',
     ]) {
-      expect(explorar, contains(cor), reason: cor);
+      expect(secoes, contains(cor), reason: cor);
     }
     expect(audiobooks2, contains('0xFF00E5C3'));
-    expect(explorar, contains('alpha: .34'));
+    expect(secoes, contains('alpha: .34'));
     expect(inicio, contains('sombrasContornoTituloCardEstudos'));
   });
 
@@ -634,7 +531,7 @@ void main() {
         ),
         home: Scaffold(
           body: ListView(children: [
-            SecoesExplorarVacatio(
+            SecoesInicioVacatio(
               abrirBiblioteca: (_) {},
               abrirAulas: (_) {},
             ),
@@ -656,7 +553,7 @@ void main() {
     for (final titulo in ['Questões', 'Flashcards', 'Simulados', 'Lições']) {
       expect(find.text(titulo), findsWidgets, reason: titulo);
     }
-    final card = tester.getRect(find.byKey(const Key('explorar-questoes')));
+    final card = tester.getRect(find.byKey(const Key('inicio-questoes')));
     expect(card.width, 128);
     expect(card.height, 106);
     expect(tester.takeException(), isNull);
@@ -682,7 +579,7 @@ void main() {
         ),
         home: Scaffold(
           body: ListView(children: [
-            SecoesExplorarVacatio(
+            SecoesInicioVacatio(
               abrirBiblioteca: (_) {},
               abrirAulas: (_) {},
             ),
@@ -721,10 +618,10 @@ void main() {
     const passo = 142.0;
     const basePratique = 1080;
     final ordem = [
-      'explorar-questoes',
-      'explorar-flashcards',
-      'explorar-simulados',
-      'explorar-licoes',
+      'inicio-questoes',
+      'inicio-flashcards',
+      'inicio-simulados',
+      'inicio-licoes',
     ];
     for (var i = 0; i < ordem.length; i++) {
       controlePratique.jumpTo(passo * (basePratique + i) - 132);
@@ -752,7 +649,7 @@ void main() {
         home: Scaffold(
           body: ListView(children: [
             FerramentasCarrosselVacatio(onAbrir: (_) {}, sementeAleatoria: 251),
-            SecoesExplorarVacatio(
+            SecoesInicioVacatio(
               abrirBiblioteca: (_) {},
               abrirAulas: (_) {},
             ),
@@ -762,11 +659,10 @@ void main() {
     );
     await tester.pump();
     final ferramenta =
-        tester.getRect(find.byKey(const Key('ferramenta-card-noticias')));
+        tester.getRect(find.byKey(const Key('ferramenta-card-dicionario')));
     final pratique =
-        tester.getRect(find.byKey(const Key('explorar-questoes')));
-    // Semente 251: Boletins no meio, Noticias lateral a
-    // direita com escala 0.95
+        tester.getRect(find.byKey(const Key('inicio-questoes')));
+    // O primeiro card de Ferramentas e lateral, escala 0.95
     // sobre a base 128 por 106. O Pratique nao tem escala.
     // Desfazendo a escala, os dois medem a mesma coisa.
     expect(ferramenta.width / .95, closeTo(pratique.width, .01));
@@ -782,27 +678,27 @@ void main() {
     // card, bordas sem contorno claro igual Ferramentas sem
     // contorno com sombra, carrossel do Pratique, Para agora
     // e todos os cards do Inicio no mesmo desenho.
-    final explorar = File('lib/explorar.dart').readAsStringSync();
+    final secoes = File('lib/secoes_inicio.dart').readAsStringSync();
     final inicio = File('lib/inicio.dart').readAsStringSync();
     final ferramentas =
         File('lib/ferramentas_carrossel.dart').readAsStringSync();
     final animacao =
         File('lib/card_animacao_elegante.dart').readAsStringSync();
-    for (final fonte in [explorar, inicio, ferramentas, animacao]) {
+    for (final fonte in [secoes, inicio, ferramentas, animacao]) {
       expect(fonte, isNot(contains('bordaCard')));
     }
     // Cena do Pratique so branco e cor propria: escuro da
     // mesma regua de Ferramentas, sem creme, dourado ou tinta.
-    expect(explorar, contains('shadeVacatio(cor, -.35)'));
-    expect(explorar, contains('Color get _claro => Colors.white'));
-    expect(explorar, isNot(contains('_dourado')));
-    expect(explorar, isNot(contains('_creme')));
-    expect(explorar, isNot(contains('_tinta')));
+    expect(secoes, contains('shadeVacatio(cor, -.35)'));
+    expect(secoes, contains('Color get _claro => Colors.white'));
+    expect(secoes, isNot(contains('_dourado')));
+    expect(secoes, isNot(contains('_creme')));
+    expect(secoes, isNot(contains('_tinta')));
     // Pratique e Aprenda: gradiente da cor propria, sombra,
     // marca dagua, icone pequeno, descricao em caixa alta e
     // chevron, sem veu atras do texto. Sem halo, brilho ou
     // faisca nos cards, ordem de Mason em 2026-12-23.
-    for (final fonte in [explorar, inicio]) {
+    for (final fonte in [secoes, inicio]) {
       expect(fonte, contains('shadeVacatio(cor, .22)'));
       expect(fonte, contains('shadeVacatio(cor, -.22)'));
       expect(fonte, contains('AnimacaoCardEleganteEstudos.sombraCard'));
@@ -815,14 +711,14 @@ void main() {
     expect(animacao, isNot(contains('brilho-elegante')));
     // Sem faisca nas cenas do Pratique e sem seta de virar
     // no Flashcards, ordem de Mason em 2026-12-23.
-    expect(explorar, isNot(contains('_brilho(')));
-    expect(explorar, isNot(contains('Seta de virar')));
+    expect(secoes, isNot(contains('_brilho(')));
+    expect(secoes, isNot(contains('Seta de virar')));
     // Ferramentas usa a mesma sombra unica, sem contorno claro.
     expect(ferramentas, contains('.sombraCard'));
     // Cena do Pratique vazada fora do recorte, igual ao
     // elemento de Ferramentas em top -16.
-    expect(explorar, contains('Stack(clipBehavior: Clip.none'));
-    expect(explorar, contains('top: deitado ? -16 : 0'));
+    expect(secoes, contains('Stack(clipBehavior: Clip.none'));
+    expect(secoes, contains('top: deitado ? -16 : 0'));
     expect(ferramentas, contains('top: -16 + sobe'));
   });
 
@@ -843,7 +739,7 @@ void main() {
         ),
         home: Scaffold(
           body: ListView(children: [
-            SecoesExplorarVacatio(
+            SecoesInicioVacatio(
               abrirBiblioteca: (_) {},
               abrirAulas: (_) {},
             ),
@@ -864,16 +760,16 @@ void main() {
       expect(find.text(tag), findsNothing, reason: tag);
     }
     expect(find.text('CORRIJA E APRENDA'), findsNothing);
-    final cena = tester.getSize(find.byKey(const Key('explorar-questoes-cena')));
+    final cena = tester.getSize(find.byKey(const Key('inicio-questoes-cena')));
     expect(cena.width, 76);
     expect(cena.height, 76);
-    final card = tester.getRect(find.byKey(const Key('explorar-questoes')));
+    final card = tester.getRect(find.byKey(const Key('inicio-questoes')));
     expect(card.width, 128);
     expect(card.height, 106);
     // Cena vazada igual Ferramentas: sai 16 acima do topo
     // do card sem cortar, ordem de Mason em 2026-12-21.
     final cenaRect =
-        tester.getRect(find.byKey(const Key('explorar-questoes-cena')));
+        tester.getRect(find.byKey(const Key('inicio-questoes-cena')));
     expect(cenaRect.top, closeTo(card.top - 16, .01));
     expect(cenaRect.top, lessThan(card.top));
     expect(tester.takeException(), isNull);

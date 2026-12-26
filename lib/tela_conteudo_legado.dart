@@ -29,7 +29,6 @@ import 'artigo_micro_animacao.dart';
 import 'catalogo_rotas.dart';
 import 'conteudo_remoto.dart';
 import 'deep_links.dart';
-import 'explorar.dart';
 import 'inicio.dart';
 import 'pdf_abertura_progressiva.dart';
 import 'player_global.dart';
