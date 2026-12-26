@@ -2801,7 +2801,6 @@ class _CartaoDesafioDiarioLicoes extends StatelessWidget {
                                 'Desafio diário',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontSize: 15.5,
