@@ -88,56 +88,31 @@ void main() {
     // Cor do card Materias no Aprenda em audio, regra 383.
     expect(corAudioaulasVacatio, const Color(0xFFFF7A00));
     expect(corAudioaulasClaraVacatio, const Color(0xFFFFB300));
-    // Sem rodape: Pesquisar do menu antigo nao existe mais, as
-    // funcoes moram nos botoes do painel e nas pilulas de atalho.
+    // Sem rodape: Pesquisar do menu antigo nao existe mais.
+    // A fileira de pilulas Explorar, Mais Ouvidas e Playlist
+    // saiu em 2026-12-24 por duplicar os atalhos do painel:
+    // as tres moram dentro do Desempenho, sem funcao perdida.
     expect(find.text('Pesquisar'), findsNothing);
+    expect(find.text('Explorar'), findsNothing);
+    await tester.tap(find.text('Desempenho'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(
+        find.byKey(
+            const Key('tela-atalho-aprenda-audio-materias-desempenho')),
+        findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Playlist'), 160,
+        scrollable: find.byType(Scrollable).last);
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Explorar'), findsOneWidget);
-    // Playlist e a quinta pilula da fileira horizontal que
-    // encosta na direita: nasce fora da tela e so aparece
-    // arrastando a fileira, como no aparelho. Arrastar ate ela
-    // aparecer, em vez de um arrasto unico de 320 que o fling
-    // da fisica elastica passava do ponto e ela nem nascia na
-    // arvore visivel (build 162.4).
-    await tester.dragUntilVisible(
-      find.text('Playlist'),
-      // Ancora na primeira rolagem horizontal da tela, a
-      // fileira de atalhos. Ancorar no atalho Explorar quebrava
-      // na segunda rodada do arrasto: ele sai da arvore ao rolar
-      // para a esquerda, o buscador ancestral volta vazio e o
-      // drag nem comeca (build 162.7). Passo curto para a fisica
-      // elastica nao passar do Playlist e jogar ele para fora
-      // do outro lado.
-      // Sem controller proprio: a primeira rolagem horizontal
-      // solta e a fileira de atalhos. A do campo de busca e do
-      // EditableText, tem controller, e arrastar nela nao anda
-      // a fileira nem faz o Playlist nascer.
-      find
-          .byWidgetPredicate((widget) =>
-              widget is Scrollable &&
-              widget.axisDirection == AxisDirection.right &&
-              widget.controller == null)
-          .first,
-      const Offset(-100, 0),
-      duration: const Duration(milliseconds: 350),
-    );
-    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('Mais Ouvidas'), findsOneWidget);
     expect(find.text('Playlist'), findsOneWidget);
-
-    // O dragUntilVisible termina com Scrollable.ensureVisible
-    // no Playlist, e o ensureVisible rola TODOS os ancestrais
-    // rolaveis, inclusive a pagina vertical, alinhando a
-    // fileira de atalhos no topo da tela. A faixa de busca
-    // sai por cima, centro em y -91,5 numa tela de 844, e o
-    // toque nela se perde fora da tela (build 162.8). Voltar
-    // a pagina vertical ao topo, estado inicial da tela,
-    // antes de tocar no campo de busca.
-    tester
-        .state<ScrollableState>(find.ancestor(
-            of: find.byKey(const Key('materias-busca-preta-padrao')),
-            matching: find.byType(Scrollable)))
-        .position
-        .jumpTo(0);
-    await tester.pump();
+    await tester.tap(
+        find.byKey(const Key('voltar-tela-atalho-materias-desempenho')));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(const Key('materias-busca-preta-padrao')),
+        findsOneWidget);
 
     await tester.enterText(
         find.byKey(const Key('materias-busca-preta-padrao')), 'homicidio');

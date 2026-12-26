@@ -1241,15 +1241,25 @@ class InterruptorMotionEstudos extends StatelessWidget {
   final String? rotulo;
 
   @override
-  Widget build(BuildContext context) => StretchToggle(
-    value: ligado,
-    onChanged: aoMudar,
-    width: largura,
-    height: altura,
-    activeColor: corLigado,
-    inactiveColor: corDesligado,
-    semanticLabel: rotulo,
-  );
+  Widget build(BuildContext context) {
+    final interruptor = StretchToggle(
+      value: ligado,
+      onChanged: aoMudar,
+      width: largura,
+      height: altura,
+      activeColor: corLigado,
+      inactiveColor: corDesligado,
+    );
+    if (rotulo == null) return interruptor;
+    // Rotulo proprio: o semanticLabel do pacote nao chegava a
+    // arvore de semantica, leitor de tela ficava sem nome.
+    return Semantics(
+      label: rotulo,
+      button: true,
+      toggled: ligado,
+      child: interruptor,
+    );
+  }
 }
 
 /// Tela de sucesso que toma o lugar do conteudo, SuccessTakeover.

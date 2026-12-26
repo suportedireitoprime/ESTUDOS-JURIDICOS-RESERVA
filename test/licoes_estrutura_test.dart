@@ -161,10 +161,13 @@ void main() {
     // Deck Codigos abre a escolha da lei, lei abre a trilha.
     await tester.tap(find.byKey(const Key('licoes-deck-codigos')));
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.ensureVisible(
-        find.byKey(const Key('licoes-trilha-linha-lei:cp')));
+    // Mesma linha existe na tela de baixo; a da escolha e a
+    // ultima, na rota empurrada por cima.
+    final linhaCp =
+        find.byKey(const Key('licoes-trilha-linha-lei:cp')).last;
+    await tester.ensureVisible(linhaCp);
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.byKey(const Key('licoes-trilha-linha-lei:cp')));
+    await tester.tap(linhaCp);
     for (var i = 0; i < 8; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }

@@ -275,12 +275,21 @@ class CardAreaPraticarEstudos extends StatelessWidget {
   final bool compacto;
 
   @override
-  Widget build(BuildContext context) => InkWell(
+  Widget build(BuildContext context) {
+    // Tela estreita, 320px com fonte ampliada: favorito e botao
+    // espremem a coluna do meio e a porcentagem estoura a linha
+    // do progresso. Respiro, icone e gap menores devolvem
+    // largura para a coluna sem cortar titulo nem porcentagem.
+    final estreito = MediaQuery.sizeOf(context).width < 340;
+    return InkWell(
     onTap: onTap,
     borderRadius: BorderRadius.circular(raioCardPraticarEstudos),
     child: Container(
       padding: compacto
           ? const EdgeInsets.symmetric(horizontal: 14, vertical: 10)
+          : estreito
+          ? const EdgeInsets.symmetric(
+              horizontal: 12, vertical: respiroCardPraticarEstudos)
           : const EdgeInsets.all(respiroCardPraticarEstudos),
       decoration: BoxDecoration(
         color: corSuperficieLista,
@@ -291,10 +300,14 @@ class CardAreaPraticarEstudos extends StatelessWidget {
         children: [
           Icon(
             icone,
-            size: compacto ? 24 : tamanhoIconeAreaPraticarEstudos,
+            size: compacto
+                ? 24
+                : estreito
+                ? 26
+                : tamanhoIconeAreaPraticarEstudos,
             color: corIcone,
           ),
-          SizedBox(width: compacto ? 12 : 16),
+          SizedBox(width: compacto ? 12 : estreito ? 10 : 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -324,14 +337,24 @@ class CardAreaPraticarEstudos extends StatelessWidget {
                     ),
                     if (percentual != null) ...[
                       const SizedBox(width: 8),
-                      Text(
-                        percentual!,
-                        key: chavePercentual,
-                        maxLines: 1,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w400,
-                          color: corFuncao,
+                      // Porcentagem nunca estoura a linha: em tela
+                      // estreita ela encolhe ate caber, inteira,
+                      // em vez de empurrar a linha para fora.
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                            maxWidth: estreito ? 44 : double.infinity),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            percentual!,
+                            key: chavePercentual,
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w400,
+                              color: corFuncao,
+                            ),
+                          ),
                         ),
                       ),
                     ],
@@ -357,7 +380,8 @@ class CardAreaPraticarEstudos extends StatelessWidget {
         ],
       ),
     ),
-  );
+    );
+  }
 }
 
 /// Cabecalho do hub abaixo do painel: card com titulo, subtitulo e

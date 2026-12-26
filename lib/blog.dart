@@ -1441,6 +1441,8 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
   bool _favorito = false;
   int _nota = 0;
   List<String> _comentarios = const [];
+  String? _avisoFolha;
+  Timer? _avisoFolhaTimer;
 
   bool get _ehCasoSuzane => '${widget.post.id}' == idCasoSuzaneBlog;
   ArtigoSenadoCronologia? get _artigoLocal =>
@@ -1494,6 +1496,7 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
 
   @override
   void dispose() {
+    _avisoFolhaTimer?.cancel();
     unawaited(_assinaturaPosicao?.cancel());
     unawaited(_assinaturaEstado?.cancel());
     _paginasCtrl.dispose();
@@ -1905,6 +1908,20 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
     ).whenComplete(controller.dispose);
   }
 
+  /// Aviso dentro da propria folha do artigo. SnackBar do
+  /// Scaffold nasce atras da folha modal, fora da vista, e
+  /// ainda fica na fila ou na saida do aviso anterior, como
+  /// no toque em voltar logo depois do aviso do play. Aqui
+  /// o aviso novo substitui o anterior na hora, sem fila.
+  void _mostrarAvisoFolha(String texto) {
+    if (!mounted) return;
+    _avisoFolhaTimer?.cancel();
+    setState(() => _avisoFolha = texto);
+    _avisoFolhaTimer = Timer(const Duration(seconds: 4), () {
+      if (mounted) setState(() => _avisoFolha = null);
+    });
+  }
+
   Future<void> _favoritar() async {
     final favs = (await lerListaComDono('blog_favoritos_v1')).toSet();
     _favorito
@@ -1913,12 +1930,8 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
     await gravarListaComDono('blog_favoritos_v1', favs.toList());
     if (mounted) {
       setState(() => _favorito = !_favorito);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            _favorito ? 'Artigo favoritado.' : 'Artigo removido dos favoritos.',
-          ),
-        ),
+      _mostrarAvisoFolha(
+        _favorito ? 'Artigo favoritado.' : 'Artigo removido dos favoritos.',
       );
     }
   }
@@ -1934,10 +1947,8 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
     } catch (erro, stack) {
       registrarErroEstudos(erro, stack, 'blog-compartilhar');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Não foi possível abrir o compartilhamento agora.'),
-          ),
+        _mostrarAvisoFolha(
+          'Não foi possível abrir o compartilhamento agora.',
         );
       }
     }
@@ -1999,11 +2010,7 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
       child: InkWell(
         key: chave,
         customBorder: const CircleBorder(),
-        onTap: ativo
-            ? acao
-            : () => ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(avisoInativo)),
-              ),
+        onTap: ativo ? acao : () => _mostrarAvisoFolha(avisoInativo),
         child: SizedBox(
           width: 48,
           height: 48,
@@ -2061,12 +2068,8 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
     }
     final fonte = _fonteAudio;
     if (fonte.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'A narração gravada deste artigo ainda está sendo gerada.',
-          ),
-        ),
+      _mostrarAvisoFolha(
+        'A narração gravada deste artigo ainda está sendo gerada.',
       );
       return;
     }
@@ -2135,11 +2138,7 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
           _audioCarregado = false;
           if (mounted && geracao == _geracaoNarracao) {
             setState(() => _tocando = false);
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('A narração não conseguiu começar agora.'),
-              ),
-            );
+            _mostrarAvisoFolha('A narração não conseguiu começar agora.');
           }
         }),
       );
@@ -2148,11 +2147,7 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
       _audioCarregado = false;
       if (mounted && geracao == _geracaoNarracao) {
         setState(() => _tocando = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('A narração não conseguiu começar agora.'),
-          ),
-        );
+        _mostrarAvisoFolha('A narração não conseguiu começar agora.');
       }
     }
   }
@@ -2695,6 +2690,7 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
               linhaNarrada: segmentoTexto,
               segmentoInicial: segmentoInicial,
               chaveLinhaNarrada: contemNarrado ? _chaveLinhaNarrada : null,
+              aoAvisar: _mostrarAvisoFolha,
             ),
           ],
         ),
@@ -2789,6 +2785,46 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
             ),
           ),
           Positioned(left: 0, right: 0, bottom: 0, child: _menuFlutuanteBlog()),
+          if (_avisoFolha != null)
+            Positioned(
+              left: 16,
+              right: 76,
+              bottom: 132,
+              child: IgnorePointer(
+                child: Semantics(
+                  liveRegion: true,
+                  child: Container(
+                    key: const Key('aviso-folha-blog'),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF2E3036).withValues(alpha: .97),
+                      border: Border.all(
+                        color: _roxo.withValues(alpha: .55),
+                      ),
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x66000000),
+                          blurRadius: 24,
+                          offset: Offset(0, 8),
+                        ),
+                      ],
+                    ),
+                    child: Text(
+                      _avisoFolha!,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        height: 1.35,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -3004,6 +3040,7 @@ class MarkdownArtigoBlog extends StatefulWidget {
     this.segmentoInicial = 0,
     this.chaveLinhaNarrada,
     this.temaCaso = false,
+    this.aoAvisar,
   });
   final String texto;
 
@@ -3019,6 +3056,10 @@ class MarkdownArtigoBlog extends StatefulWidget {
   /// Papel recortado dos Casos Juridicos: texto escuro sobre
   /// papel claro, titulo vermelho e grifo ambar com brilho.
   final bool temaCaso;
+
+  /// Aviso dentro da folha que hospeda o texto, quando ela
+  /// tem um. Sem ele, o aviso de link cai no SnackBar.
+  final void Function(String)? aoAvisar;
   @override
   State<MarkdownArtigoBlog> createState() => _MarkdownArtigoBlogState();
 }
@@ -3074,9 +3115,14 @@ class _MarkdownArtigoBlogState extends State<MarkdownArtigoBlog> {
       }
     }
     if (!abriu && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Não foi possível abrir este link agora.')),
-      );
+      const aviso = 'Não foi possível abrir este link agora.';
+      if (widget.aoAvisar != null) {
+        widget.aoAvisar!(aviso);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text(aviso)),
+        );
+      }
     }
   }
 

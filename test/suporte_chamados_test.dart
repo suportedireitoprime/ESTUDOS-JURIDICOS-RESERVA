@@ -133,7 +133,9 @@ void main() {
   testWidgets('regra 516 admin ve pessoa, responde e muda status', (tester) async {
     final gateway = GatewayFake();
     await tester.pumpWidget(app(TelaSuporteChamadosEstudos(admin: true, gateway: gateway)));
-    await tester.pumpAndSettle();
+    // Motion de presenca em loop nao assenta.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
 
     expect(find.text('Suporte'), findsOneWidget);
     expect(find.textContaining('Aluno Teste'), findsWidgets);
@@ -147,21 +149,34 @@ void main() {
     await tester.scrollUntilVisible(
       find.byKey(const Key('suporte-triagem-resolvido')),
       120,
-      scrollable: find.byType(Scrollable).first,
+      // O primeiro Scrollable e o do campo de busca; a lista
+      // horizontal dos chips e a ancestral do chip visivel.
+      scrollable: find.ancestor(
+        of: find.byKey(const Key('suporte-triagem-aberto')),
+        matching: find.byType(Scrollable),
+      ),
     );
     expect(find.byKey(const Key('suporte-triagem-resolvido')), findsOneWidget);
     await tester.enterText(find.byKey(const Key('suporte-busca')), '99999');
-    await tester.pumpAndSettle();
+    // Motion de presenca em loop nao assenta.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('#7 Lei nao abre'), findsWidgets);
     await tester.enterText(find.byKey(const Key('suporte-busca')), 'nada-aqui');
-    await tester.pumpAndSettle();
+    // Motion de presenca em loop nao assenta.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('#7 Lei nao abre'), findsNothing);
     await tester.enterText(find.byKey(const Key('suporte-busca')), '');
-    await tester.pumpAndSettle();
+    // Motion de presenca em loop nao assenta.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Novo chamado'), findsNothing);
 
     await tester.tap(find.text('#7 Lei nao abre').first);
-    await tester.pumpAndSettle();
+    // Motion de presenca em loop nao assenta.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('A lei nao abre.'), findsOneWidget);
     expect(gateway.marcouLido, isTrue);
 
@@ -170,14 +185,20 @@ void main() {
       'Ja estamos verificando.',
     );
     await tester.tap(find.byKey(const Key('suporte-enviar-mensagem')));
-    await tester.pumpAndSettle();
+    // Motion de presenca em loop nao assenta.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Ja estamos verificando.'), findsOneWidget);
     expect(find.text('Equipe Estudos Jurídicos'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Status do chamado'));
-    await tester.pumpAndSettle();
+    // Motion de presenca em loop nao assenta.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.text('Resolvido').last);
-    await tester.pumpAndSettle();
+    // Motion de presenca em loop nao assenta.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(gateway.statusAlterado, 'resolvido');
   });
 

@@ -122,7 +122,9 @@ void main() {
     await tester.pumpWidget(envolver(TelaPlanosVacatio(gateway: GatewayFake())));
     await tester.pumpAndSettle();
     expect(find.text('ESTUDE SEM LIMITES'), findsOneWidget);
-    expect(find.textContaining('29,90'), findsWidgets);
+    // Preco do card e pintado em canvas pelo motion: o valor
+    // real mora no rotulo de acessibilidade do preco.
+    expect(find.bySemanticsLabel(RegExp(r'29,90')), findsWidgets);
     expect(find.text('Assinar Mensal'), findsOneWidget);
     // Sem restaurar compras: billing nativo congelado no real.
     expect(find.text('Restaurar compras'), findsNothing);

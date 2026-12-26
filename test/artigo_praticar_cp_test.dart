@@ -306,7 +306,11 @@ void main() {
     expect(find.text(artigo.flashcards.first.pergunta), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.byKey(const Key('flashcard-cartao')));
-    await tester.pump(const Duration(milliseconds: 700));
+    // Dois pumps, igual aos testes irmaos de flashcards: o
+    // primeiro quadro da virada so arma o relogio da animacao
+    // e os botoes do verso nascem no quadro seguinte.
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.byKey(const Key('flashcard-compreendido')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 700));

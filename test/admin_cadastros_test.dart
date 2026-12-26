@@ -628,9 +628,11 @@ void main() {
       expect(buscas, contains('ana@exemplo.com'));
 
       expect(find.text('Ana Souza'), findsOneWidget);
+      // Nome na lista sem negrito, regra do negrito so em
+      // titulo ou destaque real (640 a 657).
       expect(
         tester.widget<Text>(find.text('Ana Souza')).style?.fontWeight,
-        FontWeight.w600,
+        FontWeight.w400,
       );
       expect(
         tester.getTopLeft(find.text('Escolhas da triagem')).dy,

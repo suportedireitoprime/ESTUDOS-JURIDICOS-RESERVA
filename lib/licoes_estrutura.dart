@@ -2895,26 +2895,31 @@ class _TelaDesafiosLicoes extends StatelessWidget {
                       ? Border.all(color: corLicoesClaraEstudos, width: 2)
                       : null,
                 ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      '$dia',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w400,
-                      ),
-                    ),
-                    if (a != null)
+                // Celula de 44px com dia e pontos: encolhe em
+                // vez de estourar na vertical.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
                       Text(
-                        '${a.pontos} pts',
+                        '$dia',
                         style: const TextStyle(
-                          color: Color(0xFFD6DAE6),
-                          fontSize: 9,
+                          color: Colors.white,
                           fontWeight: FontWeight.w400,
                         ),
                       ),
-                  ],
+                      if (a != null)
+                        Text(
+                          '${a.pontos} pts',
+                          style: const TextStyle(
+                            color: Color(0xFFD6DAE6),
+                            fontSize: 9,
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               );
             },

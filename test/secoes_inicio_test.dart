@@ -669,11 +669,13 @@ void main() {
         .first);
     final pratique =
         tester.getRect(find.byKey(const Key('inicio-questoes')));
-    // O primeiro card de Ferramentas e lateral, escala 0.95
-    // sobre a base 128 por 106. O Pratique nao tem escala.
-    // Desfazendo a escala, os dois medem a mesma coisa.
-    expect(ferramenta.width / .95, closeTo(pratique.width, .01));
-    expect(ferramenta.height / .95, closeTo(pratique.height, .01));
+    // O primeiro card de Ferramentas na arvore e o central,
+    // escala 1.05 sobre a base 128 por 106, ordem de Mason em
+    // 2026-12-23 de abrir centralizado com zoom. O Pratique
+    // nao tem escala. Desfazendo a escala, os dois medem a
+    // mesma coisa.
+    expect(ferramenta.width / 1.05, closeTo(pratique.width, .01));
+    expect(ferramenta.height / 1.05, closeTo(pratique.height, .01));
     expect(pratique.width, 128);
     expect(pratique.height, 106);
     expect(tester.takeException(), isNull);
@@ -707,7 +709,9 @@ void main() {
     // faisca nos cards, ordem de Mason em 2026-12-23.
     for (final fonte in [secoes, inicio]) {
       expect(fonte, contains('shadeVacatio(cor, .22)'));
-      expect(fonte, contains('shadeVacatio(cor, -.22)'));
+      // Fundo branco das regras 640 a 657: o escuro do
+      // gradiente nasce da cor ja clareada para o branco.
+      expect(fonte, contains('shadeVacatio(corFundoBrancoEstudos(cor), -.22)'));
       expect(fonte, contains('AnimacaoCardEleganteEstudos.sombraCard'));
       expect(fonte, isNot(contains('0x29FFFFFF')));
       expect(fonte, contains('alpha: .15'));

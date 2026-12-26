@@ -508,14 +508,20 @@ void main() {
         find.byKey(const Key('flashcards-area-administrativo')));
     await tester.pump(const Duration(milliseconds: 350));
     await tester.tap(find.byKey(const Key('flashcards-area-administrativo')));
-    await tester.pump(const Duration(milliseconds: 500)); // motion em loop nao assenta
+    // Motion em loop nao assenta: o primeiro quadro inicia a
+    // transicao da folha ou da rota, o segundo completa.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.byKey(const Key('flashcards-area-fechar')), findsOneWidget);
     expect(find.text('Filtrar Assuntos'), findsOneWidget);
     // Trilhas tambem e rotulo de acao dos decks atras do modal.
     expect(find.text('Trilhas'), findsWidgets);
     expect(find.text('Assuntos da matéria'), findsNothing);
     await tester.tap(find.text('Assuntos em ordem, um passo de cada vez'));
-    await tester.pump(const Duration(milliseconds: 500)); // motion em loop nao assenta
+    // Motion em loop nao assenta: o primeiro quadro inicia a
+    // transicao da folha ou da rota, o segundo completa.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Trilhas · Administrativo'), findsOneWidget);
     // Trilha igual as Licoes: bolinha numerada, estrelas e porcentagem.
     expect(find.byKey(const Key('trilha-praticar-bolinha-1')), findsOneWidget);
@@ -527,7 +533,10 @@ void main() {
     expect(tester.getTopLeft(find.text('1. Crimes')).dy,
         lessThan(tester.getTopLeft(find.text('2. Penas')).dy));
     await tester.tap(find.byTooltip('Back'));
-    await tester.pump(const Duration(milliseconds: 500)); // motion em loop nao assenta
+    // Motion em loop nao assenta: o primeiro quadro inicia a
+    // transicao da folha ou da rota, o segundo completa.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Trilhas · Administrativo'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -548,9 +557,15 @@ void main() {
         find.byKey(const Key('flashcards-area-administrativo')));
     await tester.pump(const Duration(milliseconds: 350));
     await tester.tap(find.text('Administrativo').first);
-    await tester.pump(const Duration(milliseconds: 500)); // motion em loop nao assenta
+    // Motion em loop nao assenta: o primeiro quadro inicia a
+    // transicao da folha ou da rota, o segundo completa.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.text('Filtrar Assuntos'));
-    await tester.pump(const Duration(milliseconds: 500)); // motion em loop nao assenta
+    // Motion em loop nao assenta: o primeiro quadro inicia a
+    // transicao da folha ou da rota, o segundo completa.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Filtro Flashcards'), findsOneWidget);
     expect(find.text('Segmento'), findsOneWidget);
     expect(find.text('Área'), findsOneWidget);
@@ -561,25 +576,43 @@ void main() {
     expect(find.text('Quantidade'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.tap(find.byKey(const Key('flashcards-filtro-fechar')));
-    await tester.pump(const Duration(milliseconds: 500)); // motion em loop nao assenta
+    // Motion em loop nao assenta: o primeiro quadro inicia a
+    // transicao da folha ou da rota, o segundo completa.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Filtro Flashcards'), findsNothing);
 
     await tester.ensureVisible(
         find.byKey(const Key('flashcards-area-administrativo')));
     await tester.pump(const Duration(milliseconds: 350));
     await tester.tap(find.text('Administrativo').first);
-    await tester.pump(const Duration(milliseconds: 500)); // motion em loop nao assenta
+    // Motion em loop nao assenta: o primeiro quadro inicia a
+    // transicao da folha ou da rota, o segundo completa.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.text('Filtrar Assuntos'));
-    await tester.pump(const Duration(milliseconds: 500)); // motion em loop nao assenta
+    // Motion em loop nao assenta: o primeiro quadro inicia a
+    // transicao da folha ou da rota, o segundo completa.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.byKey(const Key('flashcards-filtro-passo-1')));
-    await tester.pump(const Duration(milliseconds: 500)); // motion em loop nao assenta
+    // Motion em loop nao assenta: o primeiro quadro inicia a
+    // transicao da folha ou da rota, o segundo completa.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Todos'), findsNothing);
     await tester.tap(find.text('Matérias'));
     await tester.pump();
     await tester.tap(find.byKey(const Key('flashcards-filtro-confirmar')));
-    await tester.pump(const Duration(milliseconds: 500)); // motion em loop nao assenta
+    // Motion em loop nao assenta: o primeiro quadro inicia a
+    // transicao da folha ou da rota, o segundo completa.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.byKey(const Key('flashcards-filtro-passo-2')));
-    await tester.pump(const Duration(milliseconds: 500)); // motion em loop nao assenta
+    // Motion em loop nao assenta: o primeiro quadro inicia a
+    // transicao da folha ou da rota, o segundo completa.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.enterText(
         find.byKey(const Key('flashcards-filtro-busca')), 'Penal');
     await tester.pump();
@@ -588,21 +621,36 @@ void main() {
     await tester.tap(find.text('Direito Penal').last);
     await tester.pump();
     await tester.tap(find.byKey(const Key('flashcards-filtro-confirmar')));
-    await tester.pump(const Duration(milliseconds: 500)); // motion em loop nao assenta
+    // Motion em loop nao assenta: o primeiro quadro inicia a
+    // transicao da folha ou da rota, o segundo completa.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.byKey(const Key('flashcards-filtro-passo-3')));
-    await tester.pump(const Duration(milliseconds: 500)); // motion em loop nao assenta
+    // Motion em loop nao assenta: o primeiro quadro inicia a
+    // transicao da folha ou da rota, o segundo completa.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Crimes contra o patrimônio'), findsOneWidget);
     await tester.tap(find.text('Crimes contra o patrimônio'));
     await tester.pump();
     await tester.tap(find.byKey(const Key('flashcards-filtro-confirmar')));
-    await tester.pump(const Duration(milliseconds: 500)); // motion em loop nao assenta
+    // Motion em loop nao assenta: o primeiro quadro inicia a
+    // transicao da folha ou da rota, o segundo completa.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.byKey(const Key('flashcards-filtro-passo-4')));
-    await tester.pump(const Duration(milliseconds: 500)); // motion em loop nao assenta
+    // Motion em loop nao assenta: o primeiro quadro inicia a
+    // transicao da folha ou da rota, o segundo completa.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Furto'), findsOneWidget);
     await tester.tap(find.text('Furto'));
     await tester.pump();
     await tester.tap(find.byKey(const Key('flashcards-filtro-confirmar')));
-    await tester.pump(const Duration(milliseconds: 500)); // motion em loop nao assenta
+    // Motion em loop nao assenta: o primeiro quadro inicia a
+    // transicao da folha ou da rota, o segundo completa.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.byKey(const Key('flashcards-filtro-aplicar')));
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump(const Duration(milliseconds: 500));

@@ -94,12 +94,8 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 350));
       expect(find.text('Fontes do Direito'), findsNothing);
-      await tester.scrollUntilVisible(
-        find.text('Áreas do Direito'),
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(find.text('Áreas do Direito'), findsWidgets);
+      // Titulo de secao em caixa alta, padrao atual dos Mapas.
+      expect(find.text('ÁREAS DO DIREITO'), findsWidgets);
     },
   );
 }

@@ -308,6 +308,8 @@ void main() {
 
   testWidgets('avisos liga, exclui com confirmacao e cria pela folha',
       (tester) async {
+    final semantica = tester.ensureSemantics();
+    addTearDown(semantica.dispose);
     telaGrande(tester);
     final fonte = FontePessoalFake()
       ..listaAvisos = [

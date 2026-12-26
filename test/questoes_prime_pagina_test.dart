@@ -133,6 +133,10 @@ void main() {
     expect(find.text('Área'), findsOneWidget);
     expect(find.text('Matéria'), findsOneWidget);
     expect(find.text('Assunto'), findsOneWidget);
+    // Status nasce abaixo da dobra da gaveta em 800x600:
+    // rolar ate ele, igual Banca, Ano e Quantidade abaixo.
+    await tester.scrollUntilVisible(find.text('Status'), 200,
+        scrollable: find.byType(Scrollable).last);
     expect(find.text('Status'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Banca'), 200,
         scrollable: find.byType(Scrollable).last);
@@ -152,7 +156,7 @@ void main() {
     expect(find.text('Direito Penal'), findsOneWidget);
     final progressoPenal = tester.widget<LinearProgressIndicator>(
         find.byKey(const Key('questoes-progresso-penal')));
-    expect(progressoPenal.minHeight, 8);
+    expect(progressoPenal.minHeight, 6);
     expect(
         find.byKey(const Key('questoes-progresso-percentual-penal')),
         findsOneWidget);
@@ -257,7 +261,9 @@ void main() {
     await passo(4, 'Princípios limitadores do poder punitivo estatal');
     expect(find.text('4/4'), findsOneWidget);
     expect(find.text('Opcional, sem filtro de status'), findsOneWidget);
-    expect(find.text('Aplicar filtros'), findsOneWidget);
+    // Botao mostra o total da combinacao, igual ao filtro
+    // pela area com 'Aplicar filtros  258'.
+    expect(find.text('Aplicar filtros  18.757'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('filtro-questoes-aplicar')));
     await tester.pump();
@@ -315,15 +321,17 @@ void main() {
     // Entrou pela propria materia: Disciplinas nao aparece, sao 7
     // passos visiveis renumerados, sem pedir a materia de novo.
     // Cabecalho responsivo em 412: abrevia sem cortar no meio da
-    // materia, sem negrito forte, e o nome completo fica acessivel.
+    // materia e o nome completo fica acessivel. Negrito so no
+    // titulo, regra global: cabecalho e titulo do passo w700,
+    // rotulo do passo e opcao em peso normal.
     final cabecalho = tester.widget<Text>(
         find.byKey(const Key('filtro-questoes-titulo')));
     expect(cabecalho.data, 'Filtrar Administrativo');
-    expect(cabecalho.style?.fontWeight, FontWeight.w600);
+    expect(cabecalho.style?.fontWeight, FontWeight.w700);
     expect(find.bySemanticsLabel('Filtrar Direito Administrativo'),
         findsOneWidget);
     final tituloSegmento = tester.widget<Text>(find.text('Segmento'));
-    expect(tituloSegmento.style?.fontWeight, FontWeight.w600);
+    expect(tituloSegmento.style?.fontWeight, FontWeight.w400);
     expect(find.text('Segmento, área, matéria e assunto. O resto é opcional.'),
         findsOneWidget);
     expect(find.text('Área'), findsNothing);
@@ -341,11 +349,11 @@ void main() {
     final tituloPasso = tester.widget<Text>(
         find.byKey(const Key('filtro-questoes-titulo-passo')));
     expect(tituloPasso.data, 'Segmento');
-    expect(tituloPasso.style?.fontWeight, FontWeight.w600);
+    expect(tituloPasso.style?.fontWeight, FontWeight.w700);
     final textoOab = tester.widget<Text>(find.descendant(
         of: find.byKey(const Key('filtro-questoes-opcao-OAB')),
         matching: find.text('OAB')));
-    expect(textoOab.style?.fontWeight, FontWeight.w600);
+    expect(textoOab.style?.fontWeight, FontWeight.w400);
     // Administrativo so tem OAB no banco. Os outros segmentos nascem
     // travados com o motivo, em vez de deixar a pessoa preencher tudo
     // e so no fim descobrir que a combinacao tem zero questoes.
@@ -366,7 +374,7 @@ void main() {
     await tester.tap(find.byKey(const Key('filtro-questoes-confirmar')));
     await tester.pumpAndSettle();
     // Materia fixada, mas nada de baixo pre-preenchido.
-    expect(find.text('1/7'), findsOneWidget);
+    expect(find.text('1/3'), findsOneWidget);
     expect(find.text('Escolha uma matéria'), findsOneWidget);
 
     Future<void> passo(int numero, String opcao) async {
@@ -507,6 +515,11 @@ void main() {
         find.byKey(const Key('filtro-questoes-opcao-Concursos')));
     expect(concursos.enabled, isFalse);
     expect(tester.takeException(), isNull);
+    // A contagem falsa nunca responde e o timeout de 10s da
+    // gaveta fica pendente: deixar ele vencer antes de fechar
+    // o teste, sem timer vazando para o proximo.
+    await tester.pump(const Duration(seconds: 11));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('hub Questoes abre desenhado sem esperar o banco',
@@ -560,11 +573,31 @@ void main() {
     await tester.scrollUntilVisible(find.text('Direito Penal'), 200,
         scrollable: find.byType(Scrollable).last);
     expect(find.text('25%'), findsWidgets);
-    expect(find.text('Continuar'), findsOneWidget);
+    // Penal aparece em Leis mais cobradas e em Materias, os
+    // dois com Continuar: conferir o botao da lista de
+    // materias pela chave propria, sem repetir chave.
+    expect(
+        find.descendant(
+            of: find.byKey(const Key('questoes-area-iniciar-penal')),
+            matching: find.text('Continuar')),
+        findsOneWidget);
+    expect(
+        find.descendant(
+            of: find.byKey(const Key('questoes-area-iniciar-penal-lei')),
+            matching: find.text('Continuar')),
+        findsOneWidget);
     await tester.scrollUntilVisible(find.text('Direito Civil'), 200,
         scrollable: find.byType(Scrollable).last);
-    expect(find.text('100%'), findsOneWidget);
-    expect(find.text('Revisar'), findsOneWidget);
+    // Civil tambem aparece nas duas listas: porcentagem e
+    // acao conferidas pelas chaves da lista de materias.
+    final percentualCivil = tester.widget<Text>(
+        find.byKey(const Key('questoes-progresso-percentual-civil')));
+    expect(percentualCivil.data, '100%');
+    expect(
+        find.descendant(
+            of: find.byKey(const Key('questoes-area-iniciar-civil')),
+            matching: find.text('Revisar')),
+        findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

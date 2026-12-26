@@ -1243,7 +1243,9 @@ class _TelaMeusAvisosVacatioState extends State<TelaMeusAvisosVacatio> {
                         padding: const EdgeInsets.only(top: 2),
                         child: Text(aviso.mensagem,
                             style: const TextStyle(
-                                fontSize: 12, color: corMutedTexto)),
+                                fontSize: 12,
+                                fontWeight: FontWeight.w400,
+                                color: corMutedTexto)),
                       ),
                     const SizedBox(height: 6),
                     Row(children: [

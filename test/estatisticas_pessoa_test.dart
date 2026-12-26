@@ -118,11 +118,13 @@ void main() {
     // Regra 638: abre em lista igual as materias das Aulas, tocar
     // na linha abre o detalhe; graficos a direita na alternancia
     // mostra a grade compacta de antes.
-    await tester.scrollUntilVisible(
-        find.byKey(const Key('estatisticas-lista-metricas')), -300,
+    await tester.scrollUntilVisible(find.text('Estatísticas'), -300,
         scrollable: find.byType(Scrollable).first);
     expect(find.text('Estatísticas'), findsOneWidget);
     expect(find.text('Gráficos'), findsOneWidget);
+    await tester.scrollUntilVisible(
+        find.byKey(const Key('estatisticas-card-questoes')), 300,
+        scrollable: find.byType(Scrollable).first);
     await tester.tap(find.byKey(const Key('estatisticas-card-questoes')));
     await tester.pump(const Duration(milliseconds: 700));
     expect(find.byKey(const Key('estatisticas-folha-detalhe-questoes')),
@@ -137,6 +139,8 @@ void main() {
     await tester.scrollUntilVisible(
         find.byKey(const Key('estatisticas-cards-3-por-linha')), -300,
         scrollable: find.byType(Scrollable).first);
+    // Contador do card anima 650ms ate o valor real.
+    await tester.pump(const Duration(milliseconds: 700));
     // Cards compactos, 3 por linha tambem em 360: os 3 primeiros
     // na mesma altura e o quarto na linha de baixo.
     final yQuestoes =

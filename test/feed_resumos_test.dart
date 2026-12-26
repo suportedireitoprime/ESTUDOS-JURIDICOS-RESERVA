@@ -608,7 +608,8 @@ void main() {
     await tester.tap(find.text('Direito Civil').first);
     await _bombear(tester);
     expect(find.text('Direitos Reais'), findsOneWidget);
-    expect(find.text('1 subtema'), findsOneWidget);
+    // Regras 644 e 645: subtitulo numerado do tema.
+    expect(find.text('01 · 1 subtema'), findsOneWidget);
 
     await tester.tap(find.text('Direitos Reais'));
     await _bombear(tester);

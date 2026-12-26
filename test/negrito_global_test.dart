@@ -46,7 +46,7 @@ void main() {
 
     final simulados =
         File('lib/simulados_prime_pagina.dart').readAsStringSync();
-    expect(simulados, contains('subtitle: Text(_subtituloHistorico(h),'));
+    expect(simulados, contains('subtitle: Text(_subtituloHistorico(h))'));
     expect(simulados, contains('Suas sessões salvas, toque para retomar'));
 
     // Ideia Central do Vade em w400, marcador do artigo em

@@ -161,7 +161,8 @@ void main() {
     expect(find.text('NAVEGAÇÃO'), findsNothing);
     expect(find.textContaining('CAPÍTULOS ('), findsOneWidget);
     expect(find.text('Filtrar título ou capítulo...'), findsOneWidget);
-    await tester.scrollUntilVisible(find.textContaining('TÍTULO I'), 200,
+    await tester.scrollUntilVisible(
+        find.textContaining('TÍTULO I').first, 200,
         scrollable: find.descendant(
             of: find.byType(PainelTitulosLei),
             matching: find.byType(Scrollable)));

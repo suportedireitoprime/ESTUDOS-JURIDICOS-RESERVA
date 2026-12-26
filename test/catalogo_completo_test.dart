@@ -92,7 +92,10 @@ void main() {
         find.byKey(const Key('catalogo-categoria-codigos')));
     await tester.pump();
     await tester.tap(find.byKey(const Key('catalogo-categoria-codigos')));
-    await tester.pump(const Duration(seconds: 1));
+    // Titulo e contador animado (motion): dois pumps para a
+    // contagem assentar no numero final da categoria.
+    await tester.pump(const Duration(milliseconds: 800));
+    await tester.pump(const Duration(milliseconds: 800));
     expect(find.text('Catálogo completo (17)'), findsOneWidget);
     expect(find.byKey(const Key('catalogo-lei-sigla-cp')), findsOneWidget);
     expect(find.text('CP'), findsOneWidget);
@@ -114,7 +117,8 @@ void main() {
     await tester.pump();
     await tester
         .tap(find.byKey(const Key('catalogo-categoria-constituicoes')));
-    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(milliseconds: 800));
+    await tester.pump(const Duration(milliseconds: 800));
     expect(find.text('Catálogo completo (8)'), findsOneWidget);
     expect(find.byKey(const Key('catalogo-lei-icone-cf88')),
         findsOneWidget);

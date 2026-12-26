@@ -30,7 +30,11 @@ void main() {
     }
     final folha = File('lib/folha_atalho_estudos.dart').readAsStringSync();
     expect(folha, contains('alturaMaximaFolhaAtalhoEstudos = 0.90'));
-    expect(folha, contains('maxChildSize: alturaMaximaFolhaAtalhoEstudos'));
+    // Build 180: fracao propria com teto de 90, o conteudo de
+    // cada atalho tem rolagem propria e nunca anexa o
+    // controlador do DraggableScrollableSheet.
+    expect(folha, contains('heightFactor: _fracao'));
+    expect(folha, contains('.clamp(0.0, alturaMaximaFolhaAtalhoEstudos)'));
     expect(folha, contains("Key('folha-atalho-abaixar')"));
     expect(folha, contains('barrierColor'));
   });
@@ -67,11 +71,13 @@ void main() {
     await tester.tap(find.text('Abrir atalho'));
     await tester.pumpAndSettle();
 
-    final folha = tester.widget<DraggableScrollableSheet>(
-      find.byType(DraggableScrollableSheet),
+    final folha = tester.widget<FractionallySizedBox>(
+      find.ancestor(
+        of: find.byKey(const Key('folha-atalho-90')),
+        matching: find.byType(FractionallySizedBox),
+      ),
     );
-    expect(folha.initialChildSize, 0.90);
-    expect(folha.maxChildSize, 0.90);
+    expect(folha.heightFactor, 0.90);
     expect(find.byKey(const Key('folha-atalho-90')), findsOneWidget);
     expect(find.byKey(const Key('folha-atalho-abaixar')), findsOneWidget);
     expect(find.byKey(const Key('busca-folha-teste')), findsOneWidget);

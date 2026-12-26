@@ -724,8 +724,9 @@ void main() {
     expect(find.text('Conta e planos'), findsOneWidget);
     expect(find.text('Perfil'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Mensal'), 300);
-    // Preco motion pintado em canvas, valor no rotulo semantico.
-    expect(find.bySemanticsLabel('R\$ 29,90'), findsWidgets);
+    // Preco motion pintado em canvas, valor no rotulo semantico
+    // do cartao, que traz plano, preco e sufixo juntos.
+    expect(find.bySemanticsLabel(RegExp(r'R\$ 29,90')), findsWidgets);
     expect(find.text('/mês'), findsWidgets);
     await tester.scrollUntilVisible(find.text('Ajustes'), 300);
     expect(find.text('Lembrete diário de estudo'), findsOneWidget);

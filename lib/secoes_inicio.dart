@@ -240,11 +240,14 @@ class SecoesInicioVacatio extends StatelessWidget {
                               style: TextStyle(
                                   color: Color(0xE6FFFFFF), fontSize: 13)),
                           const SizedBox(height: 16),
+                          // 7 dias em 320 com fonte ampliada: cada
+                          // dia ocupa 1/7 da largura e o rotulo
+                          // encolhe ate caber, sem estourar a linha.
                           Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               for (var d = 1; d <= 7; d++)
-                                Column(children: [
+                                Expanded(
+                                    child: Column(children: [
                                   Container(
                                     width: 36,
                                     height: 36,
@@ -266,12 +269,16 @@ class SecoesInicioVacatio extends StatelessWidget {
                                             : Colors.white),
                                   ),
                                   const SizedBox(height: 4),
-                                  Text(dias[d - 1],
-                                      style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.w600)),
-                                ]),
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(dias[d - 1],
+                                        maxLines: 1,
+                                        style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w600)),
+                                  ),
+                                ])),
                             ],
                           ),
                           const SizedBox(height: 16),

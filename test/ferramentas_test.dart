@@ -182,7 +182,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.textContaining('Toque em Início no rodapé'), findsOneWidget);
-    await tester.ensureVisible(find.byKey(const Key('tutoriais-busca')));
+    await tester.scrollUntilVisible(
+        find.byKey(const Key('tutoriais-busca')), -300,
+        scrollable: find.byType(Scrollable).first);
     await tester.pump(const Duration(milliseconds: 400));
     await tester.enterText(find.byKey(const Key('tutoriais-busca')), 'chat');
     await tester.pump();

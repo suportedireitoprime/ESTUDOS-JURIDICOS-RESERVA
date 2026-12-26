@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:estudos_juridicos_flutter/aulas_interativas.dart';
 import 'package:estudos_juridicos_flutter/design_vacatio.dart';
+import 'package:estudos_juridicos_flutter/motion_studio_estudos.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -263,9 +264,21 @@ var SLIDES = [{"tipo": "Capa", "titulo": "Aula viva"}];
         reason: 'fundo do card no cinza das listas 2E3036, nao preto');
     expect(find.text('Direito Penal'), findsWidgets);
     expect(find.textContaining('454 aulas em 43 matérias'), findsOneWidget);
-    final progressoPenal = tester.widget<LinearProgressIndicator>(
+    // Piloto motion regra 655: a chave mora no Semantics e a
+    // barra e a BarraProgressoMotionEstudos, grossa igual.
+    final progressoPenal = tester.widget<Semantics>(
         find.byKey(const Key('aulas-area-progresso-penal')));
-    expect(progressoPenal.minHeight, 8,
+    expect(progressoPenal.properties.value, '0%');
+    expect(
+        find.descendant(
+            of: find.byKey(const Key('aulas-area-progresso-penal')),
+            matching: find.byType(BarraProgressoMotionEstudos)),
+        findsOneWidget);
+    expect(
+        tester
+            .getSize(find.byKey(const Key('aulas-area-progresso-penal')))
+            .height,
+        greaterThanOrEqualTo(8),
         reason: 'barra de progresso da area mais grossa');
     expect(
         find.descendant(

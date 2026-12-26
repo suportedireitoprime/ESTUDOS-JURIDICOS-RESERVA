@@ -2547,9 +2547,13 @@ class _TelaPlanosVacatioState extends State<TelaPlanosVacatio> {
                     Icon(Icons.star, size: 16, color: corPrincipalConta),
                     Icon(Icons.star, size: 16, color: corPrincipalConta),
                     SizedBox(width: 8),
-                    Text(
+                    Flexible(
+                      child: Text(
                       '4.9 · Nota máxima na Play Store',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: corMutedTextoConta, fontSize: 12),
+                      ),
                     ),
                   ],
                 ),
@@ -2608,13 +2612,17 @@ class _TelaPlanosVacatioState extends State<TelaPlanosVacatio> {
                               size: 16,
                             ),
                             SizedBox(width: 8),
-                            Text(
+                            Expanded(
+                              child: Text(
                               'TUDO QUE VOCÊ DESBLOQUEIA',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontFamily: 'PlusJakartaSans',
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
                                 letterSpacing: 0.6,
+                              ),
                               ),
                             ),
                           ],
@@ -2674,13 +2682,17 @@ class _TelaPlanosVacatioState extends State<TelaPlanosVacatio> {
                                 size: 16,
                               ),
                               SizedBox(width: 8),
-                              Text(
+                              Expanded(
+                                child: Text(
                                 'PERGUNTAS FREQUENTES',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontFamily: 'PlusJakartaSans',
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
                                   letterSpacing: 0.6,
+                                ),
                                 ),
                               ),
                             ],

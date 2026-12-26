@@ -426,13 +426,17 @@ void main() {
 
     await tester.tap(find.text('Favoritos'));
     await _bombear(tester);
+    // Favoritos abre a tela dedicada do atalho, nao filtro na
+    // mesma tela: Matérias so existe no piloto Feynman.
+    expect(find.byKey(const Key('tela-atalho-resumos-favoritos')),
+        findsOneWidget);
     await tester.drag(find.byType(ListView).first, const Offset(0, -700));
     await _bombear(tester);
     expect(find.text('Posse', skipOffstage: false), findsWidgets);
 
     await tester.drag(find.byType(ListView).first, const Offset(0, 700));
     await _bombear(tester);
-    await tester.tap(find.text('Matérias'));
+    await tester.tap(find.byKey(const Key('resumos-atalho-voltar-favoritos')));
     await _bombear(tester);
     await tester.enterText(find.byType(TextField), 'posse');
     await _bombear(tester);

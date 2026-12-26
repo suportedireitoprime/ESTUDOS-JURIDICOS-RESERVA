@@ -141,6 +141,8 @@ void main() {
     final resumosFonte = [
       'lib/resumos.dart',
       'lib/resumos_tela.dart',
+      // Regra 598: o leitor com os metodos mora em parte propria.
+      'lib/resumos_leitor.dart',
     ].map((a) => File(a).readAsStringSync()).join('\n');
     expect(resumosFonte,
         contains("('Método', 'Conceitual', 'Domine os conceitos"));
@@ -239,8 +241,10 @@ void main() {
         const Size(172, 192));
     final topo = explorar.substring(
         explorar.indexOf("'topo' =>"), explorar.indexOf("'restante' =>"));
+    // Regra 644: Resumos vira 1 card no Aprenda e o topo fecha
+    // com Licoes do dia, Resumos Lei Seca, sem grade de metodos.
     expect(topo.indexOf('secaoAprenda()'),
-        lessThan(topo.indexOf('secaoResumos()')));
+        lessThan(topo.indexOf('secaoLicoesResumosLeiSeca()')));
     expect(topo, isNot(contains('secaoAudiobooks()')));
   });
 

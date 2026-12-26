@@ -1657,11 +1657,15 @@ class _TelaChatJuridicoState extends State<TelaChatJuridico> {
         final palavras = resposta.texto.split(RegExp(r'(?<=\s)'));
         var acumulado = '';
         for (var i = 0; i < palavras.length; i++) {
-          if (_pararRevelacao) break;
+          if (_pararRevelacao || !mounted) break;
           acumulado += palavras[i];
           if (i % 3 == 2 || i == palavras.length - 1) {
             mostrarParcial(acumulado);
-            await Future<void>.delayed(const Duration(milliseconds: 24));
+            // Sem espera depois do ultimo trecho: ela so atrasava
+            // o fechamento e deixava timer pendente na saida.
+            if (i != palavras.length - 1) {
+              await Future<void>.delayed(const Duration(milliseconds: 24));
+            }
           }
         }
       }

@@ -113,12 +113,21 @@ const destaqueIds = ['dicionario', 'noticias', 'boletins', 'radar-juridico'];
             cores: [Color(0xFF0F766E), Color(0xFF2DD4BF)],
           ),
           const SizedBox(width: 8),
-          Text(titulo,
-            style: const TextStyle(
-                fontFamily: 'PlayfairDisplay',
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                color: Colors.white)),
+          // Titulo inteiro em tela estreita com fonte ampliada:
+          // encolhe ate caber em vez de estourar a linha.
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(titulo,
+                maxLines: 1,
+                style: const TextStyle(
+                    fontFamily: 'PlayfairDisplay',
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white)),
+            ),
+          ),
         ]),
       ),
       const SizedBox(height: 12),
