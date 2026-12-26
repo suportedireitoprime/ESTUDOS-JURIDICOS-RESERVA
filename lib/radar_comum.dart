@@ -274,12 +274,16 @@ class ChipFiltroRadar extends StatelessWidget {
                 ),
                 const SizedBox(width: 6),
               ],
-              Text(
-                texto,
-                style: TextStyle(
-                  fontSize: fonte,
-                  fontWeight: FontWeight.w400,
-                  color: ativo ? Colors.white : corTextoInativo,
+              Flexible(
+                child: Text(
+                  texto,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: fonte,
+                    fontWeight: FontWeight.w400,
+                    color: ativo ? Colors.white : corTextoInativo,
+                  ),
                 ),
               ),
               if (contagem != null) ...[
@@ -438,7 +442,8 @@ class CarregandoRadar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
+    return SingleChildScrollView(
+      child: Column(
       children: [
         if (texto != null) ...[
           const SizedBox(height: 24),
@@ -459,6 +464,7 @@ class CarregandoRadar extends StatelessWidget {
             ),
           ),
       ],
+      ),
     );
   }
 }
@@ -470,7 +476,8 @@ class VazioRadar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    return SingleChildScrollView(
+      child: Padding(
       padding: const EdgeInsets.symmetric(vertical: 32),
       child: Column(
         children: [
@@ -484,6 +491,7 @@ class VazioRadar extends StatelessWidget {
             style: const TextStyle(fontSize: 14, color: corMutedTexto),
           ),
         ],
+      ),
       ),
     );
   }

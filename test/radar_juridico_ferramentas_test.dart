@@ -171,8 +171,18 @@ void main() {
     );
     await tester.pump();
     expect(find.textContaining('Texto integral ainda'), findsNothing);
-    expect(find.textContaining('Art. 1'), findsWidgets);
-    expect(find.textContaining('ANEXO I'), findsWidgets);
+    // Artigos em linha no padrao Vade: chip ART abre a folha do
+    // artigo, anexo fora do corpo igual ao parser acima.
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.drag(find.byType(ListView).last, const Offset(0, -500));
+    await tester.pump();
+    expect(find.text('ART'), findsWidgets);
+    await tester.tap(find.text('ART').first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(
+        find.textContaining('Fica aberto', findRichText: true), findsWidgets);
     // Estouros antigos de chip e carregando do Radar sao de outra
     // frente e ja falhavam nos testes vizinhos, nao deste titulo.
     tester.takeException();

@@ -139,7 +139,8 @@ void main() {
       ),
       'Direito Penal - Crimes Contra a Vida - 7. Infanticídio - Diagrama.pdf',
     );
-    final fonte = File('lib/mapas_mentais_prime.dart').readAsStringSync();
+    final fonte =
+        File('lib/mapas_mentais_prime_visualizador.dart').readAsStringSync();
     expect(fonte, contains('fileNameOverrides: [nome]'));
     expect(
       fonte,
@@ -392,7 +393,8 @@ void main() {
 
     expect(find.text('Método'), findsOneWidget);
     // Painel do metodo padrao: Metodo Conceitual, regras 521 e 525.
-    expect(find.text('Conceitual'), findsOneWidget);
+    // Painel e menu de alternancia mostram o metodo.
+    expect(find.text('Conceitual'), findsWidgets);
     expect(find.text('CONTINUAR ESTUDANDO'), findsOneWidget);
     expect(find.text('Matérias de Resumos'), findsNothing);
     expect(find.byKey(const Key('resumos-areas-ver-todos')), findsOneWidget);
@@ -428,6 +430,8 @@ void main() {
     await _bombear(tester);
     expect(find.text('Posse', skipOffstage: false), findsWidgets);
 
+    await tester.drag(find.byType(ListView).first, const Offset(0, 700));
+    await _bombear(tester);
     await tester.tap(find.text('Matérias'));
     await _bombear(tester);
     await tester.enterText(find.byType(TextField), 'posse');
@@ -1028,7 +1032,9 @@ void main() {
       startsWith('(Revogado'),
     );
     expect(identical(artigos, artigosMapaPrimeEmCache(item)), isTrue);
-    final fonte = File('lib/mapas_mentais_prime.dart').readAsStringSync();
+    // Biblioteca quebrada em parts: dados busca, tela lista.
+    final fonte = File('lib/mapas_mentais_prime_dados.dart').readAsStringSync() +
+        File('lib/mapas_mentais_prime_tela.dart').readAsStringSync();
     expect(fonte, contains('buscarArtigosLeiRemota'));
     expect(fonte, contains('take(_limiteArtigosMapa)'));
     expect(fonte, contains('mapas-artigos-mostrar-mais'));
@@ -1179,7 +1185,8 @@ void main() {
     );
     // Medida com o estilo herdado e altura de linha explicita
     // igual na medida e no card, trava do overflow do art. 15.
-    final fonte = File('lib/mapas_mentais_prime.dart').readAsStringSync();
+    final fonte =
+        File('lib/mapas_mentais_prime_tela.dart').readAsStringSync();
     // Ver com fundo roxo solido e sem verde, ordem de Mason em
     // 2026-12-19, nos dois lugares: subtemas e artigos.
     expect(fonte, isNot(contains('0xFF059669')));

@@ -148,7 +148,8 @@ void main() {
     expect(main, contains('TelaBoletins('));
     expect(main, isNot(contains('Push de verdade depende')));
     expect(central, contains("settings: const RouteSettings(name: '/notificacoes')"));
-    expect(central, contains('begin: const Offset(1.0, 0.0)'));
+    // Regra 620: central entra da esquerda para a direita.
+    expect(central, contains('begin: const Offset(-1.0, 0.0)'));
     expect(central, contains(".from('noticias_juridicas')"));
     expect(central, contains(".from('boletins_juridicos')"));
     expect(central, contains('onPostgresChanges'));
@@ -214,11 +215,17 @@ void main() {
     // Capa real em cada card, nunca icone generico com imagem.
     expect(find.byType(Image), findsNWidgets(4));
     // Nenhum card com contorno, nem o laranja de nao lida.
-    for (final container
-        in tester.widgetList<Container>(find.byType(Container))) {
-      final decoracao = container.decoration;
-      if (decoracao is BoxDecoration) {
-        expect(decoracao.border, isNull);
+    // A trava olha so os containers dentro dos cards, divisoria
+    // de cabecalho da tela nao e contorno de card.
+    for (final dia in [23, 22, 21, 20]) {
+      final card = find.byKey(Key('notificacao-boletim:$dia'));
+      expect(card, findsOneWidget);
+      for (final container in tester.widgetList<Container>(
+          find.descendant(of: card, matching: find.byType(Container)))) {
+        final decoracao = container.decoration;
+        if (decoracao is BoxDecoration) {
+          expect(decoracao.border, isNull);
+        }
       }
     }
   });

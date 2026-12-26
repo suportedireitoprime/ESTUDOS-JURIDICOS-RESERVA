@@ -132,11 +132,23 @@ void main() {
       expect(fonte, contains('acoesPadraoAudioEstudos'), reason: tela);
       expect(fonte, contains('PainelAprendaAudioEstudos'), reason: tela);
     }
-    final pilulas = File('lib/pilulas.dart').readAsStringSync();
+    final pilulas = _fonteComPartes('lib/pilulas.dart');
     expect(pilulas, contains('GradeCodigosAudioEstudos'));
     expect(pilulas, contains('TitulosCapitulosAudioEstudos'));
-    expect(pilulas, contains('ProgressoListaAudioEstudos'));
+    // Regra 642: metas por etapas no lugar do progresso em lista.
+    expect(pilulas, contains('_CardMetasEtapasPilulas'));
   });
 }
 
 void _nada() {}
+
+// Fonte com as parts: a biblioteca foi dividida em arquivos
+// part nas regras 640 a 657, a trava le a biblioteca inteira.
+String _fonteComPartes(String caminho) {
+  final fonte = File(caminho).readAsStringSync();
+  final pasta = caminho.substring(0, caminho.lastIndexOf('/') + 1);
+  final partes = RegExp(r"^part '([^']+)';", multiLine: true)
+      .allMatches(fonte)
+      .map((m) => File('$pasta${m.group(1)}').readAsStringSync());
+  return [fonte, ...partes].join('\n');
+}

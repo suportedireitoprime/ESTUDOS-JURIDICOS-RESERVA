@@ -47,7 +47,7 @@ void main() {
   test('tres telas com secao Leis mais cobradas regra 571', () {
     for (final arquivo in [
       'lib/flashcards_prime_pagina.dart',
-      'lib/questoes_prime_pagina.dart',
+      'lib/questoes_prime_pagina_tela.dart',
       'lib/licoes_estrutura.dart',
     ]) {
       final fonte = File(arquivo).readAsStringSync();
@@ -75,7 +75,7 @@ void main() {
         'Constituição Imperial de 1824');
     for (final arquivo in [
       'lib/flashcards_prime_pagina.dart',
-      'lib/questoes_prime_pagina.dart',
+      'lib/questoes_prime_pagina_tela.dart',
     ]) {
       final fonte = File(arquivo).readAsStringSync();
       expect(fonte, contains('compacto: true'), reason: arquivo);

@@ -128,8 +128,10 @@ void main() {
     }
     await tester.drag(find.byType(ListView).first, const Offset(0, -700));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('CONSTITUIÇÃO E CÓDIGOS'), findsOneWidget);
-    expect(find.text('Código Penal'), findsWidgets);
+    // Decks por categoria: Constituicao, Codigos e Sumulas em
+    // cards, lei especifica so na tela de escolha do deck.
+    expect(find.byKey(const Key('licoes-deck-codigos')), findsOneWidget);
+    expect(find.text('Códigos'), findsWidgets);
     expect(find.textContaining('427 lições'), findsWidgets);
   });
 
@@ -156,7 +158,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.drag(find.byType(ListView).first, const Offset(0, -700));
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.text('Código Penal').last);
+    // Deck Codigos abre a escolha da lei, lei abre a trilha.
+    await tester.tap(find.byKey(const Key('licoes-deck-codigos')));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.ensureVisible(
+        find.byKey(const Key('licoes-trilha-linha-lei:cp')));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byKey(const Key('licoes-trilha-linha-lei:cp')));
     for (var i = 0; i < 8; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
@@ -241,7 +249,8 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.drag(find.byType(ListView).first, const Offset(0, -500));
+    await tester.scrollUntilVisible(find.text('Desafio diário'), 300,
+        scrollable: find.byType(Scrollable).first);
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Desafio diário'), findsOneWidget);
     expect(find.textContaining('Você fez 0 de 6'), findsOneWidget);

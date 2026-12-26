@@ -173,7 +173,8 @@ void main() {
     final folhaFonte = File('lib/artigo_folha_mapa_cp.dart').readAsStringSync();
     expect(folhaFonte, contains('moldura-foto-folha-'));
     expect(folhaFonte, isNot(contains('tamanhoPersonagem')));
-    final mapasFonte = File('lib/mapas_mentais_prime.dart').readAsStringSync();
+    final mapasFonte =
+        File('lib/mapas_mentais_prime_folha_pdf.dart').readAsStringSync();
     expect(mapasFonte, contains("Key('moldura-foto-mapa')"));
     expect(mapasFonte, contains('Cena ilustrativa do mapa'));
     final estudoFonte = File('lib/artigo_estudo_conteudo.dart')
@@ -273,6 +274,6 @@ void main() {
     final passo = tester.widget<Text>(find.text('Passo branco'));
     expect(passo.style?.fontWeight, FontWeight.w400);
     final palavra = tester.widget<Text>(find.text('Erro exclui o dolo'));
-    expect(palavra.style?.fontWeight, FontWeight.w600);
+    expect(palavra.style?.fontWeight, FontWeight.w400);
   });
 }

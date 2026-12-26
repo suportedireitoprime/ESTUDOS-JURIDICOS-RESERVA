@@ -451,6 +451,9 @@ void main() {
       expect(find.byKey(const Key('miniplayer-global')), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 200)));
+      await tester.pump(const Duration(seconds: 1));
     },
   );
 

@@ -2580,7 +2580,7 @@ class _CartaoDesafioDiarioLicoes extends StatelessWidget {
     return CarrosselDesafioDiarioEstudos(
       cor: corLicoesEstudos,
       hoje: hoje,
-      alturaBase: 238,
+      alturaBase: 318,
       decorationVizinho: fundoBrilhoLicoes(raio: 20),
       child: Container(
         key: const Key('licoes-desafio-diario'),
@@ -2593,7 +2593,9 @@ class _CartaoDesafioDiarioLicoes extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Column(
+                  SizedBox(
+                    width: 76,
+                    child: Column(
                     children: [
                       Text(
                         '${hoje.day}',
@@ -2613,12 +2615,16 @@ class _CartaoDesafioDiarioLicoes extends StatelessWidget {
                           fontWeight: FontWeight.w400,
                         ),
                       ),
-                      Text(
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
                         semanasLicoes[hoje.weekday - 1],
+                        maxLines: 1,
                         style: const TextStyle(
                           color: Color(0xFFB8BCC6),
                           fontSize: 10.5,
                           fontWeight: FontWeight.w400,
+                        ),
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -2633,16 +2639,21 @@ class _CartaoDesafioDiarioLicoes extends StatelessWidget {
                               : const Color(0xFF7C2D12),
                           borderRadius: BorderRadius.circular(999),
                         ),
-                        child: Text(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
                           completo ? 'Feito' : 'Pendente',
+                          maxLines: 1,
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 11,
                             fontWeight: FontWeight.w400,
                           ),
+                          ),
                         ),
                       ),
                     ],
+                    ),
                   ),
                   SizedBox(width: compacto ? 9 : 13),
                   Expanded(
@@ -2660,6 +2671,8 @@ class _CartaoDesafioDiarioLicoes extends StatelessWidget {
                             const Expanded(
                               child: Text(
                                 'Desafio diário',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontSize: 15.5,
@@ -2675,6 +2688,8 @@ class _CartaoDesafioDiarioLicoes extends StatelessWidget {
                           completo
                               ? 'Meta de hoje cumprida. Sequência de $sequencia ${sequencia == 1 ? 'dia' : 'dias'}.'
                               : 'Meta de hoje: fazer $meta etapas de uma lição. Você fez $feitas de $meta.',
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: Color(0xFFD6DAE6),
                             fontSize: 13.5,
@@ -2715,7 +2730,9 @@ class _CartaoDesafioDiarioLicoes extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 4),
-                            Semantics(
+                            Flexible(
+                              flex: 2,
+                              child: Semantics(
                               label: 'Ver todos os desafios',
                               button: true,
                               child: TextButton(
@@ -2730,7 +2747,11 @@ class _CartaoDesafioDiarioLicoes extends StatelessWidget {
                                   tapTargetSize:
                                       MaterialTapTargetSize.shrinkWrap,
                                 ),
-                                child: const Text('Ver todos'),
+                                child: const FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text('Ver todos', maxLines: 1),
+                                ),
+                              ),
                               ),
                             ),
                           ],

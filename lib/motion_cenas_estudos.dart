@@ -293,15 +293,29 @@ class FeixesLuzMotion extends StatelessWidget {
   final double velocidade;
 
   @override
-  Widget build(BuildContext context) => LightShafts(
-        child: filho,
-        source: fonte,
-        color: cor,
-        intensity: intensidade,
-        beams: feixes,
-        length: comprimento,
-        dust: poeira,
-        speed: velocidade,
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, limites) {
+          LightShafts cena(Widget dentro) => LightShafts(
+                child: dentro,
+                source: fonte,
+                color: cor,
+                intensity: intensidade,
+                beams: feixes,
+                length: comprimento,
+                dust: poeira,
+                speed: velocidade,
+              );
+          if (limites.maxHeight.isFinite) return cena(filho);
+          // StackFit.expand do pacote quebra em altura infinita
+          // dentro de rolagem: o filho manda no tamanho e os
+          // feixes entram por cima com altura finita.
+          return Stack(
+            children: [
+              filho,
+              Positioned.fill(child: cena(const SizedBox.expand())),
+            ],
+          );
+        },
       );
 }
 

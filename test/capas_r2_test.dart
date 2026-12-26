@@ -91,11 +91,13 @@ void main() {
   test('peso declarado com mini dentro do teto regra 489', () {
     final peso = _pesoAssetsDeclarados();
     // Mini de livros, leis e audiobooks dentro da build,
-    // ordem de Wesley em 2026-12-23, sem estourar o teto de
-    // 42.000.000 bytes da regra 424 e bem abaixo dos
-    // 30.492.015 bytes de antes da frente capas no R2.
-    expect(peso.bytes, lessThan(42000000));
-    expect(peso.bytes, lessThan(30492015));
+    // ordem de Wesley em 2026-12-23. A regra 611 trouxe os
+    // textos das leis de volta para a build e subiu o teto
+    // de assets crus para 50.000.000 bytes. Medido na build
+    // 180: 44.086.571 bytes, teto travado logo acima do
+    // medido para so cair daqui.
+    expect(peso.bytes, lessThan(50000000));
+    expect(peso.bytes, lessThan(44500000));
   });
 
   test('capas de livros e audiobooks mini embutidas regra 489', () {

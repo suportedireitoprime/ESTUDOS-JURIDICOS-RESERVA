@@ -75,9 +75,9 @@ void main() {
     // Em Alta real: sem abertura registrada, texto honesto.
     expect(find.textContaining('Ainda sem aulas ouvidas registradas'),
         findsOneWidget);
-    expect(find.text('EM ALTA'), findsOneWidget);
-    expect(find.text('ÁREAS DO DIREITO'), findsOneWidget);
-    expect(find.text('EXPLORAR CATÁLOGO'), findsOneWidget);
+    expect(find.text('Em alta'), findsOneWidget);
+    expect(find.text('Áreas do Direito'), findsOneWidget);
+    expect(find.text('Explorar Catálogo'), findsOneWidget);
     // Sem animacao dentro das capas normais. AnimatedSwitcher de
     // chip/checkmark do Material fora da capa nao conta.
     expect(

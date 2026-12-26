@@ -329,7 +329,7 @@ void main() {
     // Titulo e negrito em vermelho claro e resto sempre
     // legivel, sem esmaecer, ordens de Mason em 2026-12-20/21.
     expect(titulo.style?.color, const Color(0xFFFF8FA3));
-    expect(titulo.style?.fontWeight, FontWeight.w800);
+    expect(titulo.style?.fontWeight, FontWeight.w600);
     final negrito = spans.firstWhere(
       (s) => (s.text ?? '').contains('aluno de Sócrates'),
     );

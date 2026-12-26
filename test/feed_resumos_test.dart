@@ -591,16 +591,18 @@ void main() {
 
     expect(find.text('Método'), findsOneWidget);
     // Painel do metodo padrao: Metodo Conceitual, regras 521 e 525.
-    expect(find.text('Conceitual'), findsOneWidget);
+    // Resumos em um so lugar, regras 644 e 645: o rotulo aparece
+    // no painel e tambem no seletor de metodos.
+    expect(find.text('Conceitual'), findsNWidgets(2));
     expect(find.text('Direito Civil'), findsWidgets);
     expect(find.text('3 tópicos'), findsOneWidget);
 
     // Busca filtra a area.
-    await tester.enterText(find.byType(TextField), 'penal');
+    await tester.enterText(find.byType(TextField).first, 'penal');
     await _bombear(tester);
     expect(find.text('Direito Civil'), findsNothing);
     expect(find.text('Direito Penal'), findsWidgets);
-    await tester.enterText(find.byType(TextField), '');
+    await tester.enterText(find.byType(TextField).first, '');
     await _bombear(tester);
 
     await tester.tap(find.text('Direito Civil').first);

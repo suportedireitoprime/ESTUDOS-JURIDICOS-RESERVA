@@ -22,12 +22,13 @@ void main() {
     expect(design, contains('respiroFonte'));
     expect(design, contains('respiroEstreita'));
     final audiobooks = File('lib/audiobooks_telas.dart').readAsStringSync();
-    expect(audiobooks, contains('top: 16 + insetTopo'));
+    expect(audiobooks, contains('AcoesFlutuantesVoltarPesquisarEstudos'));
   });
 
   test('pilulas sem contorno nos cards e esqueleto de lista', () {
-    final pilulas = File('lib/pilulas.dart').readAsStringSync();
-    expect(pilulas.contains('Border.all'), isFalse);
+    final pilulas = File('lib/pilulas_tela.dart').readAsStringSync();
+    // Border.all so no circulo da etapa da meta, regra 642.
+    expect('Border.all'.allMatches(pilulas).length, 1);
     expect(pilulas.contains('side: BorderSide'), isFalse);
     expect(pilulas, contains("Key('pilulas-esqueleto-artigos')"));
     expect(pilulas, contains('0xFF2E3036'));

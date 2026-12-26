@@ -63,9 +63,10 @@ void main() {
     // TickerMode e MediaQuery nesse callback, fora de build e
     // didChangeDependencies. Cache lido em didChangeDependencies
     // e callback so usa campo, igual cenas ja corrigidas.
+    // Inicio novo regra 644: secoes_inicio nao tem mais
+    // sincronizador de visibilidade, saiu da lista.
     for (final caminho in [
       'lib/design_vacatio.dart',
-      'lib/secoes_inicio.dart',
       'lib/biblioteca.dart',
       'lib/boletins.dart',
       'lib/busca_buraco_negro.dart',
@@ -81,7 +82,10 @@ void main() {
         expect(trecho.group(1), isNot(contains('context')), reason: caminho);
       }
     }
+    // Cards do Inicio parados por ordem de Wesley em 2026-12-24:
+    // sem pressao, sem entrada, conteudo nasce pronto.
     final card = File('lib/card_animacao_elegante.dart').readAsStringSync();
-    expect(card, contains('void _pressionar(bool valor) {\n    if (_reduzirMovimento)'));
+    expect(card, contains('static const duracaoPressao = Duration.zero;'));
+    expect(card, contains('Widget build(BuildContext context) => child;'));
   });
 }

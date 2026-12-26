@@ -47,11 +47,13 @@ void main() {
   });
 
   test('regra 593 ordem obrigatoria sem todos opcionais livres', () {
-    final questoes = File('lib/questoes_prime_pagina.dart').readAsStringSync();
+    // Filtro mora na part questoes_prime_pagina_filtro.dart, regra 598.
+    final questoes =
+        File('lib/questoes_prime_pagina_filtro.dart').readAsStringSync();
     final flashcards =
         File('lib/flashcards_prime_pagina.dart').readAsStringSync();
-    final motor =
-        File('lib/questoes_flashcards_prime.dart').readAsStringSync();
+    final motor = File('lib/questoes_flashcards_prime_gateway.dart')
+        .readAsStringSync();
     final sql = File(
       'docs/sql/filtro_segmento_area_materia_assunto_2026_12_24.sql',
     ).readAsStringSync();
@@ -85,8 +87,8 @@ void main() {
     expect(flashcards, contains("'20 flashcards, padrão'"));
     expect(flashcards, contains("valor: 'lei_artigo'"));
 
-    expect(motor, contains("'_materias': f.materias"));
-    expect(motor, contains("q.inFilter('subtema', f.assuntos)"));
+    expect(motor, contains("'_materias': f.materias.isEmpty"));
+    expect(motor, contains("q = q.inFilter('subtema', f.assuntos)"));
     expect(sql, contains('flashcards_filtro_counts'));
     expect(sql, contains('limit 1000'));
   });

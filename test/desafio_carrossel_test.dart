@@ -58,7 +58,7 @@ void main() {
     expect(find.text('Amanhã'), findsNothing);
     final carrossel =
         tester.getRect(find.byKey(const Key('desafio-carrossel')));
-    expect(carrossel.height, lessThanOrEqualTo(216));
+    expect(carrossel.height, lessThanOrEqualTo(230));
     expect(find.byKey(const Key('desafio-sequencia')), findsOneWidget);
     expect(find.textContaining('recorde'), findsOneWidget);
     final hoje = tester.getRect(find.byKey(const Key('desafio-carrossel-hoje')));
@@ -100,10 +100,10 @@ void main() {
     expect(licoes, contains('CarrosselDesafioDiarioEstudos'));
     expect(licoes, contains("'Fazer desafio'"));
     // Regra 575: alturas compactas nas tres telas.
-    expect(padrao, contains('alturaBase: sequencia == null ? 178 : 216'));
+    expect(padrao, contains('alturaBase: sequencia == null ? 192 : 230'));
     expect(padrao, contains('alturaBase: 126'));
     expect(padrao, contains('alturaMinima: 44'));
-    expect(licoes, contains('alturaBase: 238'));
+    expect(licoes, contains('alturaBase: 318'));
     expect(licoes, contains('alturaBase: 138'));
     expect(padrao, isNot(contains('alturaBase: sequencia == null ? 210 : 254')));
     expect(licoes, isNot(contains('alturaBase: 288')));

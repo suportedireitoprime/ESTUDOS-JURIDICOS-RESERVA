@@ -184,7 +184,9 @@ void main() {
     expect(workflow, isNot(contains('--web-content-hash')));
     final main = File('lib/main.dart').readAsStringSync();
     expect(main, contains('iniciarNotificacaoPlayerGlobal()'));
-    expect(main, contains('unawaited(iniciarNotificacaoPlayerGlobal())'));
+    // Correcao 2026-12-23: aguardado com teto de 1,5s antes do
+    // runApp, servico travado nao segura a splash.
+    expect(main, contains('await iniciarNotificacaoPlayerGlobal().timeout('));
     expect(File('assets/images/audioaulas-hero.webp').existsSync(), isTrue);
     expect(
       File('pubspec.yaml').readAsStringSync(),
@@ -221,7 +223,7 @@ void main() {
     expect(splash, isNot(contains('kIsWeb ? 950')));
     final main = File('lib/main.dart').readAsStringSync();
     expect(main, contains('firebaseInicial'));
-    expect(main, contains('audio de notificacao nao segura'));
+    expect(main, contains('Teto de 1,5 segundo para servico'));
     final portao = File('lib/onboarding.dart').readAsStringSync();
     expect(portao, contains('landing nasce no primeiro'));
     final login = File('lib/login.dart').readAsStringSync();

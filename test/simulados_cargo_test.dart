@@ -41,12 +41,12 @@ void main() {
 
   test('simulados sem juncao embutida que falhava no banco', () {
     final fonte = File('lib/simulados_prime_pagina.dart').readAsStringSync();
-    expect(fonte, contains("'id, titulo, year"));
-    expect(fonte, contains("from('simulado_exams')"));
+    expect(fonte, contains('const colunasSimulado ='));
+    expect(fonte, contains("from('simulado_questions')"));
     expect(fonte, isNot(contains('exam:simulado_exams')));
     expect(fonte, isNot(contains('simulado_questions(count)')));
-    expect(fonte, contains("Key('simulado-cargo-todos')"));
-    expect(fonte, contains("Key('simulado-destaque-busca')"));
-    expect(fonte, contains('_provasDestaque'));
+    expect(fonte, contains("Key('simulado-cargo-busca')"));
+    expect(fonte, contains('simulado-cargo-card-'));
+    expect(fonte, contains('simulado-cargo-item-'));
   });
 }

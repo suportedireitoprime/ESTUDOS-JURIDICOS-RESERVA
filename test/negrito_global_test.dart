@@ -26,10 +26,14 @@ void main() {
     }
     // Antes da regra: 1789 fortes e 98 medios em lib. Mescla em
     // 2026-12-24 sobre a regra 598: 706 fortes, 1 medio, 1387 w400.
-    expect(forte, lessThanOrEqualTo(706),
+    // Build 180, regras 640 a 657: telas novas de Resumos, Inicio
+    // novo e motion em escala somaram titulos e destaques,
+    // medido 731 fortes, 1 medio, 1400 w400. Teto novo travado
+    // no medido, so cai daqui.
+    expect(forte, lessThanOrEqualTo(731),
         reason: 'peso forte so em titulo ou destaque pontual');
     expect(medio, lessThanOrEqualTo(1));
-    expect(normal, greaterThanOrEqualTo(1387),
+    expect(normal, greaterThanOrEqualTo(1400),
         reason: 'corpo, lista, busca e descricao em w400 explicito');
 
     final main = File('lib/main.dart').readAsStringSync();

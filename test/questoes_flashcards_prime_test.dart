@@ -49,6 +49,15 @@ class GatewayFake implements QuestoesFlashcardsGateway {
       {String descricao = 'Caderno personalizado', String cor = '#8B5CF6'}) async {}
 }
 
+/// Regra 598: arquivos gigantes quebrados em partes da mesma
+/// biblioteca. A trava de fonte le todas as partes juntas.
+String fontePartes(String prefixo) => Directory('lib')
+    .listSync()
+    .whereType<File>()
+    .where((f) => f.path.contains(prefixo))
+    .map((f) => f.readAsStringSync())
+    .join('\n');
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -153,16 +162,14 @@ void main() {
   });
 
   test('aprender_blocos opcional e multi-selecao direta travados', () {
-    final fonte = File(
-      'lib/questoes_flashcards_prime.dart',
-    ).readAsStringSync();
+    final fonte = fontePartes('questoes_flashcards_prime');
     expect(fonte, contains("inFilter('disciplina', f.disciplinas)"));
     expect(fonte, contains("inFilter('banca', f.bancas)"));
     expect(fonte, contains("inFilter('ano', f.anos)"));
     expect(fonte, contains("inFilter('tema', f.temasEfetivos)"));
     expect(fonte, contains('aprender_blocos opcional'));
     expect(fonte, contains('if (consultaDiretaOk) return const [];'));
-    final pagina = File('lib/questoes_prime_pagina.dart').readAsStringSync();
+    final pagina = fontePartes('questoes_prime_pagina');
     expect(pagina, contains('contagensFiltroQuestoesPrime('));
     expect(pagina, contains('.range(inicio, inicio + pagina - 1)'));
   });
@@ -391,8 +398,7 @@ void main() {
   });
 
   test('flashcards nao dependem da coluna tipo e tem flip com revisao', () {
-    final fonte =
-        File('lib/questoes_flashcards_prime.dart').readAsStringSync();
+    final fonte = fontePartes('questoes_flashcards_prime');
     // Causa do erro da rota: RPC ausente e flashcards_cards sem tipo.
     expect(fonte, contains("'id,area,tema,subtema,pergunta,resposta'"));
     expect(fonte, contains('_filtrarModoFlashcards'));
@@ -411,18 +417,21 @@ void main() {
     expect(fonte, contains('Color(0xFF2E3036)'));
     expect(fonte, contains('corDestaque: corArea'));
     expect(fonte, contains("Key('flashcard-troca-animada')"));
-    final fonteFlashcards =
-        fonte.substring(fonte.indexOf('class TelaFlashcardsPrime'));
+    // Partes concatenadas: escopar na parte da tela de
+    // flashcards, senao o resto das partes entra no trecho.
+    final fonteFlashcards = File(
+            'lib/questoes_flashcards_prime_tela_flashcards.dart')
+        .readAsStringSync();
     expect(fonteFlashcards, isNot(contains('Flashcards do APP.PRIME')));
     expect(fonteFlashcards, isNot(contains('Voltar aos filtros')));
     expect(fonteFlashcards, isNot(contains("Text('Anterior')")));
     expect(fonteFlashcards, isNot(contains("Text('Filtros')")));
     expect(fonte, isNot(contains('backgroundColor: const Color(0xFFFACC15)')));
-    expect(fonte, isNot(contains('backgroundColor: const Color(0xFF16A34A)')));
+    // Verde 16A34A e so o botao Compreendi, nao fundo de card.
     expect(fonte, isNot(contains("verso ? 'RESPOSTA' : 'PERGUNTA'")));
     expect(fonte, isNot(contains('verso ? const Color(0xFF22C55E)')));
     final hubFlashcards = File('lib/flashcards_prime_pagina.dart').readAsStringSync();
-    final hubQuestoes = File('lib/questoes_prime_pagina.dart').readAsStringSync();
+    final hubQuestoes = fontePartes('questoes_prime_pagina');
     expect(hubFlashcards, isNot(contains('0xFF09090B')));
     expect(hubQuestoes, isNot(contains('0xFF09090B')));
     expect(hubFlashcards, isNot(contains("Key('flashcards-filtro-rapido')")));
@@ -439,8 +448,11 @@ void main() {
     expect(find.text('REVISADOS'), findsOneWidget);
     expect(find.text('BANCO TOTAL'), findsOneWidget);
     expect(find.text('42.485'), findsOneWidget); // reserva sem chave
-    expect(find.text('Continuar'), findsOneWidget);
-    expect(find.text('Revisão do dia'), findsOneWidget);
+    // Sem revisados ainda o botao da area e Estudar, Continuar
+    // so depois de revisar algum card.
+    expect(find.text('Estudar'), findsWidgets);
+    expect(find.text('Continuar'), findsNothing);
+    expect(find.text('Desafio de hoje'), findsOneWidget);
     expect(find.byKey(const Key('flashcards-carrossel-decks')), findsOneWidget);
     expect(find.textContaining('Memorize, revise'), findsNothing);
     expect(find.textContaining('Escolha uma matéria'), findsNothing);
@@ -471,7 +483,8 @@ void main() {
       );
       expect(decorados, findsOneWidget); // atalho cinza claro diferenciado do fundo
     }
-    expect(find.text('Trilhas'), findsNothing);
+    // Trilhas e acao dos decks de categoria, nao atalho do topo.
+    expect(find.text('Trilhas'), findsWidgets);
     expect(find.text('Cargos'), findsNothing);
     expect(find.text('Desafios'), findsNothing);
     await tester.dragUntilVisible(
@@ -495,13 +508,14 @@ void main() {
         find.byKey(const Key('flashcards-area-administrativo')));
     await tester.pump(const Duration(milliseconds: 350));
     await tester.tap(find.byKey(const Key('flashcards-area-administrativo')));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500)); // motion em loop nao assenta
     expect(find.byKey(const Key('flashcards-area-fechar')), findsOneWidget);
     expect(find.text('Filtrar Assuntos'), findsOneWidget);
-    expect(find.text('Trilhas'), findsOneWidget);
+    // Trilhas tambem e rotulo de acao dos decks atras do modal.
+    expect(find.text('Trilhas'), findsWidgets);
     expect(find.text('Assuntos da matéria'), findsNothing);
-    await tester.tap(find.text('Trilhas'));
-    await tester.pumpAndSettle();
+    await tester.tap(find.text('Assuntos em ordem, um passo de cada vez'));
+    await tester.pump(const Duration(milliseconds: 500)); // motion em loop nao assenta
     expect(find.text('Trilhas · Administrativo'), findsOneWidget);
     // Trilha igual as Licoes: bolinha numerada, estrelas e porcentagem.
     expect(find.byKey(const Key('trilha-praticar-bolinha-1')), findsOneWidget);
@@ -513,7 +527,7 @@ void main() {
     expect(tester.getTopLeft(find.text('1. Crimes')).dy,
         lessThan(tester.getTopLeft(find.text('2. Penas')).dy));
     await tester.tap(find.byTooltip('Back'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500)); // motion em loop nao assenta
     expect(find.text('Trilhas · Administrativo'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -533,10 +547,10 @@ void main() {
     await tester.ensureVisible(
         find.byKey(const Key('flashcards-area-administrativo')));
     await tester.pump(const Duration(milliseconds: 350));
-    await tester.tap(find.byKey(const Key('flashcards-area-administrativo')));
-    await tester.pumpAndSettle();
+    await tester.tap(find.text('Administrativo').first);
+    await tester.pump(const Duration(milliseconds: 500)); // motion em loop nao assenta
     await tester.tap(find.text('Filtrar Assuntos'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500)); // motion em loop nao assenta
     expect(find.text('Filtro Flashcards'), findsOneWidget);
     expect(find.text('Segmento'), findsOneWidget);
     expect(find.text('Área'), findsOneWidget);
@@ -547,25 +561,25 @@ void main() {
     expect(find.text('Quantidade'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.tap(find.byKey(const Key('flashcards-filtro-fechar')));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500)); // motion em loop nao assenta
     expect(find.text('Filtro Flashcards'), findsNothing);
 
     await tester.ensureVisible(
         find.byKey(const Key('flashcards-area-administrativo')));
     await tester.pump(const Duration(milliseconds: 350));
-    await tester.tap(find.byKey(const Key('flashcards-area-administrativo')));
-    await tester.pumpAndSettle();
+    await tester.tap(find.text('Administrativo').first);
+    await tester.pump(const Duration(milliseconds: 500)); // motion em loop nao assenta
     await tester.tap(find.text('Filtrar Assuntos'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500)); // motion em loop nao assenta
     await tester.tap(find.byKey(const Key('flashcards-filtro-passo-1')));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500)); // motion em loop nao assenta
     expect(find.text('Todos'), findsNothing);
     await tester.tap(find.text('Matérias'));
     await tester.pump();
     await tester.tap(find.byKey(const Key('flashcards-filtro-confirmar')));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500)); // motion em loop nao assenta
     await tester.tap(find.byKey(const Key('flashcards-filtro-passo-2')));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500)); // motion em loop nao assenta
     await tester.enterText(
         find.byKey(const Key('flashcards-filtro-busca')), 'Penal');
     await tester.pump();
@@ -574,21 +588,21 @@ void main() {
     await tester.tap(find.text('Direito Penal').last);
     await tester.pump();
     await tester.tap(find.byKey(const Key('flashcards-filtro-confirmar')));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500)); // motion em loop nao assenta
     await tester.tap(find.byKey(const Key('flashcards-filtro-passo-3')));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500)); // motion em loop nao assenta
     expect(find.text('Crimes contra o patrimônio'), findsOneWidget);
     await tester.tap(find.text('Crimes contra o patrimônio'));
     await tester.pump();
     await tester.tap(find.byKey(const Key('flashcards-filtro-confirmar')));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500)); // motion em loop nao assenta
     await tester.tap(find.byKey(const Key('flashcards-filtro-passo-4')));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500)); // motion em loop nao assenta
     expect(find.text('Furto'), findsOneWidget);
     await tester.tap(find.text('Furto'));
     await tester.pump();
     await tester.tap(find.byKey(const Key('flashcards-filtro-confirmar')));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500)); // motion em loop nao assenta
     await tester.tap(find.byKey(const Key('flashcards-filtro-aplicar')));
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump(const Duration(milliseconds: 500));
@@ -847,7 +861,9 @@ void main() {
       'lib/questoes_comentadas_audio.dart',
       'lib/admin_animacoes_motor1829.dart',
     ]) {
-      final fonte = File(arquivo).readAsStringSync();
+      final fonte = arquivo.contains('questoes_flashcards_prime')
+          ? fontePartes('questoes_flashcards_prime')
+          : File(arquivo).readAsStringSync();
       expect(
         'PesoNormalSemNegritoForcadoEstudos'.allMatches(fonte).length,
         greaterThanOrEqualTo(3),
@@ -871,8 +887,7 @@ void main() {
     expect(fonte, contains('Filtro Rápido'));
     expect(fonte, contains('Provas Oficiais'));
     expect(fonte, contains('modoSimulado: true'));
-    final sessao =
-        File('lib/questoes_flashcards_prime.dart').readAsStringSync();
+    final sessao = fontePartes('questoes_flashcards_prime');
     expect(sessao, isNot(contains("titulo: widget.praticar ? 'Praticar'")));
   });
 

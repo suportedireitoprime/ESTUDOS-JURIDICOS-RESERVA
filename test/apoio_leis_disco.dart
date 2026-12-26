@@ -14,7 +14,8 @@ Future<void> semearCacheLeisDoDisco(Iterable<String> ids) async {
     if (!arquivo.existsSync()) continue;
     final dados = jsonDecode(await arquivo.readAsString()) as Map;
     final registros = dados['artigos'] as List? ?? const [];
-    await CacheConteudoRemoto.gravarJsonCache('vade_mecum_artigos/$id', [
+    await CacheConteudoRemoto.gravarJsonCache(
+        'vade_mecum_artigos_v2/${slugBancoLeiEstudos(id)}', [
       for (var i = 0; i < registros.length; i++)
         if (registros[i] is List && (registros[i] as List).length >= 3)
           <String, dynamic>{

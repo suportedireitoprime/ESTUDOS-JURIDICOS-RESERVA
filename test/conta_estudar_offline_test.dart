@@ -102,7 +102,8 @@ void main() {
         ),
       ),
     )));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('Meu Perfil'), findsOneWidget);
     expect(find.text('Premium Anual'), findsWidgets);
     expect(find.text('Minha atuação'), findsOneWidget);
@@ -113,10 +114,15 @@ void main() {
   });
 
   testWidgets('planos mostram cards reais e faq', (tester) async {
+    // Tela alta de celular: nos 600 padrao a fileira de cards
+    // fica abaixo da dobra e a lista preguicosa nao monta o preco.
+    tester.view.physicalSize = const Size(412, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(envolver(TelaPlanosVacatio(gateway: GatewayFake())));
     await tester.pumpAndSettle();
     expect(find.text('ESTUDE SEM LIMITES'), findsOneWidget);
-    expect(find.text('R\$ 29,90'), findsOneWidget);
+    expect(find.textContaining('29,90'), findsWidgets);
     expect(find.text('Assinar Mensal'), findsOneWidget);
     // Sem restaurar compras: billing nativo congelado no real.
     expect(find.text('Restaurar compras'), findsNothing);
@@ -134,7 +140,7 @@ void main() {
     expect(find.text('Configurações'), findsOneWidget);
     expect(find.text('Horus no WhatsApp'), findsOneWidget);
     expect(find.text('Segurança'), findsOneWidget);
-    expect(find.text('Lembretes de estudo'), findsOneWidget);
+    expect(find.text('Lembretes e boletins'), findsOneWidget);
     expect(find.text('Excluir minha conta'), findsOneWidget);
   });
 

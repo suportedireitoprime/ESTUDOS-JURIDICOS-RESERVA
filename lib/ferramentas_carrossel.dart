@@ -538,9 +538,15 @@ class _FerramentasCarrosselVacatioState
                                             begin: Alignment.topLeft,
                                             end: Alignment.bottomRight,
                                             colors: [
-                                              shadeVacatio(ferramenta.cor, .22),
-                                              ferramenta.cor,
-                                              shadeVacatio(ferramenta.cor, -.22),
+                                              corFundoBrancoEstudos(
+                                                  shadeVacatio(
+                                                      ferramenta.cor, .22)),
+                                              corFundoBrancoEstudos(
+                                                  ferramenta.cor),
+                                              shadeVacatio(
+                                                  corFundoBrancoEstudos(
+                                                      ferramenta.cor),
+                                                  -.22),
                                             ],
                                             stops: const [0, .55, 1],
                                           ),

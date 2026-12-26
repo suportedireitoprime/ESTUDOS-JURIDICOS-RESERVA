@@ -41,7 +41,7 @@ void main() {
     final decoracao = faixa.decoration! as BoxDecoration;
     expect(decoracao.gradient, isA<LinearGradient>());
     expect((decoracao.gradient! as LinearGradient).colors,
-        contains(const Color(0xFF2563EB)));
+        contains(const Color(0xFFE11D48)));
     expect(
         tester.getSize(find.byKey(const Key('trilha-praticar-faixa-1'))).width,
         52);
@@ -57,7 +57,7 @@ void main() {
 
   test('listas sem cinza claro e filtro sem pre-preenchimento', () {
     for (final arquivo in [
-      'lib/questoes_prime_pagina.dart',
+      'lib/questoes_prime_pagina_tela.dart',
       'lib/flashcards_prime_pagina.dart',
       'lib/artigo_praticar_cp.dart',
       'lib/trilha_praticar.dart',
@@ -66,7 +66,8 @@ void main() {
       expect(fonte, isNot(contains('corCard')), reason: arquivo);
       expect(fonte, contains('corFundoPraticar'), reason: arquivo);
     }
-    final questoes = File('lib/questoes_prime_pagina.dart').readAsStringSync();
+    final questoes =
+        File('lib/questoes_prime_pagina_tela.dart').readAsStringSync();
     expect(questoes, isNot(contains('já marcado')));
     expect(questoes, contains('questoes-area-trilhas'));
     expect(questoes, contains('questoes-area-filtro'));
@@ -80,12 +81,23 @@ void main() {
     final flashcards =
         File('lib/flashcards_prime_pagina.dart').readAsStringSync();
     final trechoF = flashcards.substring(flashcards.indexOf('Widget _linhaArea'));
-    expect(trechoF.indexOf('LinearProgressIndicator'),
-        greaterThan(trechoF.indexOf('revisados')));
-    final questoes = File('lib/questoes_prime_pagina.dart').readAsStringSync();
+    expect(trechoF, contains('CardAreaPraticarEstudos('));
+    expect(trechoF.indexOf('linhaProgresso:'),
+        lessThan(trechoF.indexOf('chaveBarra:')));
+    final questoes =
+        File('lib/questoes_prime_pagina_tela.dart').readAsStringSync();
     final trechoQ =
-        questoes.substring(questoes.indexOf('Widget _progressoAreaQuestao'));
-    expect(trechoQ.indexOf('LinearProgressIndicator'),
-        greaterThan(trechoQ.indexOf('respondidas')));
+        questoes.substring(questoes.indexOf('Widget _cardAreaQuestao'));
+    expect(trechoQ, contains('CardAreaPraticarEstudos('));
+    expect(trechoQ.indexOf('linhaProgresso:'),
+        lessThan(trechoQ.indexOf('chaveBarra:')));
+    // Descricao abaixo do titulo e barra abaixo da descricao
+    // moram no deck unico das duas listas.
+    final padrao =
+        File('lib/praticar_padrao_estudos.dart').readAsStringSync();
+    final deck = padrao.substring(
+        padrao.indexOf('class CardAreaPraticarEstudos'));
+    expect(deck.indexOf('linhaProgresso'),
+        lessThan(deck.indexOf('LinearProgressIndicator')));
   });
 }

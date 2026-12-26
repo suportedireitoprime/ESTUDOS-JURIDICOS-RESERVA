@@ -16,7 +16,7 @@ void main() {
     expect(flash, contains("titulo: 'Códigos'"));
     expect(flash, isNot(contains("titulo: 'Código Penal',\n                    sub:")));
     expect(flash, contains('_escolhaLeiFlashcards'));
-    final questoes = File('lib/questoes_prime_pagina.dart').readAsStringSync();
+    final questoes = _fonteComPartes('lib/questoes_prime_pagina.dart');
     expect(questoes, contains('_escolhaLeiQuestoes'));
     expect(questoes, contains('_abrirTrilhaQuestao(area)'));
     final licoes = File('lib/licoes_estrutura.dart').readAsStringSync();
@@ -53,7 +53,7 @@ void main() {
     );
     expect(rotulosFlashcardPrime(materia).$1, 'TEMA');
     expect(rotulosFlashcardPrime(materia).$4, 'Reserva Legal');
-    final fonte = File('lib/questoes_flashcards_prime.dart').readAsStringSync();
+    final fonte = _fonteComPartes('lib/questoes_flashcards_prime.dart');
     expect(fonte, contains('Color(0xFF16A34A)'));
     expect(fonte, isNot(contains('Toque para virar')));
     expect(fonte, isNot(contains('Toque para voltar')));
@@ -68,4 +68,15 @@ void main() {
       'Art. 121 do Código Penal, Lei 8.666 de 1993.',
     );
   });
+}
+
+// Fonte com as parts: a biblioteca foi dividida em arquivos
+// part nas regras 640 a 657, a trava le a biblioteca inteira.
+String _fonteComPartes(String caminho) {
+  final fonte = File(caminho).readAsStringSync();
+  final pasta = caminho.substring(0, caminho.lastIndexOf('/') + 1);
+  final partes = RegExp(r"^part '([^']+)';", multiLine: true)
+      .allMatches(fonte)
+      .map((m) => File('$pasta${m.group(1)}').readAsStringSync());
+  return [fonte, ...partes].join('\n');
 }

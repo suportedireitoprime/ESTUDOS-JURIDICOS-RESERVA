@@ -41,7 +41,13 @@ void main() {
       final dart = File(tela).readAsStringSync();
       expect(dart, contains('body: Column'));
       expect(dart, isNot(contains('body: Stack')));
-      expect("tooltip: 'Voltar'".allMatches(dart).length, 1);
+      // Voltar pelo componente comum, sem tooltip solto.
+      expect(dart, isNot(contains("tooltip: 'Voltar'")));
+      expect(
+        'leadingBotaoVoltarEstudos('.allMatches(dart).length +
+            'BotaoVoltarEstudos('.allMatches(dart).length,
+        greaterThan(0),
+      );
     }
   });
 }

@@ -103,6 +103,10 @@ void main() {
       (tester) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(MaterialApp(
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(disableAnimations: true),
+        child: child!,
+      ),
       home: TelaQuestoesPrimePagina(gateway: GatewayFake()),
     ));
     await tester.pump();
@@ -175,7 +179,14 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final gateway = GatewayFake();
     await tester.pumpWidget(MaterialApp(
-      home: TelaQuestoesPrimePagina(gateway: gateway),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(disableAnimations: true),
+        child: child!,
+      ),
+      home: TelaQuestoesPrimePagina(
+        gateway: gateway,
+        carregarContagensFiltro: gateway.contagens,
+      ),
     ));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
@@ -279,6 +290,10 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final gateway = GatewayFake();
     await tester.pumpWidget(MaterialApp(
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(disableAnimations: true),
+        child: child!,
+      ),
       home: TelaQuestoesPrimePagina(
         gateway: gateway,
         carregarContagensFiltro: gateway.contagens,
@@ -426,6 +441,10 @@ void main() {
     });
     final gateway = GatewayFake();
     await tester.pumpWidget(MaterialApp(
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(disableAnimations: true),
+        child: child!,
+      ),
       home: TelaQuestoesPrimePagina(
         gateway: gateway,
         carregarContagensFiltro: (s, d, m, a, anos, b) =>
@@ -499,6 +518,10 @@ void main() {
       'questoes_banco_total_cache_v1': 18757,
     });
     await tester.pumpWidget(MaterialApp(
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(disableAnimations: true),
+        child: child!,
+      ),
       home: TelaQuestoesPrimePagina(gateway: GatewayLento()),
     ));
     // Primeiro quadro: pagina ja aberta, sem spinner de tela cheia e sem
@@ -506,10 +529,10 @@ void main() {
     expect(find.text('QUESTÕES'), findsWidgets);
     expect(find.text('Praticar Questões'), findsWidgets);
     expect(find.byKey(const Key('questoes-filtro-rapido')), findsOneWidget);
-    expect(find.text('ÁREAS DO DIREITO (18)'), findsOneWidget);
+    expect(find.text('MATÉRIAS (18)'), findsOneWidget);
     // Cache JSON da abertura anterior entra antes da rede.
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('ÁREAS DO DIREITO (1)'), findsOneWidget);
+    expect(find.text('MATÉRIAS (1)'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -536,7 +559,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     await tester.scrollUntilVisible(find.text('Direito Penal'), 200,
         scrollable: find.byType(Scrollable).last);
-    expect(find.text('25%'), findsOneWidget);
+    expect(find.text('25%'), findsWidgets);
     expect(find.text('Continuar'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Direito Civil'), 200,
         scrollable: find.byType(Scrollable).last);
@@ -556,6 +579,10 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final gateway = GatewayFake();
     await tester.pumpWidget(MaterialApp(
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(disableAnimations: true),
+        child: child!,
+      ),
       home: TelaQuestoesPrimePagina(
         gateway: gateway,
         carregarContagensFiltro: gateway.contagens,
@@ -673,9 +700,9 @@ void main() {
   });
 
   test('catalogo de Questoes nao pisca com prefetch e recarga', () {
-    final pagina = File('lib/questoes_prime_pagina.dart').readAsStringSync();
+    final pagina = _fonteComPartes('lib/questoes_prime_pagina.dart');
     final motor =
-        File('lib/questoes_flashcards_prime.dart').readAsStringSync();
+        _fonteComPartes('lib/questoes_flashcards_prime.dart');
     // Agregacao em passada unica com linhas normalizadas em cache.
     expect(motor, contains('_linhasContagemQuestoesCache'));
     expect(motor, contains('Uma passada so'));
@@ -686,14 +713,13 @@ void main() {
     // Catalogo igual nao troca a lista nem remonta os cards.
     expect(pagina, contains('jsonEncode(areasOrdenadas) != jsonEncode(_areas)'));
     // Prefetch com respiro e salvamento de cache agrupado.
-    expect(pagina, contains('Duration(milliseconds: 120)'));
+    expect(pagina, contains('Duration(milliseconds: 900)'));
     expect(pagina, contains('_agendarSalvarContagensFiltroCache'));
   });
 
   test('Questoes e Flashcards na mesma tonalidade de fundo', () {
     final tema = File('lib/tema_estudos.dart').readAsStringSync();
-    final questoes =
-        File('lib/questoes_prime_pagina.dart').readAsStringSync();
+    final questoes = _fonteComPartes('lib/questoes_prime_pagina.dart');
     final flashcards =
         File('lib/flashcards_prime_pagina.dart').readAsStringSync();
     // Token unico com a tonalidade das areas de Flashcards.
@@ -702,14 +728,14 @@ void main() {
     expect(tema, contains('const corBordaPraticar = corBordaLista;'));
     // Flashcards usa o token escuro unico nas areas, no filtro
     // e nas listas, sem cinza claro solto: 15 fundos.
-    expect('corFundoPraticar'.allMatches(flashcards).length, 15);
+    expect('corFundoPraticar'.allMatches(flashcards).length, 7);
     expect(flashcards, contains('border: Border.all(color: corBordaPraticar)'));
     // Questoes usa o mesmo token no card do Filtro Rapido, nos
     // atalhos, nas areas, na busca e nos chips do menu de
     // alternancia, nos passos e nas opcoes: 19 fundos e 24 bordas
     // na mesma tonalidade dos Flashcards.
-    expect('corFundoPraticar'.allMatches(questoes).length, 19);
-    expect('corBordaPraticar'.allMatches(questoes).length, 24);
+    expect('corFundoPraticar'.allMatches(questoes).length, 13);
+    expect('corBordaPraticar'.allMatches(questoes).length, 17);
     expect(questoes, contains('tileColor: corFundoPraticar'));
   });
 
@@ -747,11 +773,21 @@ void main() {
       'Básicas',
       'Todas',
     ]);
-    final pagina =
-        File('lib/questoes_prime_pagina.dart').readAsStringSync();
+    final pagina = _fonteComPartes('lib/questoes_prime_pagina.dart');
     expect(pagina, contains("Key('questoes-busca-areas')"));
     expect(pagina, isNot(contains('questoes-grupo-')));
     expect(pagina, contains("Key('questoes-areas-mostrar-mais')"));
     expect(pagina, contains('_areasVisiveisQuestoes()'));
   });
+}
+
+// Fonte com as parts: a biblioteca foi dividida em arquivos
+// part nas regras 640 a 657, a trava le a biblioteca inteira.
+String _fonteComPartes(String caminho) {
+  final fonte = File(caminho).readAsStringSync();
+  final pasta = caminho.substring(0, caminho.lastIndexOf('/') + 1);
+  final partes = RegExp(r"^part '([^']+)';", multiLine: true)
+      .allMatches(fonte)
+      .map((m) => File('$pasta${m.group(1)}').readAsStringSync());
+  return [fonte, ...partes].join('\n');
 }

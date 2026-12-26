@@ -99,7 +99,8 @@ void main() {
       expect(find.byKey(const Key('folha-player-global')), findsOneWidget);
 
       Navigator.of(contexto).pop();
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 700));
       await abertura;
       expect(player.folhaPlayerAberta, isFalse);
       expect(find.byKey(const Key('miniplayer-global')), findsOneWidget);

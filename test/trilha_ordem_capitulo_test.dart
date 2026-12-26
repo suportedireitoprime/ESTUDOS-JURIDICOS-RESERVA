@@ -43,7 +43,8 @@ void main() {
   test('regra 568 faixa animada, card igual e sem descricao', () {
     final licoes = File('lib/licoes_estrutura.dart').readAsStringSync();
     final trilha = File('lib/trilha_praticar.dart').readAsStringSync();
-    final questoes = File('lib/questoes_prime_pagina.dart').readAsStringSync();
+    final questoes =
+        File('lib/questoes_prime_pagina_tela.dart').readAsStringSync();
     for (final trecho in [
       'licoes-titulos',
       'TitulosCapitulosAudioEstudos',

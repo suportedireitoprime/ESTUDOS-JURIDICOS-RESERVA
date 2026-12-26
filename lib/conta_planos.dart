@@ -2562,7 +2562,7 @@ class _TelaPlanosVacatioState extends State<TelaPlanosVacatio> {
                 else
                   // Cards iguais ao real: fileira com espiada do proximo.
                   SizedBox(
-                    height: 364 *
+                    height: 472 *
                         MediaQuery.textScalerOf(context)
                             .scale(1)
                             .clamp(1.0, 1.6),

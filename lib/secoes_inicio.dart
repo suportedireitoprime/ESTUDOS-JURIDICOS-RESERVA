@@ -12,6 +12,7 @@ import 'biblioteca_modelo.dart' show LivroBiblioteca;
 import 'design_vacatio.dart'
     show
         TituloSecaoVacatio,
+        corFundoBrancoEstudos,
         shadeVacatio,
         sombrasContornoTituloCardEstudos,
         voltarEstudos;
@@ -166,7 +167,11 @@ class SecoesInicioVacatio extends StatelessWidget {
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: [shadeVacatio(cor, .22), cor, shadeVacatio(cor, -.22)],
+                      colors: [
+                        corFundoBrancoEstudos(shadeVacatio(cor, .22)),
+                        corFundoBrancoEstudos(cor),
+                        shadeVacatio(corFundoBrancoEstudos(cor), -.22),
+                      ],
                       stops: const [0, .55, 1],
                     ),
                     borderRadius: BorderRadius.circular(16),
@@ -692,9 +697,9 @@ class _CardInicio extends StatelessWidget {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  shadeVacatio(cor, .22),
-                  cor,
-                  shadeVacatio(cor, -.22),
+                  corFundoBrancoEstudos(shadeVacatio(cor, .22)),
+                  corFundoBrancoEstudos(cor),
+                  shadeVacatio(corFundoBrancoEstudos(cor), -.22),
                 ],
                 stops: const [0, .55, 1],
               ),

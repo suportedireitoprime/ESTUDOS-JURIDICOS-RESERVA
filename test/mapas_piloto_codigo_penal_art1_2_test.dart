@@ -59,7 +59,7 @@ void main() {
     );
     expect(art4, isNotNull);
     expect(art4!.itemKey, 'lei:cp#art-4');
-    final fonteMapas = File('lib/mapas_mentais_prime.dart').readAsStringSync();
+    final fonteMapas = _fonteComPartes('lib/mapas_mentais_prime.dart');
     expect(fonteMapas, contains('abrirMapaMentalArtigoPrime'));
     expect(
       fonteMapas,
@@ -85,7 +85,7 @@ void main() {
     // para a lista e a reserva do banco traz o texto junto para
     // a descricao nao sumir; o texto de um artigo so continua
     // sendo buscado ao tocar em Gerar.
-    final fonte = File('lib/mapas_mentais_prime.dart').readAsStringSync();
+    final fonte = _fonteComPartes('lib/mapas_mentais_prime.dart');
     expect(
       fonte,
       contains('buscarArtigosLeiRemota'),
@@ -382,4 +382,15 @@ void main() {
     }
     expect(find.text('ENTRADA'), findsWidgets);
   });
+}
+
+// Fonte com as parts: a biblioteca foi dividida em arquivos
+// part nas regras 640 a 657, a trava le a biblioteca inteira.
+String _fonteComPartes(String caminho) {
+  final fonte = File(caminho).readAsStringSync();
+  final pasta = caminho.substring(0, caminho.lastIndexOf('/') + 1);
+  final partes = RegExp(r"^part '([^']+)';", multiLine: true)
+      .allMatches(fonte)
+      .map((m) => File('$pasta${m.group(1)}').readAsStringSync());
+  return [fonte, ...partes].join('\n');
 }

@@ -31,7 +31,10 @@ void main() {
         reason: 'JSON unico antigo fora: $asset',
       );
     }
-    final mapas = File('lib/mapas_mentais_prime.dart').readAsStringSync();
+    final mapas = [
+      'lib/mapas_mentais_prime_funcoes.dart',
+      'lib/mapas_mentais_prime_tela.dart',
+    ].map((a) => File(a).readAsStringSync()).join('\n');
     expect(mapas, contains('_prontosRemotosMapaEmCache'));
     expect(mapas, contains('buscarMapasConteudo'));
     expect(mapas, contains('aprofundarVisuaisMapaPrimeEmLotes'));

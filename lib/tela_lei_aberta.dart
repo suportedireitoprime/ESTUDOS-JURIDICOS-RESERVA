@@ -128,7 +128,7 @@ class _TelaLeiAbertaState extends State<TelaLeiAberta> {
   Set<String> _favoritos = {};
   bool _salvoOffline = false;
   List<Artigo> _artigosOffline = const [];
-  List<Artigo> _artigosBanco = const [];
+  late List<Artigo> _artigosBanco = widget.lei.artigos;
   bool _carregandoBanco = true;
   String? _erroBanco;
   double _fonte = 17;
@@ -311,10 +311,12 @@ class _TelaLeiAbertaState extends State<TelaLeiAberta> {
       final artigos = await LeisEmbutidas.carregar(widget.lei);
       if (!mounted) return;
       setState(() {
-        _artigosBanco = artigos;
+        // Lei com artigos ja entregues nao apaga a lista se a
+        // carga embutida voltar vazia.
+        if (artigos.isNotEmpty) _artigosBanco = artigos;
         _carregandoBanco = false;
         _salvoOffline = artigos.isNotEmpty;
-        _erroBanco = artigos.isEmpty
+        _erroBanco = _artigosBanco.isEmpty
             ? 'Não consegui carregar os artigos desta lei agora. Toque em tentar de novo.'
             : null;
       });

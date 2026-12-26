@@ -1911,7 +1911,7 @@ class _PortaoAuthState extends State<PortaoAuthVacatio> {
     // Login nao pode esperar a triagem por segundos: 2 tentativas
     // com teto de 2 s cada, so as colunas que provam a triagem
     // (conferidas no estudos-db em 2026-12-23). Antes eram 3
-    // tentativas de 4 s com select('*'), pior caso de 12,8 s
+    // tentativas de 4 s com select de tudo, pior caso de 12,8 s
     // segurando a tela de login antes do Inicio.
     for (var i = 0; i < 2; i++) {
       try {

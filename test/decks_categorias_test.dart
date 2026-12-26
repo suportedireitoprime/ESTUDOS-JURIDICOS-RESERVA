@@ -46,7 +46,7 @@ void main() {
     ];
     for (final arquivo in [
       'lib/flashcards_prime_pagina.dart',
-      'lib/questoes_prime_pagina.dart',
+      'lib/questoes_prime_pagina_tela.dart',
       'lib/licoes_estrutura.dart',
     ]) {
       final fonte = File(arquivo).readAsStringSync();

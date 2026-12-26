@@ -136,6 +136,10 @@ void telaCelular(WidgetTester tester) {
 
 Widget envolver(Widget tela) => MaterialApp(
   theme: ThemeData(brightness: Brightness.dark),
+  builder: (context, child) => MediaQuery(
+    data: MediaQuery.of(context).copyWith(disableAnimations: true),
+    child: child!,
+  ),
   home: tela,
 );
 

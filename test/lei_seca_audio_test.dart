@@ -190,7 +190,7 @@ void pilotoLeiSecaCpArt1() {
     expect(tela, contains("fonteTitulo: 'Artigo'"));
     expect(tela, contains('fonteEhArtigo: true'));
     expect(player, contains('linhasArtigoVacatio'));
-    expect(player, contains('folhaBranca: true'));
+    expect(player, contains('spansLinhaArtigoVacatio'));
     // CP 1 a 5 com sete abas e Formula no Vade Mecum no
     // lugar de Pegadinhas, ordem de Mason em 2026-12-23.
     final cp1a5 = File('lib/lei_seca_cp1a5.dart').readAsStringSync();
@@ -288,8 +288,9 @@ void pilotoLeiSecaCpArt1() {
     ]) {
       final fonte = File(arquivo).readAsStringSync();
       expect(
-        fonte,
-        contains('abrirFolhaAtalhoAprendaAudioEstudos'),
+        fonte.contains('ItemFolhaAtalhoAprendaAudio') ||
+            fonte.contains('_ItemAtalhoAudiobooks'),
+        isTrue,
         reason: arquivo,
       );
       expect(fonte, contains("'desempenho'"), reason: arquivo);
@@ -418,7 +419,7 @@ void pilotoLeiSecaCpArt1() {
     expect(leiSeca, contains("chave: 'lei-seca-audio'"));
     expect(leiSeca, contains('GradeDiaADia'));
     expect(leiSeca, contains('ExplorarCatalogoVacatio'));
-    expect(leiSeca, contains('abrirFolhaAtalhoAprendaAudioEstudos'));
+    expect(leiSeca, contains('ItemFolhaAtalhoAprendaAudio'));
     expect(leiSeca, contains('carregarLeiSecaConta'));
     expect(leiSeca, contains('registrarPlayLeiSecaConta'));
     expect(leiSeca, contains('gravarFavoritoLeiSecaConta'));
@@ -442,7 +443,7 @@ void pilotoLeiSecaCpArt1() {
     expect(leiSeca, contains("chave: 'lei-seca-audio'"));
     expect(leiSeca, contains('GradeDiaADia'));
     expect(leiSeca, contains('ExplorarCatalogoVacatio'));
-    expect(leiSeca, contains('abrirFolhaAtalhoAprendaAudioEstudos'));
+    expect(leiSeca, contains('ItemFolhaAtalhoAprendaAudio'));
     expect(leiSeca, contains('carregarLeiSecaConta'));
     expect(leiSeca, contains('registrarPlayLeiSecaConta'));
     expect(leiSeca, contains('gravarFavoritoLeiSecaConta'));
@@ -514,7 +515,10 @@ void pilotoLeiSecaCpArt1() {
     final conta = File('lib/lei_seca_conta.dart').readAsStringSync();
     expect(conta, contains('lei_seca_audio_registrar_progresso'));
     expect(conta, contains('carregarProgressoLeiSecaConta'));
-    final pilulas = File('lib/pilulas.dart').readAsStringSync();
+    final pilulas = [
+      'lib/pilulas_dados.dart',
+      'lib/pilulas_tela.dart',
+    ].map((a) => File(a).readAsStringSync()).join('\n');
     expect(pilulas, isNot(contains("ItemCatalogoVacatio(\n      'Constituições'")));
     expect(pilulas, contains("'cf88',\n  'cp'"));
     expect(pilulas, contains('Pílulas prontas, toque para ouvir'));
@@ -522,7 +526,8 @@ void pilotoLeiSecaCpArt1() {
     expect(materias, contains('_aoBuscarMaterias'));
     expect(materias, isNot(contains("key: const Key('aba-audio-pesquisar'),\n                      readOnly: true")));
     final sumulas = File('lib/sumulas_audio.dart').readAsStringSync();
-    expect(sumulas, contains('Súmulas com áudio, toque para ouvir'));
+    expect(sumulas, contains("titulo: 'Súmulas com áudio'"));
+    expect(sumulas, contains("subtitulo: 'Toque para ouvir'"));
     expect(sumulas, contains('_tocarDireto'));
     final audiobooks = File('lib/audiobooks_telas.dart').readAsStringSync();
     expect(audiobooks, contains('Capítulos, toque para ouvir'));

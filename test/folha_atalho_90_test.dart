@@ -11,7 +11,7 @@ void main() {
     for (final arquivo in [
       'lib/licoes_estrutura.dart',
       'lib/flashcards_prime_pagina.dart',
-      'lib/questoes_prime_pagina.dart',
+      'lib/questoes_prime_pagina_tela.dart',
     ]) {
       final fonte = File(arquivo).readAsStringSync();
       expect(
@@ -19,8 +19,11 @@ void main() {
         contains('abrirFolhaAtalhoEstudos'),
         reason: '$arquivo usa a folha de atalho',
       );
+      final biblioteca = arquivo.contains('questoes_prime_pagina_tela')
+          ? File('lib/questoes_prime_pagina.dart').readAsStringSync()
+          : fonte;
       expect(
-        fonte,
+        biblioteca,
         contains("import 'folha_atalho_estudos.dart';"),
         reason: '$arquivo importa a folha de atalho',
       );

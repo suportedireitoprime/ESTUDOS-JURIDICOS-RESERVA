@@ -125,7 +125,8 @@ void main() {
     ]);
     final player = File('lib/player_transcricao.dart').readAsStringSync();
     expect(player, contains('grifo-chip-'));
-    expect(player, contains('FontWeight.w800'));
+    // Negrito global: chip do grifo em peso normal, cor propria.
+    expect(player, isNot(contains('FontWeight.w800')));
     expect(player, contains('card-flutuante-alt-'));
     expect(player, contains('Descartada, e o porquê'));
     expect(player, contains('A certa, e o porquê'));

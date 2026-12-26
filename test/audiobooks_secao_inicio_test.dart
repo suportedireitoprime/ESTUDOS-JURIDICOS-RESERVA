@@ -153,7 +153,7 @@ void main() {
       findsOneWidget,
     );
     // Notas musicais subindo no fundo vermelho do card.
-    expect(find.byKey(const Key('nota-musical-subindo-0')), findsWidgets);
+    expect(find.byKey(const Key('nota-musical-parada-0')), findsWidgets);
     // Progresso guardado aparece no card como metade deste
     // audio, nunca como metade da obra de varias horas.
     expect(
@@ -384,8 +384,15 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
     }
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('audiobooks-todos-item-0')),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.byKey(const Key('audiobooks-todos-item-0')), findsOneWidget);
     expect(find.text('50% deste áudio'), findsOneWidget);
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 1200));
+    await tester.pump();
 
     // Busca filtra pelo titulo sem depender de acento.
     await tester.enterText(
@@ -679,6 +686,8 @@ void main() {
       findsOneWidget,
     );
     await tester.pump(const Duration(seconds: 21));
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
   });
 
   testWidgets('Etica no player unico: fila, chips, legenda SRT e olho', (
@@ -750,6 +759,8 @@ void main() {
     );
 
     await tester.pump(const Duration(seconds: 21));
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
   });
 
   test('catalogo completo com 25 obras e Exploradores honesto', () {

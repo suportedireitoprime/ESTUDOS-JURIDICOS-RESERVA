@@ -1241,7 +1241,9 @@ class _MarkdownState extends State<MarkdownSimplesVacatio> {
                     nomeBloco,
                     base.copyWith(
                         fontSize: nivel == 1 ? tamanhoCorpo + 3 : tamanhoCorpo + 1,
-                        fontWeight: FontWeight.w400))),
+                        // Titulo e destaque real: negrito so aqui e
+                        // no **destaque**, corpo segue peso normal.
+                        fontWeight: FontWeight.w800))),
           ]),
         ));
         i++;

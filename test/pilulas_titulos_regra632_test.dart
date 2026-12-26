@@ -59,7 +59,7 @@ void main() {
     expect(tela, contains('mostrarFila: false'));
     expect('alturaMinima: 64'.allMatches(tela).length, 2);
     expect(tela, contains('assetCapaLeiMini(lei.id)'));
-    expect(tela, contains('segmentos: segmentos'));
+    expect(tela, contains("Key('pilulas-etapa-meta-\$i')"));
     expect(tela, contains('Você ouviu'));
     expect(tela, isNot(contains('pílulas concluídas nesta lei')));
     expect(tela, contains("'\${titulo.rotulo} · \${titulo.nome}'"));

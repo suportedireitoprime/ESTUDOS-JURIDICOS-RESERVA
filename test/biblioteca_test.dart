@@ -45,13 +45,15 @@ void main() {
     expect(primeiraLinha.data, 'Biblioteca');
     expect(primeiraLinha.style?.fontFamily, 'PlayfairDisplay');
     expect(primeiraLinha.style?.fontSize, 28);
-    expect(primeiraLinha.style?.fontWeight, FontWeight.w500);
+    // Regra 603: titulo do painel em peso normal, destaque na
+    // segunda linha italica vermelha.
+    expect(primeiraLinha.style?.fontWeight, FontWeight.w400);
     expect(primeiraLinha.style?.color, Colors.white);
     expect(segundaLinha.data, 'Jurídica');
     expect(segundaLinha.style?.fontFamily, 'PlayfairDisplay');
     expect(segundaLinha.style?.fontStyle, FontStyle.italic);
     expect(segundaLinha.style?.fontSize, 30);
-    expect(segundaLinha.style?.fontWeight, FontWeight.w700);
+    expect(segundaLinha.style?.fontWeight, FontWeight.w400);
     expect(segundaLinha.style?.color, const Color(0xFFE61942));
     expect(descricaoTitulo.style?.fontSize, 12.5);
     expect(
@@ -104,7 +106,7 @@ void main() {
     ]) {
       expect(find.text(rotulo), findsOneWidget);
       expect(tester.widget<Text>(find.text(rotulo)).style?.fontWeight,
-          FontWeight.w500,
+          FontWeight.w400,
           reason: 'titulo de funcao da Biblioteca sem negrito');
       expect(tester.getRect(find.text(rotulo)).top, greaterThan(250),
           reason: 'funcao $rotulo abaixo do painel e da busca');
@@ -556,6 +558,11 @@ void folhaDoLivro() {
     // encerra esse timer antes de desmontar a tela.
     await tester.pump(const Duration(seconds: 21));
     await tester.pumpWidget(const SizedBox.shrink());
+    // Carga deferred agenda timer zero na zona raiz: deixa o
+    // relogio real correr para nao sobrar timer pendente.
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await tester.pump(const Duration(seconds: 1));
   });
 
   testWidgets('aba selecionada fica preenchida de vermelho por inteiro',

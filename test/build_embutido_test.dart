@@ -50,7 +50,9 @@ void main() {
 
   test('midia pesada fora da build regra 486', () {
     final pubspec = File('pubspec.yaml').readAsStringSync();
-    expect(pubspec, isNot(contains('- assets/leis/')));
+    // Regra 611: textos das leis na build para abertura instantanea,
+    // midia pesada continua fora.
+    expect(pubspec, contains('- assets/leis/'));
     expect(pubspec, isNot(contains('- assets/audiobooks/')));
     expect(pubspec, isNot(contains('- assets/capas/')));
   });

@@ -147,11 +147,11 @@ void main() {
 
     expect(
       tester.widget<Text>(find.text('Visão geral')).style?.fontWeight,
-      FontWeight.w600,
+      FontWeight.w700,
     );
     expect(
       tester.widget<Text>(find.text('Online 5 min')).style?.fontWeight,
-      FontWeight.w500,
+      FontWeight.w400,
     );
     expect(find.text('PRESENÇA E CADASTRO'), findsOneWidget);
     expect(find.text('TRIAGEM DA ASSINATURA'), findsOneWidget);
@@ -456,8 +456,15 @@ void main() {
           findsOneWidget,
           reason: card.key,
         );
+        // Hora no fuso do aparelho: o runner da CI e UTC, entao
+        // o esperado sai da mesma conversao local da tela.
+        final eventoLocal =
+            DateTime.parse('2026-12-23T20:14:00-03:00').toLocal();
+        final horaEsperada =
+            '${eventoLocal.hour.toString().padLeft(2, '0')}:'
+            '${eventoLocal.minute.toString().padLeft(2, '0')}';
         expect(
-          find.descendant(of: folha, matching: find.text('20:14')),
+          find.descendant(of: folha, matching: find.text(horaEsperada)),
           findsOneWidget,
           reason: card.key,
         );
@@ -577,7 +584,7 @@ void main() {
       expect(find.text('Pessoas cadastradas'), findsNothing);
       expect(
         tester.widget<Text>(find.text('Cadastros')).style?.fontWeight,
-        FontWeight.w600,
+        FontWeight.w700,
       );
       expect(
         find.byKey(const ValueKey('admin-cadastro-filtro-google')),
@@ -590,7 +597,7 @@ void main() {
       expect(find.text('Escolhas da triagem'), findsOneWidget);
       expect(
         tester.widget<Text>(find.text('Escolhas da triagem')).style?.fontWeight,
-        FontWeight.w500,
+        FontWeight.w400,
       );
       expect(
         tester

@@ -101,7 +101,7 @@ void main() {
         ],
       ),
     ));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 700));
     expect(find.text('Sua estatística'), findsOneWidget);
     expect(find.byKey(const Key('estatisticas-cabecalho-perfil')),
         findsOneWidget);
@@ -124,16 +124,16 @@ void main() {
     expect(find.text('Estatísticas'), findsOneWidget);
     expect(find.text('Gráficos'), findsOneWidget);
     await tester.tap(find.byKey(const Key('estatisticas-card-questoes')));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 700));
     expect(find.byKey(const Key('estatisticas-folha-detalhe-questoes')),
         findsOneWidget);
     await tester.tap(find.byKey(const Key('estatisticas-folha-fechar')));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 700));
     await tester.scrollUntilVisible(
         find.byKey(const Key('desempenho-alternancia-graficos')), -300,
         scrollable: find.byType(Scrollable).first);
     await tester.tap(find.byKey(const Key('desempenho-alternancia-graficos')));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 700));
     await tester.scrollUntilVisible(
         find.byKey(const Key('estatisticas-cards-3-por-linha')), -300,
         scrollable: find.byType(Scrollable).first);
@@ -156,14 +156,14 @@ void main() {
     // Tocar no card abre a folha de detalhe animada com a
     // explicacao e os numeros reais da metrica.
     await tester.tap(find.byKey(const Key('estatisticas-card-questoes')));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 700));
     expect(find.byKey(const Key('estatisticas-folha-detalhe-questoes')),
         findsOneWidget);
     expect(find.text('Questões praticadas'), findsOneWidget);
     expect(find.textContaining('Tudo que você já respondeu'), findsOneWidget);
     expect(find.text('28'), findsWidgets);
     await tester.tap(find.byKey(const Key('estatisticas-folha-fechar')));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 700));
     expect(find.byKey(const Key('estatisticas-folha-detalhe-questoes')),
         findsNothing);
     // O radar mora abaixo da leitura do ritmo: rola ate ele, a

@@ -110,7 +110,7 @@ void main() {
     final secaoResumos = inicio.substring(
         inicio.indexOf('class SecaoResumosInicioVacatio'),
         inicio.indexOf('class SecaoAprendaDoSeuJeitoVacatio'));
-    expect(secaoResumos, contains('linha += 2'));
+    expect(secaoResumos, contains('linha += porLinha'));
     expect(secaoResumos, contains('Expanded('));
     expect(secaoResumos, isNot(contains('CarrosselAutomaticoInicioEstudos')));
     // Cena parada completa nos 6 metodos e titulo inteiro
@@ -138,7 +138,10 @@ void main() {
     // 521 e 525: Metodo Conceitual no singular correto e
     // Metodo Fluxogramas mantido por ordem de Wesley,
     // sem Resumos Conceituais nem Resumos em Fluxogramas.
-    final resumosFonte = File('lib/resumos.dart').readAsStringSync();
+    final resumosFonte = [
+      'lib/resumos.dart',
+      'lib/resumos_tela.dart',
+    ].map((a) => File(a).readAsStringSync()).join('\n');
     expect(resumosFonte,
         contains("('Método', 'Conceitual', 'Domine os conceitos"));
     expect(resumosFonte, isNot(contains("'Resumos em',")));
@@ -276,7 +279,7 @@ void main() {
     // 2026-12-23: carrossel de areas com Ver todos abrindo as
     // materias de baixo para cima, depois Explorar Catalogo de
     // legislacao, sem lista Materias de Resumos embaixo.
-    final resumos = File('lib/resumos.dart').readAsStringSync();
+    final resumos = File('lib/resumos_tela.dart').readAsStringSync();
     final carrossel = resumos.indexOf('_secaoAreasCarrosselResumos()');
     final catalogo = resumos.indexOf('ExplorarCatalogoVacatio(');
     expect(carrossel, greaterThan(0));

@@ -229,7 +229,7 @@ var SLIDES = [{"tipo": "Capa", "titulo": "Aula viva"}];
     for (final rotulo in ['Desempenho', 'Favoritos', 'Recentes', 'Em Alta']) {
       expect(find.text(rotulo), findsOneWidget);
       expect(tester.widget<Text>(find.text(rotulo)).style?.fontWeight,
-          FontWeight.w500,
+          FontWeight.w400,
           reason: 'titulo de funcao das Aulas sem negrito');
     }
     // Catalogo em lotes e ultima aula chegam pelo relogio real:

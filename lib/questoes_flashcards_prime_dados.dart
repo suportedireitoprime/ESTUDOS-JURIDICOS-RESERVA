@@ -206,9 +206,17 @@ Map<String, dynamic> contagensFiltroQuestoesPrime(
         disciplinasLower.contains(l.disciplinaLower);
     final okMateria =
         materiasLower.isEmpty || materiasLower.contains(l.materiaLower);
+    // Assunto da gaveta e o principal: casa exato, como prefixo
+    // do subtema detalhado ou pelo tema_central, igual ao
+    // comentario da funcao. Exato so zerava a contagem combinada.
     final okAssunto =
         assuntosLower.isEmpty ||
-        assuntosLower.any((a) => l.assuntoLower == a);
+        assuntosLower.any(
+          (a) =>
+              l.assuntoLower == a ||
+              l.assuntoLower.startsWith('$a >') ||
+              l.temaLower == a,
+        );
     final okBanca = bancasLower.isEmpty || bancasLower.contains(l.bancaLower);
     final okAno = anosSet.isEmpty || anosSet.contains(l.ano);
     if (okSegmento && okDisciplina && okMateria && okAssunto && okBanca && okAno) {

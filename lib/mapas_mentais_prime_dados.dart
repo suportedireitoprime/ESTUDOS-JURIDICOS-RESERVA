@@ -1133,11 +1133,36 @@ Future<List<ArtigoMapaPrime>> _carregarArtigosMapaPrimeSemCache(
 ) async {
   final slug = item.slug.trim();
   if (!RegExp(r'^[a-z0-9_-]+$').hasMatch(slug)) return const [];
-  final linhas = await buscarArtigosLeiRemota(
+  var linhas = await buscarArtigosLeiRemota(
     slug: slug,
     tabela: item.tabela,
     nome: item.label,
   );
+  if (linhas.isEmpty) {
+    // Regra 611: texto da lei na build abre sem rede, igual
+    // ao Vade Mecum, em vez de lista vazia nos Mapas.
+    try {
+      final bruto = await rootBundle.loadString('assets/leis/$slug.json');
+      final mapa = jsonDecode(bruto);
+      final registros = mapa is Map ? mapa['artigos'] : null;
+      if (registros is List) {
+        linhas = [
+          for (var i = 0; i < registros.length; i++)
+            if (registros[i] is List && (registros[i] as List).length >= 3)
+              <String, dynamic>{
+                'id': '$slug-$i',
+                'numero': '${(registros[i] as List)[0]}',
+                'epigrafe': '${(registros[i] as List)[1]}',
+                'texto': '${(registros[i] as List)[2]}',
+                'ordem': i,
+                'capitulo': '',
+              },
+        ];
+      }
+    } catch (_) {
+      linhas = const [];
+    }
+  }
   final artigos = <ArtigoMapaPrime>[];
   for (var i = 0; i < linhas.length; i++) {
     final linha = linhas[i];

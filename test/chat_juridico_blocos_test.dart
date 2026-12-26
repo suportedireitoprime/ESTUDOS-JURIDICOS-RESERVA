@@ -2,6 +2,7 @@ import 'package:estudos_juridicos_flutter/chat_juridico.dart';
 import 'package:estudos_juridicos_flutter/chat_praticar.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   testWidgets('regra 541 markdown sem negrito e tabela cabe no celular',
@@ -36,7 +37,11 @@ void main() {
         if (filho is TextSpan) {
           expect(filho.style?.fontWeight, isNot(FontWeight.w600));
           expect(filho.style?.fontWeight, isNot(FontWeight.w700));
-          expect(filho.style?.fontWeight, isNot(FontWeight.w800));
+          // Titulo e destaque real, regra 478: w800 so no titulo.
+          if (filho.text != 'Resposta direta' &&
+              filho.text != 'Tabela') {
+            expect(filho.style?.fontWeight, isNot(FontWeight.w800));
+          }
         }
         return true;
       });
@@ -72,7 +77,8 @@ void main() {
           .dx),
     );
     await tester.enterText(find.byType(TextField).last, 'O que é boa-fé?');
-    await tester.tap(find.byIcon(Icons.send));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('chat-juridico-enviar')));
     for (var i = 0; i < 30; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
@@ -87,6 +93,7 @@ void main() {
 
   testWidgets('regra 563 fontes e praticar lado a lado geram sessao',
       (tester) async {
+    SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = const Size(412, 915);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -130,7 +137,8 @@ void main() {
     ));
     await tester.pump();
     await tester.enterText(find.byType(TextField).last, 'O que é boa-fé objetiva?');
-    await tester.tap(find.byIcon(Icons.send));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('chat-juridico-enviar')));
     for (var i = 0; i < 30; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
@@ -211,9 +219,10 @@ void main() {
     expect(estiloDe('Figura')?.fontSize, 14);
     expect(estiloDe('Contrato cooperativo')?.fontSize, 14);
     expect(estiloDe('art. 422')?.fontSize, 14);
+    // Titulo e destaque real w800, corpo segue w400.
+    expect(estiloDe('Titulo principal')?.fontWeight, FontWeight.w800);
+    expect(estiloDe('Subtitulo da resposta')?.fontWeight, FontWeight.w800);
     for (final trecho in const [
-      'Titulo principal',
-      'Subtitulo da resposta',
       'Corpo com',
       'Figura',
       'Contrato cooperativo',

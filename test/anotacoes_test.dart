@@ -32,6 +32,11 @@ void main() {
       nota('2', 'CP_CODIGO_PENAL', '155', 'Furto'),
       nota('3', 'CC_CODIGO_CIVIL', '186', 'Ato ilicito'),
     ]);
+    // Motion studio pos paragrafos em foco no topo: viewport
+    // alta para os grupos nascerem na tela do teste.
+    tester.view.physicalSize = const Size(390, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(MaterialApp(
         home: TelaAnotacoesVacatio(fonte: fonte, iniciais: fonte.itens)));
     await tester.pump();
@@ -64,7 +69,9 @@ void main() {
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
     expect(find.text('Nova anotação'), findsOneWidget);
-    await tester.tap(find.text('Códigos'));
+    // Bolhas motion repetem o rotulo da categoria: toca no
+    // item da lista, que e o ultimo com o mesmo texto.
+    await tester.tap(find.text('Códigos').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('CP'));
     await tester.pumpAndSettle();

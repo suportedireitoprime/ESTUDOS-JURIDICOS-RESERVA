@@ -6,7 +6,10 @@ void main() {
   test('regra 529 cor por funcao, sem quadrado e abertura instantanea', () {
     final tema = File('lib/tema_estudos.dart').readAsStringSync();
     final flash = File('lib/flashcards_prime_pagina.dart').readAsStringSync();
-    final questoes = File('lib/questoes_prime_pagina.dart').readAsStringSync();
+    final questoes = [
+        'lib/questoes_prime_pagina_tela.dart',
+        'lib/questoes_prime_pagina_filtro.dart',
+      ].map((a) => File(a).readAsStringSync()).join('\n');
     final simulados =
         File('lib/simulados_prime_pagina.dart').readAsStringSync();
     final rotas = File('lib/rotas_deferred.dart').readAsStringSync();

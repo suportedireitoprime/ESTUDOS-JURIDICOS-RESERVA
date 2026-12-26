@@ -2582,7 +2582,7 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       settings: RouteSettings(name: '/mapas-mentais/$filtro'),
       builder: (contextoTela) => Scaffold(
         key: Key('mapas-atalho-tela-$filtro'),
-        backgroundColor: const Color(0xFF0A0A0A),
+        backgroundColor: _fundo,
         body: SafeArea(
           child: Column(
             children: [

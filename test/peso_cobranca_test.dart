@@ -31,9 +31,10 @@ void main() {
       'lib/questoes_comentadas_audio.dart',
     ]) {
       final fonte = File(arquivo).readAsStringSync();
-      expect(fonte, contains('BarraOrdenacaoPesoEstudos'), reason: arquivo);
+      // Alternancia Todos, Por peso e Favoritos na folha,
+      // favorito da conta e tag de peso na lista.
+      expect(fonte, contains("('peso', 'Por peso')"), reason: arquivo);
       expect(fonte, contains('TagPesoCobranca'), reason: arquivo);
-      expect(fonte, contains('BotaoFavoritoAudioEstudos'), reason: arquivo);
       expect(fonte, contains('FavoritosAudioEstudos'), reason: arquivo);
     }
     final sumulas = File('lib/sumulas_audio.dart').readAsStringSync();
@@ -44,7 +45,6 @@ void main() {
     final leiSeca = File('lib/lei_seca_audio.dart').readAsStringSync();
     expect(leiSeca, isNot(contains('BarraOrdenacaoPesoEstudos')));
     expect(leiSeca, contains('TagPesoCobranca'));
-    expect(leiSeca, contains('BotaoFavoritoAudioEstudos'));
     expect(leiSeca, contains('FavoritosAudioEstudos'));
     expect(leiSeca, contains('b.peso.compareTo(a.peso)'));
     expect(leiSeca, contains('Todos, Concluidos e Favoritos'));

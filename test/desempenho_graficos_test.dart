@@ -8,7 +8,13 @@ import 'package:estudos_juridicos_flutter/praticar_padrao_estudos.dart';
 void main() {
   test('regra 561 desempenho graficos nas tres telas sem grade fixa', () {
     final padrao = File('lib/praticar_padrao_estudos.dart').readAsStringSync();
-    final questoes = File('lib/questoes_prime_pagina.dart').readAsStringSync();
+    // Regra 598: pagina de Questoes quebrada em partes.
+    final questoes = Directory('lib')
+        .listSync()
+        .whereType<File>()
+        .where((f) => f.path.contains('questoes_prime_pagina'))
+        .map((f) => f.readAsStringSync())
+        .join('\n');
     final flash = File('lib/flashcards_prime_pagina.dart').readAsStringSync();
     final licoes = File('lib/licoes_estrutura.dart').readAsStringSync();
     expect(padrao, contains('DesempenhoGraficosEstudos'));
@@ -73,6 +79,8 @@ void main() {
     await tester.tap(find.byKey(const Key('desempenho-alternancia-graficos')));
     await tester.pumpAndSettle();
     expect(find.text('7 dias'), findsOneWidget);
+    await tester.ensureVisible(find.text('30 dias'));
+    await tester.pump();
     await tester.tap(find.text('30 dias'));
     await tester.pump();
     expect(tester.takeException(), isNull);

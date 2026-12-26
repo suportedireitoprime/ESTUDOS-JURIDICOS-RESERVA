@@ -168,7 +168,8 @@ void main() {
     final design = File('lib/design_vacatio.dart').readAsStringSync();
     final agentes = File('AGENTS.md').readAsStringSync();
     expect(login, contains('ErroInlineEstudos'));
-    expect(checkout, contains('ConfirmacaoCheckConfetesEstudos'));
+    // Regra 657: sucesso do checkout na tela motion em escala.
+    expect(checkout, contains('SucessoTelaMotionEstudos'));
     expect(conta, contains("Key('aviso-empilhado-estudos')"));
     expect(design, contains('selo-sino-'));
     expect(agentes, contains('507. Reel 20 animacoes'));

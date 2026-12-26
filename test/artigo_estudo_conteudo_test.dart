@@ -139,7 +139,13 @@ void main() {
     );
     expect(assetImagemArtigoEstudo('ctn', '3'), isEmpty);
     expect(view, isNot(contains('assetCapaLeiVacatio')));
-    final mapas = File('lib/mapas_mentais_prime.dart').readAsStringSync();
+    // Regra 598: mapas quebrados em partes da mesma biblioteca.
+    final mapas = Directory('lib')
+        .listSync()
+        .whereType<File>()
+        .where((f) => f.path.contains('mapas_mentais_prime'))
+        .map((f) => f.readAsStringSync())
+        .join('\n');
     expect(mapas, isNot(contains('_PersonagemMapaV2')));
     expect(mapas, contains('personagem-mapa-sem-imagem'));
   });

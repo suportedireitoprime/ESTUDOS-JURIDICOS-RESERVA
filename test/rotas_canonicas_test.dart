@@ -21,7 +21,10 @@ void main() {
     expect(canonicalizarRotaEstudos('/pessoal/tematicas'),
         '/filmes-juridicos?aba=favoritos');
     expect(canonicalizarRotaEstudos('/meus-lembretes'), '/ajustes/lembretes');
+    // + na query e espaco e continua +, %2B e o sinal literal.
     expect(canonicalizarRotaEstudos('/chat?pergunta=artigo+5'),
+        '/chat-juridico?pergunta=artigo+5');
+    expect(canonicalizarRotaEstudos('/chat?pergunta=artigo%2B5'),
         '/chat-juridico?pergunta=artigo%2B5');
     expect(canonicalizarRotaEstudos('/vade-mecum/'), '/vade-mecum');
     expect(canonicalizarRotaEstudos('/boletins'), '/boletins');
@@ -31,7 +34,7 @@ void main() {
   test('regra 597 referencia Admin abre tela real nomeada', () {
     expect(referenciaAdminRotasEstudos.length, 15);
     for (final destino in referenciaAdminRotasEstudos.values) {
-      expect(destino.startsWith('/admin-'), isFalse,
+      expect(referenciaAdminRotasEstudos.containsKey(destino), isFalse,
           reason: 'destino $destino ainda e referencia');
       expect(canonicalizarRotaEstudos(destino), destino);
     }
@@ -45,7 +48,7 @@ void main() {
         .allMatches(fonte)
         .map((m) => m.group(1)!)
         .toList();
-    expect(rotas.length, 167);
+    expect(rotas.length, 166);
     expect(rotas.toSet().length, rotas.length, reason: 'rota duplicada');
     // Sem tela direta: 30 dinamicas que abrem pelo item e a
     // redefinicao de senha pelo link do e-mail. Checkout e as
@@ -70,41 +73,42 @@ void main() {
     }
     expect(repeat, lessThanOrEqualTo(31));
     expect(shrinkWrap, lessThanOrEqualTo(45));
-    expect(vacatio, lessThanOrEqualTo(4001));
+    // Base nova das regras 640 a 657, motion e resumos Lei Seca.
+    expect(vacatio, lessThanOrEqualTo(4247));
     // Regra 598: gigantes quebrados em partes da mesma biblioteca,
     // teto do principal e de cada parte so cai.
     final gigantes = <String, int>{
-      'lib/mapas_mentais_prime.dart': 51,
-      'lib/mapas_mentais_prime_dados.dart': 1308,
-      'lib/mapas_mentais_prime_funcoes.dart': 453,
-      'lib/mapas_mentais_prime_componentes.dart': 282,
-      'lib/mapas_mentais_prime_tela.dart': 3925,
-      'lib/mapas_mentais_prime_visualizador.dart': 1221,
-      'lib/mapas_mentais_prime_folha_pdf.dart': 944,
-      'lib/mapas_mentais_prime_diagrama.dart': 447,
-      'lib/pilulas.dart': 70,
-      'lib/pilulas_dados.dart': 808,
-      'lib/pilulas_catalogo_leis.dart': 1810,
-      'lib/pilulas_areas.dart': 902,
-      'lib/pilulas_disponiveis.dart': 1940,
-      'lib/pilulas_tela.dart': 1400,
-      'lib/pilulas_atalho.dart': 249,
-      'lib/questoes_flashcards_prime.dart': 36,
-      'lib/questoes_flashcards_prime_dados.dart': 723,
-      'lib/questoes_flashcards_prime_gateway.dart': 1055,
-      'lib/questoes_flashcards_prime_componentes.dart': 437,
-      'lib/questoes_flashcards_prime_tela_questoes.dart': 2276,
-      'lib/questoes_flashcards_prime_tela_flashcards.dart': 885,
-      'lib/questoes_prime_pagina.dart': 36,
-      'lib/questoes_prime_pagina_apoio.dart': 266,
-      'lib/questoes_prime_pagina_tela.dart': 3254,
-      'lib/questoes_prime_pagina_filtro.dart': 1785,
-      'lib/resumos.dart': 70,
-      'lib/resumos_dados.dart': 800,
-      'lib/resumos_markdown.dart': 372,
-      'lib/resumos_tela.dart': 2024,
-      'lib/resumos_atalhos.dart': 391,
-      'lib/resumos_leitor.dart': 1354,
+      'lib/mapas_mentais_prime.dart': 50,
+      'lib/mapas_mentais_prime_dados.dart': 1328,
+      'lib/mapas_mentais_prime_funcoes.dart': 452,
+      'lib/mapas_mentais_prime_componentes.dart': 281,
+      'lib/mapas_mentais_prime_tela.dart': 4007,
+      'lib/mapas_mentais_prime_visualizador.dart': 1220,
+      'lib/mapas_mentais_prime_folha_pdf.dart': 943,
+      'lib/mapas_mentais_prime_diagrama.dart': 446,
+      'lib/pilulas.dart': 75,
+      'lib/pilulas_dados.dart': 988,
+      'lib/pilulas_catalogo_leis.dart': 1882,
+      'lib/pilulas_areas.dart': 1035,
+      'lib/pilulas_disponiveis.dart': 1939,
+      'lib/pilulas_tela.dart': 2065,
+      'lib/pilulas_atalho.dart': 248,
+      'lib/questoes_flashcards_prime.dart': 35,
+      'lib/questoes_flashcards_prime_dados.dart': 722,
+      'lib/questoes_flashcards_prime_gateway.dart': 1054,
+      'lib/questoes_flashcards_prime_componentes.dart': 436,
+      'lib/questoes_flashcards_prime_tela_questoes.dart': 2285,
+      'lib/questoes_flashcards_prime_tela_flashcards.dart': 1019,
+      'lib/questoes_prime_pagina.dart': 35,
+      'lib/questoes_prime_pagina_apoio.dart': 265,
+      'lib/questoes_prime_pagina_tela.dart': 3267,
+      'lib/questoes_prime_pagina_filtro.dart': 1784,
+      'lib/resumos.dart': 73,
+      'lib/resumos_dados.dart': 813,
+      'lib/resumos_markdown.dart': 371,
+      'lib/resumos_tela.dart': 2163,
+      'lib/resumos_atalhos.dart': 390,
+      'lib/resumos_leitor.dart': 1353,
     };
     gigantes.forEach((arquivo, teto) {
       final linhas = File(arquivo).readAsLinesSync().length;

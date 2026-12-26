@@ -51,9 +51,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('regra 550 tempos da virada, saida e entrada', () {
-    final fonte = File(
-      'lib/questoes_flashcards_prime.dart',
-    ).readAsStringSync();
+    final fonte = _fonteComPartes('lib/questoes_flashcards_prime.dart');
     expect(fonte, contains('duracaoViradaFlashcard'));
     expect(fonte, contains('Duration(milliseconds: 500)'));
     expect(fonte, contains('Duration(milliseconds: 260)'));
@@ -117,4 +115,15 @@ void main() {
     expect(find.text('Pergunta dois'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+}
+
+// Fonte com as parts: a biblioteca foi dividida em arquivos
+// part nas regras 640 a 657, a trava le a biblioteca inteira.
+String _fonteComPartes(String caminho) {
+  final fonte = File(caminho).readAsStringSync();
+  final pasta = caminho.substring(0, caminho.lastIndexOf('/') + 1);
+  final partes = RegExp(r"^part '([^']+)';", multiLine: true)
+      .allMatches(fonte)
+      .map((m) => File('$pasta${m.group(1)}').readAsStringSync());
+  return [fonte, ...partes].join('\n');
 }

@@ -7,6 +7,9 @@ import 'package:estudos_juridicos_flutter/main.dart';
 import 'package:estudos_juridicos_flutter/flashcards_prime_pagina.dart'
     show TelaFlashcardsPrimePagina;
 import 'package:estudos_juridicos_flutter/simulados_prime_pagina.dart';
+import 'package:estudos_juridicos_flutter/indice_lei_desktop.dart'
+    show PainelTitulosLei;
+
 import 'apoio_leis_disco.dart';
 
 void main() {
@@ -158,6 +161,10 @@ void main() {
     expect(find.text('NAVEGAÇÃO'), findsNothing);
     expect(find.textContaining('CAPÍTULOS ('), findsOneWidget);
     expect(find.text('Filtrar título ou capítulo...'), findsOneWidget);
+    await tester.scrollUntilVisible(find.textContaining('TÍTULO I'), 200,
+        scrollable: find.descendant(
+            of: find.byType(PainelTitulosLei),
+            matching: find.byType(Scrollable)));
     expect(find.textContaining('TÍTULO I'), findsWidgets);
     expect(find.text('CÓDIGO PENAL'), findsWidgets);
     expect(find.text('Voltar para o início'), findsOneWidget);

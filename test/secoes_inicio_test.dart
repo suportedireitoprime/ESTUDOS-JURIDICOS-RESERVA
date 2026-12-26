@@ -55,7 +55,7 @@ void main() {
     for (final titulo in [
       'PRATIQUE E FIXE',
       'APRENDA EM ÁUDIO',
-      'RESUMOS',
+      'LIÇÕES DO DIA',
       'AUDIOBOOKS',
     ]) {
       final texto = tester.widget<Text>(find.text(titulo));
@@ -69,7 +69,7 @@ void main() {
     // Mason em 2026-12-23: no bloco restante, antes do Para
     // agora. Uma secao e um carrossel so, sem duplicar o card
     // do Aprenda.
-    final topoResumos = tester.getTopLeft(find.text('RESUMOS')).dy;
+    final topoResumos = tester.getTopLeft(find.text('LIÇÕES DO DIA')).dy;
     expect(topoAprenda, lessThan(topoResumos));
     expect(topoResumos, lessThan(topoAudiobooks));
     expect(find.byKey(const Key('inicio-audiobooks-secao')),
@@ -378,17 +378,19 @@ void main() {
         File('lib/ferramentas_carrossel.dart').readAsStringSync();
     expect(ferramentas, contains('Jornal do dia se escrevendo'));
     expect(ferramentas, contains('Claquete batendo'));
-    expect(ferramentas, contains('seta baixando para a bandeja'));
-    expect(ferramentas, contains('Coruja viva'));
+    // Horus e Offline sairam de Ferramentas, regra 534.
+    expect(ferramentas, isNot(contains('seta baixando para a bandeja')));
+    expect(ferramentas, isNot(contains('Coruja viva')));
     expect(ferramentas, contains('Artigo se escrevendo'));
     expect(ferramentas, contains('pagina virando no'));
     expect(ferramentas, contains('pin de local pulando'));
     expect(ferramentas, contains('graos pulando'));
     expect(ferramentas, contains('Desktop so o computador, sem celular'));
     expect(ferramentas, isNot(contains('Pontos viajando do celular')));
-    expect(ferramentas, contains('_podeAnimarIcones'));
+    // Regra 584: cena e icone parados na pose pronta.
+    expect(ferramentas, contains('const faseIcone = .55;'));
     expect(ferramentas, contains('faseIcone'));
-    expect(ferramentas, contains('Icone pequeno tambem se'));
+    expect(ferramentas, contains('Icone pequeno do card'));
     expect(ferramentas, isNot(contains('So o card do meio anima')));
     expect(ferramentas, isNot(contains('centro &&')));
   });
@@ -402,8 +404,8 @@ void main() {
     final inicio = File('lib/inicio.dart').readAsStringSync();
     // Cor do meio de cada card do Pratique na paleta atual.
     for (final cor in [
-      '0xFF0077FF',
-      '0xFFF00080',
+      '0xFFE11D48',
+      '0xFF0EA5E9',
       '0xFF7C3AED',
       '0xFF00C853',
     ]) {
@@ -428,7 +430,8 @@ void main() {
     expect(inicio, contains('static const alturaCardCelular = 184.0'));
     expect(inicio, contains('static const alturaCardTelaLarga = 192.0'));
     expect(inicio, contains('fontSize: 9'));
-    expect(inicio, contains('Text(texto.toUpperCase()'));
+    // Regra 644: card so com titulo, sem descricao dentro.
+    expect(secoes, contains('Text(titulo,'));
     // Titulo Aprenda inteiro sem cortar, regra 499:
     // Barlow estreita em FittedBox scaleDown.
     expect(inicio, contains('fit: BoxFit.scaleDown'));
@@ -456,7 +459,7 @@ void main() {
     expect(inicio, contains('margemEsquerda: margem'));
     final audiobooks =
         File('lib/audiobooks_secao_inicio.dart').readAsStringSync();
-    expect(audiobooks, contains('Offset(-widget.margem, 0)'));
+    expect(audiobooks, contains('box.maxWidth + widget.margem * 2'));
     // Abertura com card centralizado e zoom nos 4 carrosseis,
     // ordem de Mason em 2026-12-23: Pratique e Aprenda pelo
     // motor unico, Ferramentas com padEnds verdadeiro e
@@ -471,7 +474,7 @@ void main() {
     final main = File('lib/main.dart').readAsStringSync();
     expect(main, contains('left: desktop ? 32 - 3.8 : 0'));
     expect(ferramentas, contains('left: desktop ? 3.8 : 16'));
-    expect(secoes, contains('boxCard.maxWidth * 0.58'));
+    expect(secoes, contains('boxCard.maxWidth * .44'));
     // Aprenda: descricao na largura toda embaixo do titulo.
     expect(inicio, contains('maxLines: 4'));
     expect(secoes, isNot(contains('box.maxWidth * 0.62')));
@@ -487,9 +490,9 @@ void main() {
     // reflexo no chao, cena encostada na base e na direita,
     // grade com respiro de 8 para um card encostar no outro.
     expect(secoes, isNot(contains('reflexo no chao')));
-    expect(secoes, contains('const respiro = 8.0'));
+    expect(secoes, contains('respiroCardFerramentasEstudos'));
     expect(secoes, contains('math.min(104.0, boxCard.maxWidth * .44)'));
-    expect(inicio, contains('math.min(124.0, box.maxWidth * 0.92)'));
+    expect(inicio, contains('larguraMaximaCard'));
     // Print de Mason em 2026-12-21: descricao cortando no
     // Pratique e no Para agora e titulo cortando no
     // audiobook. Causa: Flexible dividindo o resto da
@@ -500,15 +503,15 @@ void main() {
     // dentro e audiobooks, com veu mais leve.
     final audiobooks2 =
         File('lib/audiobooks_secao_inicio.dart').readAsStringSync();
-    expect(secoes, contains('if (!deitado)'));
+    expect(secoes, contains('deitado ? 76.0'));
     expect(secoes, isNot(contains('Flexible(')));
     expect(audiobooks2, contains('alignment: Alignment.topLeft'));
     expect(audiobooks2, isNot(contains('0xFF2A0710')));
     for (final cor in [
-      '0xFFFF3355',
-      '0xFF00B8D9',
-      '0xFF00C2FF',
-      '0xFFFF9500',
+      '0xFFE11D48',
+      '0xFF38BDF8',
+      '0xFF9D6BFF',
+      '0xFF00E676',
     ]) {
       expect(secoes, contains(cor), reason: cor);
     }
@@ -658,8 +661,12 @@ void main() {
       ),
     );
     await tester.pump();
-    final ferramenta =
-        tester.getRect(find.byKey(const Key('ferramenta-card-dicionario')));
+    final ferramenta = tester.getRect(find
+        .byWidgetPredicate((w) =>
+            w.key is Key &&
+            '${w.key}'.contains('ferramenta-card-') &&
+            !'${w.key}'.contains('copia'))
+        .first);
     final pratique =
         tester.getRect(find.byKey(const Key('inicio-questoes')));
     // O primeiro card de Ferramentas e lateral, escala 0.95

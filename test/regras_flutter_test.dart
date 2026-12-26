@@ -72,7 +72,9 @@ void main() {
     // estourou e derrubou a build 164. APK e AAB vao direto para a
     // Release da build e para o Cloudflare R2, no lugar do Drive,
     // com prova de tamanho de volta.
-    expect(texto, isNot(contains('upload-artifact')));
+    // Artefato do GitHub so para o JSON de tamanho da regra 424,
+    // APK e AAB nunca sobem como artefato.
+    expect(texto, contains('tamanho-android-build-'));
     expect(texto, contains('Publicar APK e AAB na Release'));
     expect(
       texto,
@@ -86,7 +88,13 @@ void main() {
     expect(texto, isNot(contains('app-x86_64-release.apk')));
     expect(texto, isNot(contains('app-*-release.apk')));
     expect('flutter build apk'.allMatches(texto), hasLength(1));
-    expect('flutter build appbundle'.allMatches(texto), hasLength(1));
+    // 1 AAB de entrega; a segunda chamada e so analyze-size.
+    expect(
+      'flutter build appbundle --release --build-number'
+          .allMatches(texto),
+      hasLength(1),
+    );
+    expect(texto, contains('flutter build appbundle --release --analyze-size'));
   });
 
   test('fvmrc e pubspec dizem a mesma versao fixada', () {

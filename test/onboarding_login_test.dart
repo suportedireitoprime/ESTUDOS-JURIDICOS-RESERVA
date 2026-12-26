@@ -401,8 +401,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('Esqueci minha senha'));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Recuperar Senha'), findsOneWidget);
-    expect(find.text('Enviar link de recuperação'), findsOneWidget);
+    expect(find.text('Recuperar senha'), findsOneWidget);
+    expect(find.text('Enviar código'), findsOneWidget);
     await tester.tap(find.text('← Voltar para entrar'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Acesse sua conta'), findsOneWidget);
@@ -493,8 +493,10 @@ void main() {
     expect('Duration(seconds: 2)'.allMatches(fonte).length,
         greaterThanOrEqualTo(2));
     // Inicio libera antes de gravar o cache no aparelho.
-    final liberar = fonte.substring(fonte.indexOf('_liberarSemTriagem'));
-    expect(liberar.indexOf('_EstadoPortao.app'),
+    final liberar =
+        fonte.substring(fonte.indexOf('Future<void> _liberarSemTriagem'));
+    // Inicio libera em segundo plano, cache nao segura a entrada.
+    expect(liberar.indexOf('unawaited(_entrarConferindoAcesso'),
         lessThan(liberar.indexOf('prefs.setString')));
   });
 }

@@ -98,8 +98,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('Dicionário Jurídico'), findsOneWidget);
     expect(find.text('Buscar termo'), findsOneWidget);
-    expect(find.textContaining('Em alta'), findsOneWidget);
-    expect(find.textContaining('Todas'), findsOneWidget);
+    // Alternancia infinita repete os itens na fileira: o rotulo
+    // pode nascer mais de uma vez na largura da tela.
+    expect(find.textContaining('Em alta'), findsWidgets);
+    expect(find.textContaining('Todas'), findsWidgets);
     expect(
       find.byKey(const Key('dicionario-alternancia-infinita')),
       findsOneWidget,

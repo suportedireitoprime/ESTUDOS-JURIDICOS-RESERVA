@@ -4,7 +4,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('Questoes decks de leis antes das materias regra 553', () {
-    final pagina = File('lib/questoes_prime_pagina.dart').readAsStringSync();
+    // Regra 598: pagina quebrada em partes da mesma biblioteca.
+    final pagina = Directory('lib')
+        .listSync()
+        .whereType<File>()
+        .where((f) => f.path.contains('questoes_prime_pagina'))
+        .map((f) => f.readAsStringSync())
+        .join('\n');
     expect(pagina, contains("Key('questoes-carrossel-decks')"));
     expect(pagina, contains("'DECKS POR CATEGORIA'"));
     expect(pagina, contains("'Códigos'"));

@@ -793,6 +793,8 @@ class _ContagemProximoDesafioState
           ? 'Próximo desafio em ${formatarContagemDesafio(falta)}, à meia-noite'
           : 'Próximo desafio em ${formatarContagemDesafio(falta)}, à meia-noite de Brasília, $hh:$mm no seu horário',
       key: const Key('desafio-proximo-contagem'),
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
       style: const TextStyle(
         color: Colors.white70,
         fontSize: 12.5,
@@ -1010,7 +1012,7 @@ class CardDesafioFeitoCompactoEstudos extends StatelessWidget {
                 minimumSize: const Size(0, 48),
                 tapTargetSize: MaterialTapTargetSize.padded,
               ),
-              child: const Text('Ver todos'),
+              child: const FittedBox(fit: BoxFit.scaleDown, child: Text('Ver todos', maxLines: 1)),
             ),
         ],
       ),
@@ -1235,7 +1237,8 @@ class FaixaSequenciaDesafioEstudos extends StatelessWidget {
             Text(
               s.aviso,
               key: const Key('desafio-sequencia-aviso'),
-              maxLines: 2,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: s.emRisco
                     ? const Color(0xFFFDE68A)
@@ -1325,7 +1328,7 @@ class DesafioHojePraticarEstudos extends StatelessWidget {
     return CarrosselDesafioDiarioEstudos(
       cor: cor,
       hoje: agora,
-      alturaBase: sequencia == null ? 178 : 216,
+      alturaBase: sequencia == null ? 192 : 230,
       child: Container(
         padding: EdgeInsets.all(
           MediaQuery.sizeOf(context).width < 360 ? 11 : 14,
@@ -1348,7 +1351,11 @@ class DesafioHojePraticarEstudos extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Column(
+            // Coluna da data com largura fixa: mes e dia da
+            // semana longos nao espremem o conteudo ao lado.
+            SizedBox(
+              width: 76,
+              child: Column(
               children: [
                 Text(
                   '${agora.day}',
@@ -1360,13 +1367,17 @@ class DesafioHojePraticarEstudos extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
-                  '${meses[agora.month - 1]} · ${semanas[agora.weekday - 1]}',
-                  style: const TextStyle(
-                  color: Colors.white70,
-                  fontSize: 11,
-                  height: 1.2,
-                ),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    '${meses[agora.month - 1]} · ${semanas[agora.weekday - 1]}',
+                    maxLines: 1,
+                    style: const TextStyle(
+                      color: Colors.white70,
+                      fontSize: 11,
+                      height: 1.2,
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 5),
                 Container(
@@ -1384,6 +1395,7 @@ class DesafioHojePraticarEstudos extends StatelessWidget {
                   ),
                 ),
               ],
+              ),
             ),
             SizedBox(width: MediaQuery.sizeOf(context).width < 360 ? 9 : 13),
             Expanded(
@@ -1401,6 +1413,8 @@ class DesafioHojePraticarEstudos extends StatelessWidget {
                       const Expanded(
                         child: Text(
                           'Desafio de hoje',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 16,
@@ -1420,6 +1434,8 @@ class DesafioHojePraticarEstudos extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     '$feito de $metaSegura $unidade hoje',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: Colors.white70,
                       fontSize: 12.5,
@@ -1454,7 +1470,9 @@ class DesafioHojePraticarEstudos extends StatelessWidget {
                       ),
                       if (onVerTodos != null) ...[
                         const SizedBox(width: 4),
-                        TextButton(
+                        Flexible(
+                          flex: 2,
+                          child: TextButton(
                           onPressed: onVerTodos,
                           style: TextButton.styleFrom(
                             foregroundColor: Colors.white,
@@ -1462,7 +1480,8 @@ class DesafioHojePraticarEstudos extends StatelessWidget {
                             minimumSize: const Size(0, 48),
                             tapTargetSize: MaterialTapTargetSize.padded,
                           ),
-                          child: const Text('Ver todos'),
+                          child: const FittedBox(fit: BoxFit.scaleDown, child: Text('Ver todos', maxLines: 1)),
+                          ),
                         ),
                       ],
                     ],
@@ -2322,17 +2341,19 @@ class _DesempenhoGraficosEstudosState extends State<DesempenhoGraficosEstudos> {
           ),
         ],
         const SizedBox(height: respiroSecaoPraticarEstudos),
-        Row(
+        // Fonte ampliada em tela estreita: titulo e chips
+        // quebram para a linha de baixo em vez de estourar.
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Expanded(child: _titulo(widget.rotuloEvolucao)),
+            _titulo(widget.rotuloEvolucao),
             for (final d in const [7, 30])
-              Padding(
-                padding: const EdgeInsets.only(left: 8),
-                child: ChoiceChip(
-                  label: Text('$d dias'),
-                  selected: _dias == d,
-                  onSelected: (_) => setState(() => _dias = d),
-                ),
+              ChoiceChip(
+                label: Text('$d dias'),
+                selected: _dias == d,
+                onSelected: (_) => setState(() => _dias = d),
               ),
           ],
         ),

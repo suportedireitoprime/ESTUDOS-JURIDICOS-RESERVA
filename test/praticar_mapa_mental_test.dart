@@ -312,6 +312,9 @@ void main() {
     await tester.tap(find.text('Direito Penal'));
     await tester.pumpAndSettle();
     expect(find.text('Escolha uma lei'), findsOneWidget);
+    await tester.scrollUntilVisible(
+        find.text('Suas conquistas'.toUpperCase()), 200,
+        scrollable: find.byType(Scrollable).first);
     expect(find.text('Suas conquistas'.toUpperCase()), findsOneWidget);
     expect(find.text('Nível: Aprendiz'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Código Penal'), 200,

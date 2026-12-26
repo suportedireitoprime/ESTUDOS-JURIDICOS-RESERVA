@@ -244,19 +244,22 @@ void main() {
           ),
         ),
       ));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
       expect(find.byKey(const Key('resumos-lei-seca-secao')), findsOneWidget);
       expect(find.byKey(Key('resumos-lei-seca-formato-$metodo')),
           findsOneWidget);
       await tester.tap(find.byKey(const Key('resumos-lei-seca-lei-cp')));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
       expect(
           find.byKey(Key('resumos-lei-seca-artigo-cp-1-cp-1-$metodo')),
           findsOneWidget);
       expect(find.textContaining('1 de 2 artigos'), findsOneWidget);
       await tester.tap(
           find.byKey(Key('resumos-lei-seca-artigo-cp-1-cp-1-$metodo')));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 900));
       expect(find.textContaining('Titulo do artigo 1'), findsWidgets,
           reason: metodo);
       expect(find.textContaining('Gerar com IA'), findsNothing,

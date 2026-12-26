@@ -881,7 +881,8 @@ class PontoPresencaMotionEstudos extends StatelessWidget {
   Widget build(BuildContext context) => PresenceDot(
     presence: _presenca(presenca),
     size: tamanho,
-    pulse: pulsar,
+    // Reduzir movimento do aparelho para o pulso infinito.
+    pulse: pulsar && !MediaQuery.disableAnimationsOf(context),
     borderColor: corBorda,
     borderWidth: espessuraBorda,
   );
@@ -1944,7 +1945,11 @@ class _ReciboMotionEstudosState extends State<ReciboMotionEstudos> {
   }
 
   @override
-  Widget build(BuildContext context) => ReceiptPrint(
+  Widget build(BuildContext context) => SizedBox(
+        width: widget.largura,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: ReceiptPrint(
     printed: _mostrar,
     title: widget.titulo,
     lines: [
@@ -1952,9 +1957,11 @@ class _ReciboMotionEstudosState extends State<ReciboMotionEstudos> {
         ReceiptLine(linha.rotulo, linha.valor, strong: linha.destaque),
     ],
     footer: widget.rodape,
-    width: widget.largura,
+    width: 560,
     onPrinted: widget.aoImprimir,
-  );
+          ),
+        ),
+      );
 }
 
 /// Texto trancado que destranca, UnlockText do pacote.
@@ -2095,7 +2102,12 @@ class PrecoQuedaMotionEstudos extends StatelessWidget {
       'R\$ ${valor.toStringAsFixed(2).replaceAll('.', ',')}';
 
   @override
-  Widget build(BuildContext context) => PriceDrop(
+  Widget build(BuildContext context) => Semantics(
+    // Preco pintado em canvas pelo pacote: rotulo para leitor
+    // de tela e para a trava enxergar o valor real.
+    container: true,
+    label: (formatar ?? _reais)(precoPromocao ?? preco),
+    child: PriceDrop(
     price: preco,
     salePrice: precoPromocao,
     format: formatar ?? _reais,
@@ -2103,6 +2115,7 @@ class PrecoQuedaMotionEstudos extends StatelessWidget {
     saleColor: corPromocao,
     oldColor: corAntigo,
     showSaving: mostrarEconomia,
+    ),
   );
 }
 

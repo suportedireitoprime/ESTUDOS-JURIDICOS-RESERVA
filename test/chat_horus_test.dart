@@ -153,14 +153,15 @@ void main() {
     await tester.pump();
     await tester.tap(find.byKey(const Key('chat-juridico-enviar')));
     await tester.pump();
-    expect(find.textContaining('Consultando e fundamentando'), findsOneWidget);
+    // Indicador motion repete o rotulo na animacao de digitacao.
+    expect(find.textContaining('Consultando e fundamentando'), findsWidgets);
     travaResposta.complete();
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump();
     expect(recebidas, ['O que é habeas corpus?']);
     expect(find.textContaining('protege a liberdade', findRichText: true),
         findsOneWidget);
-    expect(find.text('Fontes'), findsOneWidget);
+    expect(find.text('Fontes usadas (1)'), findsOneWidget);
 
     final prefs = await SharedPreferences.getInstance();
     final bruto = prefs.getString(chaveHistoricoChatJuridico);

@@ -28,7 +28,7 @@ void main() {
         '.github/workflows/build-web.yml',
       ]) {
         final texto = File(caminho).readAsStringSync();
-        expect(texto, contains('flutter-version: 3.50.3'));
+        expect(texto, contains('flutter-version: 3.50.4'));
         expect(texto, isNot(contains('--no-enable-impeller')));
       }
     });

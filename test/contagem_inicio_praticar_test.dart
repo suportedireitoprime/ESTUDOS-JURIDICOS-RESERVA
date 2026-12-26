@@ -71,7 +71,9 @@ void main() {
   });
 
   test('tres inicios usam a contagem unica', () {
-    final questoes = File('lib/questoes_prime_pagina.dart').readAsStringSync();
+    // Pagina quebrada em parts, regra 598: junta a biblioteca.
+    final questoes = File('lib/questoes_prime_pagina.dart').readAsStringSync() +
+        File('lib/questoes_prime_pagina_tela.dart').readAsStringSync();
     final flashcards = File(
       'lib/flashcards_prime_pagina.dart',
     ).readAsStringSync();

@@ -279,7 +279,7 @@ void main() {
         (tester) async {
       final fake = ServicoFakeOffline();
       await tester.pumpWidget(envolver(TelaOfflineVacatio(servico: fake)));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 700));
       expect(find.text('Modo Offline'), findsWidgets);
       expect(find.text('Estude mesmo sem internet'), findsOneWidget);
       expect(find.text('Narrações de leis'), findsOneWidget);
@@ -291,7 +291,7 @@ void main() {
           find.text('O que não funciona sem internet'), 200,
           scrollable: find.byType(Scrollable).first);
       await tester.tap(find.text('O que não funciona sem internet'));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 700));
       await tester.scrollUntilVisible(find.text('Radar Legislativo'), 200,
           scrollable: find.byType(Scrollable).first);
       expect(find.text('Radar Legislativo'), findsOneWidget);

@@ -14,17 +14,17 @@ void main() {
         File('lib/ferramentas_carrossel.dart').readAsStringSync();
     final inicio = File('lib/inicio.dart').readAsStringSync();
 
-    // Pratique e fixe compacto 22, card grande do Explorar 26.
-    expect(explorar, contains('size: deitado ? 22 : 26'));
+    // Regra 644: card so com titulo, icone esquerdo 26 no
+    // Explorar e 22 no Continuar do Inicio.
+    expect(explorar, contains('Icon(icone, color: Colors.white, size: 26)'));
     expect(explorar, isNot(contains('size: deitado ? 16 : 20')));
-
-    // Ferramentas, mesmo card do Pratique.
-    expect(ferramentas, contains('? 26'));
-    expect(ferramentas, contains(': 22)'));
-    expect(ferramentas, isNot(contains('? 20\n                                                            : 16')));
-
-    // Aprenda em audio, responsivo pela largura do card.
-    expect(inicio, contains('size: box.maxWidth >= 172 ? 26 : 22'));
+    expect(inicio, contains('Icon(icone, color: _principal, size: 22)'));
     expect(inicio, isNot(contains('Icon(icone, size: 16, color: Colors.white)')));
+
+    // Ferramentas regra 644: icone decorativo grande no fundo
+    // do card so com titulo, 80 em tela larga e 64 no celular.
+    expect(ferramentas, contains('larguraTela >= 640'));
+    expect(ferramentas, contains('? 80'));
+    expect(ferramentas, contains(': 64,'));
   });
 }

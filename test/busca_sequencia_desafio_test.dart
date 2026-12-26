@@ -60,7 +60,11 @@ void main() {
             feitoHoje: 5,
             unidade: 'cards',
             sequencia: calcularSequenciaDesafioEstudos(
-                {dia(-2), dia(-1)}, DateTime.now()),
+                {
+                  DateTime.now().subtract(const Duration(days: 2)),
+                  DateTime.now().subtract(const Duration(days: 1)),
+                },
+                DateTime.now()),
             onComecar: () {},
             onVerTodos: () {},
           ),
@@ -82,7 +86,7 @@ void main() {
     expect(licoes, contains('calcularSequenciaDesafioEstudos'));
     for (final arquivo in [
       'lib/flashcards_prime_pagina.dart',
-      'lib/questoes_prime_pagina.dart',
+      'lib/questoes_prime_pagina_tela.dart',
     ]) {
       final fonte = File(arquivo).readAsStringSync();
       expect(fonte, contains('sequencia: calcularSequenciaDesafioEstudos'),

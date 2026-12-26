@@ -173,10 +173,10 @@ void main() {
     // andava. Todas as fotos de painel entram no
     // pre-carregamento da abertura, sem cacheWidth diferente do
     // provedor da tela, e com gaplessPlayback na troca.
-    // 19 fotos: entrou o painel novo dos Audiobooks,
+    // 27 fotos: 19 paineis e 8 capas mini das leis do Dia a Dia, regra 486. Entrou o painel novo dos Audiobooks,
     // audiobooks-hero, junto do Ver todos de 2026-12-21.
-    expect(assetsPaineisEstudos, hasLength(19));
-    expect(assetsPaineisEstudos.toSet(), hasLength(19));
+    expect(assetsPaineisEstudos, hasLength(27));
+    expect(assetsPaineisEstudos.toSet(), hasLength(27));
     expect(assetsPaineisEstudos,
         contains('assets/images/audiobooks-hero.webp'));
     for (final asset in assetsPaineisEstudos) {
@@ -545,17 +545,25 @@ void main() {
       reduzir: true,
     ));
     await tester.pump();
-    // Abertura com semente fixa de teste: Boletins a esquerda
-    // (copia do loop infinito), Horus no meio e Dicionario a
-    // direita, porque o PageView centraliza a pagina inicial.
-    // O card do meio e o maior dos tres, nunca o da esquerda,
-    // ordem de Mason em 2026-12-19.
-    final esquerda = tester.getRect(
-        find.byKey(const Key('ferramenta-card-boletins-copia-1079')));
-    final meio =
-        tester.getRect(find.byKey(const Key('ferramenta-card-horus')));
-    final direita =
-        tester.getRect(find.byKey(const Key('ferramenta-card-dicionario')));
+    // Ordem aleatoria a cada abertura e Horus fora de
+    // Ferramentas: vale qualquer trio visivel, o card do meio
+    // e o maior dos tres, nunca o da esquerda, ordem de
+    // Mason em 2026-12-19.
+    final cards = find
+        .byWidgetPredicate((w) =>
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>)
+                .value
+                .startsWith('ferramenta-card-'))
+        .evaluate()
+        .map((e) => tester.getRect(find.byWidget(e.widget)))
+        .where((r) => r.center.dx > 0 && r.center.dx < 390)
+        .toList()
+      ..sort((a, b) => a.center.dx.compareTo(b.center.dx));
+    expect(cards.length, greaterThanOrEqualTo(3));
+    final esquerda = cards.first;
+    final meio = cards[1];
+    final direita = cards[2];
     expect(esquerda.center.dx, lessThan(meio.center.dx));
     expect(meio.center.dx, lessThan(direita.center.dx));
     expect(meio.width, greaterThan(esquerda.width));
@@ -580,7 +588,7 @@ void main() {
         tester.getSize(find.bySemanticsLabel('Próxima ferramenta'));
     expect(tamanho.width, greaterThanOrEqualTo(48));
     expect(tamanho.height, greaterThanOrEqualTo(48));
-    expect(find.bySemanticsLabel('Dicionário, Termos'), findsWidgets);
+    expect(find.bySemanticsLabel('Dicionário'), findsWidgets);
     expect(find.bySemanticsLabel('Professor, Falar ao vivo'), findsNothing);
     expect(find.bySemanticsLabel('Biblioteca, Livros'), findsNothing);
     semantica.dispose();
@@ -681,12 +689,12 @@ void main() {
     expect(find.text('Vade Mecum'), findsNothing);
     expect(primeira.style?.fontFamily, 'PlayfairDisplay');
     expect(primeira.style?.fontSize, 28);
-    expect(primeira.style?.fontWeight, FontWeight.w500);
+    expect(primeira.style?.fontWeight, FontWeight.w400);
     expect(primeira.style?.fontStyle, isNot(FontStyle.italic));
     expect(primeira.style?.color, Colors.white);
     expect(segunda.style?.fontFamily, 'PlayfairDisplay');
     expect(segunda.style?.fontSize, 30);
-    expect(segunda.style?.fontWeight, FontWeight.w700);
+    expect(segunda.style?.fontWeight, FontWeight.w400);
     expect(segunda.style?.fontStyle, FontStyle.italic);
     // Mesmo verde do icone CF/88 do Dia a Dia, nunca outro verde.
     expect(segunda.style?.color, const Color(0xFF10B981));
@@ -790,7 +798,7 @@ void main() {
     for (final rotulo in ['Favoritos', 'Em Alta', 'Recentes', 'Radar']) {
       expect(find.text(rotulo), findsOneWidget);
       expect(tester.widget<Text>(find.text(rotulo)).style?.fontWeight,
-          FontWeight.w500,
+          FontWeight.w400,
           reason: 'titulo de funcao do Vade sem negrito');
       await tester.tap(find.text(rotulo));
       await tester.pump();

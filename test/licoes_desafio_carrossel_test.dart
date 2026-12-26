@@ -79,9 +79,14 @@ void main() {
     expect(find.byKey(const Key('licoes-carrossel-categorias')),
         findsOneWidget);
     expect(find.byKey(const Key('licoes-deck-codigos')), findsOneWidget);
+    await Scrollable.ensureVisible(
+        tester.element(find.byKey(const Key('licoes-desafio-ver-todos'))),
+        alignment: 0.5);
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(
         find.byKey(const Key('licoes-desafio-ver-todos')));
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 900));
     expect(find.byKey(const Key('tela-desafios-licoes')), findsOneWidget);
     expect(find.text('140 pontos'), findsOneWidget);
     expect(find.textContaining('1 desafios feitos'), findsOneWidget);

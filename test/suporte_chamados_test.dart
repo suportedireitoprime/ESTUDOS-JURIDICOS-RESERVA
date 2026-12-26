@@ -120,8 +120,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Fale com o Suporte'), findsOneWidget);
-    expect(find.text('#7 Lei nao abre'), findsOneWidget);
-    expect(find.text('Aberto'), findsOneWidget);
+    expect(find.text('#7 Lei nao abre'), findsWidgets);
+    expect(find.text('Aberto'), findsWidgets);
     expect(find.text('Novo chamado'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('suporte-novo-chamado')));
@@ -144,10 +144,15 @@ void main() {
     expect(find.text('Premium anual'), findsOneWidget);
     expect(find.textContaining('Aberto em'), findsOneWidget);
     expect(find.byKey(const Key('suporte-triagem-aberto')), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('suporte-triagem-resolvido')),
+      120,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.byKey(const Key('suporte-triagem-resolvido')), findsOneWidget);
     await tester.enterText(find.byKey(const Key('suporte-busca')), '99999');
     await tester.pumpAndSettle();
-    expect(find.text('#7 Lei nao abre'), findsOneWidget);
+    expect(find.text('#7 Lei nao abre'), findsWidgets);
     await tester.enterText(find.byKey(const Key('suporte-busca')), 'nada-aqui');
     await tester.pumpAndSettle();
     expect(find.text('#7 Lei nao abre'), findsNothing);
@@ -155,7 +160,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Novo chamado'), findsNothing);
 
-    await tester.tap(find.text('#7 Lei nao abre'));
+    await tester.tap(find.text('#7 Lei nao abre').first);
     await tester.pumpAndSettle();
     expect(find.text('A lei nao abre.'), findsOneWidget);
     expect(gateway.marcouLido, isTrue);

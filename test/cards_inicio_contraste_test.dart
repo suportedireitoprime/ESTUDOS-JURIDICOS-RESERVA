@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart' show Color;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:estudos_juridicos_flutter/catalogo_ferramentas.dart';
 import 'package:estudos_juridicos_flutter/design_vacatio.dart'
-    show shadeVacatio;
+    show corFundoBrancoEstudos, shadeVacatio;
 
 // Regra 606: card do Inicio com titulo branco usa paleta escura,
 // contraste de pelo menos 4,5 para 1 contra branco em toda parada
@@ -25,7 +25,12 @@ double _contrasteBranco(int rgb) {
 void main() {
   test('ferramentas do Inicio com contraste para titulo branco', () {
     for (final f in catalogoFerramentas) {
-      for (final cor in [shadeVacatio(f.cor, .22), f.cor]) {
+      // Regra 634: o fundo escurece na renderizacao, a cor viva
+      // fica no acento. O contraste vale para o fundo real.
+      for (final cor in [
+        corFundoBrancoEstudos(shadeVacatio(f.cor, .22)),
+        corFundoBrancoEstudos(f.cor),
+      ]) {
         expect(_contrasteBranco(cor.toARGB32() & 0xFFFFFF),
             greaterThanOrEqualTo(4.5),
             reason: '${f.id} sem contraste para titulo branco');
@@ -38,25 +43,18 @@ void main() {
       'lib/inicio.dart': File('lib/inicio.dart').readAsStringSync(),
       'lib/secoes_inicio.dart': File('lib/secoes_inicio.dart').readAsStringSync(),
     };
-    // Cores claras que confundiam com o titulo branco no print.
-    const proibidas = [
-      '0xFFB388FF', '0xFFFFB300', '0xFFFF7A00', '0xFF00E5C3',
-      '0xFF00BFA6', '0xFFFF5252', '0xFF60A5FA', '0xFF10B981',
-      '0xFF65A30D', '0xFFFF3355', '0xFF00B8D9',
-      '0xFFF43F5E', '0xFF38BDF8', '0xFF0EA5E9', '0xFF9D6BFF',
-      '0xFF00E676', '0xFF00C853', '0xFF00C2FF', '0xFF00A3FF',
-      '0xFFFF2E88', '0xFFFF9500', '0xFFF97316',
-    ];
+    // Cor clara pode ser acento e cena, nunca fundo cru atras
+    // do titulo branco: todo gradiente de card do Inicio passa
+    // por corFundoBrancoEstudos, regra 634.
     for (final e in fontes.entries) {
-      // So a parte dos cards: explorar tem cena desenhada depois.
-      final trecho = e.key.endsWith('secoes_inicio.dart')
-          ? e.value.substring(0, e.value.indexOf('class _Cena'))
-          : e.value;
-      for (final cor in proibidas) {
-        expect(trecho.contains(cor), isFalse,
-            reason: '${e.key} ainda usa $cor atras de titulo branco');
-      }
+      expect(e.value, contains('corFundoBrancoEstudos(shadeVacatio(cor, .22))'),
+          reason: e.key);
+      expect(e.value, isNot(contains('shadeVacatio(cor, .22),\n                  cor,')),
+          reason: e.key);
     }
+    final ferramentas =
+        File('lib/ferramentas_carrossel.dart').readAsStringSync();
+    expect(ferramentas, contains('corFundoBrancoEstudos('));
     // Aprenda em audio e Resumos: base escura, topo clareado 22
     // por cento ainda com contraste de 4,5 para 1.
     const bases = [

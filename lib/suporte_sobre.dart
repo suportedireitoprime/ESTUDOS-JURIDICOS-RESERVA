@@ -458,7 +458,7 @@ class _TelaSobreVacatioState extends State<TelaSobreVacatio> {
         borderRadius: BorderRadius.circular(12),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -495,13 +495,15 @@ class _TelaSobreVacatioState extends State<TelaSobreVacatio> {
             Icon(icone, size: 20, color: corPrincipalSuporte),
             const SizedBox(width: 8),
           ],
-          Text(
-            texto,
-            style: const TextStyle(
-              fontFamily: 'PlusJakartaSans',
-              fontSize: 16,
-              fontWeight: FontWeight.w400,
-              color: corTextoSuporte,
+          Expanded(
+            child: Text(
+              texto,
+              style: const TextStyle(
+                fontFamily: 'PlusJakartaSans',
+                fontSize: 16,
+                fontWeight: FontWeight.w400,
+                color: corTextoSuporte,
+              ),
             ),
           ),
         ],

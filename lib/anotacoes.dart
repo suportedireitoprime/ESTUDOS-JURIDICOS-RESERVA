@@ -363,13 +363,20 @@ class _TelaAnotacoesVacatioState extends State<TelaAnotacoesVacatio> {
                 color: _ambar, size: 20),
           ),
           const SizedBox(width: 12),
-          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
             const Text('Minhas anotações',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
             Text('${_itens.length} ${_itens.length == 1 ? 'item' : 'itens'}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style:
                     const TextStyle(fontSize: 12, color: corMutedTexto)),
-          ]),
+              ])),
         ]),
       ),
       floatingActionButton: FloatingActionButton(

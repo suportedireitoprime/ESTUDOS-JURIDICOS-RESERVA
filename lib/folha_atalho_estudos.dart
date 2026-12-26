@@ -40,104 +40,99 @@ class _FolhaAtalhoEstudos extends StatefulWidget {
 }
 
 class _FolhaAtalhoEstudosState extends State<_FolhaAtalhoEstudos> {
-  final _controle = DraggableScrollableController();
-
-  @override
-  void dispose() {
-    _controle.dispose();
-    super.dispose();
-  }
+  // Fracao propria: o conteudo de cada atalho tem rolagem
+  // propria e nunca anexa o controlador da folha, entao
+  // DraggableScrollableController ficava sem cliente e o
+  // arrasto do topo nao movia nada.
+  double _fracao = alturaMaximaFolhaAtalhoEstudos;
 
   void _arrastar(DragUpdateDetails detalhe) {
     final altura = MediaQuery.sizeOf(context).height;
-    if (altura <= 0 || !_controle.isAttached) return;
-    final novo = (_controle.size - detalhe.delta.dy / altura)
+    if (altura <= 0) return;
+    final novo = (_fracao - detalhe.delta.dy / altura)
         .clamp(0.0, alturaMaximaFolhaAtalhoEstudos)
         .toDouble();
-    _controle.jumpTo(novo);
+    setState(() => _fracao = novo);
+    if (novo < .55) Navigator.of(context).maybePop();
   }
 
   void _soltar(DragEndDetails detalhe) {
-    if (!_controle.isAttached) return;
     final velocidade = detalhe.primaryVelocity ?? 0;
-    if (velocidade > 700 || _controle.size < .68) {
+    if (velocidade > 700 || _fracao < .68) {
       Navigator.of(context).maybePop();
       return;
     }
-    _controle.animateTo(
-      alturaMaximaFolhaAtalhoEstudos,
-      duration: const Duration(milliseconds: 220),
-      curve: Curves.easeOut,
-    );
+    setState(() => _fracao = alturaMaximaFolhaAtalhoEstudos);
   }
 
   @override
-  Widget build(BuildContext context) => DraggableScrollableSheet(
-    controller: _controle,
-    initialChildSize: alturaMaximaFolhaAtalhoEstudos,
-    minChildSize: 0,
-    maxChildSize: alturaMaximaFolhaAtalhoEstudos,
-    expand: false,
-    // A rolagem do conteudo e propria de cada atalho, com
-    // busca e voltar ao topo preservados. O arrasto que
-    // abaixa a folha mora no topo dela.
-    builder: (contextoFolha, rolagemFolha) => Container(
-      key: const Key('folha-atalho-90'),
-      decoration: BoxDecoration(
-        color: widget.fundo,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        border: const Border(top: BorderSide(color: corBordaLista)),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: AnimatedPadding(
-        duration: const Duration(milliseconds: 180),
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.viewInsetsOf(context).bottom,
-        ),
-        child: Column(
-          children: [
-            GestureDetector(
-              key: const Key('folha-atalho-arrastar'),
-              behavior: HitTestBehavior.opaque,
-              onVerticalDragUpdate: _arrastar,
-              onVerticalDragEnd: _soltar,
-              child: SizedBox(
-                height: 48,
-                child: Stack(
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 44,
-                        height: 5,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: .35),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                      ),
-                    ),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: IconButton(
-                        key: const Key('folha-atalho-abaixar'),
-                        tooltip: 'Abaixar',
-                        constraints: const BoxConstraints(
-                          minWidth: 48,
-                          minHeight: 48,
-                        ),
-                        icon: const Icon(
-                          Icons.expand_more,
-                          color: Colors.white,
-                          size: 28,
-                        ),
-                        onPressed: () => Navigator.of(contextoFolha).maybePop(),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.bottomCenter,
+    child: FractionallySizedBox(
+      heightFactor: _fracao,
+      widthFactor: 1,
+      child: Builder(
+        builder: (contextoFolha) => Container(
+          key: const Key('folha-atalho-90'),
+          decoration: BoxDecoration(
+            color: widget.fundo,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            border: const Border(top: BorderSide(color: corBordaLista)),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: AnimatedPadding(
+            duration: const Duration(milliseconds: 180),
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.viewInsetsOf(context).bottom,
             ),
-            Expanded(child: widget.builder(contextoFolha)),
-          ],
+            child: Column(
+              children: [
+                GestureDetector(
+                  key: const Key('folha-atalho-arrastar'),
+                  behavior: HitTestBehavior.opaque,
+                  onVerticalDragUpdate: _arrastar,
+                  onVerticalDragEnd: _soltar,
+                  onVerticalDragCancel: () => _soltar(DragEndDetails()),
+                  child: SizedBox(
+                    height: 48,
+                    child: Stack(
+                      children: [
+                        Center(
+                          child: Container(
+                            width: 44,
+                            height: 5,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: .35),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                          ),
+                        ),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: IconButton(
+                            key: const Key('folha-atalho-abaixar'),
+                            tooltip: 'Abaixar',
+                            constraints: const BoxConstraints(
+                              minWidth: 48,
+                              minHeight: 48,
+                            ),
+                            icon: const Icon(
+                              Icons.expand_more,
+                              color: Colors.white,
+                              size: 28,
+                            ),
+                            onPressed: () =>
+                                Navigator.of(contextoFolha).maybePop(),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Expanded(child: widget.builder(contextoFolha)),
+              ],
+            ),
+          ),
         ),
       ),
     ),

@@ -111,7 +111,8 @@ String temaPraticaChatJuridico(String pergunta, String resposta) {
 List<String> termosPraticaChatJuridico(String tema) {
   final termos = <String>[];
   for (final bruto in _semAcento(tema).split(RegExp(r'[^a-z0-9]+'))) {
-    if (bruto.length < 3 || _paradas.contains(bruto)) continue;
+    // Termo curto juridico fica, como fe em boa-fe.
+    if (bruto.length < 2 || _paradas.contains(bruto)) continue;
     if (!termos.contains(bruto)) termos.add(bruto);
   }
   return termos.take(5).toList();

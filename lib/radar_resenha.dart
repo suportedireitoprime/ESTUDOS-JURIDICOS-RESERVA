@@ -467,22 +467,25 @@ class _TelaRadar360State extends State<TelaRadar360> {
                 constraints: const BoxConstraints(maxWidth: 1024),
                 child: SizedBox(
                   width: double.infinity,
-                  // Wrap em vez de linha rolavel: chip nenhum nasce
-                  // fora da tela nem estoura a largura em tela
-                  // estreita ou fonte ampliada, regra 532.
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final tipo in tiposFiltroResenhaRadar)
-                        ChipFiltroRadar(
-                          texto: '$tipo (${porTipo[tipo] ?? 0})',
-                          ativo: _tipo == tipo,
-                          raio: 999,
-                          fonte: 14,
-                          onTap: () => setState(() => _tipo = tipo),
-                        ),
-                    ],
+                  // Linha rolavel: com fonte ampliada o Wrap
+                  // empilhava linhas e estourava a altura da
+                  // tela estreita, chip longo cortava na largura.
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final tipo in tiposFiltroResenhaRadar) ...[
+                          ChipFiltroRadar(
+                            texto: '$tipo (${porTipo[tipo] ?? 0})',
+                            ativo: _tipo == tipo,
+                            raio: 999,
+                            fonte: 14,
+                            onTap: () => setState(() => _tipo = tipo),
+                          ),
+                          const SizedBox(width: 8),
+                        ],
+                      ],
+                    ),
                   ),
                 ),
               ),

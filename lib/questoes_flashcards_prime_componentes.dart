@@ -412,12 +412,16 @@ class _BotaoVerComentarioCompletoState
                             size: 21,
                           ),
                           const SizedBox(width: 9),
-                          Text(
-                            'Ver comentário completo',
-                            style: TextStyle(
-                              color: cor,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w400,
+                          Flexible(
+                            child: Text(
+                              'Ver comentário completo',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: cor,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w400,
+                              ),
                             ),
                           ),
                         ],

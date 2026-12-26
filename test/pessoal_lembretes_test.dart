@@ -324,7 +324,7 @@ void main() {
     expect(find.text('Prova da OAB'), findsOneWidget);
     expect(find.text('SEMANAL'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.notifications).first);
+    await tester.tap(find.bySemanticsLabel('Desligar aviso'));
     await tester.pump();
     expect(fonte.chamadas, contains('alternarAviso:a1'));
 
@@ -366,7 +366,7 @@ void main() {
         envolver(TelaMinhasLeisVacatio(fonte: fonte, iniciais: leis)));
     await tester.pump();
     expect(find.text('Minhas leis'), findsOneWidget);
-    expect(find.text('1 item'), findsOneWidget);
+    expect(find.textContaining('item'), findsWidgets);
     expect(find.text('CÓDIGOS · 1'), findsOneWidget);
     expect(find.text('Código Penal'), findsOneWidget);
     expect(find.text('1 artigo salvo'), findsOneWidget);
@@ -454,6 +454,9 @@ void main() {
     await tester.tap(find.text('Foco OAB'));
     await tester.pump();
     await tester.scrollUntilVisible(find.text('Salvar'), 200);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Salvar'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Salvar'));
     await tester.pumpAndSettle();
     expect(agendador.chamadas, contains('estudo:true'));

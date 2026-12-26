@@ -1337,7 +1337,9 @@ class _TelaLoginState extends State<TelaLogin> {
             children: [
               Padding(
                 padding: EdgeInsets.only(top: math.max(topo + 40, 56)),
-                child: const Row(
+                child: const FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     _BrasaoVacatio(),
@@ -1353,13 +1355,18 @@ class _TelaLoginState extends State<TelaLogin> {
                       ),
                     ),
                   ],
+                  ),
                 ),
               ),
-              const Spacer(),
-              Padding(
+              Expanded(
+                child: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: SingleChildScrollView(
+                    reverse: true,
+                    child: Padding(
                 padding: EdgeInsets.fromLTRB(
                   24,
-                  0,
+                  12,
                   24,
                   math.max(baixo + 24, 32),
                 ),
@@ -1433,6 +1440,9 @@ class _TelaLoginState extends State<TelaLogin> {
                           ),
                         ),
                       ],
+                    ),
+                  ),
+                ),
                     ),
                   ),
                 ),

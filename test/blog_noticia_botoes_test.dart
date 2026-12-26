@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import 'dart:convert';
 
 import 'package:estudos_juridicos_flutter/blog.dart';
@@ -135,7 +136,23 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(home: Scaffold(body: TelaBlog())),
     );
-    await tester.pump(const Duration(milliseconds: 300));
+    for (
+      var i = 0;
+      i < 20 &&
+          find.textContaining('Artigo teste dos botoes').evaluate().isEmpty;
+      i++
+    ) {
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    for (
+      var i = 0;
+      i < 12 &&
+          find.textContaining('Artigo teste dos botoes').evaluate().isEmpty;
+      i++
+    ) {
+      await tester.drag(find.byType(ListView).first, const Offset(0, -500));
+      await tester.pump(const Duration(milliseconds: 350));
+    }
     final cartao = find.textContaining('Artigo teste dos botoes').first;
     await tester.ensureVisible(cartao);
     await tester.pump(const Duration(milliseconds: 350));

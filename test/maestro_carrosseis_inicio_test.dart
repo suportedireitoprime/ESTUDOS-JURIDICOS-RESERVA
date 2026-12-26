@@ -22,7 +22,7 @@ void main() {
         File('lib/ferramentas_carrossel.dart').readAsStringSync();
     final audiobooks =
         File('lib/audiobooks_secao_inicio.dart').readAsStringSync();
-    expect(ferramentas, contains('_registroFoco.podeAnimarCena'));
+    expect(ferramentas, contains('_registroFoco.podeMover'));
     expect(audiobooks, contains('_registroMaestro.podeAnimarCena'));
     expect(audiobooks, contains('CarrosselInicioEstudos.audiobooks'));
   });

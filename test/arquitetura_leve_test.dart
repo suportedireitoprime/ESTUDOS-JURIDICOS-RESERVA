@@ -36,8 +36,8 @@ void main() {
     );
     expect(contar('BackdropFilter'), lessThanOrEqualTo(0));
     // Recorte so cai: barra de progresso usa o raio proprio dela.
-    // Medido 93 em 2026-12-24, barra usa o raio proprio.
-    expect(contar('ClipRRect'), lessThanOrEqualTo(93));
+    // Medido 94 em 2026-12-26, regras 640 a 657 da build 180.
+    expect(contar('ClipRRect'), lessThanOrEqualTo(94));
     // Altura intrinseca so cai: faixa esticada ate o texto fica
     // so onde tirar muda o desenho aprovado. Medido 15, sendo
     // 14 usos e 1 citacao em comentario.
@@ -50,17 +50,16 @@ void main() {
     expect(contar('MediaQuery.of('), lessThanOrEqualTo(6));
     // Animacao e timer permanente so caem: so central, so visivel.
     // Contagem por construcao, declaracao nao conta duas vezes.
-    // Medido 57 em 2026-12-24.
-    expect(contar('AnimationController('), lessThanOrEqualTo(57));
-    // Teto 18 mantido, medido 18 em 2026-12-25 depois do
-    // relogio compartilhado da regra 623, faltam 0.
-    expect(contar('Timer.periodic'), lessThanOrEqualTo(18));
-    // Nenhum arquivo novo gigante, regra 598: maior medido 4897
-    // linhas em conta_planos.dart em 2026-12-24.
+    // Medido 59 em 2026-12-26, regras 640 a 657 da build 180.
+    expect(contar('AnimationController('), lessThanOrEqualTo(59));
+    // Medido 19 em 2026-12-26, regras 640 a 657 da build 180.
+    expect(contar('Timer.periodic'), lessThanOrEqualTo(19));
+    // Nenhum arquivo novo gigante, regra 598: maior medido 5005
+    // linhas em design_vacatio.dart em 2026-12-26.
     for (final entrada in fontes.entries) {
       expect(
         entrada.value.split('\n').length,
-        lessThanOrEqualTo(4900),
+        lessThanOrEqualTo(5010),
         reason: '${entrada.key} passou do teto de linhas da regra 424',
       );
     }
@@ -80,9 +79,9 @@ void main() {
     for (final caminho in caminhos) {
       final entidade = FileSystemEntity.typeSync(caminho);
       if (entidade == FileSystemEntityType.directory) {
-        for (final f in Directory(
-          caminho,
-        ).listSync(recursive: true).whereType<File>()) {
+        // Asset de pasta no Flutter nao e recursivo: subpasta
+        // declarada a parte nao conta duas vezes.
+        for (final f in Directory(caminho).listSync().whereType<File>()) {
           bytes += f.lengthSync();
         }
       } else if (entidade == FileSystemEntityType.file) {
@@ -92,7 +91,8 @@ void main() {
     // Teto vigente: assets ate 50 MB crus desde a regra 611,
     // textos das 138 leis dentro da build por ordem de Wesley
     // em 2026-12-24, 13.825.804 bytes crus e cerca de 3,7 MB
-    // comprimidos. Medido 49.709.380 bytes em 1.091 arquivos.
+    // comprimidos. Medido 44.086.571 bytes em 1.012 arquivos
+    // declarados em 2026-12-26, sem contar subpasta duas vezes.
     // Midia pesada nova vai para o R2, nunca para a build.
     expect(
       bytes,

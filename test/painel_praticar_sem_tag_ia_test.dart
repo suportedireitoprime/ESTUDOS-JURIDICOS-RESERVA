@@ -4,7 +4,14 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('regra 559 painel praticar sem tag hora e sem citar IA', () {
-    final questoes = File('lib/questoes_prime_pagina.dart').readAsStringSync();
+    // Regra 598: pagina de Questoes quebrada em partes da mesma
+    // biblioteca, a trava le todas as partes juntas.
+    final questoes = Directory('lib')
+        .listSync()
+        .whereType<File>()
+        .where((f) => f.path.contains('questoes_prime_pagina'))
+        .map((f) => f.readAsStringSync())
+        .join('\n');
     final flash = File('lib/flashcards_prime_pagina.dart').readAsStringSync();
     final simulados = File('lib/simulados_prime_pagina.dart').readAsStringSync();
     final licoes = File('lib/licoes_estrutura.dart').readAsStringSync();

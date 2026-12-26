@@ -43,7 +43,9 @@ void main() {
     expect(grupos.first.indices, [0, 1]);
     expect(grupos[1].nome, 'Capítulo II');
     expect(grupos[2].nome, 'Etapas 4 a 13');
-    expect(grupos.last.indices.length, 10);
+    // Blocos de 10: 4 a 13, 14 a 23 e o resto 24 a 25.
+    expect(grupos[3].indices.length, 10);
+    expect(grupos.last.indices.length, 2);
   });
 
   test('regra 576 consulta leve, folha 90 e carregando honesto', () {

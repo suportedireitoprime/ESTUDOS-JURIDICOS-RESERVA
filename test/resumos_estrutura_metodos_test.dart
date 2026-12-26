@@ -257,7 +257,11 @@ void main() {
 
   test('mapas: aba concluidos, barra da lei e concluir no visualizador',
       () {
-    final fonte = File('lib/mapas_mentais_prime.dart').readAsStringSync();
+    final fonte = [
+      'lib/mapas_mentais_prime_dados.dart',
+      'lib/mapas_mentais_prime_tela.dart',
+      'lib/mapas_mentais_prime_visualizador.dart',
+    ].map((a) => File(a).readAsStringSync()).join('\n');
     expect(fonte, contains("const funcaoEstruturaMapas = 'resumo_mapas'"));
     expect(fonte, contains("'concluidos',"));
     expect(fonte, contains('mapas-lei-progresso-barra'));

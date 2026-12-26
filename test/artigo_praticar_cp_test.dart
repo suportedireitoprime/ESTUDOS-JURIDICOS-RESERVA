@@ -304,6 +304,7 @@ void main() {
     );
 
     expect(find.text(artigo.flashcards.first.pergunta), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.byKey(const Key('flashcard-cartao')));
     await tester.pump(const Duration(milliseconds: 700));
     await tester.tap(find.byKey(const Key('flashcard-compreendido')));

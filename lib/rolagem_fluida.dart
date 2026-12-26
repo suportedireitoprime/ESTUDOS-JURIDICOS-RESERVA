@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart'
     show DeviceGestureSettings, kPrimaryButton;
+import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter/rendering.dart'
     show BoxHitTestResult, RenderBox, RenderObjectWithChildMixin;
 import 'package:material_ui/material_ui.dart';
@@ -66,8 +67,8 @@ class FisicaCarrosselCentralizadoEstudos extends ScrollPhysics {
     final paginaAlvo = velocity < -tolerancia.velocity
         ? pagina.floor()
         : velocity > tolerancia.velocity
-            ? pagina.ceil()
-            : pagina.round();
+        ? pagina.ceil()
+        : pagina.round();
     final alvo = paginaAlvo * passo + deslocamentoCentro;
     if ((alvo - position.pixels).abs() < tolerancia.distance) {
       return null;
@@ -146,7 +147,7 @@ class _ToqueResponsivoCarrosselEstudosState
   // encosta e a rolagem segura o encaixe na hora, entao o
   // movimento de agora se prova pelo deslocamento mudando
   // logo antes do toque, nao pelo estado depois dele.
-  DateTime? _ultimoMovimento;
+  Duration? _ultimoMovimentoEm;
   int? _ponteiro;
   Offset _inicio = Offset.zero;
   Offset _ultimaPosicao = Offset.zero;
@@ -177,19 +178,17 @@ class _ToqueResponsivoCarrosselEstudosState
     super.dispose();
   }
 
-  void _aoMover() => _ultimoMovimento = DateTime.now();
+  void _aoMover() => _ultimoMovimentoEm =
+      SchedulerBinding.instance.currentSystemFrameTimeStamp;
 
-  bool get _carrosselEmMovimento {
+  bool _carrosselEmMovimento(Duration agora) {
     final controle = widget.controle;
     if (controle == null) return false;
-    if (controle.hasClients &&
-        controle.position.isScrollingNotifier.value) {
+    if (controle.hasClients && controle.position.isScrollingNotifier.value) {
       return true;
     }
-    final ultimo = _ultimoMovimento;
-    return ultimo != null &&
-        DateTime.now().difference(ultimo) <
-            const Duration(milliseconds: 150);
+    final ultimo = _ultimoMovimentoEm;
+    return ultimo != null && agora - ultimo < const Duration(milliseconds: 150);
   }
 
   void _aoEncostar(PointerDownEvent evento) {
@@ -200,7 +199,7 @@ class _ToqueResponsivoCarrosselEstudosState
       _inicioEm = evento.timeStamp;
       _ultimoEm = evento.timeStamp;
       _maiorDeriva = 0;
-      _emMovimentoAoEncostar = _carrosselEmMovimento;
+      _emMovimentoAoEncostar = _carrosselEmMovimento(evento.timeStamp);
     }
     widget.onPointerDown?.call(evento);
   }
@@ -223,10 +222,11 @@ class _ToqueResponsivoCarrosselEstudosState
     final trecho = evento.timeStamp - _ultimoEm;
     final velocidade = trecho.inMicroseconds > 0
         ? (evento.position - _ultimaPosicao).distance /
-            trecho.inMicroseconds *
-            1000000
+              trecho.inMicroseconds *
+              1000000
         : 0.0;
-    final cliqueDuranteMovimento = eraOPonteiro &&
+    final cliqueDuranteMovimento =
+        eraOPonteiro &&
         widget.controle != null &&
         _emMovimentoAoEncostar &&
         duracao <= const Duration(milliseconds: 400) &&
@@ -252,19 +252,23 @@ class _ToqueResponsivoCarrosselEstudosState
   void _clicarCardDebaixoDoDedo(PointerUpEvent evento) {
     final ponteiro = _proximoPonteiroSintetico++;
     final ligacao = WidgetsBinding.instance;
-    ligacao.handlePointerEvent(PointerDownEvent(
-      pointer: ponteiro,
-      position: evento.position,
-      kind: evento.kind,
-      buttons: kPrimaryButton,
-      timeStamp: evento.timeStamp + const Duration(milliseconds: 1),
-    ));
-    ligacao.handlePointerEvent(PointerUpEvent(
-      pointer: ponteiro,
-      position: evento.position,
-      kind: evento.kind,
-      timeStamp: evento.timeStamp + const Duration(milliseconds: 2),
-    ));
+    ligacao.handlePointerEvent(
+      PointerDownEvent(
+        pointer: ponteiro,
+        position: evento.position,
+        kind: evento.kind,
+        buttons: kPrimaryButton,
+        timeStamp: evento.timeStamp + const Duration(milliseconds: 1),
+      ),
+    );
+    ligacao.handlePointerEvent(
+      PointerUpEvent(
+        pointer: ponteiro,
+        position: evento.position,
+        kind: evento.kind,
+        timeStamp: evento.timeStamp + const Duration(milliseconds: 2),
+      ),
+    );
   }
 
   @override
@@ -319,10 +323,7 @@ class SangriaCarrosselEstudos extends SingleChildRenderObjectWidget {
       _RenderSangriaCarrosselEstudos(margem, altura);
 
   @override
-  void updateRenderObject(
-    BuildContext context,
-    RenderObject renderObject,
-  ) {
+  void updateRenderObject(BuildContext context, RenderObject renderObject) {
     final caixa = renderObject as _RenderSangriaCarrosselEstudos;
     caixa.margem = margem;
     caixa.altura = altura;
@@ -520,93 +521,103 @@ class AcoesFlutuantesVoltarPesquisarEstudos extends StatelessWidget {
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 640),
-                    child: Row(children: [
-                      Semantics(
-                        button: true,
-                        label: 'Voltar',
-                        child: Material(
-                          color: const Color(0xE60A0A0C),
-                          shape: CircleBorder(
-                            side: BorderSide(
-                              color: Colors.white.withValues(alpha: .28),
-                            ),
-                          ),
-                          elevation: 12,
-                          child: InkWell(
-                            key: Key('$chavePrefixo-voltar-flutuante'),
-                            customBorder: const CircleBorder(),
-                            onTap: onVoltar ??
-                                () => Navigator.of(context).maybePop(),
-                            child: const SizedBox(
-                              width: 48,
-                              height: 48,
-                              child: Icon(
-                                Icons.arrow_back_rounded,
-                                color: Colors.white,
-                                size: 21,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Semantics(
+                    child: Row(
+                      children: [
+                        Semantics(
                           button: true,
-                          label: 'Pesquisar. $placeholder',
+                          label: 'Voltar',
                           child: Material(
                             color: const Color(0xE60A0A0C),
-                            borderRadius: BorderRadius.circular(999),
+                            shape: CircleBorder(
+                              side: BorderSide(
+                                color: Colors.white.withValues(alpha: .28),
+                              ),
+                            ),
                             elevation: 12,
                             child: InkWell(
-                              key: Key('$chavePrefixo-pesquisar-flutuante'),
-                              borderRadius: BorderRadius.circular(999),
-                              onTap: onPesquisar,
-                              child: Container(
+                              key: Key('$chavePrefixo-voltar-flutuante'),
+                              customBorder: const CircleBorder(),
+                              onTap:
+                                  onVoltar ??
+                                  () => Navigator.of(context).maybePop(),
+                              child: const SizedBox(
+                                width: 48,
                                 height: 48,
-                                padding:
-                                    const EdgeInsets.fromLTRB(6, 4, 16, 4),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(999),
-                                  border: Border.all(
-                                    color: cor.withValues(alpha: .45),
-                                  ),
+                                child: Icon(
+                                  Icons.arrow_back_rounded,
+                                  color: Colors.white,
+                                  size: 21,
                                 ),
-                                child: Row(children: [
-                                  Container(
-                                    width: 40,
-                                    height: 40,
-                                    decoration: BoxDecoration(
-                                      color: cor,
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: Icon(
-                                      Icons.search,
-                                      color: corIcone,
-                                      size: 20,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Text(
-                                      placeholder,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        color:
-                                            Colors.white.withValues(alpha: .82),
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w400,
-                                      ),
-                                    ),
-                                  ),
-                                ]),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                    ]),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Semantics(
+                            button: true,
+                            label: 'Pesquisar. $placeholder',
+                            child: Material(
+                              color: const Color(0xE60A0A0C),
+                              borderRadius: BorderRadius.circular(999),
+                              elevation: 12,
+                              child: InkWell(
+                                key: Key('$chavePrefixo-pesquisar-flutuante'),
+                                borderRadius: BorderRadius.circular(999),
+                                onTap: onPesquisar,
+                                child: Container(
+                                  height: 48,
+                                  padding: const EdgeInsets.fromLTRB(
+                                    6,
+                                    4,
+                                    16,
+                                    4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(999),
+                                    border: Border.all(
+                                      color: cor.withValues(alpha: .45),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        width: 40,
+                                        height: 40,
+                                        decoration: BoxDecoration(
+                                          color: cor,
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: Icon(
+                                          Icons.search,
+                                          color: corIcone,
+                                          size: 20,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Text(
+                                          placeholder,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: Colors.white.withValues(
+                                              alpha: .82,
+                                            ),
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w400,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -685,7 +696,9 @@ class BotoesFlutuantesVoltarPesquisarColunaEstudos extends StatelessWidget {
         child: Material(
           color: fundo,
           shape: CircleBorder(
-            side: BorderSide(color: borda ?? Colors.white.withValues(alpha: .28)),
+            side: BorderSide(
+              color: borda ?? Colors.white.withValues(alpha: .28),
+            ),
           ),
           elevation: 12,
           child: InkWell(
@@ -719,26 +732,28 @@ class BotoesFlutuantesVoltarPesquisarColunaEstudos extends StatelessWidget {
                 offset: mostrar ? Offset.zero : const Offset(0, -.35),
                 duration: const Duration(milliseconds: 220),
                 curve: Curves.easeOutCubic,
-                child: Column(children: [
-                  botao(
-                    chave: '$chavePrefixo-voltar-flutuante',
-                    rotulo: 'Voltar',
-                    icone: Icons.arrow_back_rounded,
-                    fundo: const Color(0xE60A0A0C),
-                    corIcone: Colors.white,
-                    onTap: onVoltar ?? () => Navigator.of(context).maybePop(),
-                  ),
-                  const SizedBox(height: 10),
-                  botao(
-                    chave: '$chavePrefixo-pesquisar-flutuante',
-                    rotulo: 'Pesquisar',
-                    icone: Icons.search,
-                    fundo: cor,
-                    corIcone: corIconePesquisar,
-                    borda: cor.withValues(alpha: .45),
-                    onTap: onPesquisar,
-                  ),
-                ]),
+                child: Column(
+                  children: [
+                    botao(
+                      chave: '$chavePrefixo-voltar-flutuante',
+                      rotulo: 'Voltar',
+                      icone: Icons.arrow_back_rounded,
+                      fundo: const Color(0xE60A0A0C),
+                      corIcone: Colors.white,
+                      onTap: onVoltar ?? () => Navigator.of(context).maybePop(),
+                    ),
+                    const SizedBox(height: 10),
+                    botao(
+                      chave: '$chavePrefixo-pesquisar-flutuante',
+                      rotulo: 'Pesquisar',
+                      icone: Icons.search,
+                      fundo: cor,
+                      corIcone: corIconePesquisar,
+                      borda: cor.withValues(alpha: .45),
+                      onTap: onPesquisar,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -764,12 +779,12 @@ class ComportamentoRolagemVacatio extends MaterialScrollBehavior {
 
   @override
   Set<ui.PointerDeviceKind> get dragDevices => const {
-        ui.PointerDeviceKind.touch,
-        ui.PointerDeviceKind.mouse,
-        ui.PointerDeviceKind.trackpad,
-        ui.PointerDeviceKind.stylus,
-        ui.PointerDeviceKind.invertedStylus,
-      };
+    ui.PointerDeviceKind.touch,
+    ui.PointerDeviceKind.mouse,
+    ui.PointerDeviceKind.trackpad,
+    ui.PointerDeviceKind.stylus,
+    ui.PointerDeviceKind.invertedStylus,
+  };
 
   @override
   ScrollPhysics getScrollPhysics(BuildContext context) =>
@@ -777,13 +792,17 @@ class ComportamentoRolagemVacatio extends MaterialScrollBehavior {
 
   @override
   Widget buildScrollbar(
-          BuildContext context, Widget child, ScrollableDetails details) =>
-      child;
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) => child;
 
   @override
   Widget buildOverscrollIndicator(
-          BuildContext context, Widget child, ScrollableDetails details) =>
-      child;
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) => child;
 }
 
 /// Controle da rolagem principal com roda suave no desktop.
@@ -920,8 +939,7 @@ class RolagemPaginaEstudos extends StatefulWidget {
   final int geracaoTopo;
 
   @override
-  State<RolagemPaginaEstudos> createState() =>
-      _RolagemPaginaEstudosState();
+  State<RolagemPaginaEstudos> createState() => _RolagemPaginaEstudosState();
 }
 
 /// O que a pagina declara para a barra flutuante global.
@@ -941,10 +959,10 @@ class MarcaBarraFlutuanteEstudos extends StatefulWidget {
   const MarcaBarraFlutuanteEstudos({super.key, required this.tipo});
 
   const MarcaBarraFlutuanteEstudos.buscaOuPainelImagem({super.key})
-      : tipo = TipoMarcaBarraFlutuante.buscaOuPainelImagem;
+    : tipo = TipoMarcaBarraFlutuante.buscaOuPainelImagem;
 
   const MarcaBarraFlutuanteEstudos.cabecalhoFixo({super.key})
-      : tipo = TipoMarcaBarraFlutuante.cabecalhoFixo;
+    : tipo = TipoMarcaBarraFlutuante.cabecalhoFixo;
 
   final TipoMarcaBarraFlutuante tipo;
 
@@ -960,9 +978,9 @@ class _MarcaBarraFlutuanteEstudosState
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final pagina =
-        context.dependOnInheritedWidgetOfExactType<_EscopoBarraFlutuante>()
-            ?.estado;
+    final pagina = context
+        .dependOnInheritedWidgetOfExactType<_EscopoBarraFlutuante>()
+        ?.estado;
     if (pagina == _pagina) return;
     _pagina?._desregistrarMarca(widget.tipo);
     _pagina = pagina;
@@ -1014,8 +1032,7 @@ class _RolagemPaginaEstudosState extends State<RolagemPaginaEstudos> {
   // meio da pagina de baixo.
   bool? _topoPreparadoNaVoltaGuardado;
 
-  bool get _topoPreparadoNaVolta =>
-      _topoPreparadoNaVoltaGuardado ?? false;
+  bool get _topoPreparadoNaVolta => _topoPreparadoNaVoltaGuardado ?? false;
   // Posicao real da rolagem vertical principal, ouvida pelas
   // notificacoes. No desktop a lista nao usa o controle herdado,
   // entao e esta posicao que garante o topo ao voltar.
@@ -1155,7 +1172,8 @@ class _RolagemPaginaEstudosState extends State<RolagemPaginaEstudos> {
     // Lista vertical de dentro da pagina, como grade ou trilho,
     // nao rouba o lugar da rolagem principal, que e a de fora.
     if (conhecida != null && profundidade > conhecida) return false;
-    if (conhecida == null && profundidade > 0 &&
+    if (conhecida == null &&
+        profundidade > 0 &&
         metricas.viewportDimension < 300) {
       return false;
     }
@@ -1172,8 +1190,8 @@ class _RolagemPaginaEstudosState extends State<RolagemPaginaEstudos> {
     final posicaoReal = contextoNotificacao == null
         ? null
         : contextoNotificacao
-            .findAncestorStateOfType<ScrollableState>()
-            ?.position;
+              .findAncestorStateOfType<ScrollableState>()
+              ?.position;
     if (posicaoReal != null) {
       _posicaoPrincipal = posicaoReal;
       _profundidadePrincipal = profundidade;
@@ -1249,7 +1267,8 @@ class _RolagemPaginaEstudosState extends State<RolagemPaginaEstudos> {
     // e a lista ficava nos 600 (build 162.4, trava removida na
     // integracao da build 165 e restaurada aqui).
     final contextoLista = posicao?.context.notificationContext;
-    final reduzir = _reduzirMovimento ||
+    final reduzir =
+        _reduzirMovimento ||
         (contextoLista != null &&
             contextoLista.mounted &&
             !TickerMode.valuesOf(contextoLista).enabled) ||
@@ -1290,14 +1309,16 @@ class _RolagemPaginaEstudosState extends State<RolagemPaginaEstudos> {
 
   @override
   Widget build(BuildContext context) {
-    _controle.desktop = MediaQuery.sizeOf(context).width >= 900 &&
+    _controle.desktop =
+        MediaQuery.sizeOf(context).width >= 900 &&
         !MediaQuery.disableAnimationsOf(context);
     final jaTemAcima =
         context.dependOnInheritedWidgetOfExactType<_MarcaRolagemPagina>() !=
-            null;
+        null;
     final rotaAtual = _rota?.isCurrent ?? true;
     final podeVoltar = Navigator.of(context).canPop();
-    final mostrarBarra = !jaTemAcima &&
+    final mostrarBarra =
+        !jaTemAcima &&
         rotaAtual &&
         !_coberta &&
         podeVoltar &&
@@ -1307,54 +1328,49 @@ class _RolagemPaginaEstudosState extends State<RolagemPaginaEstudos> {
     final conteudo = PrimaryScrollController(
       controller: _controle,
       child: NotificationListener<ScrollNotification>(
-          onNotification: _ouvirRolagem,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              widget.child,
-              if (!jaTemAcima)
-                Positioned(
-                  top: MediaQuery.paddingOf(context).top + 12,
-                  left: 16,
-                  right: 16,
-                  child: AnimatedSwitcher(
-                    duration: reduzir
-                        ? Duration.zero
-                        : const Duration(milliseconds: 260),
-                    switchInCurve: const Cubic(.22, 1, .36, 1),
-                    switchOutCurve: const Cubic(.22, 1, .36, 1),
-                    transitionBuilder: (filho, animacao) => SlideTransition(
-                      position: Tween<Offset>(
-                        begin: const Offset(0, -1.8),
-                        end: Offset.zero,
-                      ).animate(animacao),
-                      child: FadeTransition(
-                        opacity: animacao,
-                        child: filho,
-                      ),
-                    ),
-                    child: mostrarBarra
-                        ? Align(
-                            key: const ValueKey('barra-flutuante-visivel'),
-                            alignment: Alignment.centerLeft,
-                            child: ConstrainedBox(
-                              constraints:
-                                  const BoxConstraints(maxWidth: 520),
-                              child: _BarraVoltarPesquisaFlutuante(
-                                onVoltar: () =>
-                                    Navigator.of(context).maybePop(),
-                                onPesquisar: _subirParaPesquisa,
-                              ),
-                            ),
-                          )
-                        : const SizedBox.shrink(
-                            key: ValueKey('barra-flutuante-escondida'),
-                          ),
+        onNotification: _ouvirRolagem,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            widget.child,
+            if (!jaTemAcima)
+              Positioned(
+                top: MediaQuery.paddingOf(context).top + 12,
+                left: 16,
+                right: 16,
+                child: AnimatedSwitcher(
+                  duration: reduzir
+                      ? Duration.zero
+                      : const Duration(milliseconds: 260),
+                  switchInCurve: const Cubic(.22, 1, .36, 1),
+                  switchOutCurve: const Cubic(.22, 1, .36, 1),
+                  transitionBuilder: (filho, animacao) => SlideTransition(
+                    position: Tween<Offset>(
+                      begin: const Offset(0, -1.8),
+                      end: Offset.zero,
+                    ).animate(animacao),
+                    child: FadeTransition(opacity: animacao, child: filho),
                   ),
+                  child: mostrarBarra
+                      ? Align(
+                          key: const ValueKey('barra-flutuante-visivel'),
+                          alignment: Alignment.centerLeft,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 520),
+                            child: _BarraVoltarPesquisaFlutuante(
+                              onVoltar: () => Navigator.of(context).maybePop(),
+                              onPesquisar: _subirParaPesquisa,
+                            ),
+                          ),
+                        )
+                      : const SizedBox.shrink(
+                          key: ValueKey('barra-flutuante-escondida'),
+                        ),
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
+      ),
     );
     return _MarcaRolagemPagina(
       child: jaTemAcima
@@ -1403,33 +1419,33 @@ class _BarraVoltarPesquisaFlutuante extends StatelessWidget {
             onTap: onVoltar,
             child: ExcludeSemantics(
               child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                key: const Key('voltar-flutuante-global'),
-                onTap: onVoltar,
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16),
-                  child: Center(
-                    widthFactor: 1,
-                    child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.arrow_back, size: 20, color: Colors.white),
-                      SizedBox(width: 8),
-                      Text(
-                        'Voltar',
-                        maxLines: 1,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w400,
-                          color: Colors.white,
-                        ),
+                color: Colors.transparent,
+                child: InkWell(
+                  key: const Key('voltar-flutuante-global'),
+                  onTap: onVoltar,
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16),
+                    child: Center(
+                      widthFactor: 1,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.arrow_back, size: 20, color: Colors.white),
+                          SizedBox(width: 8),
+                          Text(
+                            'Voltar',
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w400,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
                     ),
                   ),
                 ),
-              ),
               ),
             ),
           ),
@@ -1447,44 +1463,47 @@ class _BarraVoltarPesquisaFlutuante extends StatelessWidget {
               onTap: onPesquisar,
               child: ExcludeSemantics(
                 child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  key: const Key('pesquisa-flutuante-global'),
-                  onTap: onPesquisar,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    child: Center(
-                      widthFactor: 1,
-                      child: Row(
-                      children: [
-                        Container(
-                          width: 36,
-                          height: 36,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFE61942),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(Icons.search,
-                              size: 18, color: Colors.white),
-                        ),
-                        const SizedBox(width: 10),
-                        const Flexible(
-                          child: Text(
-                            'Pesquisar',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w400,
-                              color: Colors.white,
+                  color: Colors.transparent,
+                  child: InkWell(
+                    key: const Key('pesquisa-flutuante-global'),
+                    onTap: onPesquisar,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      child: Center(
+                        widthFactor: 1,
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 36,
+                              height: 36,
+                              decoration: const BoxDecoration(
+                                color: Color(0xFFE61942),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.search,
+                                size: 18,
+                                color: Colors.white,
+                              ),
                             ),
-                          ),
+                            const SizedBox(width: 10),
+                            const Flexible(
+                              child: Text(
+                                'Pesquisar',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w400,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
                       ),
                     ),
                   ),
-                ),
                 ),
               ),
             ),
@@ -1551,8 +1570,7 @@ class _RegistroFocoCarrosseis extends ChangeNotifier {
   Timer? _trocaEtapa;
 
   /// So o carrossel da etapa avanca e anima a cena do central.
-  bool podeMover(CarrosselInicioEstudos id) =>
-      !_paginaMexendo && _etapa == id;
+  bool podeMover(CarrosselInicioEstudos id) => !_paginaMexendo && _etapa == id;
 
   void registrar(CarrosselInicioEstudos id, BuildContext contexto) {
     _contextos[id] = contexto;
@@ -1622,8 +1640,9 @@ class _RegistroFocoCarrosseis extends ChangeNotifier {
       if (!TickerMode.getValuesNotifier(contexto).value.enabled) {
         continue;
       }
-      final retangulo =
-          retanguloGlobalSeguroEstudos(contexto.findRenderObject());
+      final retangulo = retanguloGlobalSeguroEstudos(
+        contexto.findRenderObject(),
+      );
       if (retangulo == null) continue;
       final centro = retangulo.top + retangulo.height / 2;
       if (centro >= minimo && centro <= maximo) visiveis.add(id);
@@ -1784,6 +1803,7 @@ class CarrosselAutomaticoInicioEstudos extends StatefulWidget {
 
   final Key chaveLista;
   final CarrosselInicioEstudos foco;
+
   /// Um construtor por card. Recebe o sufixo de chave da
   /// copia: vazio na base, '-copia-<indice>' fora dela.
   final List<Widget Function(String sufixoChave)> construtores;
@@ -1817,8 +1837,9 @@ class _CarrosselAutomaticoInicioEstudosState
   // multipla da quantidade e repete por modulo, depois do
   // ultimo volta o primeiro sem rebobinar.
   late final int _base = widget.construtores.length * 270;
-  late final _controle =
-      ScrollController(initialScrollOffset: _offsetDoIndice(_base));
+  late final _controle = ScrollController(
+    initialScrollOffset: _offsetDoIndice(_base),
+  );
   late final _registroFoco = RegistroFocoCarrosselInicio(widget.foco);
   Timer? _timer;
   late int _indice = _base;
@@ -1844,16 +1865,14 @@ class _CarrosselAutomaticoInicioEstudosState
       ? widget.larguraCard / 2 - widget.larguraTotal / 2
       : -widget.margemEsquerda;
 
-  double _offsetDoIndice(int indice) =>
-      indice * _passo + _deslocamentoCentro;
+  double _offsetDoIndice(int indice) => indice * _passo + _deslocamentoCentro;
 
   int get _indiceAtual =>
       ((_controle.offset - _deslocamentoCentro) / _passo).round();
 
   bool get _visivel {
     if (!_tickerAtivo || !_appAtivo || !_rotaAtual) return false;
-    final retangulo =
-        retanguloGlobalSeguroEstudos(context.findRenderObject());
+    final retangulo = retanguloGlobalSeguroEstudos(context.findRenderObject());
     if (retangulo == null) return false;
     final tela = Offset.zero & _tamanhoTela;
     return retangulo.overlaps(tela.inflate(24));
@@ -1968,74 +1987,79 @@ class _CarrosselAutomaticoInicioEstudosState
     // deixava a faixa da direita morta para o dedo,
     // correcao de Wesley em 2026-12-24.
     return SangriaCarrosselEstudos(
-        margem: widget.margemEsquerda,
-        altura: widget.alturaCard + (widget.destaqueCentral ? 40 : 12),
-        child: SizedBox(
-          width: widget.larguraTotal,
-          child: ToqueResponsivoCarrosselEstudos(
-            controle: _controle,
-            onPointerDown: (_) => _pausarManual(),
-            onPointerUp: (_) => _retomarManual(),
-            onPointerCancel: (_) => _retomarManual(),
-            child: NotificationListener<ScrollNotification>(
-              onNotification: (notificacao) {
-                if (notificacao is ScrollStartNotification &&
-                    notificacao.dragDetails != null) {
-                  _pausarManual();
-                } else if (notificacao is ScrollEndNotification) {
-                  _retomarManual();
-                }
-                return false;
-              },
-              // ListView.builder sem itemCount: infinito nos dois
-              // sentidos. separated exige itemCount neste Flutter e
-              // quebrava a compilacao do preview. O respiro vai na
-              // largura de cada item, passo igual ao de antes.
-              child: ListView.builder(
-                key: widget.chaveLista,
-                controller: _controle,
-                scrollDirection: Axis.horizontal,
-                cacheExtent: cacheCarrosselEstudos,
-                itemExtent: _passo,
-                // Encaixe igual Ferramentas, regra 451: soltar
-                // nunca para no meio, sempre card centralizado.
-                physics: FisicaCarrosselCentralizadoEstudos(
-                  passo: _passo,
-                  deslocamentoCentro: _deslocamentoCentro,
-                ),
-                padding: EdgeInsets.zero,
-                itemBuilder: (_, i) {
-                  final total = widget.construtores.length;
-                  final sufixo =
-                      i >= _base && i < _base + total ? '' : '-copia-$i';
-                  final card = SizedBox(
-                    width: widget.larguraCard,
-                    height: widget.alturaCard,
-                    child: widget.construtores[i % total](sufixo),
-                  );
-                  if (!widget.destaqueCentral) {
-                    return SizedBox(
-                      key: ValueKey('carrossel-item-$i'),
-                      width: _passo,
-                      child: Align(alignment: Alignment.topLeft, child: card),
-                    );
-                  }
+      margem: widget.margemEsquerda,
+      altura: widget.alturaCard + (widget.destaqueCentral ? 40 : 12),
+      child: SizedBox(
+        width: widget.larguraTotal,
+        child: ToqueResponsivoCarrosselEstudos(
+          controle: _controle,
+          onPointerDown: (_) => _pausarManual(),
+          onPointerUp: (_) => _retomarManual(),
+          onPointerCancel: (_) => _retomarManual(),
+          child: NotificationListener<ScrollNotification>(
+            onNotification: (notificacao) {
+              if (notificacao is ScrollStartNotification &&
+                  notificacao.dragDetails != null) {
+                _pausarManual();
+              } else if (notificacao is ScrollEndNotification) {
+                _retomarManual();
+              }
+              return false;
+            },
+            // ListView.builder sem itemCount: infinito nos dois
+            // sentidos. separated exige itemCount neste Flutter e
+            // quebrava a compilacao do preview. O respiro vai na
+            // largura de cada item, passo igual ao de antes.
+            child: ListView.builder(
+              key: widget.chaveLista,
+              controller: _controle,
+              scrollDirection: Axis.horizontal,
+              cacheExtent: cacheCarrosselEstudos,
+              itemExtent: _passo,
+              // Encaixe igual Ferramentas, regra 451: soltar
+              // nunca para no meio, sempre card centralizado.
+              physics: FisicaCarrosselCentralizadoEstudos(
+                passo: _passo,
+                deslocamentoCentro: _deslocamentoCentro,
+              ),
+              padding: EdgeInsets.zero,
+              itemBuilder: (_, i) {
+                final total = widget.construtores.length;
+                final sufixo = i >= _base && i < _base + total
+                    ? ''
+                    : '-copia-$i';
+                final card = SizedBox(
+                  width: widget.larguraCard,
+                  height: widget.alturaCard,
+                  child: widget.construtores[i % total](sufixo),
+                );
+                if (!widget.destaqueCentral) {
                   return SizedBox(
                     key: ValueKey('carrossel-item-$i'),
                     width: _passo,
-                    child: AnimatedBuilder(
-                      animation: _controle,
+                    child: Align(alignment: Alignment.topLeft, child: card),
+                  );
+                }
+                return SizedBox(
+                  key: ValueKey('carrossel-item-$i'),
+                  width: _passo,
+                  child: AnimatedBuilder(
+                    animation: _controle,
                     builder: (context, _) {
-                      final deslocamento = _controle.hasClients &&
-                              _controle.position.hasPixels
+                      final deslocamento =
+                          _controle.hasClients && _controle.position.hasPixels
                           ? _controle.offset
                           : _offsetDoIndice(_base);
                       final centroTela = deslocamento + widget.larguraTotal / 2;
                       final centroCard = i * _passo + widget.larguraCard / 2;
-                      final distancia = ((centroCard - centroTela).abs() / _passo)
-                          .clamp(0.0, 1.0);
-                      final escala =
-                          _reduzirMovimento ? 1.0 : 1.06 - .12 * distancia;
+                      final distancia =
+                          ((centroCard - centroTela).abs() / _passo).clamp(
+                            0.0,
+                            1.0,
+                          );
+                      final escala = _reduzirMovimento
+                          ? 1.0
+                          : 1.06 - .12 * distancia;
                       return Align(
                         alignment: Alignment.centerLeft,
                         child: Opacity(
@@ -2060,7 +2084,8 @@ class _CarrosselAutomaticoInicioEstudosState
                                 // Central, na etapa, sem folha ou
                                 // dialogo por cima, com o aplicativo
                                 // na frente e sem reduzir movimento.
-                                enabled: distancia < .5 &&
+                                enabled:
+                                    distancia < .5 &&
                                     _registroFoco.podeAnimarCena &&
                                     _rotaAtual &&
                                     _appAtivo &&
@@ -2071,14 +2096,14 @@ class _CarrosselAutomaticoInicioEstudosState
                           ),
                         ),
                       );
-                      },
-                    ),
-                  );
-                },
-              ),
+                    },
+                  ),
+                );
+              },
             ),
           ),
         ),
+      ),
     );
   }
 }
