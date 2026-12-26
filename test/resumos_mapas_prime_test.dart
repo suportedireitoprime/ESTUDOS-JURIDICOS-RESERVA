@@ -438,7 +438,11 @@ void main() {
     await _bombear(tester);
     await tester.tap(find.byKey(const Key('resumos-atalho-voltar-favoritos')));
     await _bombear(tester);
-    await tester.enterText(find.byType(TextField), 'posse');
+    // Favoritos dedicado tambem tem busca propria e as duas rotas
+    // coexistem na transicao de volta: digitar na busca principal,
+    // pela chave dela, nao no primeiro TextField da arvore.
+    await tester.enterText(
+        find.byKey(const Key('resumos-busca-preta-padrao')), 'posse');
     await _bombear(tester);
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 150)),

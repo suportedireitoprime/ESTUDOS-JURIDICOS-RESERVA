@@ -3770,9 +3770,11 @@ class _TelaMinhaAssinaturaVacatioState
                         ),
                         LinhaReciboMotion(
                           rotulo: concedido ? 'Cobrança' : 'Próxima cobrança',
-                          valor: concedido
-                              ? 'Não se aplica'
-                              : '$_preco em ${_dataLonga(_assinatura.expiraEm)}',
+                          // So o preco: o valor do recibo nao
+                          // encolhe nem quebra, e preco com data
+                          // longa estourava a linha. A data ja
+                          // esta na linha Renovacao abaixo.
+                          valor: concedido ? 'Não se aplica' : _preco,
                         ),
                         LinhaReciboMotion(
                           rotulo: 'Início',

@@ -325,13 +325,20 @@ var SLIDES = [{"tipo": "Capa", "titulo": "Aula viva"}];
           .first,
     );
     await tester.tap(find.byKey(const Key('aulas-atalho-favoritos')));
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Favoritos'), findsWidgets);
+    // Pagina empurrada nasce assincrona: um pump para ela
+    // entrar e outro para a transicao terminar.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    // Atalho abre pagina dedicada empurrada, titulo proprio e
+    // voltar no topo; nao troca mais a vista nem tem aba Areas.
+    expect(find.text('FAVORITOS'), findsOneWidget);
     expect(find.text('Crimes Contra a Família'), findsWidgets);
 
-    await tester.tap(find.text('Áreas'));
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Áreas de Aulas'), findsOneWidget);
+    await tester.tap(find.byTooltip('Voltar'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('FAVORITOS'), findsNothing);
+    expect(find.byKey(const Key('aulas-atalho-favoritos')), findsOneWidget);
 
     await tester.scrollUntilVisible(
       find.byKey(const Key('aulas-atalho-recentes')),
@@ -344,12 +351,15 @@ var SLIDES = [{"tipo": "Capa", "titulo": "Aula viva"}];
           .first,
     );
     await tester.tap(find.byKey(const Key('aulas-atalho-recentes')));
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Recentes'), findsWidgets);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('RECENTES'), findsOneWidget);
     expect(find.text('Crimes Contra a Família'), findsWidgets);
 
-    await tester.tap(find.text('Áreas'));
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byTooltip('Voltar'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('RECENTES'), findsNothing);
     await tester.scrollUntilVisible(
       find.byKey(const Key('aulas-atalho-desempenho')),
       -300,
@@ -361,21 +371,19 @@ var SLIDES = [{"tipo": "Capa", "titulo": "Aula viva"}];
           .first,
     );
     await tester.tap(find.byKey(const Key('aulas-atalho-desempenho')));
-    // Folha modal: um pump so com duracao constroi a folha ja no
-    // fim do relogio e a animacao de entrada comeca ali, com o X
-    // ainda fora da tela (y=903 em 844, build 165.4). Primeiro
-    // pump constroi e dispara a animacao, o segundo espera ela.
+    // Pagina dedicada empurrada, nao folha modal: primeiro pump
+    // constroi e dispara a transicao, o segundo espera ela.
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('Desempenho nas Aulas'), findsOneWidget);
+    expect(find.text('DESEMPENHO'), findsOneWidget);
     expect(find.text('INICIADAS'), findsOneWidget);
     expect(find.text('CONCLUÍDAS'), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.close));
+    await tester.tap(find.byTooltip('Voltar'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    // Fechou de verdade: sem isso a folha continua por cima e o
-    // toque no atalho Em Alta bate na barreira dela.
-    expect(find.text('Desempenho nas Aulas'), findsNothing);
+    // Voltou de verdade: sem isso a pagina continua por cima e o
+    // toque no atalho Em Alta bate nela.
+    expect(find.text('DESEMPENHO'), findsNothing);
 
     await tester.scrollUntilVisible(
       find.byKey(const Key('aulas-atalho-em alta')),
@@ -390,11 +398,11 @@ var SLIDES = [{"tipo": "Capa", "titulo": "Aula viva"}];
     await tester.tap(find.byKey(const Key('aulas-atalho-em alta')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('Aulas em Alta'), findsOneWidget);
+    expect(find.text('EM ALTA'), findsOneWidget);
     await tester.tap(find.text('Direito Penal').last);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('Aulas em Alta'), findsNothing);
+    expect(find.text('EM ALTA'), findsNothing);
     expect(find.textContaining('454 aulas em 43 matérias'), findsWidgets);
   });
 

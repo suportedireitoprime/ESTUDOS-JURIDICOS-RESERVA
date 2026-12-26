@@ -1242,22 +1242,21 @@ class InterruptorMotionEstudos extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final interruptor = StretchToggle(
-      value: ligado,
-      onChanged: aoMudar,
-      width: largura,
-      height: altura,
-      activeColor: corLigado,
-      inactiveColor: corDesligado,
-    );
-    if (rotulo == null) return interruptor;
-    // Rotulo proprio: o semanticLabel do pacote nao chegava a
-    // arvore de semantica, leitor de tela ficava sem nome.
+    // O rotulo vai no semanticLabel do pacote e o container
+    // isola o no: sem isso o nome fundia com os textos do
+    // cartao ao redor e sumia da arvore de semantica.
     return Semantics(
-      label: rotulo,
-      button: true,
-      toggled: ligado,
-      child: interruptor,
+      container: true,
+      explicitChildNodes: true,
+      child: StretchToggle(
+        value: ligado,
+        onChanged: aoMudar,
+        width: largura,
+        height: altura,
+        activeColor: corLigado,
+        inactiveColor: corDesligado,
+        semanticLabel: rotulo,
+      ),
     );
   }
 }

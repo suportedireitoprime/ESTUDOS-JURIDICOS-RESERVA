@@ -26,10 +26,10 @@ import 'metricas_supabase.dart';
 import 'questoes_flashcards_prime.dart';
 import 'trilha_praticar.dart';
 
-// Regra 598: arquivo gigante quebrado em partes da mesma
-// biblioteca, tela, lista, player e dados separados, sem
-// mudar comportamento. Quem importa continua importando
-// questoes_prime_pagina.dart, parte nao se importa direto.
+// Regra 598: arquivo gigante quebrado em partes da mesma biblioteca,
+// tela, atalhos, lista, player e dados separados, sem mudar
+// comportamento. Importar este arquivo, parte nao se importa direto.
 part 'questoes_prime_pagina_apoio.dart';
 part 'questoes_prime_pagina_tela.dart';
+part 'questoes_prime_pagina_atalhos.dart';
 part 'questoes_prime_pagina_filtro.dart';

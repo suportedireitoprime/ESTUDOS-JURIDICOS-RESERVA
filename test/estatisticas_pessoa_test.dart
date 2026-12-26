@@ -126,10 +126,12 @@ void main() {
         find.byKey(const Key('estatisticas-card-questoes')), 300,
         scrollable: find.byType(Scrollable).first);
     await tester.tap(find.byKey(const Key('estatisticas-card-questoes')));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 700));
     expect(find.byKey(const Key('estatisticas-folha-detalhe-questoes')),
         findsOneWidget);
     await tester.tap(find.byKey(const Key('estatisticas-folha-fechar')));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 700));
     await tester.scrollUntilVisible(
         find.byKey(const Key('desempenho-alternancia-graficos')), -300,
@@ -160,6 +162,7 @@ void main() {
     // Tocar no card abre a folha de detalhe animada com a
     // explicacao e os numeros reais da metrica.
     await tester.tap(find.byKey(const Key('estatisticas-card-questoes')));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 700));
     expect(find.byKey(const Key('estatisticas-folha-detalhe-questoes')),
         findsOneWidget);
@@ -167,6 +170,7 @@ void main() {
     expect(find.textContaining('Tudo que você já respondeu'), findsOneWidget);
     expect(find.text('28'), findsWidgets);
     await tester.tap(find.byKey(const Key('estatisticas-folha-fechar')));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 700));
     expect(find.byKey(const Key('estatisticas-folha-detalhe-questoes')),
         findsNothing);

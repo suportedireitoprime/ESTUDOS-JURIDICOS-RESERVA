@@ -163,9 +163,13 @@ void main() {
     expect(find.text('Filtrar título ou capítulo...'), findsOneWidget);
     await tester.scrollUntilVisible(
         find.textContaining('TÍTULO I').first, 200,
-        scrollable: find.descendant(
-            of: find.byType(PainelTitulosLei),
-            matching: find.byType(Scrollable)));
+        // O campo de filtro tambem tem Scrollable proprio; a
+        // lista de titulos e o ultimo do painel.
+        scrollable: find
+            .descendant(
+                of: find.byType(PainelTitulosLei),
+                matching: find.byType(Scrollable))
+            .last);
     expect(find.textContaining('TÍTULO I'), findsWidgets);
     expect(find.text('CÓDIGO PENAL'), findsWidgets);
     expect(find.text('Voltar para o início'), findsOneWidget);

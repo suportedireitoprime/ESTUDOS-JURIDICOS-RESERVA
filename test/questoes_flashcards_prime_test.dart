@@ -532,7 +532,8 @@ void main() {
     expect(find.byIcon(Icons.star_border), findsWidgets);
     expect(tester.getTopLeft(find.text('1. Crimes')).dy,
         lessThan(tester.getTopLeft(find.text('2. Penas')).dy));
-    await tester.tap(find.byTooltip('Back'));
+    // Botao voltar padrao do Estudos tem tooltip em portugues.
+    await tester.tap(find.byTooltip('Voltar'));
     // Motion em loop nao assenta: o primeiro quadro inicia a
     // transicao da folha ou da rota, o segundo completa.
     await tester.pump();

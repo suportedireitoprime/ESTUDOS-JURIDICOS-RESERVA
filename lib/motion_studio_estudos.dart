@@ -91,6 +91,10 @@ class BarraProgressoMotionEstudos extends StatelessWidget {
   Widget build(BuildContext context) => FlowProgressBar(
         value: valor.clamp(0.0, 1.0).toDouble(),
         color: cor,
+        // Sem o rotulo viajante do pacote: quem usa a barra ja
+        // mostra a porcentagem ao lado, e os dois juntos
+        // duplicavam o 0% no card da area e no leitor.
+        showLabel: false,
         duration: const Duration(milliseconds: 900),
         curve: Curves.easeOutBack,
       );

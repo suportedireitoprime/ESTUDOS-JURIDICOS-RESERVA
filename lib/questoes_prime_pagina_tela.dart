@@ -2076,34 +2076,6 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
     ),
   );
 
-  void _historicoPagina() => _paginaAtalho(
-    'HISTÓRICO',
-    'Buscar no histórico',
-    'questoes-historico-busca',
-    (busca, atualizar) => _historicoPage(busca, atualizar),
-  );
-
-  void _cadernosPagina() => _paginaAtalho(
-    'CADERNOS',
-    'Buscar caderno ou modelo',
-    'questoes-cadernos-busca',
-    (busca, atualizar) => _cadernosPage(busca, atualizar),
-  );
-
-  void _revisaoPagina() => _paginaAtalho(
-    'REVISÃO',
-    'Buscar área para revisar',
-    'questoes-revisao-busca',
-    (busca, atualizar) => _revisaoPage(busca, atualizar),
-  );
-
-  void _desempenhoPagina() => _paginaAtalho(
-    'DESEMPENHO',
-    'Buscar área',
-    'questoes-desempenho-busca',
-    (busca, atualizar) => _desempenhoPage(busca),
-  );
-
   Future<void> _criarCaderno(
     String nome,
     String descricao,

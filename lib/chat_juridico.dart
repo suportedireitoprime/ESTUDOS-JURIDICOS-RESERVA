@@ -2245,11 +2245,29 @@ class _TelaChatJuridicoState extends State<TelaChatJuridico> {
 
 
   List<FonteChatJuridico> _fontesDaMensagem(MensagemChatJuridico m) {
+    // A mesma base legal chega em duas grafias: a fonte
+    // consultada diz 'CF, art. 5º' e o texto cita 'Art. 5º da
+    // CF'. Comparar so o rotulo inteiro listava as duas como
+    // fontes diferentes; a chave e o conjunto de palavras e
+    // numeros, sem art. nem preposicao, em qualquer ordem.
+    String chaveFonte(String rotulo) {
+      const fora = {'art', 'artigo', 'da', 'do', 'de', 'das', 'dos', 'e'};
+      final partes = RegExp(r'[a-zà-ÿ0-9]+')
+          .allMatches(rotulo.toLowerCase())
+          .map((t) => t.group(0)!)
+          .where((p) => !fora.contains(p))
+          .toList()
+        ..sort();
+      return partes.join(' ');
+    }
+
     final fontes = [...m.fontes];
-    final vistos = fontes.map((f) => f.rotulo.toLowerCase()).toSet();
+    final vistos = fontes.map((f) => chaveFonte(f.rotulo)).toSet();
     for (final trecho in RegExp(r'art\.\s*[0-9]+[ºo°]?(?:-[A-Z])?(?:\s*,?\s*§\s*[0-9]+[ºo°]?)?\s+d[aoe]\s+[^,.;\n)]+', caseSensitive: false).allMatches(m.texto)) {
       final rotulo = trecho.group(0)!.trim();
-      if (vistos.add(rotulo.toLowerCase())) fontes.add(FonteChatJuridico(rotulo));
+      if (vistos.add(chaveFonte(rotulo))) {
+        fontes.add(FonteChatJuridico(rotulo));
+      }
     }
     return fontes;
   }
