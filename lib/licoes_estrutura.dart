@@ -2813,10 +2813,13 @@ class _CartaoDesafioDiarioLicoes extends StatelessWidget {
                           ],
                         ),
                         const SizedBox(height: 3),
+                        // Meta honesta e curta, feita de meta na
+                        // mesma frase: frase longa quebrava em
+                        // linha a mais e estourava o card em 6 px.
                         Text(
                           completo
                               ? 'Meta de hoje cumprida. Sequência de $sequencia ${sequencia == 1 ? 'dia' : 'dias'}.'
-                              : 'Meta de hoje: $meta etapas de uma lição. Você fez $feitas.',
+                              : 'Você fez $feitas de $meta etapas hoje.',
                           style: const TextStyle(
                             color: Color(0xFFD6DAE6),
                             fontSize: 13.5,

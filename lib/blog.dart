@@ -1979,9 +1979,11 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
             ? acao
             : () {
                 // Aviso novo nao fica na fila atras do aviso do
-                // play: troca na hora, toque nunca parece morto.
+                // play: limpar tira o atual e a fila na hora,
+                // esconder so agenda a saida e o novo esperava
+                // atras dela. Toque nunca parece morto.
                 final mensageiro = ScaffoldMessenger.of(context);
-                mensageiro.hideCurrentSnackBar();
+                mensageiro.clearSnackBars();
                 mensageiro.showSnackBar(
                   SnackBar(content: Text(avisoInativo)),
                 );
