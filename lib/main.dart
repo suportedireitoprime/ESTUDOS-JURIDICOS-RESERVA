@@ -2474,10 +2474,22 @@ final catalogoInicial = <Lei>[
 /// abertura. Midia pesada continua fora, no R2.
 class LeisRemotas {
   static final _cache = <String, Future<List<Artigo>>>{};
+  static final _prontas = <String, List<Artigo>>{};
+
+  /// Lista ja lida, para a tela da lei nascer com os artigos
+  /// no primeiro quadro, sem Artigos (0) nem carregando.
+  static List<Artigo>? pronta(Lei lei) => _prontas[lei.id];
+
+  /// Toque no card da lei ja comeca a leitura da build, a
+  /// tela abre com a lista pronta quando ela chega.
+  static void precarregar(Lei lei) {
+    unawaited(carregar(lei));
+  }
 
   static Future<List<Artigo>> carregar(Lei lei) {
     return _cache.putIfAbsent(lei.id, () async {
       final artigos = await _ler(lei);
+      if (artigos.isNotEmpty) _prontas[lei.id] = artigos;
       // Falha nao fica presa: sem rede na primeira tentativa,
       // a proxima abertura tenta de novo.
       if (artigos.isEmpty) _cache.remove(lei.id);
@@ -3068,7 +3080,10 @@ class _TelaEmAltaVadeMecumState extends State<_TelaEmAltaVadeMecum> {
               title: Text(lei.nome, maxLines: 2, overflow: TextOverflow.ellipsis),
               subtitle: Text(item.area),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => TelaLeiAberta(lei: lei))),
+              onTap: () {
+                LeisRemotas.precarregar(lei);
+                Navigator.push(context, MaterialPageRoute(builder: (_) => TelaLeiAberta(lei: lei)));
+              },
             ),
           );
         },

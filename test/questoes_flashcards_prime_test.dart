@@ -524,7 +524,11 @@ void main() {
     await tester.ensureVisible(
         find.byKey(const Key('flashcards-area-administrativo')));
     await tester.pump(const Duration(milliseconds: 350));
-    await tester.tap(find.byKey(const Key('flashcards-area-administrativo')));
+    // Tocar no titulo do card: o centro dele em 360px cai no
+    // coracao de favorito e o modal da area nunca abre.
+    await tester.tap(find.descendant(
+        of: find.byKey(const Key('flashcards-area-administrativo')),
+        matching: find.text('Administrativo')));
     await _assentar(tester);
     expect(find.byKey(const Key('flashcards-area-fechar')), findsOneWidget);
     expect(find.text('Filtrar Assuntos'), findsOneWidget);
@@ -565,7 +569,11 @@ void main() {
     await tester.ensureVisible(
         find.byKey(const Key('flashcards-area-administrativo')));
     await tester.pump(const Duration(milliseconds: 350));
-    await tester.tap(find.byKey(const Key('flashcards-area-administrativo')));
+    // Tocar no titulo do card: o centro dele em 360px cai no
+    // coracao de favorito e o modal da area nunca abre.
+    await tester.tap(find.descendant(
+        of: find.byKey(const Key('flashcards-area-administrativo')),
+        matching: find.text('Administrativo')));
     await _assentar(tester);
     await tester.tap(find.text('Filtrar Assuntos'));
     await _assentar(tester);
@@ -585,7 +593,11 @@ void main() {
     await tester.ensureVisible(
         find.byKey(const Key('flashcards-area-administrativo')));
     await tester.pump(const Duration(milliseconds: 350));
-    await tester.tap(find.byKey(const Key('flashcards-area-administrativo')));
+    // Tocar no titulo do card: o centro dele em 360px cai no
+    // coracao de favorito e o modal da area nunca abre.
+    await tester.tap(find.descendant(
+        of: find.byKey(const Key('flashcards-area-administrativo')),
+        matching: find.text('Administrativo')));
     await _assentar(tester);
     await tester.tap(find.text('Filtrar Assuntos'));
     await _assentar(tester);

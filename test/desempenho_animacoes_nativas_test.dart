@@ -87,6 +87,15 @@ void main() {
       }
     }
     final card = File('lib/card_animacao_elegante.dart').readAsStringSync();
-    expect(card, contains('void _pressionar(bool valor) {\n    if (_reduzirMovimento)'));
+    // Regra 587, mais nova: card do Inicio parado, sem
+    // pressao nem callback de visibilidade para ler
+    // dependencia herdada. A trava prova a ausencia e os
+    // valores parados, nao um sincronizador que nao existe.
+    expect(card, isNot(contains('_pressionar')));
+    expect(card, isNot(contains('_reduzirMovimento')));
+    expect(card, isNot(contains('SomenteVisivel')));
+    expect(card, contains('static const duracaoPressao = Duration.zero;'));
+    expect(card, contains('static const escalaPressao = 1.0;'));
+    expect(card, contains('Widget build(BuildContext context) => child;'));
   });
 }

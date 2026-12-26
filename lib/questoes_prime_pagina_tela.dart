@@ -1448,6 +1448,11 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
     // irmas, o botao e Acessar e abre a lei nos titulos,
     // nao Continuar praticando direto.
     bool acessarTitulos = false,
+    // Mesma materia aparece em Leis mais cobradas, na escolha
+    // da categoria e em Materias ao mesmo tempo. Sem sufixo,
+    // barra, porcentagem e botao repetem a mesma chave na
+    // arvore e nenhum finder sabe qual card e qual.
+    String sufixoChave = '',
   }) {
     final total = _i(area['total'] ?? area['total_questoes']);
     final respondidas = _i(area['respondidas']);
@@ -1468,8 +1473,9 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
           ? '${_fmt(respondidas)} respondidas · total aguardando banco'
           : 'Progresso aguardando banco',
       percentual: total > 0 || respondidas == 0 ? '$percentual%' : '-%',
-      chavePercentual: Key('questoes-progresso-percentual-${_chaveArea(nome)}'),
-      chaveBarra: Key('questoes-progresso-${_chaveArea(nome)}'),
+      chavePercentual:
+          Key('questoes-progresso-percentual-${_chaveArea(nome)}$sufixoChave'),
+      chaveBarra: Key('questoes-progresso-${_chaveArea(nome)}$sufixoChave'),
       fracao: fracao,
       semanticaProgresso: total > 0
           ? 'Progresso em $nome: $respondidas de $total questões respondidas, $percentual por cento'
@@ -1477,7 +1483,8 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
           ? 'Progresso em $nome: $respondidas questões respondidas, total aguardando dados do banco'
           : 'Progresso em $nome: 0 por cento, aguardando dados do banco',
       onTap: onTapCard ?? () => _modalAreaQuestao(area),
-      acao: _botaoAreaQuestao(area, acessarTitulos: acessarTitulos),
+      acao: _botaoAreaQuestao(area,
+          acessarTitulos: acessarTitulos, sufixoChave: sufixoChave),
     );
   }
 
@@ -1486,6 +1493,7 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
   Widget _botaoAreaQuestao(
     Map<String, dynamic> area, {
     bool acessarTitulos = false,
+    String sufixoChave = '',
   }) {
     final nome = _s(area['area'] ?? area['disciplina']);
     final total = _i(area['total'] ?? area['total_questoes']);
@@ -1500,7 +1508,7 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
     // Botao da lista pratica direto em 1 toque, regra 553. Tocar no
     // card continua abrindo Trilhas ou Filtro, no maximo 2 cliques.
     return BotaoAreaPraticarEstudos(
-      key: Key('questoes-area-iniciar-${_chaveArea(nome)}'),
+      key: Key('questoes-area-iniciar-${_chaveArea(nome)}$sufixoChave'),
       rotulo: rotulo,
       cor: corQuestoesEstudos,
       onTap: () {
@@ -1720,6 +1728,7 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
                 area,
                 onTapCard: () => _abrirTrilhaQuestao(area),
                 acessarTitulos: true,
+                sufixoChave: '-escolha',
               ),
               const SizedBox(height: respiroItemPraticarEstudos),
             ],
@@ -1963,6 +1972,7 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
                     _cardAreaQuestao(
                       area,
                       compacto: true,
+                      sufixoChave: '-lei',
                       tituloLei:
                           '${posicaoLeiMaisCobradaEstudos(_slugLeiAreaQuestao(_s(area['area'] ?? area['disciplina']))!)} · ${nomeCompletoLeiEstudos(_slugLeiAreaQuestao(_s(area['area'] ?? area['disciplina']))!, _s(area['area'] ?? area['disciplina']))}',
                       onTapCard: () => _abrirTrilhaQuestao(area),

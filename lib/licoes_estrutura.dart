@@ -2799,7 +2799,8 @@ class _CartaoDesafioDiarioLicoes extends StatelessWidget {
                             const Expanded(
                               child: Text(
                                 'Desafio diário',
-                                maxLines: 2,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   color: Colors.white,
@@ -2812,11 +2813,11 @@ class _CartaoDesafioDiarioLicoes extends StatelessWidget {
                             _EstrelasLicoes(estrelasLicoes(feitas / meta)),
                           ],
                         ),
-                        const SizedBox(height: 5),
+                        const SizedBox(height: 3),
                         Text(
                           completo
                               ? 'Meta de hoje cumprida. Sequência de $sequencia ${sequencia == 1 ? 'dia' : 'dias'}.'
-                              : 'Meta de hoje: fazer $meta etapas de uma lição. Você fez $feitas de $meta.',
+                              : 'Meta de hoje: $meta etapas de uma lição. Você fez $feitas.',
                           style: const TextStyle(
                             color: Color(0xFFD6DAE6),
                             fontSize: 13.5,
@@ -2824,17 +2825,17 @@ class _CartaoDesafioDiarioLicoes extends StatelessWidget {
                             fontWeight: FontWeight.w400,
                           ),
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 4),
                         _BarraProgressoLicao(
                           compacta: true,
                           percentual: (feitas * 100 / meta).round(),
                           rotulo: '$feitas de $meta etapas hoje',
                         ),
-                        const SizedBox(height: 7),
+                        const SizedBox(height: 5),
                         FaixaSequenciaDesafioEstudos(
                           sequencia: sequenciaDesafio,
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 6),
                         // Regra 564: Continuar e Ver todos na mesma
                         // linha, Continuar grande com reflexo e a
                         // maior parte da largura, Ver todos os

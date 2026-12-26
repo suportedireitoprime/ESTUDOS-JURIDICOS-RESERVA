@@ -1977,9 +1977,15 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
         customBorder: const CircleBorder(),
         onTap: ativo
             ? acao
-            : () => ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(avisoInativo)),
-              ),
+            : () {
+                // Aviso novo nao fica na fila atras do aviso do
+                // play: troca na hora, toque nunca parece morto.
+                final mensageiro = ScaffoldMessenger.of(context);
+                mensageiro.hideCurrentSnackBar();
+                mensageiro.showSnackBar(
+                  SnackBar(content: Text(avisoInativo)),
+                );
+              },
         child: SizedBox(
           width: 48,
           height: 48,

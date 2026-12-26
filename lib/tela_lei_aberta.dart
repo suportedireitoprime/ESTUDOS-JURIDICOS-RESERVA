@@ -127,8 +127,11 @@ class _TelaLeiAbertaState extends State<TelaLeiAberta> {
   Set<String> _favoritos = {};
   bool _salvoOffline = false;
   List<Artigo> _artigosOffline = const [];
-  List<Artigo> _artigosBanco = const [];
-  bool _carregandoBanco = true;
+  // Lista precarregada no toque do card entra no primeiro
+  // quadro, sem Artigos (0) nem texto de carregando.
+  late List<Artigo> _artigosBanco =
+      LeisEmbutidas.pronta(widget.lei) ?? const [];
+  late bool _carregandoBanco = _artigosBanco.isEmpty;
   String? _erroBanco;
   double _fonte = 17;
   int _limiteArtigos = 100;
@@ -300,7 +303,7 @@ class _TelaLeiAbertaState extends State<TelaLeiAberta> {
       if (mounted) setState(() => _carregandoBanco = false);
       return;
     }
-    if (mounted) {
+    if (mounted && _artigosBanco.isEmpty) {
       setState(() {
         _carregandoBanco = true;
         _erroBanco = null;
@@ -1347,7 +1350,9 @@ class _TelaLeiAbertaState extends State<TelaLeiAberta> {
                             Flexible(
                               child: Text(
                                   aba == 'Artigos'
-                                      ? 'Artigos (${base.length})'
+                                      ? (base.isEmpty
+                                          ? 'Artigos'
+                                          : 'Artigos (${base.length})')
                                       : aba == 'Favoritos'
                                           ? 'Favoritos (${favoritosLei.length})'
                                           : aba,
@@ -1436,7 +1441,7 @@ class _TelaLeiAbertaState extends State<TelaLeiAberta> {
                       (_busca.isNotEmpty
                           ? 'Nenhum artigo nesta lei com esse termo.'
                           : _carregandoBanco
-                              ? 'Carregando artigos desta lei...'
+                              ? ''
                               : 'Nenhum artigo encontrado para esta lei agora.'),
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: corMutedTexto)),
