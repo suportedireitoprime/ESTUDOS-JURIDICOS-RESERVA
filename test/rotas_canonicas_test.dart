@@ -51,7 +51,8 @@ void main() {
         .allMatches(fonte)
         .map((m) => m.group(1)!)
         .toList();
-    expect(rotas.length, 167);
+    // 166 desde a regra 628: Explorar saiu do catalogo.
+    expect(rotas.length, 166);
     expect(rotas.toSet().length, rotas.length, reason: 'rota duplicada');
     // Sem tela direta: 30 dinamicas que abrem pelo item e a
     // redefinicao de senha pelo link do e-mail. Checkout e as

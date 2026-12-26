@@ -52,6 +52,9 @@ DecisaoAcessoEstudos decidirAcessoEstudos({
 
 /// Confere as mesmas fontes da tela de planos, em leitura leve.
 /// Retorna testeAcabou so com prova completa de que nao ha acesso.
+/// Todas as fontes leem em paralelo com teto de 2 s: em serie
+/// eram ate 9 s segurando o login antes do Inicio, regra 639
+/// nao pode custar esse tempo.
 Future<DecisaoAcessoEstudos> conferirAcessoEstudos(User user) async {
   if (ehEmailAdminVacatio(user.email)) {
     return DecisaoAcessoEstudos.liberado;
@@ -59,9 +62,9 @@ Future<DecisaoAcessoEstudos> conferirAcessoEstudos(User user) async {
   final db = Supabase.instance.client;
   final agora = DateTime.now();
   final agoraIso = agora.toUtc().toIso8601String();
-  var leituraCompleta = true;
+  const teto = Duration(seconds: 2);
 
-  Future<bool> temLinha(
+  Future<({bool tem, bool respondeu})> temLinha(
     String tabela,
     String colunas,
     List<String> statusAtivos,
@@ -74,91 +77,108 @@ Future<DecisaoAcessoEstudos> conferirAcessoEstudos(User user) async {
           .inFilter('status', statusAtivos)
           .or('expires_at.is.null,expires_at.gt.$agoraIso')
           .limit(1)
-          .timeout(const Duration(seconds: 3));
-      return linhas.isNotEmpty;
+          .timeout(teto);
+      return (tem: linhas.isNotEmpty, respondeu: true);
     } catch (_) {
-      leituraCompleta = false;
-      return false;
+      return (tem: false, respondeu: false);
     }
   }
 
-  var premium = false;
-  var trialAtivo = false;
-  var trialExpirado = false;
-
-  // Perfil: Premium marcado direto, vitalicio incluido.
-  try {
-    final perfil = await db
-        .from('profiles')
-        .select('is_premium, plano, trial_expira_em')
-        .eq('id', user.id)
-        .maybeSingle()
-        .timeout(const Duration(seconds: 3));
-    if (valorPremiumVacatio(perfil?['is_premium']) ||
-        planoPerfilPremiumVacatio(perfil?['plano']?.toString())) {
-      premium = true;
+  Future<
+      ({
+        bool premium,
+        bool trialAtivo,
+        bool trialExpirado,
+        bool respondeu
+      })> lerPerfil() async {
+    try {
+      final perfil = await db
+          .from('profiles')
+          .select('is_premium, plano, trial_expira_em')
+          .eq('id', user.id)
+          .maybeSingle()
+          .timeout(teto);
+      final expiraPerfil =
+          DateTime.tryParse(perfil?['trial_expira_em']?.toString() ?? '');
+      return (
+        premium: valorPremiumVacatio(perfil?['is_premium']) ||
+            planoPerfilPremiumVacatio(perfil?['plano']?.toString()),
+        trialAtivo: expiraPerfil != null && expiraPerfil.isAfter(agora),
+        trialExpirado: expiraPerfil != null && !expiraPerfil.isAfter(agora),
+        respondeu: true,
+      );
+    } catch (_) {
+      return (
+        premium: false,
+        trialAtivo: false,
+        trialExpirado: false,
+        respondeu: false,
+      );
     }
-    final expiraPerfil =
-        DateTime.tryParse(perfil?['trial_expira_em']?.toString() ?? '');
-    if (expiraPerfil != null) {
-      if (expiraPerfil.isAfter(agora)) {
-        trialAtivo = true;
-      } else {
-        trialExpirado = true;
+  }
+
+  Future<({bool trialAtivo, bool trialExpirado, bool respondeu})>
+      lerTrial() async {
+    try {
+      final trial = await db
+          .from('assinatura_trials_estudos')
+          .select('status, expira_em')
+          .eq('user_id', user.id)
+          .maybeSingle()
+          .timeout(teto);
+      if (trial == null) {
+        return (trialAtivo: false, trialExpirado: false, respondeu: true);
       }
-    }
-  } catch (_) {
-    leituraCompleta = false;
-  }
-
-  // Teste gravado no servidor manda sobre o cache do aparelho.
-  try {
-    final trial = await db
-        .from('assinatura_trials_estudos')
-        .select('status, expira_em')
-        .eq('user_id', user.id)
-        .maybeSingle()
-        .timeout(const Duration(seconds: 3));
-    if (trial != null) {
       final expira = DateTime.tryParse(trial['expira_em']?.toString() ?? '');
       final status = (trial['status']?.toString() ?? '').toLowerCase();
-      if (status == 'ativo' && expira != null && expira.isAfter(agora)) {
-        trialAtivo = true;
-      } else if (status != 'convertido') {
-        trialExpirado = true;
-      }
+      final ativo = status == 'ativo' && expira != null && expira.isAfter(agora);
+      return (
+        trialAtivo: ativo,
+        trialExpirado: !ativo && status != 'convertido',
+        respondeu: true,
+      );
+    } catch (_) {
+      return (trialAtivo: false, trialExpirado: false, respondeu: false);
     }
-  } catch (_) {
-    leituraCompleta = false;
   }
 
-  if (!premium && !trialAtivo) {
-    final fontes = await Future.wait([
-      temLinha('assinaturas', 'plano, status', const [
-        'cancel_at_period_end',
-        'ACTIVE',
-        'active',
-        'Active',
-        'CONFIRMED',
-        'confirmed',
-        'RECEIVED',
-        'received',
-        'PAID',
-        'paid',
-        'TRIALING',
-        'trialing',
-      ]),
-      temLinha('play_subscriptions', 'product_id, status', const [
-        'SUBSCRIPTION_STATE_ACTIVE',
-        'SUBSCRIPTION_STATE_IN_GRACE_PERIOD',
-      ]),
-      temLinha('apple_subscriptions', 'product_id, status', const [
-        'active',
-        'in_grace',
-      ]),
-    ]);
-    premium = fontes.any((tem) => tem);
-  }
+  // Dispara tudo junto e so depois espera: o pior caso e o teto
+  // de uma leitura, nao a soma das cinco.
+  final futuroPerfil = lerPerfil();
+  final futuroTrial = lerTrial();
+  final futuroFontes = Future.wait([
+    temLinha('assinaturas', 'plano, status', const [
+      'cancel_at_period_end',
+      'ACTIVE',
+      'active',
+      'Active',
+      'CONFIRMED',
+      'confirmed',
+      'RECEIVED',
+      'received',
+      'PAID',
+      'paid',
+      'TRIALING',
+      'trialing',
+    ]),
+    temLinha('play_subscriptions', 'product_id, status', const [
+      'SUBSCRIPTION_STATE_ACTIVE',
+      'SUBSCRIPTION_STATE_IN_GRACE_PERIOD',
+    ]),
+    temLinha('apple_subscriptions', 'product_id, status', const [
+      'active',
+      'in_grace',
+    ]),
+  ]);
+  final perfil = await futuroPerfil;
+  final trial = await futuroTrial;
+  final fontes = await futuroFontes;
+  final premium = perfil.premium || fontes.any((f) => f.tem);
+  var trialAtivo = perfil.trialAtivo || trial.trialAtivo;
+  final trialExpirado = perfil.trialExpirado || trial.trialExpirado;
+  final leituraCompleta = perfil.respondeu &&
+      trial.respondeu &&
+      fontes.every((f) => f.respondeu);
 
   // Cache local do teste so espelha o servidor. Serve de reserva
   // quando o servidor nao respondeu, nunca para bloquear.

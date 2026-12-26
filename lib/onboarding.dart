@@ -1711,8 +1711,13 @@ class _PortaoAuthState extends State<PortaoAuthVacatio> {
   /// Regra 639: depois da triagem, confere assinatura e teste
   /// antes de liberar o conteudo. Admin e assinante nunca caem
   /// na tela de teste acabado, falha de leitura libera.
-  Future<void> _entrarConferindoAcesso(User user, int geracao) async {
-    final decisao = await conferirAcessoEstudos(user);
+  Future<void> _entrarConferindoAcesso(
+    User user,
+    int geracao, {
+    Future<DecisaoAcessoEstudos>? conferenciaAcesso,
+  }) async {
+    final decisao =
+        await (conferenciaAcesso ?? conferirAcessoEstudos(user));
     if (!_aindaValida(geracao, user.id)) return;
     setState(() => _estado = decisao == DecisaoAcessoEstudos.testeAcabou
         ? _EstadoPortao.testeAcabou
@@ -1835,6 +1840,12 @@ class _PortaoAuthState extends State<PortaoAuthVacatio> {
     final geracao = _conferencia.iniciar(user.id);
     _conferenciaEmAndamento = user.id;
     _userIdConferido = user.id;
+    // Regra 639 sem segurar o login: a conferencia de acesso
+    // roda em paralelo com a da triagem, o pior caso e o maior
+    // dos dois tempos, nunca a soma. Falha libera, igual antes.
+    final conferenciaAcesso = conferirAcessoEstudos(user).catchError(
+      (_) => DecisaoAcessoEstudos.liberado,
+    );
     try {
       final prefs = await SharedPreferences.getInstance();
       if (!_aindaValida(geracao, user.id)) return;
@@ -1845,7 +1856,9 @@ class _PortaoAuthState extends State<PortaoAuthVacatio> {
       final admin = ehEmailAdminVacatio(user.email);
       if (cache || metadados || admin) {
         await _liberarSemTriagem(prefs, user,
-            gravarNaConta: !metadados, geracao: geracao);
+            gravarNaConta: !metadados,
+            geracao: geracao,
+            conferenciaAcesso: conferenciaAcesso);
         return;
       }
       final agora = DateTime.now();
@@ -1878,7 +1891,9 @@ class _PortaoAuthState extends State<PortaoAuthVacatio> {
       );
       if (!precisa) {
         await _liberarSemTriagem(prefs, user,
-            gravarNaConta: true, geracao: geracao);
+            gravarNaConta: true,
+            geracao: geracao,
+            conferenciaAcesso: conferenciaAcesso);
         return;
       }
       final leuTudo = leituras[0].respondeu && leituras[1].respondeu;
@@ -1888,7 +1903,8 @@ class _PortaoAuthState extends State<PortaoAuthVacatio> {
         // login, em vez de repetir a triagem a cada entrada.
         await prefs.remove('just_signed_up');
         if (_aindaValida(geracao, user.id)) {
-          await _entrarConferindoAcesso(user, geracao);
+          await _entrarConferindoAcesso(user, geracao,
+              conferenciaAcesso: conferenciaAcesso);
         }
         return;
       }
@@ -1956,12 +1972,16 @@ class _PortaoAuthState extends State<PortaoAuthVacatio> {
     User user, {
     required bool gravarNaConta,
     required int geracao,
+    Future<DecisaoAcessoEstudos>? conferenciaAcesso,
   }) async {
     if (!_aindaValida(geracao, user.id)) return;
     // Regra 639: confere acesso antes do Inicio, sem mostrar o
-    // conteudo para quem terminou o teste e nao assinou. Gravar
-    // o cache no aparelho roda em segundo plano, sem segurar.
-    unawaited(_entrarConferindoAcesso(user, geracao));
+    // conteudo para quem terminou o teste e nao assinou. A
+    // conferencia ja vem rodando em paralelo desde o inicio do
+    // login. Gravar o cache no aparelho roda em segundo plano,
+    // sem segurar.
+    unawaited(_entrarConferindoAcesso(user, geracao,
+        conferenciaAcesso: conferenciaAcesso));
     unawaited(() async {
       try {
         await Future.wait([

@@ -1150,7 +1150,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: TelaTodasFuncoes()));
     await tester.pump();
     expect(find.text('Todas as funções'), findsOneWidget);
-    expect(find.textContaining('167 rotas do código'), findsOneWidget);
+    expect(find.textContaining('166 rotas do código'), findsOneWidget);
     expect(find.byKey(const Key('catalogo-rotas-preview')), findsOneWidget);
   });
 

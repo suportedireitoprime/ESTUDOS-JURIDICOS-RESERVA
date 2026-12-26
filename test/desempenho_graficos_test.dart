@@ -5,12 +5,24 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:estudos_juridicos_flutter/praticar_padrao_estudos.dart';
 
+// Regra 598: arquivo gigante quebrado em partes da mesma
+// biblioteca, a trava le a biblioteca inteira, nao so o arquivo
+// principal, senao nao enxerga a tela que mora na parte.
+String _lerBiblioteca(String caminho) {
+  final principal = File(caminho).readAsStringSync();
+  final pasta = caminho.substring(0, caminho.lastIndexOf('/'));
+  final partes = RegExp(r"^part '([^']+)';", multiLine: true)
+      .allMatches(principal)
+      .map((m) => File('$pasta/${m.group(1)}').readAsStringSync());
+  return [principal, ...partes].join('\n');
+}
+
 void main() {
   test('regra 561 desempenho graficos nas tres telas sem grade fixa', () {
     final padrao = File('lib/praticar_padrao_estudos.dart').readAsStringSync();
-    final questoes = File('lib/questoes_prime_pagina.dart').readAsStringSync();
-    final flash = File('lib/flashcards_prime_pagina.dart').readAsStringSync();
-    final licoes = File('lib/licoes_estrutura.dart').readAsStringSync();
+    final questoes = _lerBiblioteca('lib/questoes_prime_pagina.dart');
+    final flash = _lerBiblioteca('lib/flashcards_prime_pagina.dart');
+    final licoes = _lerBiblioteca('lib/licoes_estrutura.dart');
     expect(padrao, contains('DesempenhoGraficosEstudos'));
     expect(padrao, contains('_DonutDesempenho'));
     expect(padrao, contains('_AnelDesempenho'));
@@ -73,6 +85,10 @@ void main() {
     await tester.tap(find.byKey(const Key('desempenho-alternancia-graficos')));
     await tester.pumpAndSettle();
     expect(find.text('7 dias'), findsOneWidget);
+    // Em fonte ampliada o chip desce para a linha de baixo e a
+    // lista rola ate ele, toque de verdade, nao toque no vazio.
+    await tester.ensureVisible(find.text('30 dias'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('30 dias'));
     await tester.pump();
     expect(tester.takeException(), isNull);

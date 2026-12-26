@@ -152,8 +152,9 @@ void main() {
       find.byKey(const Key('inicio-audiobooks-carrossel-audiobooks')),
       findsOneWidget,
     );
-    // Notas musicais subindo no fundo vermelho do card.
-    expect(find.byKey(const Key('nota-musical-subindo-0')), findsWidgets);
+    // Notas musicais paradas no fundo vermelho do card, regra
+    // 587: cena pronta sem subir e sem relogio.
+    expect(find.byKey(const Key('nota-musical-parada-0')), findsWidgets);
     // Progresso guardado aparece no card como metade deste
     // audio, nunca como metade da obra de varias horas.
     expect(

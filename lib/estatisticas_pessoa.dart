@@ -1270,10 +1270,18 @@ class _TelaEstatisticasPessoaState extends State<TelaEstatisticasPessoa> {
           Row(children: [
             Expanded(
                 child: Text(rotulo,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                         color: Colors.white, fontWeight: FontWeight.w400))),
-            Text(detalhe,
-                style: const TextStyle(color: _muted, fontSize: 12)),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Text(detalhe,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.right,
+                  style: const TextStyle(color: _muted, fontSize: 12)),
+            ),
           ]),
           const SizedBox(height: 7),
           _barra(fracao),

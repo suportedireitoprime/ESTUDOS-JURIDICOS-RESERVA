@@ -252,7 +252,9 @@ void main() {
       of: find.textContaining('Natureza Juridica', findRichText: true),
       matching: find.byType(SelectableText),
     ));
-    expect(titulo.style?.fontWeight, FontWeight.w800);
+    // Negrito global fora, regra 603: titulo do markdown em
+    // peso normal, destaque pelo tamanho e pelo icone.
+    expect(titulo.style?.fontWeight, FontWeight.w400);
     for (final arquivo in const [
       'lib/chat_juridico.dart',
       'lib/professor.dart',

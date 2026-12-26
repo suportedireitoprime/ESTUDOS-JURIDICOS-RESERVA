@@ -170,8 +170,8 @@ class SecoesInicioVacatio extends StatelessWidget {
           // Questoes vermelho igual ao painel da tela de
           // Questoes, ordem de Wesley em 2026-12-23.
           cores: const [
-            Color(0xFFF43F5E),
-            Color(0xFFE11D48),
+            Color(0xFF9F1239),
+            Color(0xFF9F1239),
             Color(0xFF881337)
           ],
           cena: _CenaInicio.questoes,
@@ -187,9 +187,9 @@ class SecoesInicioVacatio extends StatelessWidget {
           // Flashcards azul igual a tela de Flashcards,
           // ordem de Wesley em 2026-12-23.
           cores: const [
-            Color(0xFF38BDF8),
-            Color(0xFF0EA5E9),
-            Color(0xFF0369A1)
+            Color(0xFF1E40AF),
+            Color(0xFF1E40AF),
+            Color(0xFF1E3A8A)
           ],
           cena: _CenaInicio.flashcards,
           deitado: true,
@@ -206,8 +206,8 @@ class SecoesInicioVacatio extends StatelessWidget {
           texto: 'Prova completa, com tempo e gabarito',
           textoCurto: 'Prova com tempo',
           cores: const [
-            Color(0xFF9D6BFF),
-            Color(0xFF7C3AED),
+            Color(0xFF5B21B6),
+            Color(0xFF5B21B6),
             Color(0xFF4C1D95)
           ],
           cena: _CenaInicio.simulados,
@@ -221,9 +221,9 @@ class SecoesInicioVacatio extends StatelessWidget {
           texto: 'Blocos curtos para avançar todo dia',
           textoCurto: 'Avance todo dia',
           cores: const [
-            Color(0xFF00E676),
-            Color(0xFF00C853),
-            Color(0xFF007A4D)
+            Color(0xFF065F46),
+            Color(0xFF065F46),
+            Color(0xFF064E3B)
           ],
           cena: _CenaInicio.licoes,
           deitado: true,

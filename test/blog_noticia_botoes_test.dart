@@ -170,6 +170,9 @@ void main() {
       find.text('A narração gravada deste artigo ainda está sendo gerada.'),
       findsOneWidget,
     );
+    // Aviso do play sai da fila antes do proximo toque, senao o
+    // aviso do voltar nasce atras dele e nao aparece no pump curto.
+    await tester.pump(const Duration(seconds: 5));
 
     // Voltar na primeira tela avisa em vez de ficar morto.
     await tester.tap(find.byKey(const Key('voltar-tela-blog')));

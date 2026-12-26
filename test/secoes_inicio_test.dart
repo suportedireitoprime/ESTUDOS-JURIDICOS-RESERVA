@@ -370,25 +370,26 @@ void main() {
     expect(secoes, isNot(contains('Caneta dourada pousada')));
     expect(personagens, contains('grifo varrendo a linha'));
     expect(personagens, contains('Uma folha flutuando com grifo'));
-    // Ferramentas: todos os icones se mexendo, ordem de Mason
-    // em 2026-12-19. Cada uma das 9 tem gesto tipico e todos
-    // os cards visiveis recebem o relogio vivo, nao so o do
-    // meio, e o icone pequeno balanca junto.
+    // Ferramentas: cena propria parada na imagem pronta, regra
+    // 584. Cada uma das 8 tem gesto tipico desenhado no quadro
+    // final, sem flutuar nem balancar. Horus e Offline sairam
+    // de Ferramentas na regra 534, sem coruja e sem bandeja.
     final ferramentas =
         File('lib/ferramentas_carrossel.dart').readAsStringSync();
     expect(ferramentas, contains('Jornal do dia se escrevendo'));
     expect(ferramentas, contains('Claquete batendo'));
-    expect(ferramentas, contains('seta baixando para a bandeja'));
-    expect(ferramentas, contains('Coruja viva'));
+    expect(ferramentas, contains('Radar varrendo os aneis'));
+    expect(ferramentas, isNot(contains('seta baixando para a bandeja')));
+    expect(ferramentas, isNot(contains('Coruja viva')));
     expect(ferramentas, contains('Artigo se escrevendo'));
     expect(ferramentas, contains('pagina virando no'));
     expect(ferramentas, contains('pin de local pulando'));
     expect(ferramentas, contains('graos pulando'));
     expect(ferramentas, contains('Desktop so o computador, sem celular'));
     expect(ferramentas, isNot(contains('Pontos viajando do celular')));
-    expect(ferramentas, contains('_podeAnimarIcones'));
+    expect(ferramentas, contains('Regra 584: cena e icone parados'));
     expect(ferramentas, contains('faseIcone'));
-    expect(ferramentas, contains('Icone pequeno tambem se'));
+    expect(ferramentas, contains('sem flutuar nem balancar'));
     expect(ferramentas, isNot(contains('So o card do meio anima')));
     expect(ferramentas, isNot(contains('centro &&')));
   });
@@ -400,23 +401,25 @@ void main() {
     // linhas, cena menor e paleta viva nos 10 cards.
     final secoes = File('lib/secoes_inicio.dart').readAsStringSync();
     final inicio = File('lib/inicio.dart').readAsStringSync();
-    // Cor do meio de cada card do Pratique na paleta atual.
+    // Cor do meio de cada card do Pratique na paleta escura da
+    // regra 606: titulo branco com contraste de 4,5 para 1 ate
+    // no topo clareado do gradiente.
     for (final cor in [
-      '0xFF0077FF',
-      '0xFFF00080',
-      '0xFF7C3AED',
-      '0xFF00C853',
+      '0xFF9F1239',
+      '0xFF1E40AF',
+      '0xFF5B21B6',
+      '0xFF065F46',
     ]) {
       expect(secoes, contains(cor), reason: cor);
     }
-    // Cor do meio dos 6 cards do Aprenda em audio.
+    // Cor do meio dos 5 cards do Aprenda em audio, mesma
+    // paleta escura da regra 606.
     for (final cor in [
-      '0xFF8A2BE2',
-      '0xFFFF7A00',
-      '0xFF00BFA6',
-      '0xFFE61942',
-      '0xFF2563EB',
-      '0xFF65A30D',
+      '0xFF5B21B6',
+      '0xFF9A3412',
+      '0xFF134E4A',
+      '0xFF9F1239',
+      '0xFF1E40AF',
     ]) {
       expect(inicio, contains(cor), reason: cor);
     }
@@ -428,7 +431,7 @@ void main() {
     expect(inicio, contains('static const alturaCardCelular = 184.0'));
     expect(inicio, contains('static const alturaCardTelaLarga = 192.0'));
     expect(inicio, contains('fontSize: 9'));
-    expect(inicio, contains('Text(texto.toUpperCase()'));
+    expect(secoes, contains('(textoCurto ?? texto)'));
     // Titulo Aprenda inteiro sem cortar, regra 499:
     // Barlow estreita em FittedBox scaleDown.
     expect(inicio, contains('fit: BoxFit.scaleDown'));
@@ -456,7 +459,7 @@ void main() {
     expect(inicio, contains('margemEsquerda: margem'));
     final audiobooks =
         File('lib/audiobooks_secao_inicio.dart').readAsStringSync();
-    expect(audiobooks, contains('Offset(-widget.margem, 0)'));
+    expect(audiobooks, contains('box.maxWidth + widget.margem * 2'));
     // Abertura com card centralizado e zoom nos 4 carrosseis,
     // ordem de Mason em 2026-12-23: Pratique e Aprenda pelo
     // motor unico, Ferramentas com padEnds verdadeiro e
@@ -487,9 +490,9 @@ void main() {
     // reflexo no chao, cena encostada na base e na direita,
     // grade com respiro de 8 para um card encostar no outro.
     expect(secoes, isNot(contains('reflexo no chao')));
-    expect(secoes, contains('const respiro = 8.0'));
+    expect(secoes, contains('respiro: respiroCardFerramentasEstudos'));
     expect(secoes, contains('math.min(104.0, boxCard.maxWidth * .44)'));
-    expect(inicio, contains('math.min(124.0, box.maxWidth * 0.92)'));
+    expect(inicio, contains('math.min(118.0, box.maxWidth * 0.70)'));
     // Print de Mason em 2026-12-21: descricao cortando no
     // Pratique e no Para agora e titulo cortando no
     // audiobook. Causa: Flexible dividindo o resto da
@@ -504,13 +507,15 @@ void main() {
     expect(secoes, isNot(contains('Flexible(')));
     expect(audiobooks2, contains('alignment: Alignment.topLeft'));
     expect(audiobooks2, isNot(contains('0xFF2A0710')));
+    // Resumos na mesma paleta escura da regra 606, sem cor
+    // clara atras do titulo branco.
     for (final cor in [
-      '0xFFFF3355',
-      '0xFF00B8D9',
-      '0xFF00C2FF',
-      '0xFFFF9500',
+      '0xFF065F46',
+      '0xFF78350F',
+      '0xFF9D174D',
+      '0xFF365314',
     ]) {
-      expect(secoes, contains(cor), reason: cor);
+      expect(inicio, contains(cor), reason: cor);
     }
     expect(audiobooks2, contains('0xFF00E5C3'));
     expect(secoes, contains('alpha: .34'));
@@ -658,15 +663,16 @@ void main() {
       ),
     );
     await tester.pump();
+    // Semente 251 no catalogo atual de 8 ferramentas: Boletins
+    // nasce no centro com zoom 1.05 sobre a base 128 por 106.
+    // O Pratique nao tem escala. Desfazendo a escala do centro,
+    // os dois medem a mesma coisa.
     final ferramenta =
-        tester.getRect(find.byKey(const Key('ferramenta-card-dicionario')));
+        tester.getRect(find.byKey(const Key('ferramenta-card-boletins')));
     final pratique =
         tester.getRect(find.byKey(const Key('inicio-questoes')));
-    // O primeiro card de Ferramentas e lateral, escala 0.95
-    // sobre a base 128 por 106. O Pratique nao tem escala.
-    // Desfazendo a escala, os dois medem a mesma coisa.
-    expect(ferramenta.width / .95, closeTo(pratique.width, .01));
-    expect(ferramenta.height / .95, closeTo(pratique.height, .01));
+    expect(ferramenta.width / 1.05, closeTo(pratique.width, .01));
+    expect(ferramenta.height / 1.05, closeTo(pratique.height, .01));
     expect(pratique.width, 128);
     expect(pratique.height, 106);
     expect(tester.takeException(), isNull);

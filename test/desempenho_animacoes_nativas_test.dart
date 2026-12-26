@@ -63,9 +63,14 @@ void main() {
     // TickerMode e MediaQuery nesse callback, fora de build e
     // didChangeDependencies. Cache lido em didChangeDependencies
     // e callback so usa campo, igual cenas ja corrigidas.
+    // Regra 628: secoes do Inicio nao tem mais callback de
+    // visibilidade proprio, a trava prova a ausencia em vez de
+    // exigir um sincronizador que nao existe mais.
+    final secoes = File('lib/secoes_inicio.dart').readAsStringSync();
+    expect(secoes, isNot(contains('_sincronizar')));
+    expect(secoes, isNot(contains('SomenteVisivel')));
     for (final caminho in [
       'lib/design_vacatio.dart',
-      'lib/secoes_inicio.dart',
       'lib/biblioteca.dart',
       'lib/boletins.dart',
       'lib/busca_buraco_negro.dart',

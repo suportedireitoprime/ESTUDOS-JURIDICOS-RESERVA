@@ -37,6 +37,7 @@ const _roxo = Color(0xFFE61942);
 /// filosofo, nao vermelho. So o brilho do painel muda, o
 /// vermelho principal do Blog continua no resto da tela.
 const _roxoPainelBlog = Color(0xFFA855F7);
+const _roxoEscuroBlog = Color(0xFF4C1D95);
 const _violetaClaro = Color(0xFFFF8FA3);
 const _principal = Color(0xFFE61942);
 const _fundo = Color(0xFF181819);
@@ -365,7 +366,7 @@ Widget imagemPostBlog(String imagem, {int? cacheWidth}) {
     cacheWidth: cacheWidth,
     fit: BoxFit.cover,
     erro: Container(
-      color: const Color(0xFF7F1D1D),
+      color: _roxoEscuroBlog,
       alignment: Alignment.center,
       child: const Icon(
         Icons.broken_image_outlined,
@@ -2470,7 +2471,7 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
                                 style: TextStyle(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w400,
-                                  color: Color(0xFF7F1D1D),
+                                  color: _roxoEscuroBlog,
                                 ),
                               ),
                             ),
@@ -2832,7 +2833,7 @@ class _FioInvestigacaoPainter extends CustomPainter {
     final vermelho = const Color(0xFFB91C1C);
     // Grade de quadro de investigacao e carimbo de processo,
     // bem atras do texto, preenchendo a tela sem poluir.
-    final grade = Paint()..color = const Color(0xFF7F1D1D).withValues(alpha: .045);
+    final grade = Paint()..color = _roxoEscuroBlog.withValues(alpha: .045);
     for (var x = 34.0; x < size.width; x += 34) {
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), grade);
     }
@@ -3596,7 +3597,7 @@ class _MarkdownArtigoBlogState extends State<MarkdownArtigoBlog> {
                           color: Colors.white.withValues(alpha: .72),
                           border: Border.all(color: const Color(0xFFB91C1C).withValues(alpha: .55)),
                           borderRadius: BorderRadius.circular(20),
-                          boxShadow: [BoxShadow(color: const Color(0xFF7F1D1D).withValues(alpha: .18), blurRadius: 18, offset: const Offset(0, 8))],
+                          boxShadow: [BoxShadow(color: _roxoEscuroBlog.withValues(alpha: .18), blurRadius: 18, offset: const Offset(0, 8))],
                         )
                       : null,
                   child: ClipRRect(
@@ -3676,7 +3677,7 @@ class _MarkdownArtigoBlogState extends State<MarkdownArtigoBlog> {
                 border: TableBorder.all(color: _roxo.withValues(alpha: .35)),
                 children: [
                   TableRow(
-                    decoration: BoxDecoration(color: widget.temaCaso ? const Color(0xFF7F1D1D) : const Color(0xFF3B1D73)),
+                    decoration: BoxDecoration(color: widget.temaCaso ? _roxoEscuroBlog : const Color(0xFF3B1D73)),
                     children: [
                       for (final c in cabecalho)
                         Padding(

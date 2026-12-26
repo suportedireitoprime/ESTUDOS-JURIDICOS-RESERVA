@@ -142,7 +142,8 @@ class CardDesempenhoInicio extends StatelessWidget {
                         fontSize: 16,
                         fontWeight: FontWeight.w400)),
               ),
-              Container(
+              Flexible(
+                child: Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                 decoration: BoxDecoration(
@@ -151,11 +152,17 @@ class CardDesempenhoInicio extends StatelessWidget {
                   border: Border.all(
                       color: _principalDesempenho.withValues(alpha: .35)),
                 ),
-                child: Text('$pontos pts',
-                    style: TextStyle(
-                        color: Color(0xFFFF8FA8),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w400)),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text('$pontos pts',
+                      maxLines: 1,
+                      softWrap: false,
+                      style: TextStyle(
+                          color: Color(0xFFFF8FA8),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w400)),
+                ),
+                ),
               ),
             ]),
             const SizedBox(height: 4),
@@ -221,8 +228,11 @@ class CardDesempenhoInicio extends StatelessWidget {
                 ),
               )),
               icon: const Icon(Icons.insights_outlined, size: 17),
-              label: const Text('Ver desempenho',
-                  maxLines: 1, overflow: TextOverflow.ellipsis),
+              label: const FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text('Ver desempenho',
+                    maxLines: 1, softWrap: false),
+              ),
               style: OutlinedButton.styleFrom(
                 // Sem isto o tema impoe largura infinita ao botao.
                 minimumSize: const Size(0, 44),
@@ -612,11 +622,19 @@ class _TelaDesempenhoInicioState extends State<TelaDesempenhoInicio> {
           Row(children: [
             Expanded(
                 child: Text(rotulo,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                         color: Colors.white, fontWeight: FontWeight.w400))),
-            Text(detalhe,
-                style:
-                    const TextStyle(color: _mutedDesempenho, fontSize: 12)),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Text(detalhe,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.right,
+                  style: const TextStyle(
+                      color: _mutedDesempenho, fontSize: 12)),
+            ),
           ]),
           const SizedBox(height: 7),
           LinearProgressIndicator(

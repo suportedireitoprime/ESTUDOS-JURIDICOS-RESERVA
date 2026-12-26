@@ -43,7 +43,19 @@ void main() {
     expect(grupos.first.indices, [0, 1]);
     expect(grupos[1].nome, 'Capítulo II');
     expect(grupos[2].nome, 'Etapas 4 a 13');
-    expect(grupos.last.indices.length, 10);
+    // Blocos de 10 e o resto no fim: 22 sem capitulo viram
+    // 10, 10 e 2, nenhuma etapa some nem duplica, regra 637
+    // so trocou a folha pelo menu de alternancia.
+    expect(grupos.map((g) => g.indices.length).toList(), [2, 1, 10, 10, 2]);
+    expect(grupos.map((g) => g.nome).toList(), [
+      'Capítulo I',
+      'Capítulo II',
+      'Etapas 4 a 13',
+      'Etapas 14 a 23',
+      'Etapas 24 a 25',
+    ]);
+    expect(grupos.expand((g) => g.indices).toList(),
+        List.generate(25, (i) => i));
   });
 
   test('regra 576 consulta leve, folha 90 e carregando honesto', () {
