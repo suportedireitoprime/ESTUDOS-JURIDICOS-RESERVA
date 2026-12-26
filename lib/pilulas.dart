@@ -34,6 +34,7 @@ import 'constituicoes_antigas.dart';
 import 'conteudo_remoto.dart';
 import 'design_vacatio.dart'
     show
+        BuscaListaAudioEstudos,
         EsqueletoListaAudioEstudos,
         ExplorarCatalogoVacatio,
         GradeCodigosAudioEstudos,
