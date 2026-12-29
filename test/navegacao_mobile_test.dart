@@ -613,15 +613,8 @@ void main() {
         scrollable: find.byType(Scrollable).first);
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('APRENDA EM ÁUDIO'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('FERRAMENTAS'), 300,
-        scrollable: find.byType(Scrollable).first);
-    await tester.pump(const Duration(milliseconds: 400));
-    // Ferramentas abre em ordem aleatoria a cada abertura,
-    // ordem de Mason em 2026-12-21: so tres cards nascem na
-    // tela, entao Dicionario e Radar se conferem no catalogo
-    // unico que o carrossel consome, nao no texto visivel.
-    // Horus e Offline fora de Ferramentas, regra 534.
-    expect(find.byType(FerramentasVacatio), findsOneWidget);
+    expect(find.text('FERRAMENTAS'), findsNothing); // regra 665
+    expect(find.byType(FerramentasVacatio), findsNothing);
     final rotulosFerramentas =
         catalogoFerramentas.map((f) => f.labelCurto).toList();
     expect(rotulosFerramentas, contains('Dicionário'));
@@ -630,16 +623,6 @@ void main() {
     expect(rotulosFerramentas, isNot(contains('Offline')));
     expect(rotulosFerramentas, isNot(contains('Professor')));
     expect(rotulosFerramentas, isNot(contains('Biblioteca')));
-    expect(
-        find.descendant(
-            of: find.byType(FerramentasVacatio),
-            matching: find.text('Professor')),
-        findsNothing);
-    expect(
-        find.descendant(
-            of: find.byType(FerramentasVacatio),
-            matching: find.text('Biblioteca')),
-        findsNothing);
     await tester.scrollUntilVisible(find.text('AUDIOBOOKS'), 300,
         scrollable: find.byType(Scrollable).first);
     await tester.pump(const Duration(milliseconds: 400));

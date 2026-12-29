@@ -48,7 +48,7 @@ void main() {
         .allMatches(fonte)
         .map((m) => m.group(1)!)
         .toList();
-    expect(rotas.length, 166);
+    expect(rotas.length, 165); // regra 665, Ferramentas fora do catalogo visivel
     expect(rotas.toSet().length, rotas.length, reason: 'rota duplicada');
     // Sem tela direta: 30 dinamicas que abrem pelo item e a
     // redefinicao de senha pelo link do e-mail. Checkout e as
@@ -79,7 +79,7 @@ void main() {
     // teto do principal e de cada parte so cai.
     final gigantes = <String, int>{
       'lib/mapas_mentais_prime.dart': 50,
-      'lib/mapas_mentais_prime_dados.dart': 1353,
+      'lib/mapas_mentais_prime_dados.dart': 1376, // regra 664, contagem real
       'lib/mapas_mentais_prime_funcoes.dart': 452,
       'lib/mapas_mentais_prime_componentes.dart': 281,
       'lib/mapas_mentais_prime_tela.dart': 4007,

@@ -59,7 +59,7 @@ void main() {
         for (final item in grupo.$2) item.id,
     ];
     expect(idsDesktop, contains('offline'));
-    expect(idsDesktop, contains('ferramentas'));
+    expect(idsDesktop, isNot(contains('ferramentas'))); // regra 665
     final rotuloOffline = [
       for (final grupo in gruposMenuDesktopVacatio)
         for (final item in grupo.$2)

@@ -448,7 +448,7 @@ void main() {
     expect(find.text('FLASHCARDS'), findsOneWidget);
     expect(find.text('REVISADOS'), findsOneWidget);
     expect(find.text('BANCO TOTAL'), findsOneWidget);
-    expect(find.text('42.485'), findsOneWidget); // reserva sem chave
+    expect(find.text('411.079'), findsOneWidget); // regra 663, banco total real
     // Sem revisados ainda o botao da area e Estudar, Continuar
     // so depois de revisar algum card.
     expect(find.text('Estudar'), findsWidgets);

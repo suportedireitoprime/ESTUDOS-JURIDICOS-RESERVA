@@ -10,7 +10,7 @@ void main() {
     expect(s, contains('TelaSimuladosCargo'));
     expect(s, contains('SIMULADOS POR CARGO'));
     expect(s, contains('.range(pg * 500, pg * 500 + 499)'));
-    expect(s, isNot(contains('CountOption.exact')));
+    expect(s, contains('CountOption.exact')); // regra 664, contagem exata separada
     expect(s, isNot(contains(".from('simulado_exams')")));
     // Regra 505: so provas reais, sem Conceituais.
     expect(s, contains('ehSimuladoReal'));

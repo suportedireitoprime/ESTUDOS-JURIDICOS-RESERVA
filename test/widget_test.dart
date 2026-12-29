@@ -979,82 +979,9 @@ void main() {
         find.descendant(
             of: find.byType(TelaVadeMecum), matching: find.text('FERRAMENTAS')),
         findsNothing);
-    // Ferramentas continua no Inicio, com o mesmo carrossel.
-    await tester.tap(find.byKey(const Key('rodape-início')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 600));
-    await tester.pump();
-    final scrollInicio = find
-        .descendant(
-            of: find.byType(TelaLeis),
-            matching: find.byWidgetPredicate((w) =>
-                w is Scrollable && w.axisDirection == AxisDirection.down))
-        .first;
-    await tester.scrollUntilVisible(find.text('FERRAMENTAS'), 300,
-        scrollable: scrollInicio);
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.byType(FerramentasVacatio), findsOneWidget);
-    // Ferramentas nao repete rodape nem Aprenda do seu jeito:
-    // Radar Juridico vive no carrossel, Horus, Offline,
-    // Audioaulas, Biblioteca e Chat Juridico nao, regra 534.
-    // Fora da tela o PageView nao constroi, entao rola o
-    // carrossel ate o Radar aparecer.
-    final carrosselFerramentas = find
-        .descendant(
-            of: find.byType(FerramentasVacatio), matching: find.byType(PageView))
-        .first;
-    expect(
-        find.descendant(
-            of: carrosselFerramentas, matching: find.text('Audioaulas')),
-        findsNothing);
-    expect(
-        find.descendant(
-            of: carrosselFerramentas, matching: find.text('Biblioteca')),
-        findsNothing);
-    await Scrollable.ensureVisible(tester.element(carrosselFerramentas),
-        alignment: 0.5);
-    await tester.pump();
-    await tester.scrollUntilVisible(
-        find.descendant(
-            of: carrosselFerramentas, matching: find.text('Radar Jurídico')),
-        200,
-        scrollable: find
-            .descendant(
-                of: carrosselFerramentas, matching: find.byType(Scrollable))
-            .first);
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('Radar Jurídico'), findsWidgets);
-    expect(
-        find.descendant(
-            of: carrosselFerramentas, matching: find.text('Horus')),
-        findsNothing,
-        reason: 'Horus fora do carrossel de Ferramentas, regra 534');
-    expect(
-        find.descendant(
-            of: carrosselFerramentas, matching: find.text('Offline')),
-        findsNothing,
-        reason: 'Offline fora do carrossel, mora no menu lateral');
-    expect(
-        find.descendant(
-            of: carrosselFerramentas, matching: find.text('Chat Jurídico')),
-        findsNothing,
-        reason: 'Chat Juridico fora do carrossel de Ferramentas');
-    await Scrollable.ensureVisible(tester.element(carrosselFerramentas),
-        alignment: 0.5);
-    await tester.pump();
-    // Ultimo card do carrossel no celular e o Desktop, que
-    // some so na tela larga: rolar ate ele prova o fim.
-    await tester.scrollUntilVisible(
-        find.descendant(
-            of: carrosselFerramentas, matching: find.text('Desktop')),
-        200,
-        scrollable: find
-            .descendant(
-                of: carrosselFerramentas, matching: find.byType(Scrollable))
-            .first);
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('Desktop'), findsWidgets);
-    tester.state<ScrollableState>(scrollInicio).position.jumpTo(0);
+    // Regra 665: Ferramentas escondida do Inicio.
+    expect(find.text('FERRAMENTAS'), findsNothing);
+    expect(find.byType(FerramentasVacatio), findsNothing);
     await tester.pump();
     // Dia a Dia saiu do Inicio: CP se abre pelo Vade Mecum.
     expect(find.text('DIA A DIA'), findsNothing);
@@ -1153,11 +1080,11 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: TelaTodasFuncoes()));
     await tester.pump();
     expect(find.text('Todas as funções'), findsOneWidget);
-    expect(find.textContaining('166 rotas do código'), findsOneWidget);
+    expect(find.textContaining('165 rotas do código'), findsOneWidget);
     expect(find.byKey(const Key('catalogo-rotas-preview')), findsOneWidget);
   });
 
-  testWidgets('etapa 8 chat em Ferramentas sem painel e tematica abre filmes',
+  testWidgets('etapa 8 chat sem painel e filmes abre direto regra 665',
       (tester) async {
     // Galaxy: 1080px fisicos com DPR 2.625 = 411px logicos, celular.
     // Sem o DPR a largura logica vira desktop e entra o menu lateral.
@@ -1186,78 +1113,10 @@ void main() {
     await tester.pump();
     expect(find.byKey(const Key('chat-juridico-enviar')), findsOneWidget);
     expect(find.byKey(const Key('chat-juridico-microfone')), findsNothing);
-    // Tematica abre Filmes Juridicos pela entrada de Ferramentas
-    // no Inicio. Pilulas saiu do carrossel e o Vade Mecum nao
-    // repete o carrossel.
-    FocusManager.instance.primaryFocus?.unfocus();
+    // Regra 665: Ferramentas escondida, Filmes abre direto.
+    expect(find.text('FERRAMENTAS'), findsNothing);
+    await tester.pumpWidget(const MaterialApp(home: TelaFilmesJuridicos()));
     await tester.pump();
-    await tester.pumpWidget(const VacatioApp());
-    await tester.pump(const Duration(milliseconds: 2400));
-    await tester.pump(const Duration(milliseconds: 600));
-    expect(find.byType(TelaLeis), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('FERRAMENTAS'), 300,
-        scrollable: find
-            .descendant(
-                of: find.byType(TelaLeis), matching: find.byType(Scrollable))
-            .first);
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.byKey(const Key('ferramenta-card-pilulas')), findsNothing);
-    // Carrossel infinito duplica os cards: toca no Tematica que esta
-    // visivel na tela, nao no primeiro da arvore. Recaptura depois da
-    // rolagem, porque o carrossel reconstroi os cards e o finder por
-    // widget antigo deixa de existir.
-    final larguraTela =
-        tester.view.physicalSize.width / tester.view.devicePixelRatio;
-    final alturaTela =
-        tester.view.physicalSize.height / tester.view.devicePixelRatio;
-    // Copias repetidas tem sufixo -copia-N: a base pode nem
-    // estar montada. Vale qualquer copia do Tematica.
-    Finder cardsTematica() => find.byWidgetPredicate((w) {
-          final chave = w.key;
-          return chave is ValueKey<String> &&
-              (chave.value == 'ferramenta-card-tematica' ||
-                  chave.value.startsWith('ferramenta-card-tematica-copia-'));
-        });
-    Finder? tematicaNaTela() {
-      for (final elemento in cardsTematica().evaluate()) {
-        final chave = (elemento.widget.key! as ValueKey<String>).value;
-        final centro = tester.getCenter(find.byKey(Key(chave)));
-        if (centro.dx > 0 &&
-            centro.dx < larguraTela &&
-            centro.dy > 0 &&
-            centro.dy < alturaTela - 120) {
-          return find.byKey(Key(chave));
-        }
-      }
-      return null;
-    }
-
-    final carrosselFerramentas = find.byType(FerramentasVacatio).first;
-    final rolagemCarrossel = find
-        .descendant(
-            of: carrosselFerramentas, matching: find.byType(Scrollable))
-        .first;
-    for (var i = 0; i < 30 && tematicaNaTela() == null; i++) {
-      await tester.drag(rolagemCarrossel, const Offset(-220, 0));
-      await tester.pump(const Duration(milliseconds: 400));
-    }
-    expect(cardsTematica(), findsWidgets);
-    expect(tematicaNaTela(), isNotNull);
-    final tematicaVisivel = tematicaNaTela()!;
-    // Toque no centro do card: o texto em si fica sob IgnorePointer
-    // do carrossel e o tap direto so gera aviso de hit test.
-    tester.widget<InkWell>(tematicaVisivel).onTap!();
-    await tester.pump(const Duration(milliseconds: 500));
-    await tester.pump(const Duration(milliseconds: 500));
-    // Filmes e rota deferred: esperar a carga no relogio
-    // real intercalado com quadro, com teto.
-    for (var i = 0;
-        i < 240 && find.byType(TelaFilmesJuridicos).evaluate().isEmpty;
-        i++) {
-      await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 100)));
-      await tester.pump(const Duration(milliseconds: 50));
-    }
     expect(find.byType(TelaFilmesJuridicos), findsOneWidget);
     expect(find.textContaining('Filmes'), findsWidgets);
     // Filmes Juridicos substitui a Tematica antiga
