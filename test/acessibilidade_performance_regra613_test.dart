@@ -77,6 +77,11 @@ void main() {
     final remoto = File('lib/conteudo_remoto.dart').readAsStringSync();
     expect(remoto.contains('future: _futuro'), isTrue);
     final sumulas = File('lib/sumulas_audio.dart').readAsStringSync();
-    expect(sumulas.contains('future: futuro'), isTrue);
+    // Regra 659: sumulas carrega no initState guardado, sem FutureBuilder
+    // criando futuro novo a cada build.
+    expect(sumulas.contains('unawaited(_carregarProgressoEstrutura())'),
+        isTrue);
+    expect(sumulas.contains('unawaited(_carregarProgressoLista())'), isTrue);
+    expect(sumulas.contains('future:'), isFalse);
   });
 }

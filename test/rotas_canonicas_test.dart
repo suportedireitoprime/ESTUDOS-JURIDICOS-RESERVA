@@ -73,8 +73,8 @@ void main() {
     }
     expect(repeat, lessThanOrEqualTo(31));
     expect(shrinkWrap, lessThanOrEqualTo(45));
-    // Base nova das regras 640 a 657, motion e resumos Lei Seca.
-    expect(vacatio, lessThanOrEqualTo(4247));
+    // Base nova das regras 658 a 661, sumulas audio e parcelamento.
+    expect(vacatio, lessThanOrEqualTo(4256));
     // Regra 598: gigantes quebrados em partes da mesma biblioteca,
     // teto do principal e de cada parte so cai.
     final gigantes = <String, int>{
