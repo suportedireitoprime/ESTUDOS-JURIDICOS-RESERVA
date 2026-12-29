@@ -485,6 +485,10 @@ void main() {
       expect(decorados, findsOneWidget); // atalho cinza claro diferenciado do fundo
     }
     // Trilhas e acao dos decks de categoria, nao atalho do topo.
+    await tester.dragUntilVisible(find.text('Trilhas'),
+        find.byKey(const Key('flashcards-lista-principal')),
+        const Offset(0, -300));
+    await tester.pump(const Duration(milliseconds: 350));
     expect(find.text('Trilhas'), findsWidgets);
     expect(find.text('Cargos'), findsNothing);
     expect(find.text('Desafios'), findsNothing);

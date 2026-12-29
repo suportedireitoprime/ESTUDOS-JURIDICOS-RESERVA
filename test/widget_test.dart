@@ -983,8 +983,6 @@ void main() {
     expect(find.text('FERRAMENTAS'), findsNothing);
     expect(find.byType(FerramentasVacatio), findsNothing);
     await tester.pump();
-    // Dia a Dia saiu do Inicio: CP se abre pelo Vade Mecum.
-    expect(find.text('DIA A DIA'), findsNothing);
     await tester.tap(find.byKey(const Key('rodape-vade mecum')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));

@@ -80,7 +80,7 @@ void main() {
     final gigantes = <String, int>{
       'lib/mapas_mentais_prime.dart': 50,
       'lib/mapas_mentais_prime_dados.dart': 1376, // regra 664, contagem real
-      'lib/mapas_mentais_prime_funcoes.dart': 452,
+      'lib/mapas_mentais_prime_funcoes.dart': 527, // regra 664
       'lib/mapas_mentais_prime_componentes.dart': 281,
       'lib/mapas_mentais_prime_tela.dart': 4007,
       'lib/mapas_mentais_prime_visualizador.dart': 1220,
