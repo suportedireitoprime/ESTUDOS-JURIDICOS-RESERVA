@@ -245,9 +245,20 @@ class _TelaFavoritosArtigosState extends State<TelaFavoritosArtigos> {
                       icon: const Icon(Icons.star_border),
                       tooltip: 'Remover favorito',
                       onPressed: () async {
-                        final v = await Favoritos.alternar(
-                            '${lei.nome}-${artigo.numero}');
-                        if (mounted) setState(() => _favoritos = v);
+                        // Regra 660, otimista: some da lista no
+                        // toque, salvar vem depois, erro volta.
+                        final antes = _favoritos;
+                        final id = '${lei.nome}-${artigo.numero}';
+                        setState(
+                            () => _favoritos = {...antes}..remove(id));
+                        try {
+                          final v = await Favoritos.alternar(id);
+                          if (mounted) setState(() => _favoritos = v);
+                        } catch (_) {
+                          if (mounted) {
+                            setState(() => _favoritos = antes);
+                          }
+                        }
                       },
                     ),
                     onTap: () => abrirArtigoFolhaVacatio(

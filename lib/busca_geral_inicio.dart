@@ -11,6 +11,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'tema_estudos.dart';
+import 'velocidade_percebida_estudos.dart';
 import 'biblioteca_modelo.dart';
 import 'modelos_lei.dart';
 
@@ -1062,9 +1063,27 @@ class _TelaBuscaGeralInicioState extends State<TelaBuscaGeralInicio> {
               child: termo.length < 2
                   ? _estadoInicial()
                   : _buscando && _resultados.isEmpty
-                      ? const Center(
-                          child: CircularProgressIndicator(
-                              color: corPrincipal))
+                      ? ListView(
+                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                          children: const [
+                            // Regra 660: etapas e esqueleto no lugar
+                            // da rodinha sozinha em tela vazia.
+                            ProgressoEtapasEstudos(
+                              etapas: [
+                                'Procurando nas leis e artigos',
+                                'Procurando em aulas e resumos',
+                                'Organizando os resultados',
+                              ],
+                              etapaAtual: 0,
+                              detalhe:
+                                  'Os resultados entram aqui conforme são achados.',
+                              prazoTexto:
+                                  'Costuma levar poucos segundos.',
+                            ),
+                            SizedBox(height: 16),
+                            EsqueletoListaEstudos(linhas: 4),
+                          ],
+                        )
                       : _resultados.isEmpty
                           ? _semResultado()
                           : ListView(
@@ -1072,10 +1091,21 @@ class _TelaBuscaGeralInicioState extends State<TelaBuscaGeralInicio> {
                                   const EdgeInsets.fromLTRB(16, 16, 16, 32),
                               children: [
                                 if (_buscando)
-                                  const Padding(
-                                    padding: EdgeInsets.only(bottom: 14),
-                                    child: LinearProgressIndicator(
-                                        color: corPrincipal),
+                                  Padding(
+                                    padding:
+                                        const EdgeInsets.only(bottom: 14),
+                                    child: ProgressoEtapasEstudos(
+                                      etapas: const [
+                                        'Procurando nas leis e artigos',
+                                        'Procurando em aulas e resumos',
+                                        'Organizando os resultados',
+                                      ],
+                                      etapaAtual: 1,
+                                      detalhe:
+                                          '${_resultados.length} resultado${_resultados.length == 1 ? '' : 's'} já achado${_resultados.length == 1 ? '' : 's'}, procurando o resto.',
+                                      prazoTexto:
+                                          'Costuma levar poucos segundos.',
+                                    ),
                                   ),
                                 Text(
                                   '${_resultados.length} resultado${_resultados.length == 1 ? '' : 's'} para "${_busca.trim()}"',

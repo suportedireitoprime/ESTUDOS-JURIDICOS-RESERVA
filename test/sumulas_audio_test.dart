@@ -156,9 +156,10 @@ void main() {
       contains("'áudio em produção'"),
     );
     final sumulas = File('lib/sumulas_audio.dart').readAsStringSync();
+    final detalhe = sumulas.substring(sumulas.indexOf('_abrirDetalhe'));
     expect(
-      sumulas.indexOf('Text(item.ramo,'),
-      lessThan(sumulas.indexOf('Text(item.enunciado,')),
+      detalhe.indexOf('item.ramo'),
+      lessThan(detalhe.indexOf('item.enunciado')),
     );
   });
 
@@ -180,8 +181,7 @@ void main() {
 
   testWidgets('categoria com barra de progresso da conta', (tester) async {
     SharedPreferences.setMockInitialValues({
-      'estruturas_progresso_sumulas':
-          '{"STF-vinculante-14":{"percentual":100,"concluida":true,"favorito":true,"aberturas":2}}',
+      'estruturas_progresso_sumulas': '{"STF-vinculante-14":{"percentual":100,"concluida":true,"favorito":true,"aberturas":2}}',
     });
     await tester.pumpWidget(const MaterialApp(home: TelaSumulasAudioEstudos()));
     await tester.pump(const Duration(milliseconds: 200));
@@ -190,9 +190,10 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('1 de 64 concluídas'), findsOneWidget);
+    // Regra 659: capa sem botao de lista, clique abre tela toda.
     expect(
       find.byKey(const Key('sumulas-audio-lista-vinculantes')),
-      findsOneWidget,
+      findsNothing,
     );
   });
 
@@ -201,9 +202,15 @@ void main() {
     // Nunca afirmar o catalogo inteiro com audio no piloto.
     expect(sumulas, isNot(contains('2.030 súmulas com audioaula')));
     expect(sumulas, contains('_contarSumulasComAudio'));
-    expect(sumulas, contains('FolhaEstruturaEstudos'));
-    expect(sumulas, contains("ServicoEstruturaProgressoEstudos.ler('sumulas')"));
-    expect(sumulas, contains("ServicoEstruturaProgressoEstudos.emAlta('sumulas')"));
+    expect(sumulas, isNot(contains('FolhaEstruturaEstudos')));
+    expect(
+      sumulas,
+      contains("ServicoEstruturaProgressoEstudos.ler('sumulas')"),
+    );
+    expect(
+      sumulas,
+      contains("ServicoEstruturaProgressoEstudos.emAlta('sumulas')"),
+    );
     // Chave com tribunal: mesmo numero em STF e STJ nao colide.
     expect(sumulas, contains(r"'$tribunal-$tipo-"));
     expect(sumulas, contains('idFavoritoAntigo'));

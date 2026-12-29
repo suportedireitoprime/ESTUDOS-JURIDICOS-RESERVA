@@ -31,10 +31,21 @@ const _fundo = corFundo;
 const _card = corCard;
 const _muted = corMutedTexto;
 
-class TelaFerramentasVacatio extends StatelessWidget {
+class TelaFerramentasVacatio extends StatefulWidget {
   const TelaFerramentasVacatio({super.key, required this.abrirBiblioteca, this.onVoltar});
   final Widget Function(BuildContext) abrirBiblioteca;
   final VoidCallback? onVoltar;
+
+  @override
+  State<TelaFerramentasVacatio> createState() =>
+      _TelaFerramentasVacatioState();
+}
+
+class _TelaFerramentasVacatioState
+    extends State<TelaFerramentasVacatio> {
+  // Regra 660, mostrar aos poucos: destaques na tela e o resto
+  // atras do botao Mais, expansivel no mesmo lugar.
+  bool _maisAberto = false;
 
   @override
   Widget build(BuildContext context) {
@@ -69,7 +80,7 @@ const destaqueIds = ['dicionario', 'noticias', 'boletins', 'radar-juridico'];
           subtitulo: 'Recursos para potencializar seus estudos, tudo num lugar só.',
           cor: const Color(0xFF0F766E),
           icone: Icons.build_outlined,
-          onVoltar: onVoltar,
+          onVoltar: widget.onVoltar,
         ),
         Center(
           child: ConstrainedBox(
@@ -87,7 +98,41 @@ const destaqueIds = ['dicionario', 'noticias', 'boletins', 'radar-juridico'];
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 _secao(context, 'Destaques', destaques),
                 const SizedBox(height: 24),
-                _secao(context, 'Mais ferramentas', mais),
+                if (!_maisAberto)
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      key: const Key('ferramentas-mais-botao'),
+                      onPressed: () =>
+                          setState(() => _maisAberto = true),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(48, 52),
+                        foregroundColor: Colors.white,
+                        side: const BorderSide(
+                            color: Color(0xFF444852)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      icon: const Icon(Icons.expand_more),
+                      label: Text(
+                          'Mais ferramentas (${mais.length})'),
+                    ),
+                  )
+                else ...[
+                  _secao(context, 'Mais ferramentas', mais),
+                  const SizedBox(height: 12),
+                  TextButton.icon(
+                    key: const Key('ferramentas-menos-botao'),
+                    onPressed: () =>
+                        setState(() => _maisAberto = false),
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(48, 48),
+                    ),
+                    icon: const Icon(Icons.expand_less),
+                    label: const Text('Mostrar menos'),
+                  ),
+                ],
               ]),
             ),
           ),

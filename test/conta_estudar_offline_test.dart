@@ -55,8 +55,9 @@ void main() {
 
   group('planos reais', () {
     test('tres ofertas com precos publicos unicos', () {
-      // Mensal, Anual e Vitalicio. Anual recorrente sem parcelar,
-      // vitalicio pagamento unico sem renovacao. O teste de 3 dias e
+      // Mensal, Anual e Vitalicio. Anual em 1 vez recorrente e
+      // parcelado no cartao sem renovacao automatica, vitalicio
+      // pagamento unico sem renovacao. O teste de 3 dias e
       // o trial local, nao oferta do card.
       expect(planosOfertaVacatio.map((p) => p.id),
           ['mensal', 'anual', 'vitalicio']);
@@ -68,7 +69,7 @@ void main() {
       expect(mensal.subtitulo, 'Cobrado mensalmente');
       expect(anual.preco, 'R\$ 99,90');
       expect(anual.subtitulo,
-          'Equivalente a R\$ 8,33/mês, cobrado anualmente');
+          'Equivalente a R\$ 8,33/mês, em até 12x no cartão');
       expect(anual.badge, '-72%');
       expect(vitalicio.preco, 'R\$ 149,90');
       expect(vitalicio.subtitulo, 'Pagamento único, sem renovação');

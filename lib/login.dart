@@ -27,6 +27,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'auth_config.dart';
 import 'detalhes_design_estudos.dart';
 import 'plataforma.dart';
+import 'velocidade_percebida_estudos.dart';
 
 const _primaria = Color(0xFFE61942);
 const _fundo = Color(0xFF181819);
@@ -179,16 +180,17 @@ bool googleNativoDeveUsarReservaVacatio(GoogleSignInException e) {
 
 /// Validacao local igual aos campos required do real, sem gastar rede.
 String? validarEmailVacatio(String email) {
-  final e = email.trim();
+  // Regra 660, Lei de Postel: arruma sozinho espacos, caixa e
+  // virgula do dominio, e o erro diz o que falta, na hora.
+  final e = normalizarEmailEstudos(email);
   if (e.isEmpty) return 'Informe seu e-mail.';
   if (e.length > 254 ||
       e.contains('..') ||
       e.startsWith('.') ||
-      e.split('@').first.length > 64 ||
-      !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(e)) {
-    return 'E-mail inválido.';
+      e.split('@').first.length > 64) {
+    return 'Confira o e-mail. Exemplo: voce@gmail.com';
   }
-  return null;
+  return erroEmailEstudos(e);
 }
 
 String? validarSenhaVacatio(String senha) {
@@ -252,6 +254,7 @@ class _TelaLoginState extends State<TelaLogin> {
   bool _jaEntrou = false;
   String? _erroFormulario;
   bool _erroFormularioEhErro = true;
+  bool _tentouEnviar = false;
   StreamSubscription<AuthState>? _authSub;
   final _revisao = ValueNotifier<int>(0);
 
@@ -268,6 +271,18 @@ class _TelaLoginState extends State<TelaLogin> {
   @override
   void initState() {
     super.initState();
+    // Regra 660: validacao na hora, cada tecla redesenha o
+    // formulario para o check verde e o erro do campo aparecerem
+    // antes de a pessoa sair dele.
+    for (final controlador in [
+      _email,
+      _senha,
+      _codigo,
+      _novaSenha,
+      _confirmarNovaSenha,
+    ]) {
+      controlador.addListener(_aoDigitarFormulario);
+    }
     _modo = widget.cadastroInicial ? _Modo.cadastro : _Modo.login;
     if (widget.abrirFormularioInicial) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -301,8 +316,21 @@ class _TelaLoginState extends State<TelaLogin> {
     }
   }
 
+  void _aoDigitarFormulario() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    for (final controlador in [
+      _email,
+      _senha,
+      _codigo,
+      _novaSenha,
+      _confirmarNovaSenha,
+    ]) {
+      controlador.removeListener(_aoDigitarFormulario);
+    }
     _authSub?.cancel();
     _revisao.dispose();
     _timerReenvio?.cancel();
@@ -364,6 +392,7 @@ class _TelaLoginState extends State<TelaLogin> {
     // tambem precisam de resposta visivel, nunca silencio.
     setState(() {
       _enviando = true;
+      _tentouEnviar = true;
       _erroFormulario = null;
     });
     await _aguardarCarregamentoVisivel();
@@ -400,7 +429,7 @@ class _TelaLoginState extends State<TelaLogin> {
     try {
       await Supabase.instance.client.auth
           .signInWithPassword(
-            email: _email.text.trim().toLowerCase(),
+            email: normalizarEmailEstudos(_email.text),
             password: _senha.text,
           )
           .timeout(const Duration(seconds: 20));
@@ -458,7 +487,7 @@ class _TelaLoginState extends State<TelaLogin> {
       // Sem redirectTo: o e-mail traz somente o codigo numerico
       // {{ .Token }} do template, nunca link para abrir fora.
       await Supabase.instance.client.auth
-          .resetPasswordForEmail(_email.text.trim().toLowerCase())
+          .resetPasswordForEmail(normalizarEmailEstudos(_email.text))
           .timeout(const Duration(seconds: 20));
       if (!mounted) return;
       setState(() {
@@ -505,7 +534,7 @@ class _TelaLoginState extends State<TelaLogin> {
     try {
       await Supabase.instance.client.auth
           .verifyOTP(
-            email: _email.text.trim().toLowerCase(),
+            email: normalizarEmailEstudos(_email.text),
             token: _codigo.text.trim(),
             type: OtpType.recovery,
           )
@@ -885,10 +914,12 @@ class _TelaLoginState extends State<TelaLogin> {
               teclado: TextInputType.emailAddress,
               autofill: const [AutofillHints.email],
               aoEnviar: (_) => _recuperar(),
+              erro: _erroEmailNaHora(),
+              certo: emailValidoEstudos(_email.text),
             ),
             const SizedBox(height: 14),
             _botaoPrimario(
-              _enviando ? null : 'Enviar código',
+              _enviando ? 'Enviando código...' : 'Enviar código',
               () => _recuperar(),
             ),
           ],
@@ -902,10 +933,14 @@ class _TelaLoginState extends State<TelaLogin> {
               maxLength: 6,
               somenteNumeros: true,
               aoEnviar: (_) => _confirmarCodigo(),
+              erro: _codigo.text.isNotEmpty && _codigo.text.length < 6
+                  ? 'Faltam ${6 - _codigo.text.length} números do código.'
+                  : null,
+              certo: _codigo.text.length == 6,
             ),
             const SizedBox(height: 14),
             _botaoPrimario(
-              _enviando ? null : 'Confirmar código',
+              _enviando ? 'Confirmando...' : 'Confirmar código',
               _confirmarCodigo,
             ),
             const SizedBox(height: 8),
@@ -932,6 +967,11 @@ class _TelaLoginState extends State<TelaLogin> {
               icone: Icons.lock_outline,
               obscure: !_verNovaSenha,
               autofill: const [AutofillHints.newPassword],
+              erro: _novaSenha.text.isNotEmpty &&
+                      _novaSenha.text.length < 6
+                  ? 'A senha precisa de pelo menos 6 caracteres.'
+                  : null,
+              certo: _novaSenha.text.length >= 6,
               sufixo: IconButton(
                 tooltip: _verNovaSenha ? 'Ocultar senha' : 'Ver senha',
                 onPressed: () => setState(() => _verNovaSenha = !_verNovaSenha),
@@ -952,10 +992,17 @@ class _TelaLoginState extends State<TelaLogin> {
               obscure: !_verNovaSenha,
               autofill: const [AutofillHints.newPassword],
               aoEnviar: (_) => _salvarNovaSenha(),
+              erro: _confirmarNovaSenha.text.isNotEmpty &&
+                      _confirmarNovaSenha.text != _novaSenha.text
+                  ? 'As senhas não são iguais. Confira a segunda.'
+                  : null,
+              certo: _confirmarNovaSenha.text.isNotEmpty &&
+                  _confirmarNovaSenha.text == _novaSenha.text &&
+                  _novaSenha.text.length >= 6,
             ),
             const SizedBox(height: 14),
             _botaoPrimario(
-              _enviando ? null : 'Salvar nova senha',
+              _enviando ? 'Salvando...' : 'Salvar nova senha',
               _salvarNovaSenha,
             ),
           ],
@@ -1036,6 +1083,8 @@ class _TelaLoginState extends State<TelaLogin> {
           icone: Icons.mail_outline,
           teclado: TextInputType.emailAddress,
           autofill: const [AutofillHints.email, AutofillHints.username],
+          erro: _erroEmailNaHora(),
+          certo: emailValidoEstudos(_email.text),
         ),
         const SizedBox(height: 14),
         _campo(
@@ -1045,6 +1094,8 @@ class _TelaLoginState extends State<TelaLogin> {
           obscure: !_verSenha,
           autofill: const [AutofillHints.password],
           aoEnviar: (_) => _entrarEmail(),
+          erro: _tentouEnviar ? erroSenhaEstudos(_senha.text) : null,
+          certo: _senha.text.length >= 6,
           sufixo: IconButton(
             tooltip: _verSenha ? 'Ocultar senha' : 'Ver senha',
             onPressed: () => setState(() => _verSenha = !_verSenha),
@@ -1075,7 +1126,7 @@ class _TelaLoginState extends State<TelaLogin> {
           ),
         ),
         const SizedBox(height: 6),
-        _botaoPrimario(_enviando ? null : 'Entrar', _entrarEmail, seta: true),
+        _botaoPrimario(_enviando ? 'Entrando...' : 'Entrar', _entrarEmail, seta: true),
         _rodapeForm('Ainda não tem conta?', 'Criar conta', _Modo.cadastro),
       ],
     );
@@ -1175,6 +1226,13 @@ class _TelaLoginState extends State<TelaLogin> {
     ),
   );
 
+  String? _erroEmailNaHora() {
+    // So reclama depois do @ digitado ou da primeira tentativa,
+    // para nao gritar erro em campo ainda sendo preenchido.
+    if (!_tentouEnviar && !_email.text.contains('@')) return null;
+    return erroEmailEstudos(_email.text);
+  }
+
   Widget _campo({
     required TextEditingController controller,
     required String hint,
@@ -1186,45 +1244,82 @@ class _TelaLoginState extends State<TelaLogin> {
     ValueChanged<String>? aoEnviar,
     int? maxLength,
     bool somenteNumeros = false,
-  }) => TextField(
-    controller: controller,
-    keyboardType: teclado,
-    obscureText: obscure,
-    maxLength: maxLength,
-    inputFormatters: somenteNumeros
-        ? [FilteringTextInputFormatter.digitsOnly]
-        : null,
-    autofillHints: autofill,
-    autocorrect: false,
-    enableSuggestions: false,
-    textInputAction: aoEnviar == null
-        ? TextInputAction.next
-        : TextInputAction.done,
-    onSubmitted: aoEnviar,
-    style: const TextStyle(fontSize: 16, color: Colors.white),
-    decoration: InputDecoration(
-      labelText: hint,
-      floatingLabelBehavior: FloatingLabelBehavior.never,
-      hintText: hint,
-      hintStyle: const TextStyle(fontSize: 16, color: Color(0x66FFFFFF)),
-      counterText: '',
-      prefixIcon: Icon(icone, size: 16, color: const Color(0x66FFFFFF)),
-      suffixIcon: sufixo,
-      filled: true,
-      fillColor: const Color(0x0DFFFFFF),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0x1AFFFFFF)),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(
-          color: _primaria.withValues(alpha: .6),
-          width: 2,
+    String? erro,
+    bool certo = false,
+  }) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      TextField(
+        controller: controller,
+        keyboardType: teclado,
+        obscureText: obscure,
+        maxLength: maxLength,
+        inputFormatters: somenteNumeros
+            ? [FilteringTextInputFormatter.digitsOnly]
+            : null,
+        autofillHints: autofill,
+        autocorrect: false,
+        enableSuggestions: false,
+        textInputAction: aoEnviar == null
+            ? TextInputAction.next
+            : TextInputAction.done,
+        onSubmitted: aoEnviar,
+        style: const TextStyle(fontSize: 16, color: Colors.white),
+        decoration: InputDecoration(
+          labelText: hint,
+          floatingLabelBehavior: FloatingLabelBehavior.never,
+          hintText: hint,
+          hintStyle: const TextStyle(
+            fontSize: 16,
+            color: Color(0x66FFFFFF),
+          ),
+          counterText: '',
+          prefixIcon: Icon(
+            icone,
+            size: 16,
+            color: const Color(0x66FFFFFF),
+          ),
+          // Regra 660: check verde na hora em que o campo passa,
+          // sem tirar o olho da senha quando ele existe.
+          suffixIcon: sufixo ??
+              (certo
+                  ? const Padding(
+                      padding: EdgeInsets.only(right: 12),
+                      child: CheckCampoEstudos(),
+                    )
+                  : null),
+          suffixIconConstraints: const BoxConstraints(
+            minWidth: 40,
+            minHeight: 40,
+          ),
+          filled: true,
+          fillColor: const Color(0x0DFFFFFF),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 14,
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(
+              color: erro != null
+                  ? corErroCampoEstudos
+                  : const Color(0x1AFFFFFF),
+            ),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(
+              color: erro != null
+                  ? corErroCampoEstudos
+                  : _primaria.withValues(alpha: .6),
+              width: 2,
+            ),
+          ),
         ),
       ),
-    ),
+      if (erro != null) ErroCampoEstudos(texto: erro),
+    ],
   );
 
   Widget _botaoGoogle() => SizedBox(
@@ -1270,15 +1365,17 @@ class _TelaLoginState extends State<TelaLogin> {
   // confirmar, elastico ao apertar e Lei de Fitts, grande e perto,
   // igual ao antes e depois do video no botao Entrar.
   Widget _botaoPrimario(
-    String? texto,
+    String texto,
     VoidCallback acao, {
     bool seta = false,
   }) => BotaoConfirmarPulsoEstudos(
-    texto: texto ?? '',
-    onPressed: texto == null ? null : acao,
+    texto: texto,
+    // Regra 660, 0,1 segundo: o botao muda de texto na hora do
+    // toque, Entrando, Salvando, Enviando, e trava o segundo toque.
+    onPressed: _enviando ? null : acao,
     cor: _primaria,
-    icone: seta ? Icons.arrow_forward : null,
-    carregando: texto == null,
+    icone: seta && !_enviando ? Icons.arrow_forward : null,
+    carregando: _enviando,
   );
 
   // Imagem unica e fixa da menina segurando a Constituicao, de cima

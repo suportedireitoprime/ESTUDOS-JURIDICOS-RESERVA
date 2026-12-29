@@ -213,13 +213,16 @@ void main() {
       );
     });
 
-    test('parcelas so no vitalicio, de 1 a 12', () {
+    test('parcelas no anual e no vitalicio, de 1 a 12', () {
       expect(parcelasCheckoutVacatio('vitalicio', 1), 1);
       expect(parcelasCheckoutVacatio('vitalicio', 12), 12);
       expect(parcelasCheckoutVacatio('vitalicio', 13), 12);
       expect(parcelasCheckoutVacatio('vitalicio', 0), 1);
+      expect(parcelasCheckoutVacatio('anual', 1), 1);
+      expect(parcelasCheckoutVacatio('anual', 10), 10);
+      expect(parcelasCheckoutVacatio('anual', 12), 12);
+      expect(parcelasCheckoutVacatio('anual', 13), 12);
       expect(parcelasCheckoutVacatio('mensal', 12), 1);
-      expect(parcelasCheckoutVacatio('anual', 6), 1);
     });
 
     test('PIX expira em 10 minutos da geracao', () {
@@ -267,6 +270,14 @@ void main() {
       for (final status in ['CONFIRMED', 'RECEIVED', 'PAID']) {
         expect(pagamentoConfirmadoVacatio({'status': status}), isTrue);
       }
+      expect(
+        pagamentoConfirmadoVacatio({
+          'status': 'concluida',
+          'premiumAtivo': true,
+          'installmentCount': 10,
+        }),
+        isTrue,
+      );
       expect(pagamentoConfirmadoVacatio({'status': 'PENDING'}), isFalse);
       expect(pagamentoConfirmadoVacatio({}), isFalse);
       // Tentativa guardada fora da tela: outra instancia, como sair e
@@ -577,7 +588,8 @@ void main() {
     expect(find.text('Checkout'), findsOneWidget);
     expect(find.text('Cartão'), findsOneWidget);
     expect(find.text('PIX'), findsOneWidget);
-    expect(find.text('Parcelas'), findsNothing);
+    // Anual parcelado no cartao de 1 a 12, igual ao servidor.
+    expect(find.text('Parcelas'), findsOneWidget);
     expect(find.text('Pagar R\$ 99,90'), findsOneWidget);
     await tester.tap(find.text('PIX'));
     await tester.pumpAndSettle();

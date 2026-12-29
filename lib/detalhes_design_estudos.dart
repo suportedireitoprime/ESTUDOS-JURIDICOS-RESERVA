@@ -144,13 +144,36 @@ class _BotaoConfirmarPulsoEstudosState extends State<BotaoConfirmarPulsoEstudos>
                 shadowColor: widget.cor.withValues(alpha: .25),
               ),
               child: widget.carregando
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
+                  // Regra 660, 0,1 segundo: rodinha mais texto de
+                  // estado, Salvando, Entrando, nunca botao mudo.
+                  ? Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        ),
+                        if (widget.texto.isNotEmpty) ...[
+                          const SizedBox(width: 10),
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                widget.texto,
+                                maxLines: 1,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w400,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     )
                   : Row(
                       mainAxisSize: MainAxisSize.min,

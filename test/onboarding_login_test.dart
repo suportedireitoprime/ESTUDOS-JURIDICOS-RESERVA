@@ -33,7 +33,8 @@ void main() {
 
   test('validacao local de e-mail e senha igual ao required do real', () {
     expect(validarEmailVacatio(''), 'Informe seu e-mail.');
-    expect(validarEmailVacatio('sem-arroba'), 'E-mail inválido.');
+    expect(validarEmailVacatio('sem-arroba'),
+        'Falta o @ no e-mail. Exemplo: voce@gmail.com');
     expect(validarEmailVacatio('ana@exemplo.com'), isNull);
     expect(validarSenhaVacatio(''), 'Informe sua senha.');
     expect(validarSenhaVacatio('12345'),

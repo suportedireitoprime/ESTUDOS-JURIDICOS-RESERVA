@@ -1,5 +1,6 @@
 import 'busca_buraco_negro.dart' show BuracoNegroBuscaVacatio;
 import 'motion_navegacao_estudos.dart';
+import 'velocidade_percebida_estudos.dart';
 import 'tela_lei_aberta.dart' show TelaLeiAberta;
 import 'dart:async';
 
@@ -1288,10 +1289,26 @@ class _TelaBuscaUniversalState extends State<TelaBuscaUniversal> {
                           ),
                         ),
                         if (_buscando)
-                          const LinearProgressIndicator(
-                            minHeight: 2,
-                            color: corPrincipal,
-                            backgroundColor: Color(0xFF17171C),
+                          Padding(
+                            padding:
+                                const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                            // Regra 660: etapas com contagem no
+                            // lugar da barrinha sem prazo.
+                            child: ProgressoEtapasEstudos(
+                              etapas: const [
+                                'Procurando no aplicativo',
+                                'Procurando no servidor',
+                                'Organizando por categoria',
+                              ],
+                              etapaAtual:
+                                  !_buscandoLocais && _buscandoRpc
+                                      ? 1
+                                      : 0,
+                              detalhe:
+                                  '${categorias.fold<int>(0, (soma, c) => soma + _totalCategoria(c))} resultados já achados.',
+                              prazoTexto:
+                                  'Costuma levar poucos segundos.',
+                            ),
                           ),
                         Expanded(
                           child: ListView(
@@ -1299,6 +1316,10 @@ class _TelaBuscaUniversalState extends State<TelaBuscaUniversal> {
                             padding:
                                 const EdgeInsets.fromLTRB(16, 10, 16, 22),
                             children: [
+                              if (_buscando && !temResultadoVisivel) ...[
+                                const EsqueletoListaEstudos(linhas: 4),
+                                const SizedBox(height: 14),
+                              ],
                               for (final categoria in categoriasVisiveis) ...[
                                 _tituloSecao(
                                   rotulosCategoriaBuscaUniversal[categoria]!

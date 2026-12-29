@@ -2696,10 +2696,30 @@ class _TelaArtigoAbertoState extends State<TelaArtigoAberto> {
                           favorito: favorito,
                           corParado: corMutedTexto,
                           onChanged: (_) async {
-                            final v = await Favoritos.alternar(_idFavorito);
-                            if (mounted) setState(() => _favoritos = v);
-                            await sincronizarFavoritoArtigoVacatio(
-                                widget.lei, _artigo, v.contains(_idFavorito));
+                            // Regra 660, interface otimista: o
+                            // coracao muda no toque, salvar e
+                            // sincronizar vem depois. Erro volta.
+                            final antes = _favoritos;
+                            final otimista = {...antes};
+                            if (!otimista.remove(_idFavorito)) {
+                              otimista.add(_idFavorito);
+                            }
+                            setState(() => _favoritos = otimista);
+                            try {
+                              final v =
+                                  await Favoritos.alternar(_idFavorito);
+                              if (mounted) {
+                                setState(() => _favoritos = v);
+                              }
+                              await sincronizarFavoritoArtigoVacatio(
+                                  widget.lei,
+                                  _artigo,
+                                  v.contains(_idFavorito));
+                            } catch (_) {
+                              if (mounted) {
+                                setState(() => _favoritos = antes);
+                              }
+                            }
                           },
                         ),
                         IconButton(

@@ -1535,17 +1535,29 @@ class _FolhaArtigosLeiSecaState extends State<_FolhaArtigosLeiSeca> {
       '${widget.lei.slug}-${item.rotulo}';
 
   Future<void> _alternarFavorito(ArtigoLeiSecaAudio item) async {
-    final novo = await FavoritosAudioEstudos.alternar(
-      'lei-seca',
-      _idFavorito(item),
-      _favoritos,
-    );
-    await gravarFavoritoLeiSecaConta(
-      widget.lei.slug,
-      item.numero,
-      novo.contains(_idFavorito(item)),
-    );
-    if (mounted) setState(() => _favoritos = novo);
+    // Regra 660, otimista: muda na tela no toque, aparelho e
+    // conta salvam depois, erro volta ao estado anterior.
+    final antes = _favoritos;
+    final otimista = {...antes};
+    if (!otimista.remove(_idFavorito(item))) {
+      otimista.add(_idFavorito(item));
+    }
+    setState(() => _favoritos = otimista);
+    try {
+      final novo = await FavoritosAudioEstudos.alternar(
+        'lei-seca',
+        _idFavorito(item),
+        antes,
+      );
+      if (mounted) setState(() => _favoritos = novo);
+      await gravarFavoritoLeiSecaConta(
+        widget.lei.slug,
+        item.numero,
+        novo.contains(_idFavorito(item)),
+      );
+    } catch (_) {
+      if (mounted) setState(() => _favoritos = antes);
+    }
   }
 
   @override

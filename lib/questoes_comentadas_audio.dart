@@ -291,12 +291,21 @@ class _TelaQuestoesComentadasAudioEstudosState
   /// Mesmo favorito da lista aberta, chave questoes-comentadas
   /// e id da questao no aparelho.
   Future<void> _alternarFavoritoBusca(_QuestaoComentada item) async {
-    final novo = await FavoritosAudioEstudos.alternar(
-      'questoes-comentadas',
-      item.id,
-      _favoritos,
-    );
-    if (mounted) setState(() => _favoritos = novo);
+    // Regra 660, otimista: muda no toque, salvar vem depois.
+    final antes = _favoritos;
+    final otimista = {...antes};
+    if (!otimista.remove(item.id)) otimista.add(item.id);
+    setState(() => _favoritos = otimista);
+    try {
+      final novo = await FavoritosAudioEstudos.alternar(
+        'questoes-comentadas',
+        item.id,
+        antes,
+      );
+      if (mounted) setState(() => _favoritos = novo);
+    } catch (_) {
+      if (mounted) setState(() => _favoritos = antes);
+    }
   }
 
   @override
@@ -679,12 +688,21 @@ class _TelaListaQuestoesComentadasState
   }
 
   Future<void> _alternarFavorito(_QuestaoComentada item) async {
-    final novo = await FavoritosAudioEstudos.alternar(
-      'questoes-comentadas',
-      item.id,
-      _favoritos,
-    );
-    if (mounted) setState(() => _favoritos = novo);
+    // Regra 660, otimista: muda no toque, salvar vem depois.
+    final antes = _favoritos;
+    final otimista = {...antes};
+    if (!otimista.remove(item.id)) otimista.add(item.id);
+    setState(() => _favoritos = otimista);
+    try {
+      final novo = await FavoritosAudioEstudos.alternar(
+        'questoes-comentadas',
+        item.id,
+        antes,
+      );
+      if (mounted) setState(() => _favoritos = novo);
+    } catch (_) {
+      if (mounted) setState(() => _favoritos = antes);
+    }
   }
 
   @override

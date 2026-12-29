@@ -20,6 +20,7 @@ import 'auth_config.dart';
 import 'funil_assinatura_estudos.dart';
 import 'motion_conta_estudos.dart';
 import 'precos_planos_estudos.dart';
+import 'velocidade_percebida_estudos.dart';
 import 'conta_planos.dart'
     show
         CabecalhoAreaVacatio,
@@ -198,17 +199,30 @@ double valorPlanoVacatio(String planoId) {
   return valor;
 }
 
-/// Parcelamento so no vitalicio, pagamento unico de 1 a 12 vezes.
-/// Mensal e anual sao recorrentes e sempre cobram 1 vez por ciclo.
+/// Parcelamento no cartao de 1 a 12 vezes no anual e no vitalicio,
+/// batendo com parcelas_max do servidor em asaas_planos. Mensal e
+/// recorrente e sempre cobra 1 vez por ciclo. Anual em 1 vez e
+/// recorrencia anual, anual parcelado vale 1 ano sem renovacao
+/// automatica e a primeira parcela confirmada libera o Premium.
 int parcelasCheckoutVacatio(String planoId, int parcelas) =>
-    planoId == 'vitalicio' ? parcelas.clamp(1, 12) : 1;
+    planoId == 'vitalicio' || planoId == 'anual'
+    ? parcelas.clamp(1, 12)
+    : 1;
 
-/// Confirmacao provada na resposta do servidor: confirmed true ou
-/// status de pagamento recebido. Sem isso, nada e sucesso.
+/// Confirmacao provada na resposta do servidor: confirmed true,
+/// Premium ativo provado pelo servidor, intencao concluida ou
+/// status de pagamento recebido. A resposta do asaas-checkout usa
+/// status concluida e premiumAtivo, inclusive na primeira parcela
+/// confirmada de compra parcelada. Sem isso, nada e sucesso.
 bool pagamentoConfirmadoVacatio(Map<String, dynamic> dados) {
-  if (dados['confirmed'] == true) return true;
+  if (dados['confirmed'] == true || dados['premiumAtivo'] == true) {
+    return true;
+  }
   final status = dados['status']?.toString().trim().toUpperCase();
-  return status == 'CONFIRMED' || status == 'RECEIVED' || status == 'PAID';
+  return status == 'CONFIRMED' ||
+      status == 'RECEIVED' ||
+      status == 'PAID' ||
+      status == 'CONCLUIDA';
 }
 
 class DadosCartaoVacatio {
@@ -498,8 +512,8 @@ class SupabaseCheckoutGateway implements CheckoutGateway {
     final anoBruto = partes.length > 1 ? partes[1] : '';
     // Plano desconhecido para aqui, antes de qualquer cobranca.
     valorPlanoVacatio(planoId);
-    // Parcelas so no vitalicio, pagamento unico de 1 a 12. Mensal e
-    // anual sao recorrentes e nao parcelam.
+    // Parcelas de 1 a 12 no anual e no vitalicio, igual ao
+    // servidor. Mensal recorrente nao parcela.
     final Map<String, dynamic> resposta;
     try {
       resposta = await _invocar('asaas-checkout', {
@@ -601,7 +615,7 @@ class SupabaseCheckoutGateway implements CheckoutGateway {
 }
 
 /// Tela Checkout: abas Cartao e PIX nos tres planos, mesmos campos,
-/// parcelas de 1 a 12 so no vitalicio, QR do PIX com copia e cola,
+/// parcelas de 1 a 12 no anual e no vitalicio, QR do PIX com copia e cola,
 /// prazo de 10 minutos com contagem visivel e conferencia a cada
 /// 5 segundos ate expirar. Premium so libera apos a confirmacao.
 class TelaCheckoutVacatio extends StatefulWidget {
@@ -655,10 +669,12 @@ class _TelaCheckoutVacatioState extends State<TelaCheckoutVacatio>
   Duration? _restantePix;
   Uint8List? _qrBytes;
   int _abaCheckout = 0;
+  final _camposTocados = <TextEditingController>{};
   late final TabController _controladorAbas;
   final Map<String, Future<void>> _preencheuInformacoesFuturos = {};
 
-  bool get _vitalicio => widget.plano.id == 'vitalicio';
+  bool get _parcelavel =>
+      widget.plano.id == 'vitalicio' || widget.plano.id == 'anual';
   double get _valor => valorPlanoVacatio(widget.plano.id);
   DateTime _agora() => widget.agora?.call() ?? DateTime.now();
 
@@ -1016,7 +1032,18 @@ class _TelaCheckoutVacatioState extends State<TelaCheckoutVacatio>
     bool maiusculas = false,
     int? maxLength,
     List<String>? autofill,
+    String? Function(String)? validador,
   }) {
+    // Regra 660: mascara ja existia, Lei de Postel. Agora o campo
+    // confere na hora, check verde quando passa e erro colado
+    // quando a pessoa sai dele ou completa o tamanho esperado.
+    final erro = validador?.call(controller.text);
+    final mostrarErro =
+        erro != null &&
+        controller.text.isNotEmpty &&
+        _camposTocados.contains(controller);
+    final certo =
+        validador != null && erro == null && controller.text.isNotEmpty;
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Column(
@@ -1027,47 +1054,80 @@ class _TelaCheckoutVacatioState extends State<TelaCheckoutVacatio>
             style: const TextStyle(fontSize: 12, color: corMutedTextoConta),
           ),
           const SizedBox(height: 6),
-          TextField(
-            controller: controller,
-            keyboardType: teclado,
-            maxLength: maxLength,
-            autofillHints: autofill,
-            autocorrect: false,
-            enableSuggestions: false,
-            textCapitalization: maiusculas
-                ? TextCapitalization.characters
-                : TextCapitalization.none,
-            onChanged: (valor) {
-              var novo = maiusculas ? valor.toUpperCase() : valor;
-              if (mascara != null) novo = mascara(novo);
-              if (novo != valor) {
-                controller.value = TextEditingValue(
-                  text: novo,
-                  selection: TextSelection.collapsed(offset: novo.length),
-                );
+          Focus(
+            onFocusChange: (focado) {
+              if (!focado && mounted) {
+                setState(() => _camposTocados.add(controller));
               }
             },
-            decoration: InputDecoration(
-              labelText: rotulo,
-              floatingLabelBehavior: FloatingLabelBehavior.never,
-              hintText: placeholder,
-              counterText: '',
-              filled: true,
-              fillColor: corCardConta,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: corBordaConta),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: corBordaConta),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: corPrincipalConta),
+            child: TextField(
+              controller: controller,
+              keyboardType: teclado,
+              maxLength: maxLength,
+              autofillHints: autofill,
+              autocorrect: false,
+              enableSuggestions: false,
+              textCapitalization: maiusculas
+                  ? TextCapitalization.characters
+                  : TextCapitalization.none,
+              onChanged: (valor) {
+                var novo = maiusculas ? valor.toUpperCase() : valor;
+                if (mascara != null) novo = mascara(novo);
+                if (novo != valor) {
+                  controller.value = TextEditingValue(
+                    text: novo,
+                    selection: TextSelection.collapsed(
+                      offset: novo.length,
+                    ),
+                  );
+                }
+                if (mounted) setState(() {});
+              },
+              decoration: InputDecoration(
+                labelText: rotulo,
+                floatingLabelBehavior: FloatingLabelBehavior.never,
+                hintText: placeholder,
+                counterText: '',
+                suffixIcon: certo
+                    ? const Padding(
+                        padding: EdgeInsets.only(right: 12),
+                        child: CheckCampoEstudos(),
+                      )
+                    : null,
+                suffixIconConstraints: const BoxConstraints(
+                  minWidth: 40,
+                  minHeight: 40,
+                ),
+                filled: true,
+                fillColor: corCardConta,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(
+                    color: mostrarErro
+                        ? corErroCampoEstudos
+                        : corBordaConta,
+                  ),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(
+                    color: mostrarErro
+                        ? corErroCampoEstudos
+                        : corBordaConta,
+                  ),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(
+                    color: mostrarErro
+                        ? corErroCampoEstudos
+                        : corPrincipalConta,
+                  ),
+                ),
               ),
             ),
           ),
+          if (mostrarErro) ErroCampoEstudos(texto: erro),
         ],
       ),
     );
@@ -1084,6 +1144,11 @@ class _TelaCheckoutVacatioState extends State<TelaCheckoutVacatio>
           placeholder: '0000 0000 0000 0000',
           teclado: TextInputType.number,
           mascara: mascaraCartaoVacatio,
+          validador: (v) =>
+              _digitosCheckout(v).length >= 13 &&
+                      _digitosCheckout(v).length <= 19
+                  ? null
+                  : 'Confira o número do cartão.',
         ),
         _campo(
           rotulo: 'Nome no cartão',
@@ -1091,6 +1156,9 @@ class _TelaCheckoutVacatioState extends State<TelaCheckoutVacatio>
           controller: _nome,
           placeholder: 'Nome como está no cartão',
           maiusculas: true,
+          validador: (v) => v.trim().length >= 3
+              ? null
+              : 'Informe o nome como está no cartão.',
         ),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1103,6 +1171,21 @@ class _TelaCheckoutVacatioState extends State<TelaCheckoutVacatio>
                 placeholder: 'MM/AA',
                 teclado: TextInputType.number,
                 mascara: mascaraValidadeVacatio,
+                validador: (v) {
+                  final d = _digitosCheckout(v);
+                  if (d.length != 4) return 'Confira a validade.';
+                  final mes = int.parse(d.substring(0, 2));
+                  final ano = 2000 + int.parse(d.substring(2));
+                  final hoje = _agora();
+                  final vencido =
+                      mes < 1 ||
+                      mes > 12 ||
+                      ano < hoje.year ||
+                      (ano == hoje.year && mes < hoje.month);
+                  return vencido
+                      ? 'Cartão vencido ou validade inválida.'
+                      : null;
+                },
               ),
             ),
             const SizedBox(width: 12),
@@ -1115,6 +1198,10 @@ class _TelaCheckoutVacatioState extends State<TelaCheckoutVacatio>
                 teclado: TextInputType.number,
                 maxLength: 4,
                 mascara: (v) => v.replaceAll(RegExp(r'\D'), ''),
+                validador: (v) =>
+                    _digitosCheckout(v).length >= 3
+                        ? null
+                        : 'Confira o código de segurança.',
               ),
             ),
           ],
@@ -1125,6 +1212,9 @@ class _TelaCheckoutVacatioState extends State<TelaCheckoutVacatio>
           placeholder: '000.000.000-00',
           teclado: TextInputType.number,
           mascara: mascaraCpfVacatio,
+          validador: (v) => cpfValidoVacatio(v)
+              ? null
+              : 'Confira o CPF do titular. Ele precisa ter 11 números válidos.',
         ),
         _campo(
           rotulo: 'Telefone',
@@ -1133,6 +1223,8 @@ class _TelaCheckoutVacatioState extends State<TelaCheckoutVacatio>
           placeholder: '(00) 00000-0000',
           teclado: TextInputType.phone,
           mascara: mascaraTelefoneVacatio,
+          validador: (v) =>
+              telefoneValidoVacatio(v) ? null : _erroTelefoneVacatio,
         ),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1146,6 +1238,9 @@ class _TelaCheckoutVacatioState extends State<TelaCheckoutVacatio>
                 placeholder: '00000-000',
                 teclado: TextInputType.number,
                 mascara: mascaraCepVacatio,
+                validador: (v) => _digitosCheckout(v).length == 8
+                    ? null
+                    : 'Confira o CEP.',
               ),
             ),
             const SizedBox(width: 12),
@@ -1154,11 +1249,14 @@ class _TelaCheckoutVacatioState extends State<TelaCheckoutVacatio>
                 rotulo: 'Nº do endereço',
                 controller: _numeroEndereco,
                 placeholder: 'Nº',
+                validador: (v) => v.trim().isNotEmpty
+                    ? null
+                    : 'Informe o número do endereço do titular.',
               ),
             ),
           ],
         ),
-        if (_vitalicio) ...[
+        if (_parcelavel) ...[
           const Text(
             'Parcelas',
             style: TextStyle(fontSize: 12, color: corMutedTextoConta),
@@ -1174,6 +1272,13 @@ class _TelaCheckoutVacatioState extends State<TelaCheckoutVacatio>
                 '${n}x de ${formatarRealVacatio(_valor / n)} ${n == 1 ? '(à vista)' : 'sem juros'}',
             aoMudar: (v) => setState(() => _parcelas = v),
           ),
+          const SizedBox(height: 8),
+          Text(
+            widget.plano.id == 'anual'
+                ? 'Em 1 vez, renova todo ano. Parcelado, vale por 1 ano, sem renovação automática.'
+                : 'Pagamento único, sem renovação. A primeira parcela confirmada libera o Premium.',
+            style: const TextStyle(fontSize: 12, color: corMutedTextoConta),
+          ),
           const SizedBox(height: 16),
         ],
         LayoutBuilder(
@@ -1182,7 +1287,7 @@ class _TelaCheckoutVacatioState extends State<TelaCheckoutVacatio>
                 ? FaseBotaoMotion.carregando
                 : FaseBotaoMotion.pronto,
             rotulo:
-                'Pagar ${_vitalicio && _parcelas > 1 ? '$_parcelas'
+                'Pagar ${_parcelavel && _parcelas > 1 ? '$_parcelas'
                             'x de ${formatarRealVacatio(_valor / _parcelas)}' : formatarRealVacatio(_valor)}',
             aoTocar: _processando ? null : _pagarCartao,
             largura: limites.maxWidth,
@@ -1212,6 +1317,9 @@ class _TelaCheckoutVacatioState extends State<TelaCheckoutVacatio>
             placeholder: '000.000.000-00',
             teclado: TextInputType.number,
             mascara: mascaraCpfVacatio,
+            validador: (v) => cpfValidoVacatio(v)
+                ? null
+                : 'Confira o CPF. Ele precisa ter 11 números válidos.',
           ),
           LayoutBuilder(
             builder: (context, limites) => BotaoEstadoMotionEstudos(
@@ -1368,6 +1476,19 @@ class _TelaCheckoutVacatioState extends State<TelaCheckoutVacatio>
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w400),
             ),
+          ),
+          const SizedBox(height: 8),
+          // Regra 660, espera com prazo: barra do tempo que
+          // falta, junto da contagem, nunca espera sem prazo.
+          LinearProgressIndicator(
+            borderRadius: BorderRadius.circular(99),
+            value: ((_restantePix ?? pix.restanteEm(_agora()) ?? prazoPixVacatio)
+                    .inSeconds /
+                prazoPixVacatio.inSeconds)
+                .clamp(0.0, 1.0),
+            minHeight: 6,
+            color: corPrincipalConta,
+            backgroundColor: corBordaConta,
           ),
           const SizedBox(height: 8),
           const Row(

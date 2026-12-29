@@ -35,9 +35,11 @@ import 'rolagem_fluida.dart'
         BotaoVoltarTopoEstudos,
         subirEFocarBuscaEstudos;
 import 'transcricao_sincronizada.dart'
-    show FormatoFraseTranscricao, FraseTranscricaoEstudos, TabelaTranscricaoEstudos;
-import 'tema_estudos.dart'
-    show BotaoVoltarEstudos, corSuperficieLista;
+    show
+        FormatoFraseTranscricao,
+        FraseTranscricaoEstudos,
+        TabelaTranscricaoEstudos;
+import 'tema_estudos.dart' show BotaoVoltarEstudos, corSuperficieLista;
 
 const _fundo = Color(0xFF181819);
 const _muted = Color(0xFF9E9E9E);
@@ -143,7 +145,6 @@ const categoriasSumulasAudioEstudos = <CategoriaSumulasAudio>[
 
 String _txt(Object? v) => v?.toString().trim() ?? '';
 int? _intOuNulo(Object? v) => v is num ? v.toInt() : int.tryParse(_txt(v));
-
 
 List<FraseTranscricaoEstudos> _frasesTranscricao(Object? v) {
   final lista = v is Map ? v['frases'] : null;
@@ -350,7 +351,8 @@ Future<int?> _contarSumulasComAudio() async {
 class TelaSumulasAudioEstudos extends StatefulWidget {
   const TelaSumulasAudioEstudos({super.key});
   @override
-  State<TelaSumulasAudioEstudos> createState() => _TelaSumulasAudioEstudosState();
+  State<TelaSumulasAudioEstudos> createState() =>
+      _TelaSumulasAudioEstudosState();
 }
 
 class _TelaSumulasAudioEstudosState extends State<TelaSumulasAudioEstudos> {
@@ -574,8 +576,10 @@ class _TelaSumulasAudioEstudosState extends State<TelaSumulasAudioEstudos> {
     });
   }
 
-  Future<void> _tocarResultado(_SumulaAudio item,
-      {bool registrarAbertura = true}) async {
+  Future<void> _tocarResultado(
+    _SumulaAudio item, {
+    bool registrarAbertura = true,
+  }) async {
     if (!item.temAudio) return;
     if (registrarAbertura) {
       unawaited(
@@ -586,169 +590,212 @@ class _TelaSumulasAudioEstudosState extends State<TelaSumulasAudioEstudos> {
         ),
       );
     }
-    unawaited(PlayerGlobalVacatio.instancia.tocarFaixa(
-      FaixaPlayerGlobal(
-        id: 'sumula-audio-${item.chaveEstrutura}',
-        titulo: item.rotulo,
-        subtitulo: 'Audioaula · Súmulas',
-        url: item.audioUrl.isNotEmpty
-            ? item.audioUrl
-            : audioUrlAudioaulaSv14,
-        cor: const Color(0xFFE61942),
-        icone: Icons.gavel_rounded,
-        transcricao: item.transcricao,
-        tabelasTranscricao: item.tabelasTranscricao,
-        transcricaoTexto: item.roteiro.isNotEmpty
-            ? item.roteiro
-            : item.enunciado,
-        fonteTitulo: 'Súmula',
-        fonteTexto: item.enunciado,
-        fonteDescricao: [
-          if (item.ramo.trim().isNotEmpty) item.ramo.trim(),
-          if (item.situacao.trim().isNotEmpty) item.situacao.trim(),
-        ].join(' · '),
-        estudo: item.estudo,
+    unawaited(
+      PlayerGlobalVacatio.instancia.tocarFaixa(
+        FaixaPlayerGlobal(
+          id: 'sumula-audio-${item.chaveEstrutura}',
+          titulo: item.rotulo,
+          subtitulo: 'Audioaula · Súmulas',
+          url: item.audioUrl.isNotEmpty ? item.audioUrl : audioUrlAudioaulaSv14,
+          cor: const Color(0xFFE61942),
+          icone: Icons.gavel_rounded,
+          transcricao: item.transcricao,
+          tabelasTranscricao: item.tabelasTranscricao,
+          transcricaoTexto: item.roteiro.isNotEmpty
+              ? item.roteiro
+              : item.enunciado,
+          fonteTitulo: 'Súmula',
+          fonteTexto: item.enunciado,
+          fonteDescricao: [
+            if (item.ramo.trim().isNotEmpty) item.ramo.trim(),
+            if (item.situacao.trim().isNotEmpty) item.situacao.trim(),
+          ].join(' · '),
+          estudo: item.estudo,
+        ),
       ),
-    ));
+    );
     if (mounted) await abrirFolhaPlayerGlobal(context);
   }
 
   @override
   Widget build(BuildContext context) {
     final termo = _busca.trim().toLowerCase();
-    final itens = categoriasSumulasAudioEstudos.where((e) => termo.isEmpty || e.titulo.toLowerCase().contains(termo) || e.descricao.toLowerCase().contains(termo)).toList();
+    final itens = categoriasSumulasAudioEstudos
+        .where(
+          (e) =>
+              termo.isEmpty ||
+              e.titulo.toLowerCase().contains(termo) ||
+              e.descricao.toLowerCase().contains(termo),
+        )
+        .toList();
     return Scaffold(
       backgroundColor: _fundo,
-      body: Stack(children: [
-        ListView(
-        controller: _rolagem,
-        padding: const EdgeInsets.only(bottom: 28),
+      body: Stack(
         children: [
-          PainelAprendaAudioEstudos(
-            chave: 'sumulas-audio',
-            tituloPrimeiraLinha: 'Súmulas',
-            tituloSegundaLinha: 'em áudio',
-            descricao: 'Ouça cada súmula explicada, da mais importante para a menos cobrada.',
-            imagem: 'assets/images/sumulas-painel.webp',
-            cor: const Color(0xFFE61942),
-            corClara: const Color(0xFFFF5252),
-            buscaPlaceholder: 'Buscar número, tema ou tribunal',
-            buscaSubtitulo: 'Busca só das Súmulas, resultado toca play direto',
-            buscaController: _buscaCtrl,
-            buscaFocusNode: _buscaFoco,
-            onBuscaChanged: _aoBuscar,
-            acoes: acoesPadraoAudioEstudos(
-              onEmAlta: () => _abrirAtalho('alta'),
-              onFavoritos: () => _abrirAtalho('favoritos'),
-              onRecentes: () => _abrirAtalho('recentes'),
-              onDesempenho: () => _abrirAtalho('desempenho'),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (termo.isNotEmpty) ...[
-                  if (_buscando) ...[
-                    const EsqueletoListaAudioEstudos(
-                      key: Key('sumulas-busca-esqueleto'),
-                    ),
-                    const SizedBox(height: 10),
-                  ],
-                  if (_resultadosBusca.isNotEmpty) ...[
-                    const TituloSecaoAudioEstudos(
-                      titulo: 'Súmulas com áudio',
-                      subtitulo: 'Toque para ouvir',
-                      icone: Icons.headphones_outlined,
-                      cor: Color(0xFFE61942),
-                    ),
-                    const SizedBox(height: 12),
-                    for (final item in _resultadosBusca) ...[
-                      ItemListaAudioEstudos(
-                        titulo: item.rotulo,
-                        subtitulo: [
-                          if (item.ramo.isNotEmpty) item.ramo,
-                          rotuloCorPesoCobranca(item.peso).$1,
-                          if ((_progressoEstrutura[item.chaveEstrutura]
-                                      ?.percentual ??
-                                  0) >
-                              0)
-                            _progressoEstrutura[item.chaveEstrutura]!.concluida
-                                ? 'Concluída'
-                                : '${_progressoEstrutura[item.chaveEstrutura]!.percentual}% ouvido',
-                          item.enunciado,
-                        ].join(' · '),
-                        cor: _categoriaDaChaveSumula(item.chaveEstrutura)
-                                ?.cor ??
-                            const Color(0xFFE61942),
-                        disponivel: item.temAudio,
-                        concluido: _progressoEstrutura[item.chaveEstrutura]
-                                ?.concluida ??
-                            false,
-                        progresso: ((_progressoEstrutura[item.chaveEstrutura]
-                                        ?.percentual ??
-                                    0) >
-                                0)
-                            ? _progressoEstrutura[item.chaveEstrutura]!
-                                    .percentual /
-                                100
-                            : null,
-                        favorito: _ehFavoritoBusca(item),
-                        onFavorito: () => _alternarFavoritoBusca(item),
-                        onTap: () => _tocarResultado(item),
-                        chaveItem:
-                            Key('sumulas-busca-${item.tipo}-${item.numero}'),
-                        chaveFavorito: Key(
-                          'sumulas-busca-favorito-${item.chaveEstrutura}',
+          ListView(
+            controller: _rolagem,
+            padding: const EdgeInsets.only(bottom: 28),
+            children: [
+              PainelAprendaAudioEstudos(
+                chave: 'sumulas-audio',
+                tituloPrimeiraLinha: 'Súmulas',
+                tituloSegundaLinha: 'em áudio',
+                descricao: 'Ouça cada súmula explicada, da mais importante para a menos cobrada.',
+                imagem: 'assets/images/sumulas-painel.webp',
+                cor: const Color(0xFFE61942),
+                corClara: const Color(0xFFFF5252),
+                buscaPlaceholder: 'Buscar número, tema ou tribunal',
+                buscaSubtitulo:
+                    'Busca só das Súmulas, resultado toca play direto',
+                buscaController: _buscaCtrl,
+                buscaFocusNode: _buscaFoco,
+                onBuscaChanged: _aoBuscar,
+                acoes: acoesPadraoAudioEstudos(
+                  onEmAlta: () => _abrirAtalho('alta'),
+                  onFavoritos: () => _abrirAtalho('favoritos'),
+                  onRecentes: () => _abrirAtalho('recentes'),
+                  onDesempenho: () => _abrirAtalho('desempenho'),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (termo.isNotEmpty) ...[
+                      if (_buscando) ...[
+                        const EsqueletoListaAudioEstudos(
+                          key: Key('sumulas-busca-esqueleto'),
                         ),
-                      ),
-                      const SizedBox(height: 8),
+                        const SizedBox(height: 10),
+                      ],
+                      if (_resultadosBusca.isNotEmpty) ...[
+                        const TituloSecaoAudioEstudos(
+                          titulo: 'Súmulas com áudio',
+                          subtitulo: 'Toque para ouvir',
+                          icone: Icons.headphones_outlined,
+                          cor: Color(0xFFE61942),
+                        ),
+                        const SizedBox(height: 12),
+                        for (final item in _resultadosBusca) ...[
+                          ItemListaAudioEstudos(
+                            titulo: item.rotulo,
+                            subtitulo: [
+                              if (item.ramo.isNotEmpty) item.ramo,
+                              rotuloCorPesoCobranca(item.peso).$1,
+                              if ((_progressoEstrutura[item.chaveEstrutura]
+                                          ?.percentual ??
+                                      0) >
+                                  0)
+                                _progressoEstrutura[item.chaveEstrutura]!
+                                        .concluida
+                                    ? 'Concluída'
+                                    : '${_progressoEstrutura[item.chaveEstrutura]!.percentual}% ouvido',
+                              item.enunciado,
+                            ].join(' · '),
+                            cor:
+                                _categoriaDaChaveSumula(item.chaveEstrutura)
+                                    ?.cor ??
+                                const Color(0xFFE61942),
+                            disponivel: item.temAudio,
+                            concluido:
+                                _progressoEstrutura[item.chaveEstrutura]
+                                    ?.concluida ??
+                                false,
+                            progresso:
+                                ((_progressoEstrutura[item.chaveEstrutura]
+                                            ?.percentual ??
+                                        0) >
+                                    0)
+                                ? _progressoEstrutura[item.chaveEstrutura]!
+                                          .percentual /
+                                      100
+                                : null,
+                            favorito: _ehFavoritoBusca(item),
+                            onFavorito: () => _alternarFavoritoBusca(item),
+                            onTap: () => _tocarResultado(item),
+                            chaveItem: Key(
+                              'sumulas-busca-${item.tipo}-${item.numero}',
+                            ),
+                            chaveFavorito: Key(
+                              'sumulas-busca-favorito-${item.chaveEstrutura}',
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                        ],
+                        const SizedBox(height: 14),
+                      ],
+                      if (!_buscando &&
+                          _resultadosBusca.isEmpty &&
+                          itens.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 32),
+                          child: Text(
+                            'Nenhuma súmula com áudio com esse nome.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: _muted, fontSize: 13.5),
+                          ),
+                        ),
                     ],
-                    const SizedBox(height: 14),
-                  ],
-                  if (!_buscando && _resultadosBusca.isEmpty && itens.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 32),
-                      child: Text(
-                        'Nenhuma súmula com áudio com esse nome.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: _muted, fontSize: 13.5),
+                    if (itens.isNotEmpty) ...[
+                      const TituloSecaoAudioEstudos(
+                        titulo: 'Categorias',
+                        subtitulo: 'Vinculantes primeiro, depois por tribunal',
+                        icone: Icons.gavel_outlined,
+                        cor: Color(0xFFE61942),
                       ),
-                    ),
-                ],
-                if (itens.isNotEmpty) ...[
-                  const TituloSecaoAudioEstudos(
-                    titulo: 'Categorias',
-                    subtitulo: 'Vinculantes primeiro, depois por tribunal',
-                    icone: Icons.gavel_outlined,
-                    cor: Color(0xFFE61942),
-                  ),
-                  const SizedBox(height: 12),
-                  for (final item in itens) ...[
-                    _LinhaCategoria(
-                      categoria: item,
-                      concluidas: _concluidasCategoria(item),
-                      onTap: () => _abrirFolhaCategoria(item),
-                    ),
-                    const SizedBox(height: 10),
+                      const SizedBox(height: 12),
+                      // Regra 659: categorias como duas capas por
+                      // linha, progresso em circulo e sem tag Peso
+                      // na capa. Peso so dentro da categoria.
+                      LayoutBuilder(
+                        builder: (context, restricoes) {
+                          final colunas = restricoes.maxWidth >= 900 ? 3 : 2;
+                          // Wrap com tamanho calculado no lugar de
+                          // GridView shrinkWrap: teto da arquitetura
+                          // leve, regra 424, mesmo desenho de capas.
+                          final larguraCapa =
+                              (restricoes.maxWidth - 10 * (colunas - 1)) /
+                              colunas;
+                          final alturaCapa =
+                              larguraCapa / (colunas == 2 ? .86 : 1.05);
+                          return Wrap(
+                            spacing: 10,
+                            runSpacing: 10,
+                            children: [
+                              for (final item in itens)
+                                SizedBox(
+                                  width: larguraCapa,
+                                  height: alturaCapa,
+                                  child: _LinhaCategoria(
+                                    categoria: item,
+                                    concluidas: _concluidasCategoria(item),
+                                    onTap: () =>
+                                        _abrirCategoriaTelaToda(item),
+                                  ),
+                                ),
+                            ],
+                          );
+                        },
+                      ),
+                    ],
                   ],
-                ],
-              ],
-            ),
+                ),
+              ),
+            ],
+          ),
+          AcoesFlutuantesVoltarPesquisarEstudos(
+            rolagem: _rolagem,
+            cor: const Color(0xFFE61942),
+            placeholder: 'Buscar número, tema ou tribunal',
+            chavePrefixo: 'sumulas-audio',
+            onPesquisar: () => subirEFocarBuscaEstudos(_rolagem, _buscaFoco),
           ),
         ],
-        ),
-        AcoesFlutuantesVoltarPesquisarEstudos(
-          rolagem: _rolagem,
-          cor: const Color(0xFFE61942),
-          placeholder: 'Buscar número, tema ou tribunal',
-          chavePrefixo: 'sumulas-audio',
-          onPesquisar: () => subirEFocarBuscaEstudos(_rolagem, _buscaFoco),
-        ),
-      ]),
+      ),
     );
   }
+
   int _concluidasCategoria(CategoriaSumulasAudio categoria) =>
       _progressoEstrutura.entries
           .where(
@@ -758,144 +805,15 @@ class _TelaSumulasAudioEstudosState extends State<TelaSumulasAudioEstudos> {
           )
           .length;
 
-  /// Todas as sumulas da categoria, campos leves, em lotes
-  /// do servidor, para a folha da estrutura montar completa.
-  Future<List<_SumulaAudio>> _buscarCategoriaEstrutura(
-    CategoriaSumulasAudio categoria,
-  ) async {
-    if (supabaseAnonKeyVacatio.isEmpty) {
-      throw StateError('sem supabase');
-    }
-    final itens = <_SumulaAudio>[];
-    var inicio = 0;
-    while (true) {
-      var consulta = Supabase.instance.client
-          .from('sumulas')
-          .select(
-            'tribunal,tipo,numero,numero_proposta,enunciado,situacao,ramo,audio_url',
-          )
-          .eq('tribunal', categoria.tribunal);
-      consulta = categoria.tipos.length == 1
-          ? consulta.eq('tipo', categoria.tipos.first)
-          : consulta.inFilter('tipo', categoria.tipos);
-      final linhas = await consulta
-          .order('numero', ascending: true, nullsFirst: false)
-          .order('numero_proposta', ascending: true, nullsFirst: false)
-          .range(inicio, inicio + 999)
-          .timeout(const Duration(seconds: 20));
-      final lote = [
-        for (final linha in linhas as List)
-          _SumulaAudio.deMapa(Map<String, dynamic>.from(linha as Map)),
-      ];
-      itens.addAll(lote);
-      if (lote.length < 1000) break;
-      inicio += 1000;
-    }
-    return itens;
-  }
-
-  /// Folha da categoria na estrutura generica: Todos,
-  /// Concluidos e Favoritos, busca propria e barra de
-  /// progresso da conta. Sumula sem audio diz aguardando
-  /// conteudo, nunca play falso.
-  Future<void> _abrirFolhaCategoria(CategoriaSumulasAudio categoria) async {
-    // Futuro criado uma vez, fora do builder: reconstrucao da
-    // folha nao refaz a consulta da categoria, regra 613.
-    final futuro = _buscarCategoriaEstrutura(categoria);
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (contextoFolha) => FutureBuilder<List<_SumulaAudio>>(
-        future: futuro,
-        builder: (contexto, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
-            return Container(
-              decoration: const BoxDecoration(
-                color: Color(0xFF1F2126),
-                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-              ),
-              padding: const EdgeInsets.fromLTRB(20, 28, 20, 40),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    '${categoria.titulo} em áudio',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'Carregando as súmulas da categoria…',
-                    style: TextStyle(color: _muted),
-                  ),
-                  const SizedBox(height: 16),
-                  const EsqueletoListaAudioEstudos(
-                    key: Key('sumulas-folha-esqueleto'),
-                    linhas: 5,
-                  ),
-                ],
-              ),
-            );
-          }
-          if (snapshot.hasError || snapshot.data == null) {
-            return Container(
-              decoration: const BoxDecoration(
-                color: Color(0xFF1F2126),
-                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-              ),
-              padding: const EdgeInsets.fromLTRB(20, 28, 20, 40),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text(
-                    'Não foi possível carregar as súmulas agora.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.white, height: 1.4),
-                  ),
-                  const SizedBox(height: 14),
-                  FilledButton(
-                    onPressed: () => Navigator.of(contextoFolha).pop(),
-                    child: const Text('Fechar'),
-                  ),
-                ],
-              ),
-            );
-          }
-          final itens = snapshot.data!;
-          return FolhaEstruturaEstudos(
-            titulo: '${categoria.titulo} em áudio',
-            funcao: 'sumulas',
-            itens: [
-              for (final item in itens)
-                ItemEstruturaEstudos(
-                  funcao: 'sumulas',
-                  chave: item.chaveEstrutura,
-                  titulo: item.rotulo,
-                  subtitulo: [
-                    if (item.ramo.isNotEmpty) item.ramo,
-                    if (item.situacao.isNotEmpty) item.situacao,
-                  ].join(' · '),
-                  pronto: item.temAudio,
-                ),
-            ],
-            onAbrir: (itemEstrutura) {
-              Navigator.of(contextoFolha).pop();
-              final item = itens.firstWhere(
-                (e) => e.chaveEstrutura == itemEstrutura.chave,
-              );
-              // A folha ja registrou a abertura na conta. O
-              // item leve nao tem transcricao: busca o completo.
-              unawaited(
-                _tocarPorChave(item.chaveEstrutura, registrarAbertura: false),
-              );
-            },
-          );
-        },
+  /// Regra 659: clicar na categoria abre tela toda, nunca
+  /// folha por cima. A lista de dentro segue o padrao das
+  /// Pilulas, com fechar visivel, busca, metas em bolinhas,
+  /// colecoes em carrossel e tag Peso so dentro.
+  Future<void> _abrirCategoriaTelaToda(CategoriaSumulasAudio categoria) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        settings: RouteSettings(name: 'sumulas-audio-${categoria.id}'),
+        builder: (_) => _TelaListaSumulasAudio(categoria: categoria),
       ),
     );
     unawaited(_carregarProgressoEstrutura());
@@ -1020,7 +938,7 @@ class _TelaSumulasAudioEstudosState extends State<TelaSumulasAudioEstudos> {
                 subtitulo: categoria.descricao,
                 icone: categoria.icone,
                 cor: categoria.cor,
-                onTap: () => _abrirFolhaCategoria(categoria),
+                onTap: () => _abrirCategoriaTelaToda(categoria),
               ),
           ],
         );
@@ -1124,12 +1042,17 @@ class _LinhaCategoria extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fracao = categoria.quantidade == 0
+        ? 0.0
+        : (concluidas / categoria.quantidade).clamp(0.0, 1.0);
+    final percentual = (fracao * 100).round();
     return Material(
       color: corSuperficieLista,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(18),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         key: Key('sumulas-audio-categoria-${categoria.id}'),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         onTap:
             onTap ??
             () => Navigator.of(context).push(
@@ -1137,85 +1060,79 @@ class _LinhaCategoria extends StatelessWidget {
                 builder: (_) => _TelaListaSumulasAudio(categoria: categoria),
               ),
             ),
-        child: Padding(
+        child: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                categoria.cor.withValues(alpha: .34),
+                corSuperficieLista,
+              ],
+            ),
+          ),
           padding: const EdgeInsets.all(14),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Regra 387: icone da lista sem fundo atras, so a cor.
-              SizedBox(
-                width: 48,
-                height: 48,
-                child: Icon(categoria.icone, color: categoria.cor, size: 26),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      categoria.titulo,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 16.5,
-                        fontWeight: FontWeight.w400,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      categoria.descricao,
-                      style: const TextStyle(
-                        color: _muted,
-                        fontSize: 12.5,
-                        height: 1.3,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Regra 387: icone da lista sem fundo atras, so a cor.
+                  Icon(categoria.icone, color: categoria.cor, size: 30),
+                  const Spacer(),
+                  // Regra 659: progresso em circulo na capa.
+                  SizedBox(
+                    width: 52,
+                    height: 52,
+                    child: Stack(
+                      alignment: Alignment.center,
                       children: [
+                        CircularProgressIndicator(
+                          key: Key('sumulas-audio-progresso-${categoria.id}'),
+                          value: fracao == 0 ? .001 : fracao,
+                          strokeWidth: 5,
+                          backgroundColor: Colors.white.withValues(alpha: .14),
+                          valueColor: AlwaysStoppedAnimation(categoria.cor),
+                        ),
                         Text(
-                          '${categoria.quantidade} súmulas',
-                          style: TextStyle(
-                            color: categoria.cor,
-                            fontSize: 12,
+                          '$percentual%',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11.5,
                             fontWeight: FontWeight.w400,
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        TagPesoCobranca(nivel: categoria.peso),
                       ],
                     ),
-                    const SizedBox(height: 8),
-                    LinearProgressIndicator(
-                        key: Key('sumulas-audio-progresso-${categoria.id}'),
-                        value: categoria.quantidade == 0
-                            ? 0
-                            : concluidas / categoria.quantidade,
-                        minHeight: 5,
-                        backgroundColor: Colors.white.withValues(alpha: .12),
-                        valueColor: AlwaysStoppedAnimation(categoria.cor),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '$concluidas de ${categoria.quantidade} concluídas',
-                      style: const TextStyle(color: _muted, fontSize: 11.5),
-                    ),
-                  ],
-                ),
-              ),
-              IconButton(
-                key: Key('sumulas-audio-lista-${categoria.id}'),
-                tooltip: 'Lista por peso de cobrança',
-                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                icon: const Icon(Icons.list_alt_outlined, color: _muted),
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        _TelaListaSumulasAudio(categoria: categoria),
                   ),
+                ],
+              ),
+              const Spacer(),
+              Text(
+                categoria.titulo,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 19,
+                  fontWeight: FontWeight.w400,
                 ),
               ),
-              const Icon(Icons.chevron_right, color: _muted),
+              const SizedBox(height: 3),
+              Text(
+                '${categoria.quantidade} súmulas',
+                style: TextStyle(
+                  color: categoria.cor,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w400,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                '$concluidas de ${categoria.quantidade} concluídas',
+                style: const TextStyle(color: _muted, fontSize: 11.5),
+              ),
             ],
           ),
         ),
@@ -1231,8 +1148,7 @@ class _TelaListaSumulasAudio extends StatefulWidget {
   final CategoriaSumulasAudio categoria;
 
   @override
-  State<_TelaListaSumulasAudio> createState() =>
-      _TelaListaSumulasAudioState();
+  State<_TelaListaSumulasAudio> createState() => _TelaListaSumulasAudioState();
 }
 
 class _TelaListaSumulasAudioState extends State<_TelaListaSumulasAudio> {
@@ -1337,8 +1253,7 @@ class _TelaListaSumulasAudioState extends State<_TelaListaSumulasAudio> {
 
   void _aoRolar() {
     if (!_rolagem.hasClients || _carregandoMais || _acabou) return;
-    if (_rolagem.position.pixels >
-        _rolagem.position.maxScrollExtent - 600) {
+    if (_rolagem.position.pixels > _rolagem.position.maxScrollExtent - 600) {
       _carregar();
     }
   }
@@ -1413,8 +1328,10 @@ class _TelaListaSumulasAudioState extends State<_TelaListaSumulasAudio> {
       final categoria = widget.categoria;
       var q = Supabase.instance.client
           .from('sumulas')
-          .select('tribunal,tipo,numero,numero_proposta,enunciado,'
-              'situacao,ramo,audio_url,audio_duracao_segundos,peso_cobranca,audio_transcricao,audio_roteiro,audio_ideia_central,audio_resumo_cornell,audio_formula,audio_termos')
+          .select(
+            'tribunal,tipo,numero,numero_proposta,enunciado,'
+            'situacao,ramo,audio_url,audio_duracao_segundos,peso_cobranca,audio_transcricao,audio_roteiro,audio_ideia_central,audio_resumo_cornell,audio_formula,audio_termos',
+          )
           .eq('tribunal', categoria.tribunal);
       q = categoria.tipos.length == 1
           ? q.eq('tipo', categoria.tipos.first)
@@ -1425,9 +1342,7 @@ class _TelaListaSumulasAudioState extends State<_TelaListaSumulasAudio> {
         if (numero != null) {
           q = q.or('numero.eq.$numero,numero_proposta.eq.$numero');
         } else {
-          final seguro = termo
-              .replaceAll(RegExp(r'[%(),*]'), ' ')
-              .trim();
+          final seguro = termo.replaceAll(RegExp(r'[%(),*]'), ' ').trim();
           if (seguro.isNotEmpty) {
             q = q.or('enunciado.ilike.%$seguro%,ramo.ilike.%$seguro%');
           }
@@ -1479,28 +1394,30 @@ class _TelaListaSumulasAudioState extends State<_TelaListaSumulasAudio> {
         abertura: true,
       ),
     );
-    unawaited(PlayerGlobalVacatio.instancia.tocarFaixa(
-      FaixaPlayerGlobal(
-        id: 'sumula-audio-${item.chaveEstrutura}',
-        titulo: item.rotulo,
-        subtitulo: 'Audioaula · ${widget.categoria.titulo}',
-        url: item.audioUrl,
-        cor: widget.categoria.cor,
-        icone: Icons.gavel_rounded,
-        transcricao: item.transcricao,
-        tabelasTranscricao: item.tabelasTranscricao,
-        transcricaoTexto: item.roteiro.isNotEmpty
-            ? item.roteiro
-            : item.enunciado,
-        fonteTitulo: 'Súmula',
-        fonteTexto: item.enunciado,
-        fonteDescricao: [
-          if (item.ramo.trim().isNotEmpty) item.ramo.trim(),
-          if (item.situacao.trim().isNotEmpty) item.situacao.trim(),
-        ].join(' · '),
-        estudo: item.estudo,
+    unawaited(
+      PlayerGlobalVacatio.instancia.tocarFaixa(
+        FaixaPlayerGlobal(
+          id: 'sumula-audio-${item.chaveEstrutura}',
+          titulo: item.rotulo,
+          subtitulo: 'Audioaula · ${widget.categoria.titulo}',
+          url: item.audioUrl,
+          cor: widget.categoria.cor,
+          icone: Icons.gavel_rounded,
+          transcricao: item.transcricao,
+          tabelasTranscricao: item.tabelasTranscricao,
+          transcricaoTexto: item.roteiro.isNotEmpty
+              ? item.roteiro
+              : item.enunciado,
+          fonteTitulo: 'Súmula',
+          fonteTexto: item.enunciado,
+          fonteDescricao: [
+            if (item.ramo.trim().isNotEmpty) item.ramo.trim(),
+            if (item.situacao.trim().isNotEmpty) item.situacao.trim(),
+          ].join(' · '),
+          estudo: item.estudo,
+        ),
       ),
-    ));
+    );
     if (mounted) await abrirFolhaPlayerGlobal(context);
   }
 
@@ -1529,28 +1446,39 @@ class _TelaListaSumulasAudioState extends State<_TelaListaSumulasAudio> {
                 ),
               ),
               const SizedBox(height: 16),
-              Text(item.rotulo,
-                  style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700)),
+              Text(
+                item.rotulo,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 8),
+              TagPesoCobranca(nivel: item.peso),
               if (item.ramo.isNotEmpty) ...[
                 const SizedBox(height: 4),
-                Text(item.ramo,
-                    style: TextStyle(
-                        color: widget.categoria.cor,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w400)),
+                Text(
+                  item.ramo,
+                  style: TextStyle(
+                    color: widget.categoria.cor,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
               ],
               const SizedBox(height: 12),
               Flexible(
                 child: SingleChildScrollView(
-                  child: Text(item.enunciado,
-                      style: const TextStyle(
-                          color: Color(0xFFE4E4E7),
-                          fontSize: 14.5,
-                          height: 1.45,
-                          fontWeight: FontWeight.w400)),
+                  child: Text(
+                    item.enunciado,
+                    style: const TextStyle(
+                      color: Color(0xFFE4E4E7),
+                      fontSize: 14.5,
+                      height: 1.45,
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
                 ),
               ),
               if (item.audioUrl.isNotEmpty ||
@@ -1565,12 +1493,16 @@ class _TelaListaSumulasAudioState extends State<_TelaListaSumulasAudio> {
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ),
-                  icon: const Icon(Icons.play_arrow_rounded,
-                      color: Colors.white),
+                  icon: const Icon(
+                    Icons.play_arrow_rounded,
+                    color: Colors.white,
+                  ),
                   label: const Text(
                     'Ouvir audioaula',
                     style: TextStyle(
-                        color: Colors.white, fontWeight: FontWeight.w400),
+                      color: Colors.white,
+                      fontWeight: FontWeight.w400,
+                    ),
                   ),
                   onPressed: () async {
                     // Player padrao de todo audio: folha subindo de
@@ -1578,8 +1510,10 @@ class _TelaListaSumulasAudioState extends State<_TelaListaSumulasAudio> {
                     // dentro para a pessoa ativar.
                     final ehSv14 =
                         item.tipo == 'vinculante' && item.numero == 14;
-                    final contextoRaiz =
-                        Navigator.of(context, rootNavigator: true).context;
+                    final contextoRaiz = Navigator.of(
+                      context,
+                      rootNavigator: true,
+                    ).context;
                     Navigator.of(context).pop();
                     unawaited(
                       ServicoEstruturaProgressoEstudos.registrar(
@@ -1588,35 +1522,37 @@ class _TelaListaSumulasAudioState extends State<_TelaListaSumulasAudio> {
                         abertura: true,
                       ),
                     );
-                    unawaited(PlayerGlobalVacatio.instancia.tocarFaixa(
-                      FaixaPlayerGlobal(
-                        id: 'sumula-audio-${item.chaveEstrutura}',
-                        titulo: item.rotulo,
-                        subtitulo:
-                            'Audioaula · ${widget.categoria.titulo}',
-                        url: item.audioUrl.isNotEmpty
-                            ? item.audioUrl
-                            : audioUrlAudioaulaSv14,
-                        cor: widget.categoria.cor,
-                        icone: Icons.gavel_rounded,
-                        transcricao: item.transcricao.isNotEmpty
-                            ? item.transcricao
-                            : (ehSv14 ? transcricaoSv14Estudos : const []),
-                        tabelasTranscricao: item.tabelasTranscricao.isNotEmpty
-                            ? item.tabelasTranscricao
-                            : (ehSv14 ? tabelasSv14Estudos : const {}),
-                        transcricaoTexto:
-                            item.roteiro.isNotEmpty ? item.roteiro : item.enunciado,
-                        fonteTitulo: 'Súmula',
-                        fonteTexto: item.enunciado,
-                        fonteDescricao: [
-                          if (item.ramo.trim().isNotEmpty) item.ramo.trim(),
-                          if (item.situacao.trim().isNotEmpty)
-                            item.situacao.trim(),
-                        ].join(' · '),
-                        estudo: item.estudo,
+                    unawaited(
+                      PlayerGlobalVacatio.instancia.tocarFaixa(
+                        FaixaPlayerGlobal(
+                          id: 'sumula-audio-${item.chaveEstrutura}',
+                          titulo: item.rotulo,
+                          subtitulo: 'Audioaula · ${widget.categoria.titulo}',
+                          url: item.audioUrl.isNotEmpty
+                              ? item.audioUrl
+                              : audioUrlAudioaulaSv14,
+                          cor: widget.categoria.cor,
+                          icone: Icons.gavel_rounded,
+                          transcricao: item.transcricao.isNotEmpty
+                              ? item.transcricao
+                              : (ehSv14 ? transcricaoSv14Estudos : const []),
+                          tabelasTranscricao: item.tabelasTranscricao.isNotEmpty
+                              ? item.tabelasTranscricao
+                              : (ehSv14 ? tabelasSv14Estudos : const {}),
+                          transcricaoTexto: item.roteiro.isNotEmpty
+                              ? item.roteiro
+                              : item.enunciado,
+                          fonteTitulo: 'Súmula',
+                          fonteTexto: item.enunciado,
+                          fonteDescricao: [
+                            if (item.ramo.trim().isNotEmpty) item.ramo.trim(),
+                            if (item.situacao.trim().isNotEmpty)
+                              item.situacao.trim(),
+                          ].join(' · '),
+                          estudo: item.estudo,
+                        ),
                       ),
-                    ));
+                    );
                     if (contextoRaiz.mounted) {
                       await abrirFolhaPlayerGlobal(contextoRaiz);
                     }
@@ -1625,28 +1561,38 @@ class _TelaListaSumulasAudioState extends State<_TelaListaSumulasAudio> {
               ],
               if (item.audioUrl.isEmpty &&
                   !(item.tipo == 'vinculante' && item.numero == 14)) ...[
-              const SizedBox(height: 18),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                decoration: BoxDecoration(
-                  color: widget.categoria.cor.withValues(alpha: .14),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Row(children: [
-                  Icon(Icons.headphones_outlined,
-                      color: widget.categoria.cor, size: 20),
-                  const SizedBox(width: 10),
-                  const Expanded(
-                    child: Text(
-                      'Audioaula desta súmula em produção. '
-                      'Ela aparece aqui assim que o áudio ficar pronto.',
-                      style: TextStyle(
-                          color: Colors.white, fontSize: 12.5, height: 1.35),
-                    ),
+                const SizedBox(height: 18),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
                   ),
-                ]),
-              ),
+                  decoration: BoxDecoration(
+                    color: widget.categoria.cor.withValues(alpha: .14),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.headphones_outlined,
+                        color: widget.categoria.cor,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 10),
+                      const Expanded(
+                        child: Text(
+                          'Audioaula desta súmula em produção. '
+                          'Ela aparece aqui assim que o áudio ficar pronto.',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 12.5,
+                            height: 1.35,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ],
           ),
@@ -1661,97 +1607,207 @@ class _TelaListaSumulasAudioState extends State<_TelaListaSumulasAudio> {
     final topo = MediaQuery.paddingOf(context).top;
     return Scaffold(
       backgroundColor: _fundo,
-      body: Stack(children: [
-        CustomScrollView(
-          controller: _rolagem,
-          slivers: [
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(8, topo + 8, 16, 0),
-                child: Row(children: [
-                  BotaoVoltarEstudos(onPressed: () => Navigator.of(context).maybePop()),
-                  Expanded(
-                    child: TituloSecaoAudioEstudos(
-                      titulo: '${categoria.titulo} em áudio',
-                      subtitulo: categoria.descricao,
-                      icone: categoria.icone,
-                      cor: categoria.cor,
+      body: Stack(
+        children: [
+          CustomScrollView(
+            controller: _rolagem,
+            slivers: [
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(8, topo + 8, 16, 0),
+                  child: Row(
+                    children: [
+                      BotaoVoltarEstudos(
+                        onPressed: () => Navigator.of(context).maybePop(),
+                      ),
+                      Expanded(
+                        child: TituloSecaoAudioEstudos(
+                          titulo: '${categoria.titulo} em áudio',
+                          subtitulo: categoria.descricao,
+                          icone: categoria.icone,
+                          cor: categoria.cor,
+                        ),
+                      ),
+                      // Regra 659: tela toda com fechar bem visivel.
+                      IconButton(
+                        key: const Key('sumulas-audio-fechar'),
+                        tooltip: 'Fechar',
+                        constraints: const BoxConstraints(
+                          minWidth: 48,
+                          minHeight: 48,
+                        ),
+                        onPressed: () => Navigator.of(context).maybePop(),
+                        icon: const Icon(Icons.close, color: Colors.white),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                  child: ProgressoListaAudioEstudos(
+                    texto:
+                        '$_concluidasCategoria de ${categoria.quantidade} concluídas nesta categoria',
+                    fracao: categoria.quantidade == 0
+                        ? 0
+                        : _concluidasCategoria / categoria.quantidade,
+                    percentual: categoria.quantidade == 0
+                        ? 0
+                        : (_concluidasCategoria * 100 / categoria.quantidade)
+                              .round(),
+                    cor: categoria.cor,
+                    chaveBarra: Key(
+                      'sumulas-audio-lista-progresso-${categoria.id}',
                     ),
                   ),
-                ]),
+                ),
               ),
-            ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                child: ProgressoListaAudioEstudos(
-                  texto:
-                      '$_concluidasCategoria de ${categoria.quantidade} concluídas nesta categoria',
-                  fracao: categoria.quantidade == 0
-                      ? 0
-                      : _concluidasCategoria / categoria.quantidade,
-                  percentual: categoria.quantidade == 0
-                      ? 0
-                      : (_concluidasCategoria * 100 / categoria.quantidade)
-                          .round(),
-                  cor: categoria.cor,
-                  chaveBarra: Key(
-                    'sumulas-audio-lista-progresso-${categoria.id}',
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  child: _CardMetasSumulasAudio(
+                    categoria: categoria,
+                    concluidas: _concluidasCategoria,
                   ),
                 ),
               ),
-            ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                child: BuscaListaAudioEstudos(
-                  controller: _buscaCtrl,
-                  focusNode: _buscaFoco,
-                  dica: 'Buscar número ou tema',
-                  cor: categoria.cor,
-                  onChanged: _aoBuscar,
-                  chaveCampo: const Key('sumulas-audio-busca'),
-                ),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                child: FiltrosListaAudioEstudos(
-                  selecionado: _ordenacao.name,
-                  cor: categoria.cor,
-                  // Por peso preservado no lugar de Concluidos do
-                  // padrao: a ordenacao por peso ja existia e a
-                  // concluida aparece no item, com check e barra.
-                  rotulos: const [
-                    ('todos', 'Todos'),
-                    ('peso', 'Por peso'),
-                    ('favoritos', 'Favoritos'),
-                  ],
-                  chavePrefixo: 'sumulas-audio-ordenar',
-                  onSelecionar: (valor) => _mudarOrdenacao(
-                    OrdenacaoListaAudio.values.byName(valor),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 0, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Coleções',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        height: 76,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: categoriasSumulasAudioEstudos.length,
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(width: 10),
+                          itemBuilder: (context, i) {
+                            final outra = categoriasSumulasAudioEstudos[i];
+                            final atual = outra.id == categoria.id;
+                            return Material(
+                              color: atual
+                                  ? outra.cor.withValues(alpha: .85)
+                                  : corSuperficieLista,
+                              borderRadius: BorderRadius.circular(14),
+                              child: InkWell(
+                                key: Key('sumulas-audio-colecao-${outra.id}'),
+                                borderRadius: BorderRadius.circular(14),
+                                onTap: atual
+                                    ? null
+                                    : () => Navigator.of(context)
+                                          .pushReplacement(
+                                            MaterialPageRoute<void>(
+                                              builder: (_) =>
+                                                  _TelaListaSumulasAudio(
+                                                    categoria: outra,
+                                                  ),
+                                            ),
+                                          ),
+                                child: Container(
+                                  width: 132,
+                                  padding: const EdgeInsets.all(12),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Text(
+                                        outra.titulo,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 14.5,
+                                          fontWeight: FontWeight.w400,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        '${outra.quantidade} súmulas',
+                                        style: TextStyle(
+                                          color: Colors.white.withValues(
+                                            alpha: .75,
+                                          ),
+                                          fontSize: 11.5,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-            ),
-            _corpoSliver(),
-          ],
-        ),
-        AcoesFlutuantesVoltarPesquisarEstudos(
-          rolagem: _rolagem,
-          cor: categoria.cor,
-          placeholder: 'Buscar número ou tema',
-          chavePrefixo: 'sumulas-audio-lista',
-          distancia: 180,
-          onPesquisar: () => subirEFocarBuscaEstudos(_rolagem, _buscaFoco),
-        ),
-        BotaoVoltarTopoEstudos(
-          rolagem: _rolagem,
-          cor: categoria.cor,
-          chaveBotao: const Key('voltar-topo-sumulas-audio'),
-        ),
-      ]),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  child: BuscaListaAudioEstudos(
+                    controller: _buscaCtrl,
+                    focusNode: _buscaFoco,
+                    dica: 'Buscar número ou tema',
+                    cor: categoria.cor,
+                    onChanged: _aoBuscar,
+                    chaveCampo: const Key('sumulas-audio-busca'),
+                  ),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  child: FiltrosListaAudioEstudos(
+                    selecionado: _ordenacao.name,
+                    cor: categoria.cor,
+                    // Por peso preservado no lugar de Concluidos do
+                    // padrao: a ordenacao por peso ja existia e a
+                    // concluida aparece no item, com check e barra.
+                    rotulos: const [
+                      ('todos', 'Todos'),
+                      ('peso', 'Por peso'),
+                      ('favoritos', 'Favoritos'),
+                    ],
+                    chavePrefixo: 'sumulas-audio-ordenar',
+                    onSelecionar: (valor) => _mudarOrdenacao(
+                      OrdenacaoListaAudio.values.byName(valor),
+                    ),
+                  ),
+                ),
+              ),
+              _corpoSliver(),
+            ],
+          ),
+          AcoesFlutuantesVoltarPesquisarEstudos(
+            rolagem: _rolagem,
+            cor: categoria.cor,
+            placeholder: 'Buscar número ou tema',
+            chavePrefixo: 'sumulas-audio-lista',
+            distancia: 180,
+            onPesquisar: () => subirEFocarBuscaEstudos(_rolagem, _buscaFoco),
+          ),
+          BotaoVoltarTopoEstudos(
+            rolagem: _rolagem,
+            cor: categoria.cor,
+            chaveBotao: const Key('voltar-topo-sumulas-audio'),
+          ),
+        ],
+      ),
     );
   }
 
@@ -1770,18 +1826,26 @@ class _TelaListaSumulasAudioState extends State<_TelaListaSumulasAudio> {
       return SliverFillRemaining(
         hasScrollBody: false,
         child: Center(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.cloud_off_outlined,
-              color: Colors.white70, size: 40),
-          const SizedBox(height: 12),
-          const Text('Não foi possível carregar as súmulas.',
-              style: TextStyle(color: Colors.white)),
-          const SizedBox(height: 14),
-          FilledButton(
-            onPressed: () => _carregar(primeira: true),
-            child: const Text('Tentar de novo'),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.cloud_off_outlined,
+                color: Colors.white70,
+                size: 40,
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Não foi possível carregar as súmulas.',
+                style: TextStyle(color: Colors.white),
+              ),
+              const SizedBox(height: 14),
+              FilledButton(
+                onPressed: () => _carregar(primeira: true),
+                child: const Text('Tentar de novo'),
+              ),
+            ],
           ),
-          ]),
         ),
       );
     }
@@ -1793,51 +1857,156 @@ class _TelaListaSumulasAudioState extends State<_TelaListaSumulasAudio> {
         hasScrollBody: false,
         child: Center(
           child: Text(
-              _ordenacao == OrdenacaoListaAudio.favoritos
-                  ? 'Nenhum favorito ainda. Toque no coração de uma súmula para ela aparecer aqui.'
-                  : 'Nenhuma súmula encontrada.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: _muted)),
+            _ordenacao == OrdenacaoListaAudio.favoritos
+                ? 'Nenhum favorito ainda. Toque no coração de uma súmula para ela aparecer aqui.'
+                : 'Nenhuma súmula encontrada.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: _muted),
+          ),
         ),
       );
     }
     return SliverPadding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
       sliver: SliverList.separated(
-      itemCount: visiveis.length + (_carregandoMais ? 1 : 0),
-      separatorBuilder: (_, __) => const SizedBox(height: 10),
-      itemBuilder: (context, i) {
-        if (i >= visiveis.length) {
-          return const EsqueletoListaAudioEstudos(linhas: 2);
-        }
-        final item = visiveis[i];
-        final progresso = _progressoEstrutura[item.chaveEstrutura];
-        return ItemListaAudioEstudos(
-          titulo: item.rotulo,
-          subtitulo: [
-            if (item.ramo.isNotEmpty) item.ramo,
-            rotuloCorPesoCobranca(item.peso).$1,
-            if ((progresso?.percentual ?? 0) > 0)
-              progresso!.concluida
-                  ? 'Concluída'
-                  : '${progresso.percentual}% ouvido',
-            item.enunciado,
-          ].join(' · '),
-          cor: widget.categoria.cor,
-          disponivel: item.temAudio,
-          concluido: progresso?.concluida ?? false,
-          progresso: (progresso?.percentual ?? 0) > 0
-              ? progresso!.percentual / 100
-              : null,
-          favorito: _ehFavorito(item),
-          onFavorito: () => _alternarFavorito(item),
-          onTap: () =>
-              item.audioUrl.isEmpty ? _abrirDetalhe(item) : _tocarDireto(item),
-          chaveItem: Key('sumulas-audio-item-${item.chaveEstrutura}'),
-          chaveFavorito:
-              Key('sumulas-audio-favorito-${item.chaveEstrutura}'),
-        );
-      },
+        itemCount: visiveis.length + (_carregandoMais ? 1 : 0),
+        separatorBuilder: (_, _) => const SizedBox(height: 10),
+        itemBuilder: (context, i) {
+          if (i >= visiveis.length) {
+            return const EsqueletoListaAudioEstudos(linhas: 2);
+          }
+          final item = visiveis[i];
+          final progresso = _progressoEstrutura[item.chaveEstrutura];
+          return ItemListaAudioEstudos(
+            titulo: item.rotulo,
+            subtitulo: [
+              if ((item.audioDuracaoSegundos ?? 0) > 0)
+                _duracaoSumula(item.audioDuracaoSegundos!),
+              if (item.ramo.isNotEmpty) item.ramo,
+              // Regra 659: tag Peso so dentro da categoria.
+              rotuloCorPesoCobranca(item.peso).$1,
+              if ((progresso?.percentual ?? 0) > 0)
+                progresso!.concluida
+                    ? 'Concluída'
+                    : '${progresso.percentual}% ouvido',
+              item.enunciado,
+            ].join(' · '),
+            cor: widget.categoria.cor,
+            disponivel: item.temAudio,
+            concluido: progresso?.concluida ?? false,
+            progresso: (progresso?.percentual ?? 0) > 0
+                ? progresso!.percentual / 100
+                : null,
+            favorito: _ehFavorito(item),
+            onFavorito: () => _alternarFavorito(item),
+            onTap: () => item.audioUrl.isEmpty
+                ? _abrirDetalhe(item)
+                : _tocarDireto(item),
+            chaveItem: Key('sumulas-audio-item-${item.chaveEstrutura}'),
+            chaveFavorito: Key('sumulas-audio-favorito-${item.chaveEstrutura}'),
+            alturaMinima: 64,
+          );
+        },
+      ),
+    );
+  }
+}
+
+String _duracaoSumula(double segundos) {
+  final total = segundos.round();
+  final minutos = total ~/ 60;
+  final resto = total % 60;
+  return minutos == 0
+      ? '$resto s · Só escutar'
+      : '$minutos min ${resto.toString().padLeft(2, '0')} s · Só escutar';
+}
+
+/// Metas em bolinhas igual Pilulas, regra 659: etapas
+/// proporcionais ao tamanho da categoria, feitas cheias
+/// na cor dela, atual destacada, sem numero inventado.
+class _CardMetasSumulasAudio extends StatelessWidget {
+  const _CardMetasSumulasAudio({
+    required this.categoria,
+    required this.concluidas,
+  });
+  final CategoriaSumulasAudio categoria;
+  final int concluidas;
+
+  @override
+  Widget build(BuildContext context) {
+    final total = categoria.quantidade;
+    final etapas = total <= 0 ? 1 : (total < 17 ? total : 17);
+    final porEtapa = total / etapas;
+    final feitas = porEtapa <= 0
+        ? 0
+        : (concluidas / porEtapa).floor().clamp(0, etapas);
+    final atual = feitas >= etapas ? etapas : feitas + 1;
+    final percentual = total == 0 ? 0 : (concluidas * 100 / total).round();
+    return Container(
+      key: Key('sumulas-audio-metas-${categoria.id}'),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: .05),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Suas metas',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+              ),
+              Text(
+                '$percentual%',
+                style: const TextStyle(color: Colors.white, fontSize: 13.5),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (var i = 0; i < etapas; i++)
+                Container(
+                  key: Key('sumulas-audio-etapa-meta-$i'),
+                  width: 22,
+                  height: 22,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: i < feitas
+                        ? categoria.cor
+                        : Colors.white.withValues(alpha: .08),
+                    border: Border.all(
+                      color: i == feitas
+                          ? categoria.cor
+                          : Colors.white.withValues(alpha: .18),
+                      width: i == feitas ? 2 : 1,
+                    ),
+                  ),
+                  child: i < feitas
+                      ? const Icon(Icons.check, size: 13, color: Colors.white)
+                      : null,
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Meta $atual de $etapas · $concluidas feitas',
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: .75),
+              fontSize: 13,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1879,12 +2048,30 @@ Future<void> _abrirTelaAtalhoAprendaAudio(
 
 String _normalizarBuscaTelaAtalho(String texto) {
   const trocas = {
-    'á': 'a', 'à': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a',
-    'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e',
-    'í': 'i', 'ì': 'i', 'î': 'i', 'ï': 'i',
-    'ó': 'o', 'ò': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'o',
-    'ú': 'u', 'ù': 'u', 'û': 'u', 'ü': 'u',
-    'ç': 'c', 'ñ': 'n',
+    'á': 'a',
+    'à': 'a',
+    'â': 'a',
+    'ã': 'a',
+    'ä': 'a',
+    'é': 'e',
+    'è': 'e',
+    'ê': 'e',
+    'ë': 'e',
+    'í': 'i',
+    'ì': 'i',
+    'î': 'i',
+    'ï': 'i',
+    'ó': 'o',
+    'ò': 'o',
+    'ô': 'o',
+    'õ': 'o',
+    'ö': 'o',
+    'ú': 'u',
+    'ù': 'u',
+    'û': 'u',
+    'ü': 'u',
+    'ç': 'c',
+    'ñ': 'n',
   };
   final limpo = StringBuffer();
   for (final letra in texto.toLowerCase().split('')) {
@@ -2016,10 +2203,7 @@ class _TelaAtalhoAprendaAudioState extends State<_TelaAtalhoAprendaAudio> {
                                       : widget.textoVazio)
                                 : 'Nada encontrado para "${_termo.trim()}" em ${widget.titulo}. Limpe a busca para ver tudo.',
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: _muted,
-                              height: 1.45,
-                            ),
+                            style: const TextStyle(color: _muted, height: 1.45),
                           ),
                         )
                       : ListView.builder(

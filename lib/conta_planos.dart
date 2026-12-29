@@ -10,7 +10,7 @@
 //   unico, sem renovacao. Sem promo que transforme o plano.
 // - Billing nativo congelado no real (lib/billing.ts retorna false,
 //   usando Asaas): assinar abre o checkout Asaas, cartao ou PIX nos
-//   tres planos, parcelas de 1 a 12 so no vitalicio. Nenhum pagamento
+//   tres planos, parcelas de 1 a 12 no anual e no vitalicio no cartao. Nenhum pagamento
 //   real e testado aqui.
 // - Teste de 3 dias nasce no servidor, tabela
 //   assinatura_trials_estudos com RLS de leitura do dono e RPC
@@ -51,6 +51,7 @@ import 'horus.dart' show AbaHorus, TelaHorus;
 import 'login.dart' show sairVacatio;
 import 'motion_conta_estudos.dart';
 import 'precos_planos_estudos.dart';
+import 'velocidade_percebida_estudos.dart';
 import 'push_boletins.dart' show CategoriaPushBoletins;
 import 'versao_app.dart' show versaoComBuildVacatio;
 
@@ -259,9 +260,8 @@ const atuacoesVacatio = <AtuacaoVacatio>[
   AtuacaoVacatio('advogado', 'Advogado(a)', Icons.work_outline),
 ];
 
-/// Ofertas publicas unicas: Mensal, Anual e Vitalicio. Anual e
-/// recorrente sem parcelar, equivalente a R$ 8,33/mes. Vitalicio e
-/// pagamento unico, sem renovacao, parcelavel de 1 a 12 no checkout.
+/// Ofertas unicas: Mensal, Anual e Vitalicio. Anual em 1 vez recorrente,
+/// parcelado vale 1 ano sem renovacao. Anual e vitalicio parcelam 1 a 12.
 class PlanoOfertaVacatio {
   const PlanoOfertaVacatio({
     required this.id,
@@ -320,7 +320,7 @@ const planosOfertaVacatio = <PlanoOfertaVacatio>[
     preco: precoAnualTextoEstudos,
     sufixo: '/ano',
     subtitulo:
-        'Equivalente a $precoAnualEquivalenteMesTextoEstudos/mês, cobrado anualmente',
+        'Equivalente a $precoAnualEquivalenteMesTextoEstudos/mês, em até 12x no cartão',
     testeDias: 0,
     destaques: _destaquesPlano,
     badge: '-72%',
@@ -2565,8 +2565,9 @@ class _TelaPlanosVacatioState extends State<TelaPlanosVacatio> {
                   )
                 else
                   // Cards iguais ao real: fileira com espiada do proximo.
+                  // 472 da 180 mais 42 do selo 660, senao estoura 38px.
                   SizedBox(
-                    height: 472 *
+                    height: 514 *
                         MediaQuery.textScalerOf(context)
                             .scale(1)
                             .clamp(1.0, 1.6),
@@ -2812,6 +2813,9 @@ class _CartaoPlanoVacatio extends StatelessWidget {
                     ),
                 ],
               ),
+              // Regra 660: anual ja escolhido, selo de mais escolhido.
+              if (plano.id == 'anual')
+                const Padding(padding: EdgeInsets.only(top: 8), child: SeloPadraoEstudos()),
               const SizedBox(height: 12),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.end,

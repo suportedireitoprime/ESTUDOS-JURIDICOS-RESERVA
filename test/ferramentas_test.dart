@@ -88,6 +88,13 @@ void main() {
     }
     await tester.drag(find.byType(ListView).first, const Offset(0, -700));
     await tester.pump();
+    // Regra 660, mostrar aos poucos: resto atras do botao Mais.
+    expect(find.byKey(const Key('ferramentas-mais-botao')), findsOneWidget);
+    await tester.ensureVisible(
+        find.byKey(const Key('ferramentas-mais-botao')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('ferramentas-mais-botao')));
+    await tester.pump();
     expect(find.text('Mais ferramentas'), findsOneWidget);
     for (final nome in _ferramentas.skip(4)) {
       expect(find.text(nome), findsOneWidget, reason: nome);
@@ -110,6 +117,12 @@ void main() {
     expect(find.text('Ferramentas'), findsOneWidget);
     expect(find.text('Destaques'), findsOneWidget);
     await tester.drag(find.byType(ListView).first, const Offset(0, -500));
+    await tester.pump();
+    // Regra 660: abrir o Mais antes de conferir o resto.
+    await tester.ensureVisible(
+        find.byKey(const Key('ferramentas-mais-botao')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('ferramentas-mais-botao')));
     await tester.pump();
     // No desktop o card Versao Desktop some, ordem de Mason
     // em 2026-12-21: convite para o computador so fora dele.
@@ -595,6 +608,12 @@ void main() {
     await tester.pumpWidget(_tela());
     await tester.pump();
     await tester.drag(find.byType(ListView).first, const Offset(0, -500));
+    await tester.pump();
+    // Regra 660: Locais mora atras do Mais, abrir antes.
+    await tester.ensureVisible(
+        find.byKey(const Key('ferramentas-mais-botao')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('ferramentas-mais-botao')));
     await tester.pump();
     expect(find.text('Chat Jurídico'), findsNothing);
     expect(find.text('Versão Desktop'), findsNothing);
