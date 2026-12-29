@@ -28,6 +28,7 @@ import 'zoom_entrada_capa.dart';
 import 'blog_casos.dart';
 import 'blog_senado_cronologia.dart';
 import 'conteudo_remoto.dart';
+import 'paginacao_postgrest.dart';
 import 'motion_cenas_estudos.dart';
 import 'r2_compartilhado.dart';
 
@@ -519,15 +520,18 @@ class _TelaBlogState extends State<TelaBlog> {
       return;
     }
     try {
-      final data = await Supabase.instance.client
-          .from('blog_edicao_posts')
-          .select(
-            'id, titulo, resumo, imagem_url, categoria, tempo_leitura_min, audio_url',
-          )
-          .eq('publicado', true)
-          .order('data_publicacao', ascending: false)
-          .limit(1000)
-          .timeout(const Duration(seconds: 12));
+      final data = await paginarPostgrest(
+        (inicio, fim) => Supabase.instance.client
+            .from('blog_edicao_posts')
+            .select(
+              'id, titulo, resumo, imagem_url, categoria, tempo_leitura_min, audio_url',
+            )
+            .eq('publicado', true)
+            .order('data_publicacao', ascending: false)
+            .order('id', ascending: false)
+            .range(inicio, fim)
+            .timeout(const Duration(seconds: 12)),
+      );
       final posts = (data as List)
           .cast<Map<String, dynamic>>()
           .map(_Post.fromJson)

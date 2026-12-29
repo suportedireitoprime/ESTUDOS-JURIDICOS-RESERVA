@@ -460,23 +460,7 @@ class _TelaBuscaGeralInicioState extends State<TelaBuscaGeralInicio> {
         const Color(0xFF0891B2),
         () => const TelaRadares(),
       ),
-      (
-        'Ferramentas',
-        'Todas as funções do aplicativo',
-        'ferramentas funcoes tudo menu',
-        Icons.grid_view_outlined,
-        corPrincipal,
-        () => TelaFerramentasVacatio(
-          abrirBiblioteca: (context) => TelaBiblioteca(
-            onVoltar: () => VacatioNav.trocarAba?.call(3),
-            abrirPdf: (titulo, url) => Navigator.push(
-                context,
-                MaterialPageRoute(
-                    builder: (_) => TelaPdf(titulo: titulo, url: url))),
-            abrirPdfLivro: abrirPdfLivroBiblioteca(context),
-          ),
-        ),
-      ),
+      // Regra 665: Ferramentas fora da busca geral.
       (
         'Meu Espaço',
         'Favoritos, grifos e anotações',

@@ -16,6 +16,7 @@ import 'design_vacatio.dart';
 import 'zoom_entrada_capa.dart';
 import 'r2_compartilhado.dart';
 import 'metricas_supabase.dart';
+import 'paginacao_postgrest.dart';
 import 'google_leitura.dart';
 import 'google_servicos.dart';
 import 'transicoes_pagina.dart';
@@ -123,12 +124,18 @@ class _TelaVideoaulasState extends State<TelaVideoaulas> {
       if (catalogo.temAreas) 'area',
     ].join(',');
     try {
-      final linhas = await db
-          .from(catalogo.tabela)
-          .select(colunas)
-          .order('ordem', ascending: true)
-          .limit(3000)
-          .timeout(const Duration(seconds: 12));
+      // Catalogo passa de 1000 aulas: range em loop, limit
+      // maior era cortado pelo PostgREST e o total da tela
+      // nascia errado.
+      final linhas = await paginarPostgrest(
+        (inicio, fim) => db
+            .from(catalogo.tabela)
+            .select(colunas)
+            .order('ordem', ascending: true)
+            .order('id', ascending: true)
+            .range(inicio, fim)
+            .timeout(const Duration(seconds: 12)),
+      );
       return [
         for (final linha in linhas)
           AulaVideo.fromJson(
@@ -191,16 +198,24 @@ class _TelaVideoaulasState extends State<TelaVideoaulas> {
       if (user == null) return;
       try {
         final respostas = await Future.wait([
-          db
-              .from('videoaulas_favoritos')
-              .select('video_id,tabela')
-              .eq('user_id', user.id)
-              .limit(1000),
-          db
-              .from('videoaulas_progresso')
-              .select('video_id,tabela,concluida')
-              .eq('user_id', user.id)
-              .limit(1000),
+          paginarPostgrest(
+            (inicio, fim) => db
+                .from('videoaulas_favoritos')
+                .select('video_id,tabela')
+                .eq('user_id', user.id)
+                .order('tabela', ascending: true)
+                .order('video_id', ascending: true)
+                .range(inicio, fim),
+          ),
+          paginarPostgrest(
+            (inicio, fim) => db
+                .from('videoaulas_progresso')
+                .select('video_id,tabela,concluida')
+                .eq('user_id', user.id)
+                .order('tabela', ascending: true)
+                .order('video_id', ascending: true)
+                .range(inicio, fim),
+          ),
         ]).timeout(const Duration(seconds: 12));
         for (final f in respostas[0]) {
           final cat = catalogosVideoaulas
@@ -1543,13 +1558,18 @@ class _TelaPlayerVideoaulaState extends State<_TelaPlayerVideoaula> {
     if (db == null) return;
     final user = db.auth.currentUser;
     try {
-      final linhas = await db
-          .from('videoaula_avaliacoes')
-          .select('user_id,nota')
-          .eq('video_id', widget.aula.videoId)
-          .eq('tabela', widget.aula.catalogoInfo.tabela)
-          .limit(1000)
-          .timeout(const Duration(seconds: 10));
+      // Media e total de notas saem da lista: paginada
+      // completa, sem corte em 1000 avaliacoes.
+      final linhas = await paginarPostgrest(
+        (inicio, fim) => db
+            .from('videoaula_avaliacoes')
+            .select('user_id,nota')
+            .eq('video_id', widget.aula.videoId)
+            .eq('tabela', widget.aula.catalogoInfo.tabela)
+            .order('user_id', ascending: true)
+            .range(inicio, fim)
+            .timeout(const Duration(seconds: 10)),
+      );
       final notas = [for (final linha in linhas) inteiroVideoaulasCatalogo(linha['nota'])]
           .where((n) => n >= 1 && n <= 5)
           .toList();

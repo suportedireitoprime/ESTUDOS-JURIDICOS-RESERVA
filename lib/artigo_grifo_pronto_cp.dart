@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'artigo_texto_vacatio.dart';
 import 'auth_config.dart';
 import 'conteudo_remoto.dart';
+import 'paginacao_postgrest.dart';
 import 'registro_erros.dart';
 
 /// Grifo pronto do artigo, Codigo Penal arts. 1 a 5 e Codigo de
@@ -163,13 +164,17 @@ Future<void> carregarGrifoProntoCpc([String slugLei = '']) async {
       }
       if (supabaseAnonKeyVacatio.isEmpty) continue;
       if (Supabase.instance.client.auth.currentUser == null) continue;
-      final linhas = await Supabase.instance.client
-          .from('artigo_estudo_conteudo')
-          .select('artigo_numero, grifo_pronto')
-          .eq('lei_slug', slug)
-          .eq('ativo', true)
-          .limit(5000)
-          .timeout(const Duration(seconds: 12));
+      final linhas = await paginarPostgrest(
+        (inicio, fim) => Supabase.instance.client
+            .from('artigo_estudo_conteudo')
+            .select('artigo_numero, grifo_pronto')
+            .eq('lei_slug', slug)
+            .eq('ativo', true)
+            .order('artigo_numero', ascending: true)
+            .range(inicio, fim)
+            .timeout(const Duration(seconds: 12)),
+        tamanhoPagina: 400,
+      );
       final mapa = <String, dynamic>{};
       for (final linha in linhas.cast<Map<String, dynamic>>()) {
         final grifo = linha['grifo_pronto'];

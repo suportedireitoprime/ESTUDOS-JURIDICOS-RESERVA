@@ -27,6 +27,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'artigo_resumos.dart' show montarResumoArtigo;
 import 'auth_config.dart';
+import 'paginacao_postgrest.dart';
 import 'estrutura_progresso.dart';
 import 'ia_servidor.dart';
 import 'design_vacatio.dart'

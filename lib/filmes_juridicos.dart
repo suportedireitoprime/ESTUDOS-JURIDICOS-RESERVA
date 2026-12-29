@@ -32,6 +32,7 @@ import 'motion_navegacao_estudos.dart';
 
 export 'filmes_capas.dart';
 import 'metricas_supabase.dart';
+import 'paginacao_postgrest.dart';
 import 'zoom_entrada_capa.dart';
 import 'rolagem_fluida.dart' show cacheCarrosselEstudos, fisicaCarrosselEstudos;
 
@@ -1036,7 +1037,14 @@ class _TelaFilmesJuridicosState extends State<TelaFilmesJuridicos> {
       // A tabela real da VPS veio importada sem ativo, destaque
       // nem ordem: filtrar ou ordenar por essas colunas devolve
       // 400 e o catalogo do banco nunca entrava, so a reserva.
-      final data = await db.from('tematica_juridica_obras').select('*').limit(500).timeout(const Duration(seconds: 12));
+      final data = await paginarPostgrest(
+        (inicio, fim) => db
+            .from('tematica_juridica_obras')
+            .select('*')
+            .order('id', ascending: true)
+            .range(inicio, fim)
+            .timeout(const Duration(seconds: 12)),
+      );
       final obras = (data as List).cast<Map<String, dynamic>>().map(ObraFilme.fromJson).where((o) => o.titulo.isNotEmpty).toList();
       if (obras.isNotEmpty) {
         final prefs = await SharedPreferences.getInstance();
@@ -1058,14 +1066,32 @@ class _TelaFilmesJuridicosState extends State<TelaFilmesJuridicos> {
     try {
       final uid = db.auth.currentUser?.id;
       if (uid == null) return;
-      final favs = await db.from('tematica_favoritos').select('obra_id').eq('user_id', uid);
-      final watch = await db.from('tematica_watchlist').select('obra_id').eq('user_id', uid);
-      List<dynamic> progressos = const [];
+      final favs = await paginarPostgrest(
+        (inicio, fim) => db
+            .from('tematica_favoritos')
+            .select('obra_id')
+            .eq('user_id', uid)
+            .order('obra_id', ascending: true)
+            .range(inicio, fim),
+      );
+      final watch = await paginarPostgrest(
+        (inicio, fim) => db
+            .from('tematica_watchlist')
+            .select('obra_id')
+            .eq('user_id', uid)
+            .order('obra_id', ascending: true)
+            .range(inicio, fim),
+      );
+      List<Map<String, dynamic>> progressos = const [];
       try {
-        progressos = await db
-            .from('tematica_progresso')
-            .select('obra_id,status,progresso,temporada,episodio,minha_nota')
-            .eq('user_id', uid);
+        progressos = await paginarPostgrest(
+          (inicio, fim) => db
+              .from('tematica_progresso')
+              .select('obra_id,status,progresso,temporada,episodio,minha_nota')
+              .eq('user_id', uid)
+              .order('obra_id', ascending: true)
+              .range(inicio, fim),
+        );
       } catch (erro, stack) { registrarErroEstudos(erro, stack, 'filmes_juridicos'); }
       if (!mounted) return;
       setState(() {

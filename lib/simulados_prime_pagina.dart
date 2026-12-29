@@ -19,6 +19,7 @@ import 'auth_config.dart';
 import 'contagem_inicio_praticar.dart';
 import 'main.dart';
 import 'praticar_padrao_estudos.dart';
+import 'paginacao_postgrest.dart';
 import 'questoes_flashcards_prime.dart';
 
 const _roxo = Color(0xFF7C3AED);
@@ -212,6 +213,12 @@ class _State extends State<TelaSimuladosPrimePagina> {
   List<Map<String, dynamic>> _provas = const [];
   List<Map<String, dynamic>> _historico = const [];
   int _totalQuestoes = 0;
+  // Totais da conta inteira, separados da lista de exibicao:
+  // historico mostra os 50 recentes, total vem de count exact
+  // e somas de leitura leve paginada completa.
+  int? _totalHistoricoConta;
+  int? _acertosConta;
+  int? _feitasConta;
 
   @override
   void initState() {
@@ -269,17 +276,41 @@ class _State extends State<TelaSimuladosPrimePagina> {
         () async {
           if (uid == null) return null;
           try {
-            final rows = await db
-                .from('user_simulados_historico')
-                .select('simulado_id, total_questoes, acertos, status, started_at')
-                .eq('user_id', uid)
-                .order('started_at', ascending: false)
-                .limit(50);
-            return (rows as List)
+            final resultadosHistorico = await Future.wait<Object?>([
+              db
+                  .from('user_simulados_historico')
+                  .select(
+                      'simulado_id, total_questoes, acertos, status, started_at')
+                  .eq('user_id', uid)
+                  .order('started_at', ascending: false)
+                  .limit(50),
+              db
+                  .from('user_simulados_historico')
+                  .count(CountOption.exact)
+                  .eq('user_id', uid),
+              paginarPostgrest(
+                (inicio, fim) => db
+                    .from('user_simulados_historico')
+                    .select('simulado_id, total_questoes, acertos')
+                    .eq('user_id', uid)
+                    .order('started_at', ascending: false)
+                    .order('simulado_id', ascending: false)
+                    .range(inicio, fim),
+              ),
+            ]);
+            final recentes = (resultadosHistorico[0] as List)
                 .whereType<Map>()
                 .map((e) => Map<String, dynamic>.from(e))
                 .where(ehSimuladoReal)
                 .toList();
+            final todas = resultadosHistorico[2] as List<Map<String, dynamic>>;
+            return (
+              recentes: recentes,
+              total: resultadosHistorico[1] as int,
+              acertos: todas.fold<int>(0, (s, h) => s + _i(h['acertos'])),
+              feitas:
+                  todas.fold<int>(0, (s, h) => s + _i(h['total_questoes'])),
+            );
           } catch (erro, stack) {
             registrarErroEstudos(erro, stack, 'simulados_prime_pagina');
             return null;
@@ -291,7 +322,14 @@ class _State extends State<TelaSimuladosPrimePagina> {
         provas = novas;
         await prefs.setString(_chaveCacheCatalogo, jsonEncode(novas));
       }
-      historico = resultados[1] as List<Map<String, dynamic>>? ?? historico;
+      final daConta = resultados[1]
+          as ({List<Map<String, dynamic>> recentes, int total, int acertos, int feitas})?;
+      if (daConta != null) {
+        historico = daConta.recentes;
+        _totalHistoricoConta = daConta.total;
+        _acertosConta = daConta.acertos;
+        _feitasConta = daConta.feitas;
+      }
     }
     if (historico.isEmpty) {
       final feitos = prefs.getInt('simulados_resolvidos_local') ?? 0;
@@ -299,6 +337,9 @@ class _State extends State<TelaSimuladosPrimePagina> {
         historico = [
           {'total_questoes': 0, 'acertos': 0, 'local': feitos}
         ];
+        _totalHistoricoConta = null;
+        _acertosConta = null;
+        _feitasConta = null;
       }
     }
     if (!mounted) return;
@@ -314,11 +355,14 @@ class _State extends State<TelaSimuladosPrimePagina> {
   int _questoesDaProva(Map<String, dynamic> prova) =>
       _i(prova['questoes_count']);
 
-  int get _resolvidos => _historico.fold<int>(
-      0, (s, h) => s + (_i(h['local']) > 0 ? _i(h['local']) : 1));
+  int get _resolvidos =>
+      _totalHistoricoConta ??
+      _historico.fold<int>(
+          0, (s, h) => s + (_i(h['local']) > 0 ? _i(h['local']) : 1));
   int get _acertos =>
-      _historico.fold<int>(0, (s, h) => s + _i(h['acertos']));
+      _acertosConta ?? _historico.fold<int>(0, (s, h) => s + _i(h['acertos']));
   int get _feitas =>
+      _feitasConta ??
       _historico.fold<int>(0, (s, h) => s + _i(h['total_questoes']));
   int get _pct => _feitas == 0 ? 0 : (_acertos * 100 / _feitas).round();
 

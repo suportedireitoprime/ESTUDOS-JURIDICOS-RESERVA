@@ -13,6 +13,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'auth_config.dart';
 import 'ia_servidor.dart';
+import 'paginacao_postgrest.dart';
 
 const _camaraApi = 'https://dadosabertos.camara.leg.br/api/v2';
 const _senadoApi = 'https://legis.senado.leg.br/dadosabertos';
@@ -1408,13 +1409,18 @@ Future<List<ResenhaRadar>> buscarResenhaRadar({bool forcar = false}) async {
       '${inicio.month.toString().padLeft(2, '0')}-'
       '${inicio.day.toString().padLeft(2, '0')}';
   try {
-    final data = await Supabase.instance.client
-        .from('resenha_diaria')
-        .select('id,tipo_ato,numero_ato,ementa,url,data_publicacao,data_dou')
-        .gte('data_dou', inicioIso)
-        .order('data_dou', ascending: false)
-        .limit(1000)
-        .timeout(const Duration(seconds: 12));
+    // Janela de 31 dias completa por range: contagem e
+    // lista nao cortam em 1000 atos.
+    final data = await paginarPostgrest(
+      (inicio, fim) => Supabase.instance.client
+          .from('resenha_diaria')
+          .select('id,tipo_ato,numero_ato,ementa,url,data_publicacao,data_dou')
+          .gte('data_dou', inicioIso)
+          .order('data_dou', ascending: false)
+          .order('id', ascending: false)
+          .range(inicio, fim)
+          .timeout(const Duration(seconds: 12)),
+    );
     final itens = (data as List)
         .cast<Map<String, dynamic>>()
         .map(ResenhaRadar.deSupabase)

@@ -27,6 +27,7 @@ import 'design_vacatio.dart'
         acoesPadraoAudioEstudos;
 import 'peso_cobranca.dart';
 import 'player_global.dart';
+import 'resumos_contagem_estudos.dart';
 import 'player_transcricao.dart'
     show EstudoAudioPlayerEstudos, TermoEstudoPlayerEstudos;
 import 'rolagem_fluida.dart'
@@ -54,6 +55,7 @@ class CategoriaSumulasAudio {
     required this.tribunal,
     required this.tipos,
     required this.quantidade,
+    this.comAudio,
     required this.peso,
     required this.cor,
     required this.icone,
@@ -63,7 +65,36 @@ class CategoriaSumulasAudio {
   final String descricao;
   final String tribunal;
   final List<String> tipos;
+
+  /// Total da colecao. Reserva datada de 2026-12-22 ate a RPC
+  /// sumulas_resumo_tribunais responder, depois total do banco.
   final int quantidade;
+
+  /// Sumulas com audioaula pronta, da mesma RPC. Null e
+  /// contagem ainda nao vinda do banco.
+  final int? comAudio;
+
+  /// Denominador do progresso: so sumula com audio da para
+  /// concluir ouvindo. Sem contagem do banco, total da
+  /// colecao como reserva, nunca denominador menor inventado.
+  int get denominadorProgresso =>
+      comAudio != null && comAudio! > 0 ? comAudio! : quantidade;
+
+  CategoriaSumulasAudio comResumo({
+    required int total,
+    required int comAudio,
+  }) => CategoriaSumulasAudio(
+    id: id,
+    titulo: titulo,
+    descricao: descricao,
+    tribunal: tribunal,
+    tipos: tipos,
+    quantidade: total,
+    comAudio: comAudio,
+    peso: peso,
+    cor: cor,
+    icone: icone,
+  );
 
   /// Peso de cobranca da categoria, 1 baixo, 2 medio, 3 alto.
   final int peso;
@@ -72,8 +103,10 @@ class CategoriaSumulasAudio {
 }
 
 /// Ordem de importancia pedida por Mason: Vinculantes primeiro,
-/// depois STF, STJ, TST, TSE e STM. Quantidades conferidas na
-/// base unica em 2026-12-22, total 2.030 com a PSV 150 pendente.
+/// depois STF, STJ, TST, TSE e STM. Quantidades sao reserva
+/// datada conferida na base unica em 2026-12-22, total 2.030
+/// com a PSV 150 pendente, e a RPC sumulas_resumo_tribunais
+/// substitui total e com audio assim que responde.
 const categoriasSumulasAudioEstudos = <CategoriaSumulasAudio>[
   CategoriaSumulasAudio(
     id: 'vinculantes',
@@ -141,6 +174,24 @@ const categoriasSumulasAudioEstudos = <CategoriaSumulasAudio>[
     cor: Color(0xFF84CC16),
     icone: Icons.military_tech_outlined,
   ),
+];
+
+/// Categorias com total e com audio da RPC
+/// sumulas_resumo_tribunais. Categoria sem linha na RPC mantem
+/// a reserva datada, sem zero falso.
+List<CategoriaSumulasAudio> categoriasSumulasComResumo(
+  Map<String, ResumoSumulasTribunalEstudos> resumo,
+) => [
+  for (final categoria in categoriasSumulasAudioEstudos)
+    if (somarResumoSumulas(
+          resumo,
+          tribunal: categoria.tribunal,
+          tipos: categoria.tipos,
+        )
+        case final soma?)
+      categoria.comResumo(total: soma.total, comAudio: soma.comAudio)
+    else
+      categoria,
 ];
 
 String _txt(Object? v) => v?.toString().trim() ?? '';
@@ -333,6 +384,10 @@ CategoriaSumulasAudio? _categoriaDaChaveSumula(String chave) {
 /// Null quando a contagem nao responde: desempenho honesto
 /// nunca afirma o catalogo inteiro com audio no piloto.
 Future<int?> _contarSumulasComAudio() async {
+  final resumo = await carregarResumoSumulasTribunais();
+  if (resumo.isNotEmpty) {
+    return resumo.values.fold<int>(0, (soma, linha) => soma + linha.comAudio);
+  }
   try {
     if (supabaseAnonKeyVacatio.isEmpty) return null;
     return await Supabase.instance.client
@@ -388,6 +443,15 @@ class _TelaSumulasAudioEstudosState extends State<TelaSumulasAudioEstudos> {
     PlayerGlobalVacatio.instancia.addListener(_aoMudarPlayerSumulas);
     _ouvindoPlayerCache = true;
     unawaited(_carregarProgressoEstrutura());
+    unawaited(_carregarResumoCategorias());
+  }
+
+  List<CategoriaSumulasAudio> _categorias = categoriasSumulasAudioEstudos;
+
+  Future<void> _carregarResumoCategorias() async {
+    final resumo = await carregarResumoSumulasTribunais();
+    if (!mounted || resumo.isEmpty) return;
+    setState(() => _categorias = categoriasSumulasComResumo(resumo));
   }
 
   Future<void> _carregarProgressoEstrutura() async {
@@ -620,7 +684,7 @@ class _TelaSumulasAudioEstudosState extends State<TelaSumulasAudioEstudos> {
   @override
   Widget build(BuildContext context) {
     final termo = _busca.trim().toLowerCase();
-    final itens = categoriasSumulasAudioEstudos
+    final itens = _categorias
         .where(
           (e) =>
               termo.isEmpty ||
@@ -770,8 +834,7 @@ class _TelaSumulasAudioEstudosState extends State<TelaSumulasAudioEstudos> {
                                   child: _LinhaCategoria(
                                     categoria: item,
                                     concluidas: _concluidasCategoria(item),
-                                    onTap: () =>
-                                        _abrirCategoriaTelaToda(item),
+                                    onTap: () => _abrirCategoriaTelaToda(item),
                                   ),
                                 ),
                             ],
@@ -894,7 +957,7 @@ class _TelaSumulasAudioEstudosState extends State<TelaSumulasAudioEstudos> {
           0,
           (soma, p) => soma + p.aberturas,
         );
-        final totalCatalogo = categoriasSumulasAudioEstudos.fold<int>(
+        final totalCatalogo = _categorias.fold<int>(
           0,
           (soma, c) => soma + c.quantidade,
         );
@@ -931,10 +994,10 @@ class _TelaSumulasAudioEstudosState extends State<TelaSumulasAudioEstudos> {
               subtitulo: 'Plays das audioaulas salvos na sua conta.',
               icone: Icons.play_circle_outline,
             ),
-            for (final categoria in categoriasSumulasAudioEstudos)
+            for (final categoria in _categorias)
               ItemFolhaAtalhoAprendaAudio(
                 titulo:
-                    '${categoria.titulo} · ${_concluidasCategoria(categoria)} de ${categoria.quantidade} concluídas',
+                    '${categoria.titulo} · ${_concluidasCategoria(categoria)} de ${categoria.denominadorProgresso} concluídas',
                 subtitulo: categoria.descricao,
                 icone: categoria.icone,
                 cor: categoria.cor,
@@ -1042,9 +1105,9 @@ class _LinhaCategoria extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fracao = categoria.quantidade == 0
+    final fracao = categoria.denominadorProgresso == 0
         ? 0.0
-        : (concluidas / categoria.quantidade).clamp(0.0, 1.0);
+        : (concluidas / categoria.denominadorProgresso).clamp(0.0, 1.0);
     final percentual = (fracao * 100).round();
     return Material(
       color: corSuperficieLista,
@@ -1121,7 +1184,10 @@ class _LinhaCategoria extends StatelessWidget {
               ),
               const SizedBox(height: 3),
               Text(
-                '${categoria.quantidade} súmulas',
+                categoria.comAudio == null
+                    ? '${categoria.quantidade} súmulas'
+                    : '${categoria.quantidade} súmulas · '
+                          '${categoria.comAudio} com áudio',
                 style: TextStyle(
                   color: categoria.cor,
                   fontSize: 12.5,
@@ -1130,7 +1196,7 @@ class _LinhaCategoria extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                '$concluidas de ${categoria.quantidade} concluídas',
+                '$concluidas de ${categoria.denominadorProgresso} concluídas',
                 style: const TextStyle(color: _muted, fontSize: 11.5),
               ),
             ],
@@ -1193,7 +1259,16 @@ class _TelaListaSumulasAudioState extends State<_TelaListaSumulasAudio> {
     PlayerGlobalVacatio.instancia.addListener(_aoMudarPlayerLista);
     _ouvindoPlayerCache = true;
     unawaited(_carregarProgressoLista());
+    unawaited(_carregarResumoColecoes());
     _carregar(primeira: true);
+  }
+
+  List<CategoriaSumulasAudio> _colecoes = categoriasSumulasAudioEstudos;
+
+  Future<void> _carregarResumoColecoes() async {
+    final resumo = await carregarResumoSumulasTribunais();
+    if (!mounted || resumo.isEmpty) return;
+    setState(() => _colecoes = categoriasSumulasComResumo(resumo));
   }
 
   /// Favorito da conta e do aparelho juntos, com migracao do
@@ -1648,13 +1723,15 @@ class _TelaListaSumulasAudioState extends State<_TelaListaSumulasAudio> {
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                   child: ProgressoListaAudioEstudos(
                     texto:
-                        '$_concluidasCategoria de ${categoria.quantidade} concluídas nesta categoria',
-                    fracao: categoria.quantidade == 0
+                        '$_concluidasCategoria de ${categoria.denominadorProgresso} concluídas nesta categoria',
+                    fracao: categoria.denominadorProgresso == 0
                         ? 0
-                        : _concluidasCategoria / categoria.quantidade,
-                    percentual: categoria.quantidade == 0
+                        : _concluidasCategoria / categoria.denominadorProgresso,
+                    percentual: categoria.denominadorProgresso == 0
                         ? 0
-                        : (_concluidasCategoria * 100 / categoria.quantidade)
+                        : (_concluidasCategoria *
+                                  100 /
+                                  categoria.denominadorProgresso)
                               .round(),
                     cor: categoria.cor,
                     chaveBarra: Key(
@@ -1691,11 +1768,10 @@ class _TelaListaSumulasAudioState extends State<_TelaListaSumulasAudio> {
                         height: 76,
                         child: ListView.separated(
                           scrollDirection: Axis.horizontal,
-                          itemCount: categoriasSumulasAudioEstudos.length,
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(width: 10),
+                          itemCount: _colecoes.length,
+                          separatorBuilder: (_, _) => const SizedBox(width: 10),
                           itemBuilder: (context, i) {
-                            final outra = categoriasSumulasAudioEstudos[i];
+                            final outra = _colecoes[i];
                             final atual = outra.id == categoria.id;
                             return Material(
                               color: atual
@@ -1934,7 +2010,7 @@ class _CardMetasSumulasAudio extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final total = categoria.quantidade;
+    final total = categoria.denominadorProgresso;
     final etapas = total <= 0 ? 1 : (total < 17 ? total : 17);
     final porEtapa = total / etapas;
     final feitas = porEtapa <= 0

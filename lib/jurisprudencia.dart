@@ -18,10 +18,14 @@ import 'rolagem_fluida.dart'
         AcoesFlutuantesVoltarPesquisarEstudos,
         BotaoVoltarTopoEstudos,
         subirEFocarBuscaEstudos;
+import 'resumos_contagem_estudos.dart';
 import 'rotas_deferred.dart';
 import 'tema_estudos.dart'
     show
-        leadingBotaoVoltarEstudos, larguraLeadingBotaoVoltarEstudos, BotaoVoltarEstudos, alturaCabecalhoFixoEstudos,
+        leadingBotaoVoltarEstudos,
+        larguraLeadingBotaoVoltarEstudos,
+        BotaoVoltarEstudos,
+        alturaCabecalhoFixoEstudos,
         corBordaLista,
         corSuperficieLista,
         iconeCabecalhoEstudos;
@@ -146,6 +150,7 @@ class _Colecao {
     this.sigla = '',
     this.capaId = 'default',
     this.quantidade = 0,
+    this.comAudio,
     this.cor = _verde,
   });
   final String id;
@@ -158,12 +163,37 @@ class _Colecao {
   final String nomeCompleto;
   final String sigla;
   final String capaId;
+
+  /// Total da colecao. Reserva datada de 2026-12-22 ate a RPC
+  /// sumulas_resumo_tribunais responder, a mesma contagem das
+  /// Sumulas em audio, sem numero duplicado divergindo.
   final int quantidade;
+
+  /// Sumulas com audio, da mesma RPC. Null sem resposta dela.
+  final int? comAudio;
   final Color cor;
   bool get ehSumulas => id.startsWith('SUMULAS');
+
+  _Colecao comResumo({required int total, required int comAudio}) => _Colecao(
+    id,
+    label,
+    desc,
+    tag,
+    icone,
+    tribunal: tribunal,
+    tipos: tipos,
+    nomeCompleto: nomeCompleto,
+    sigla: sigla,
+    capaId: capaId,
+    quantidade: total,
+    comAudio: comAudio,
+    cor: cor,
+  );
 }
 
 // Colecoes do Vade Mecum, organizadas por tribunal e tipo.
+// Quantidade de sumulas e reserva datada de 2026-12-22, a RPC
+// sumulas_resumo_tribunais substitui ao responder.
 const _colecoes = <_Colecao>[
   // Ordem de importancia pedida por Mason em 2026-12-23:
   // Vinculantes, STF, STJ, TST, TSE e STM. A primeira tela so
@@ -294,6 +324,26 @@ const _colecoes = <_Colecao>[
     'STF · TESES',
     Icons.checklist_outlined,
   ),
+];
+
+/// Colecoes com total e com audio da RPC
+/// sumulas_resumo_tribunais. Sem linha na RPC, reserva datada.
+List<_Colecao> _colecoesComResumo(
+  Map<String, ResumoSumulasTribunalEstudos> resumo,
+) => [
+  for (final colecao in _colecoes)
+    if (colecao.ehSumulas && colecao.tribunal != null)
+      if (somarResumoSumulas(
+            resumo,
+            tribunal: colecao.tribunal!,
+            tipos: colecao.tipos,
+          )
+          case final soma?)
+        colecao.comResumo(total: soma.total, comAudio: soma.comAudio)
+      else
+        colecao
+    else
+      colecao,
 ];
 
 /// Quantidade real de colecoes que o card Sumulas do Explorar
@@ -645,7 +695,10 @@ Widget _linhaColecaoSimples(_Colecao c, VoidCallback aoTocar) => Container(
                 const SizedBox(height: 3),
                 Text(
                   c.quantidade > 0
-                      ? '${c.quantidade} súmulas · ${c.desc}'
+                      ? c.comAudio == null
+                            ? '${c.quantidade} súmulas · ${c.desc}'
+                            : '${c.quantidade} súmulas · '
+                                  '${c.comAudio} com áudio · ${c.desc}'
                       : c.desc,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -666,24 +719,40 @@ Widget _linhaColecaoSimples(_Colecao c, VoidCallback aoTocar) => Container(
 /// Vinculantes, STF, STJ, TST, TSE e STM. Sem alternancia e
 /// sem Todas: tocar numa categoria abre direto a tela dela,
 /// como uma lei aberta, com painel de foto e a lista embaixo.
-class _CategoriasSumulas extends StatelessWidget {
+class _CategoriasSumulas extends StatefulWidget {
   const _CategoriasSumulas({this.rolagem, this.aoAbrir});
   final ScrollController? rolagem;
   final void Function(_Colecao)? aoAbrir;
+
+  @override
+  State<_CategoriasSumulas> createState() => _CategoriasSumulasState();
+}
+
+class _CategoriasSumulasState extends State<_CategoriasSumulas> {
+  List<_Colecao> _lista = _colecoes;
+
+  @override
+  void initState() {
+    super.initState();
+    carregarResumoSumulasTribunais().then((resumo) {
+      if (!mounted || resumo.isEmpty) return;
+      setState(() => _lista = _colecoesComResumo(resumo));
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final desktop = MediaQuery.sizeOf(context).width >= 1024;
     final margem = desktop ? 56.0 : 16.0;
     return ListView(
-      controller: rolagem,
+      controller: widget.rolagem,
       padding: EdgeInsets.fromLTRB(margem, 12, margem, 32),
       children: [
-        for (final c in _colecoes.where((c) => c.ehSumulas))
+        for (final c in _lista.where((c) => c.ehSumulas))
           _linhaColecaoSimples(
             c,
-            () => aoAbrir != null
-                ? aoAbrir!(c)
+            () => widget.aoAbrir != null
+                ? widget.aoAbrir!(c)
                 : _abrirColecaoJurisprudencia(context, c),
           ),
       ],
@@ -786,10 +855,13 @@ class TelaJurisprudencia extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: _fundo,
     appBar: AppBar(
-      leadingWidth: Navigator.canPop(context) ? larguraLeadingBotaoVoltarEstudos : null,
+      leadingWidth: Navigator.canPop(context)
+          ? larguraLeadingBotaoVoltarEstudos
+          : null,
       leading: Navigator.canPop(context)
           ? leadingBotaoVoltarEstudos(
-              onPressed: () => Navigator.maybePop(context))
+              onPressed: () => Navigator.maybePop(context),
+            )
           : null,
       toolbarHeight: alturaCabecalhoFixoEstudos,
       backgroundColor: _fundo,
@@ -891,7 +963,9 @@ class _PainelCategoriaSumulas extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      BotaoVoltarEstudos(onPressed: () => Navigator.pop(context)),
+                      BotaoVoltarEstudos(
+                        onPressed: () => Navigator.pop(context),
+                      ),
                     ],
                   ),
                   const Spacer(),
@@ -924,7 +998,11 @@ class _PainelCategoriaSumulas extends StatelessWidget {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          '${colecao.quantidade} súmulas · ${colecao.desc}',
+                          colecao.comAudio == null
+                              ? '${colecao.quantidade} súmulas · ${colecao.desc}'
+                              : '${colecao.quantidade} súmulas · '
+                                    '${colecao.comAudio} com áudio · '
+                                    '${colecao.desc}',
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -1245,112 +1323,116 @@ class _ListaSumulasPadraoState extends State<_ListaSumulasPadrao> {
         AtualizarLiquidoMotion(
           aoAtualizar: _recarregar,
           filho: CustomScrollView(
-        controller: _rolagem,
-        physics: const AlwaysScrollableScrollPhysics(),
-        slivers: [
-          if (widget.painel != null) SliverToBoxAdapter(child: widget.painel),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(margem, 14, margem, 10),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _buscaCtrl,
-                      focusNode: _buscaFoco,
-                      style: const TextStyle(color: Colors.white),
-                      textInputAction: TextInputAction.search,
-                      decoration: InputDecoration(
-                        hintText: 'Buscar número, tema, ramo ou artigo',
-                        hintStyle: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.50),
-                        ),
-                        prefixIcon: const Icon(Icons.search, color: _muted),
-                        suffixIcon: _buscaCtrl.text.isEmpty
-                            ? null
-                            : IconButton(
-                                tooltip: 'Limpar busca',
-                                onPressed: () {
-                                  _buscaCtrl.clear();
-                                  _recarregar();
-                                },
-                                icon: const Icon(Icons.close, color: _muted),
-                              ),
-                        filled: true,
-                        fillColor: corSuperficieLista,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(999),
-                          borderSide: BorderSide.none,
+            controller: _rolagem,
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              if (widget.painel != null)
+                SliverToBoxAdapter(child: widget.painel),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(margem, 14, margem, 10),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _buscaCtrl,
+                          focusNode: _buscaFoco,
+                          style: const TextStyle(color: Colors.white),
+                          textInputAction: TextInputAction.search,
+                          decoration: InputDecoration(
+                            hintText: 'Buscar número, tema, ramo ou artigo',
+                            hintStyle: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.50),
+                            ),
+                            prefixIcon: const Icon(Icons.search, color: _muted),
+                            suffixIcon: _buscaCtrl.text.isEmpty
+                                ? null
+                                : IconButton(
+                                    tooltip: 'Limpar busca',
+                                    onPressed: () {
+                                      _buscaCtrl.clear();
+                                      _recarregar();
+                                    },
+                                    icon: const Icon(
+                                      Icons.close,
+                                      color: _muted,
+                                    ),
+                                  ),
+                            filled: true,
+                            fillColor: corSuperficieLista,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(999),
+                              borderSide: BorderSide.none,
+                            ),
+                          ),
+                          onChanged: (v) {
+                            setState(() {});
+                            _buscar(v);
+                          },
+                          onSubmitted: (_) => _recarregar(),
                         ),
                       ),
-                      onChanged: (v) {
-                        setState(() {});
-                        _buscar(v);
-                      },
-                      onSubmitted: (_) => _recarregar(),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Semantics(
-                    button: true,
-                    label: 'Filtros de situação e ramo',
-                    child: InkWell(
-                      onTap: _abrirFiltros,
-                      customBorder: const CircleBorder(),
-                      child: Container(
-                        width: 48,
-                        height: 48,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: filtroExtra
-                              ? _verde.withValues(alpha: 0.28)
-                              : corSuperficieLista,
-                          border: Border.all(
-                            color: filtroExtra ? _verde : corBordaLista,
+                      const SizedBox(width: 8),
+                      Semantics(
+                        button: true,
+                        label: 'Filtros de situação e ramo',
+                        child: InkWell(
+                          onTap: _abrirFiltros,
+                          customBorder: const CircleBorder(),
+                          child: Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: filtroExtra
+                                  ? _verde.withValues(alpha: 0.28)
+                                  : corSuperficieLista,
+                              border: Border.all(
+                                color: filtroExtra ? _verde : corBordaLista,
+                              ),
+                            ),
+                            child: Icon(
+                              Icons.tune,
+                              color: filtroExtra
+                                  ? const Color(0xFF6EE7B7)
+                                  : Colors.white,
+                              size: 22,
+                            ),
                           ),
                         ),
-                        child: Icon(
-                          Icons.tune,
-                          color: filtroExtra
-                              ? const Color(0xFF6EE7B7)
-                              : Colors.white,
-                          size: 22,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(margem, 4, margem, 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _carregando
+                              ? 'Carregando súmulas...'
+                              : '$_total ${_total == 1 ? 'súmula' : 'súmulas'}',
+                          style: const TextStyle(
+                            color: _muted,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w400,
+                          ),
                         ),
                       ),
-                    ),
+                      if (_filtroAtivo)
+                        TextButton(
+                          onPressed: _limpar,
+                          child: const Text('Limpar filtros'),
+                        ),
+                    ],
                   ),
-                ],
+                ),
               ),
-            ),
-          ),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(margem, 4, margem, 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      _carregando
-                          ? 'Carregando súmulas...'
-                          : '$_total ${_total == 1 ? 'súmula' : 'súmulas'}',
-                      style: const TextStyle(
-                        color: _muted,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w400,
-                      ),
-                    ),
-                  ),
-                  if (_filtroAtivo)
-                    TextButton(
-                      onPressed: _limpar,
-                      child: const Text('Limpar filtros'),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          _corpoSliver(margem),
-        ],
+              _corpoSliver(margem),
+            ],
           ),
         ),
         AcoesFlutuantesVoltarPesquisarEstudos(
@@ -1398,13 +1480,15 @@ class _ListaSumulasPadraoState extends State<_ListaSumulasPadrao> {
               carregando: true,
               corBase: corSuperficieLista,
               filho: const SizedBox.shrink(),
-              esqueleto: Column(children: [
-                for (var i = 0; i < 5; i++)
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: 8),
-                    child: CaixaEsqueletoMotion(altura: 84, raio: 18),
-                  ),
-              ]),
+              esqueleto: Column(
+                children: [
+                  for (var i = 0; i < 5; i++)
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 8),
+                      child: CaixaEsqueletoMotion(altura: 84, raio: 18),
+                    ),
+                ],
+              ),
             ),
           ],
         ),
@@ -1437,10 +1521,14 @@ class _ListaSumulasPadraoState extends State<_ListaSumulasPadrao> {
                   aoTocar: _recarregar,
                   alcance: 6,
                   preenchimento: const EdgeInsets.symmetric(
-                      horizontal: 18, vertical: 12),
+                    horizontal: 18,
+                    vertical: 12,
+                  ),
                   rotuloSemantico: 'Tentar de novo',
-                  filho: const Text('Tentar de novo',
-                      style: TextStyle(color: Colors.white)),
+                  filho: const Text(
+                    'Tentar de novo',
+                    style: TextStyle(color: Colors.white),
+                  ),
                 ),
               ],
             ),
@@ -1477,10 +1565,14 @@ class _ListaSumulasPadraoState extends State<_ListaSumulasPadrao> {
                         aoTocar: _mais,
                         alcance: 6,
                         preenchimento: const EdgeInsets.symmetric(
-                            horizontal: 18, vertical: 12),
+                          horizontal: 18,
+                          vertical: 12,
+                        ),
                         rotuloSemantico: 'Tentar carregar mais',
-                        filho: const Text('Tentar carregar mais',
-                            style: TextStyle(color: Colors.white)),
+                        filho: const Text(
+                          'Tentar carregar mais',
+                          style: TextStyle(color: Colors.white),
+                        ),
                       )
                     : const CarregandoGotasMotion(tamanho: 44, cor: _verde),
               ),
@@ -1812,10 +1904,13 @@ class _TelaColecaoState extends State<_TelaColecao> {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: _fundo,
     appBar: AppBar(
-      leadingWidth: Navigator.canPop(context) ? larguraLeadingBotaoVoltarEstudos : null,
+      leadingWidth: Navigator.canPop(context)
+          ? larguraLeadingBotaoVoltarEstudos
+          : null,
       leading: Navigator.canPop(context)
           ? leadingBotaoVoltarEstudos(
-              onPressed: () => Navigator.maybePop(context))
+              onPressed: () => Navigator.maybePop(context),
+            )
           : null,
       toolbarHeight: alturaCabecalhoFixoEstudos,
       backgroundColor: _fundo,

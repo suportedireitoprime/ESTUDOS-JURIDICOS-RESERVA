@@ -14,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'auth_config.dart';
+import 'paginacao_postgrest.dart';
 
 SupabaseClient? get _dbMetricas {
   if (supabaseAnonKeyVacatio.isEmpty) return null;
@@ -278,13 +279,17 @@ Future<Set<String>> lerFavoritosConta(String tipo) async {
     final fila = await _drenarFilaMetricas(db, user.id);
     var daConta = <String>{};
     try {
-      final linhas = await db
-          .from('feature_usage')
-          .select('scope_value')
-          .eq('user_id', user.id)
-          .eq('feature_key', 'favorito_$tipo')
-          .limit(10000)
-          .timeout(_tempoLimiteMetrica);
+      final linhas = await paginarPostgrest(
+        (inicio, fim) => db
+            .from('feature_usage')
+            .select('id,scope_value')
+            .eq('user_id', user.id)
+            .eq('feature_key', 'favorito_$tipo')
+            .order('scope_value', ascending: true)
+            .order('id', ascending: true)
+            .range(inicio, fim)
+            .timeout(_tempoLimiteMetrica),
+      );
       daConta = linhas
           .map((l) => l['scope_value']?.toString() ?? '')
           .where((v) => v.isNotEmpty)

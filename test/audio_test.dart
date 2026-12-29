@@ -24,11 +24,10 @@ void main() {
     expect(catalogo.total, 2234);
     expect(
         catalogo.aulas.every((a) => a.urlAudio.startsWith('https://')), isTrue);
-    expect(catalogo.areas.where((a) => a.total > 0).length, 19);
-    // 27 areas no catalogo: 19 com aulas no acervo e 8 em breve
-    // (Civil, Tributario, Processual Civil, Consumidor, Eleitoral,
-    // Crianca e Adolescente, Militar e Internacional).
-    expect(catalogo.areas.length, 27);
+    // So area com aula no dado carregado lista: 19 areas, as 8
+    // conhecidas sem aula no asset nao viram Em breve falso.
+    expect(catalogo.areas.length, 19);
+    expect(catalogo.areas.every((a) => a.total > 0), isTrue);
     expect(catalogo.daArea('Direito Penal').length, 439);
     expect(catalogo.daArea('Teoria e Filosofia do Direito').length, 133);
     expect(catalogo.buscar('filosofia antiga').isNotEmpty, isTrue);

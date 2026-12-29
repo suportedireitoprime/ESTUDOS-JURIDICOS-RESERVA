@@ -7,6 +7,7 @@ import 'package:estudos_juridicos_flutter/inicio.dart'
 import 'package:estudos_juridicos_flutter/inicio_personagens.dart'
     show PersonagemLeiSeca2D;
 import 'package:estudos_juridicos_flutter/lei_seca_audio.dart';
+import 'package:estudos_juridicos_flutter/resumos_contagem_estudos.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -69,7 +70,7 @@ void main() {
       find.byKey(const Key('tela-atalho-aprenda-audio-lei-seca-desempenho')),
       findsOneWidget,
     );
-    expect(find.textContaining('artigos com audioaula pronta'), findsOneWidget);
+    expect(find.textContaining('audioaulas em'), findsOneWidget);
     await tester.tap(
       find.byKey(const Key('voltar-tela-atalho-lei-seca-desempenho')),
     );
@@ -275,7 +276,7 @@ void pilotoLeiSecaCpArt1() {
     })!;
     expect(lei.categoria, 'Leis Penais');
     expect(lei.totalArtigos, 204);
-    expect(lei.artigosComAudio, 0);
+    expect(lei.artigosComAudio, isNull);
     final design = File('lib/design_vacatio.dart').readAsStringSync();
     expect(design, contains('DraggableScrollableSheet'));
     expect(design, contains('abrirFolhaAtalhoAprendaAudioEstudos'));
@@ -304,53 +305,53 @@ void pilotoLeiSecaCpArt1() {
     expect(leiSeca, contains('buscarCatalogoLeisRemoto'));
   });
 
-  test('pilotos lei seca codigos artigos 1 a 3 e cp 429 vem do banco', () {
-    // Ordem Wesley 2026-12-23: audioaula dos primeiros 3
-    // artigos de cada codigo e, pela regra 475, todos os
-    // 429 artigos do CP, audio no R2 e estudo nas colunas
-    // audio_* do banco.
-    expect(artigosComAudioLeiSecaCodigos.length, 23);
-    expect(artigosComAudioLeiSecaCodigos['cp'], 429);
-    final cp = leiLeiSecaAudioDeLinha({
+  test('contagem de audio por lei vem da RPC, sem 3 fixo nem zero', () {
+    // Audioaulas fecharam 14.038 em 150 leis e 20.676 artigos
+    // com audio em 170 leis. Sem RPC, numero por lei omitido.
+    final cpSemRpc = leiLeiSecaAudioDeLinha({
       'slug': 'cp',
       'nome': 'Código Penal',
       'tipo': 'codigo',
       'total_artigos': 429,
     })!;
-    expect(cp.totalArtigos, 429);
-    expect(cp.artigosComAudio, 429);
-    for (final slug in [
-      'cf',
-      'cc',
-      'cpc',
-      'cpp',
-      'clt',
-      'cdc',
-      'ctn',
-      'ctb',
-      'ce',
-      'ca',
-      'cba',
-      'cbt',
-      'ccom',
-      'cdm',
-      'cpm',
-      'cppm',
-      'cflorestal',
-      'ccaca',
-      'cpesca',
-      'cpi',
-      'cdus',
-    ]) {
-      expect(artigosComAudioLeiSecaCodigos[slug], 3, reason: slug);
-      final lei = leiLeiSecaAudioDeLinha({
-        'slug': slug,
-        'nome': 'Código $slug',
+    expect(cpSemRpc.artigosComAudio, isNull);
+    final cp = leiLeiSecaAudioDeLinha(
+      {
+        'slug': 'cp',
+        'nome': 'Código Penal',
         'tipo': 'codigo',
-        'total_artigos': 10,
-      })!;
-      expect(lei.artigosComAudio, 3, reason: slug);
-    }
+        'total_artigos': 429,
+      },
+      resumoAudio: resumoAudioLeisDeLinhas([
+        {
+          'lei_slug': 'cp',
+          'total_numerados': 429,
+          'com_audioaula': 429,
+          'com_narracao': 0,
+        },
+        {
+          'lei_slug': 'cc',
+          'total_numerados': 2046,
+          'com_audioaula': 1800,
+          'com_narracao': 246,
+        },
+      ]),
+    )!;
+    expect(cp.artigosComAudio, 429);
+    expect(cp.artigosComAudioaula, 429);
+    final cc = leiLeiSecaAudioDeLinha(
+      {'slug': 'cc', 'nome': 'Código Civil', 'tipo': 'codigo'},
+      resumoAudio: resumoAudioLeisDeLinhas([
+        {
+          'lei_slug': 'cc',
+          'total_numerados': 2046,
+          'com_audioaula': 1800,
+          'com_narracao': 246,
+        },
+      ]),
+    )!;
+    expect(cc.artigosComAudio, 2046);
+    expect(cc.totalArtigos, 2046);
     final artigos = artigosLeiSecaAudioDeLinhas([
       {
         'numero': '1',
@@ -549,8 +550,8 @@ void pilotoLeiSecaCpArt1() {
 
   test('regra 475 lei seca cp todos artigos sem citar abertura', () {
     final leiSeca = File('lib/lei_seca_audio.dart').readAsStringSync();
-    expect(leiSeca, contains("'cp': 429"));
-    expect(leiSeca, contains('artigosComAudio: 429'));
+    expect(leiSeca, contains('audioaulas_resumo_leis'));
+    expect(leiSeca, isNot(contains('artigosComAudio: 3')));
     final regras = File('AGENTS.md').readAsStringSync();
     expect(regras, contains('475. Lei Seca CP todos os artigos'));
     expect(regras, contains('429 de 429'));

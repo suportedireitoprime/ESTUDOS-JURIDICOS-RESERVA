@@ -41,6 +41,7 @@ class GatewayFake implements QuestoesFlashcardsGateway {
 
   @override
   Future<List<String>> temasFlashcards(String area) async => const [];
+  Future<List<String>> temasFlashcardsLei(String leiSlug) async => const [];
 
   @override
   Future<List<FlashcardPrime>> flashcards(FiltroFlashcardsPrime filtro) async {

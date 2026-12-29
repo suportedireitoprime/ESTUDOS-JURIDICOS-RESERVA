@@ -48,7 +48,7 @@ const _tutoriais = <_Tutorial>[
       [
         'Toque em Início no rodapé para voltar à tela principal.',
         'Use a busca do topo para achar lei, artigo, questão, livro e função.',
-        'Deslize Ferramentas para o lado: ali ficam Dicionário, Notícias, Boletins, Radar Jurídico, Temática, Blog, Locais Jurídicos e Desktop.',
+        'Em Pratique e fixe ficam Questões, Flashcards, Simulados e Lições para treinar todo dia.',
         'Em Aprenda do seu jeito ficam as aulas e os estudos por formato.',
       ]),
   _Tutorial(
@@ -101,20 +101,7 @@ const _tutoriais = <_Tutorial>[
         'No celular o livro rola. No computador dá para folhear, ver capítulos e buscar no texto.',
         'Ao reabrir, o aplicativo pergunta se quer continuar de onde parou.',
       ]),
-  _Tutorial(
-      'ferramentas',
-      'Usar as Ferramentas',
-      'Dicionário, Notícias, Boletins, Radar Jurídico e mais',
-      Icons.build_outlined,
-      Color(0xFF0F766E),
-      [
-        'No Início, deslize o carrossel Ferramentas.',
-        'Dicionário explica o termo jurídico em linguagem simples, com exemplo.',
-        'Notícias e Boletins trazem o dia jurídico. Radar Jurídico mostra as leis novas.',
-        'Temática reúne filmes e séries jurídicas.',
-        'Blog traz artigos completos e Locais Jurídicos acha fóruns, bibliotecas e delegacias perto de você.',
-        'Desktop mostra como abrir no computador e entrar com a mesma conta, com tudo sincronizado.',
-      ]),
+  // Regra 665: tutorial de Ferramentas fora da lista.
   _Tutorial(
       'chat-juridico',
       'Perguntar no Chat Jurídico',
@@ -868,7 +855,7 @@ const _etapasIntroducao = <_EtapaIntroducao>[
     gesto: _GestoTutorial.deslizarLado,
   ),
   _EtapaIntroducao(
-    titulo: 'Ferramentas e os três boletins',
+    titulo: 'Notícias e os três boletins',
     paraQueServe:
         'Dicionário, Notícias, Radar Jurídico e mais. Boletins separados: Leis às 9h, Concursos às 20h e Notícias às 21h.',
     imagem: 'assets/tutoriais/introducao/inicio-pratique.jpg',

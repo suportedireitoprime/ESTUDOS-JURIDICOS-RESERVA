@@ -29,6 +29,7 @@ import 'design_vacatio.dart'
 import 'zoom_entrada_capa.dart';
 import 'fase2_conta_local.dart';
 import 'r2_compartilhado.dart';
+import 'paginacao_postgrest.dart';
 import 'registro_erros.dart';
 import 'motion_estudo_estudos.dart';
 
@@ -2058,14 +2059,26 @@ class _PlayerBoletimState extends State<_PlayerBoletim>
     try {
       final user = Supabase.instance.client.auth.currentUser;
       _userId = user?.id;
-      final resLikes = await Supabase.instance.client
-          .from('boletim_likes')
-          .select('scene_index,user_id')
-          .eq('boletim_id', boletimId);
-      final resCom = await Supabase.instance.client
-          .from('boletim_comentarios')
-          .select('scene_index')
-          .eq('boletim_id', boletimId);
+      // Contagem por cena completa por range, sem corte em
+      // 1000 likes ou comentarios do boletim.
+      final resLikes = await paginarPostgrest(
+        (inicio, fim) => Supabase.instance.client
+            .from('boletim_likes')
+            .select('scene_index,user_id')
+            .eq('boletim_id', boletimId)
+            .order('scene_index', ascending: true)
+            .order('user_id', ascending: true)
+            .range(inicio, fim),
+      );
+      final resCom = await paginarPostgrest(
+        (inicio, fim) => Supabase.instance.client
+            .from('boletim_comentarios')
+            .select('id,scene_index')
+            .eq('boletim_id', boletimId)
+            .order('scene_index', ascending: true)
+            .order('id', ascending: true)
+            .range(inicio, fim),
+      );
 
       final mapaLikes = <int, ({int count, bool mine})>{};
       for (final r in (resLikes as List).whereType<Map>()) {
@@ -3012,12 +3025,16 @@ class _SheetComentariosBoletimState extends State<_SheetComentariosBoletim> {
 
   Future<void> _carregar() async {
     try {
-      final data = await Supabase.instance.client
-          .from('boletim_comentarios')
-          .select('id,autor_nome,texto,created_at')
-          .eq('boletim_id', widget.boletimId)
-          .eq('scene_index', widget.sceneIndex)
-          .order('created_at', ascending: false);
+      final data = await paginarPostgrest(
+        (inicio, fim) => Supabase.instance.client
+            .from('boletim_comentarios')
+            .select('id,autor_nome,texto,created_at')
+            .eq('boletim_id', widget.boletimId)
+            .eq('scene_index', widget.sceneIndex)
+            .order('created_at', ascending: false)
+            .order('id', ascending: false)
+            .range(inicio, fim),
+      );
       if (mounted) {
         setState(() {
           _lista = (data as List)

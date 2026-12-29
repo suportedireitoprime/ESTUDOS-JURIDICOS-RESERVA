@@ -49,8 +49,7 @@ const gruposMenuDesktopVacatio = <(String, List<ItemMenuDesktopVacatio>)>[
       ItemMenuDesktopVacatio('boletins', 'Boletins', Icons.movie_outlined),
       ItemMenuDesktopVacatio(
           'novidades', 'Novidades', Icons.notifications_none),
-      ItemMenuDesktopVacatio(
-          'ferramentas', 'Ferramentas', Icons.build_outlined),
+      // Regra 665: item Ferramentas fora do menu desktop.
     ]
   ),
   (

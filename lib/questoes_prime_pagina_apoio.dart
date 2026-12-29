@@ -42,37 +42,40 @@ String _chaveArea(String nome) {
   return s.replaceAll(RegExp(r'[^a-z0-9]+'), ' ').trim();
 }
 
-// Ultima contagem disponivel conferida no APP.PRIME/Supabase Estudos:
-// 18.757 questoes. A importacao bruta registrou 18.815 linhas; a
-// diferenca de 58 nao foi provada como inativa ou duplicada, entao o
-// preview sem chave mostra 18.757 e, com banco, a soma real das areas
-// substitui a reserva e fica salva em cache. Nao somar questoes_cargos:
-// cargos podem se sobrepor e inflar o total.
-const _totalBancoReserva = 18757;
+// Reserva datada conferida no APP.PRIME/Supabase Estudos em
+// 2026-12-23: 18.757 questoes. A importacao bruta registrou
+// 18.815 linhas; a diferenca de 58 nao foi provada como
+// inativa ou duplicada. Este numero nao e exibido como fato
+// atual: sem cache real e sem RPC questoes_areas, o total da
+// tela fica omitido ate o banco responder. Nao somar
+// questoes_cargos: cargos podem se sobrepor e inflar o total.
+const _totalBancoReservaDatada = 18757;
+const _dataTotalBancoReserva = '2026-12-23';
 
 // Reserva sincrona da abertura instantanea: a pagina nasce desenhada com
 // hero, Filtro Rapido, atalhos e as areas, sem spinner segurando a tela
-// enquanto o banco responde. Contagem por area so entra com dado real do
-// banco ou do cache da abertura anterior, nunca inventada.
+// enquanto o banco responde. Area reserva nao tem total: contagem so
+// entra com dado real do banco ou do cache da abertura anterior, e
+// zero nunca aparece como fato em carregamento ou erro.
 const _areasReservaQuestoes = <Map<String, dynamic>>[
-  {'area': 'Direito Administrativo', 'total': 0},
-  {'area': 'Direito Ambiental', 'total': 0},
-  {'area': 'Direito Civil', 'total': 0},
-  {'area': 'Direito Constitucional', 'total': 0},
-  {'area': 'Direito do Consumidor', 'total': 0},
-  {'area': 'Direito do Trabalho', 'total': 0},
-  {'area': 'Direito Eleitoral', 'total': 0},
-  {'area': 'Direito Empresarial', 'total': 0},
-  {'area': 'Direito Financeiro', 'total': 0},
-  {'area': 'Direito Internacional', 'total': 0},
-  {'area': 'Direito Militar', 'total': 0},
-  {'area': 'Direito Penal', 'total': 0},
-  {'area': 'Direito Previdenciário', 'total': 0},
-  {'area': 'Direito Processual Civil', 'total': 0},
-  {'area': 'Direito Processual Penal', 'total': 0},
-  {'area': 'Direito Tributário', 'total': 0},
-  {'area': 'Direitos Humanos', 'total': 0},
-  {'area': 'Ética Profissional', 'total': 0},
+  {'area': 'Direito Administrativo'},
+  {'area': 'Direito Ambiental'},
+  {'area': 'Direito Civil'},
+  {'area': 'Direito Constitucional'},
+  {'area': 'Direito do Consumidor'},
+  {'area': 'Direito do Trabalho'},
+  {'area': 'Direito Eleitoral'},
+  {'area': 'Direito Empresarial'},
+  {'area': 'Direito Financeiro'},
+  {'area': 'Direito Internacional'},
+  {'area': 'Direito Militar'},
+  {'area': 'Direito Penal'},
+  {'area': 'Direito Previdenciário'},
+  {'area': 'Direito Processual Civil'},
+  {'area': 'Direito Processual Penal'},
+  {'area': 'Direito Tributário'},
+  {'area': 'Direitos Humanos'},
+  {'area': 'Ética Profissional'},
 ];
 
 // Menu de alternancia das areas, ordem de Wesley em 2026-12-23: o banco
@@ -262,4 +265,3 @@ FiltroQuestoesPrime _filtroDeJson(Object? v) {
   }
   return const FiltroQuestoesPrime();
 }
-

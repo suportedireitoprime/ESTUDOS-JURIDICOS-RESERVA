@@ -1453,6 +1453,9 @@ class _TelaChatJuridicoState extends State<TelaChatJuridico> {
   bool _revelando = false;
   bool _pararRevelacao = false;
   bool _enviando = false;
+  // Regra 662: id da resposta em andamento, chave estavel do
+  // indicador unico de etapas por mensagem.
+  String? _idRespostaAtual;
   AcessoChatJuridico? _acesso;
   AnexoChatJuridico? _anexo;
   PreviaAnexoChatJuridico? _previaAnexo;
@@ -1635,20 +1638,42 @@ class _TelaChatJuridicoState extends State<TelaChatJuridico> {
     });
     _descer();
     unawaited(_persistir());
+    final idResposta = _novoId();
+    _idRespostaAtual = idResposta;
+    // Regra 662: chunk de streaming nao reconstrói a tela a cada
+    // pedaco. Junta os pedacos e mostra no maximo a cada 90 ms,
+    // e a rolagem acompanha no maximo a cada 350 ms, sem reiniciar
+    // animacao de rolagem a cada chunk, que era o travamento.
+    var parcialPendente = '';
+    Timer? timerParcial;
+    var ultimaRolagem = DateTime.fromMillisecondsSinceEpoch(0);
+    void aplicarParcial() {
+      timerParcial = null;
+      if (!mounted || parcialPendente.isEmpty) return;
+      final parcial = parcialPendente;
+      setState(() {
+        _revelando = true;
+        final indice = _mensagens.indexWhere((m) => m.id == idResposta);
+        final parcialMsg = MensagemChatJuridico(id: idResposta, papel: 'assistant', texto: parcial, criadaEm: DateTime.now().millisecondsSinceEpoch);
+        if (indice < 0) { _mensagens.add(parcialMsg); } else { _mensagens[indice] = parcialMsg; }
+      });
+      final agora = DateTime.now();
+      if (_rolagem.hasClients &&
+          _rolagem.position.pixels > _rolagem.position.maxScrollExtent - 240 &&
+          agora.difference(ultimaRolagem).inMilliseconds >= 350) {
+        ultimaRolagem = agora;
+        _descer();
+      }
+    }
+    void mostrarParcial(String parcial) {
+      if (!mounted || parcial.isEmpty || parcial == parcialPendente) return;
+      parcialPendente = parcial;
+      timerParcial ??=
+          Timer(const Duration(milliseconds: 90), aplicarParcial);
+    }
     try {
       final historico =
           _mensagens.where((m) => m.textoRetry == null).toList(growable: false);
-      final idResposta = _novoId();
-      void mostrarParcial(String parcial) {
-        if (!mounted || parcial.isEmpty) return;
-        setState(() {
-          _revelando = true;
-          final indice = _mensagens.indexWhere((m) => m.id == idResposta);
-          final parcialMsg = MensagemChatJuridico(id: idResposta, papel: 'assistant', texto: parcial, criadaEm: DateTime.now().millisecondsSinceEpoch);
-          if (indice < 0) { _mensagens.add(parcialMsg); } else { _mensagens[indice] = parcialMsg; }
-        });
-        if (_rolagem.hasClients && _rolagem.position.pixels > _rolagem.position.maxScrollExtent - 240) _descer();
-      }
       final RespostaChatJuridico resposta;
       if (widget.enviarMensagem == null) {
         resposta = await enviarMensagemChatJuridicoStreaming(historico, mostrarParcial);
@@ -1692,7 +1717,14 @@ class _TelaChatJuridicoState extends State<TelaChatJuridico> {
         ));
       });
     } finally {
-      if (mounted) setState(() { _enviando = false; _revelando = false; });
+      timerParcial?.cancel();
+      if (mounted) {
+        setState(() {
+          _enviando = false;
+          _revelando = false;
+          _idRespostaAtual = null;
+        });
+      }
       unawaited(_persistir());
       _descer();
     }
@@ -1959,12 +1991,27 @@ class _TelaChatJuridicoState extends State<TelaChatJuridico> {
                   keyboardDismissBehavior:
                       ScrollViewKeyboardDismissBehavior.onDrag,
                   padding: const EdgeInsets.fromLTRB(_margem, 16, _margem, 16),
-                  itemCount: _mensagens.length + (_enviando ? 1 : 0),
+                  // Regra 662: um indicador so por mensagem em
+                  // andamento, com chave estavel pelo id da
+                  // resposta, e ele sai de cena quando o texto
+                  // parcial comeca a chegar, sem empilhar animacao
+                  // em cima da resposta.
+                  itemCount:
+                      _mensagens.length + (_enviando && !_revelando ? 1 : 0),
                   itemBuilder: (_, i) {
                     if (i == _mensagens.length) {
-                      return const _IndicadorDigitando();
+                      return RepaintBoundary(
+                        child: _IndicadorDigitando(
+                          key: ValueKey(
+                              'chat-digitando-${_idRespostaAtual ?? 'atual'}'),
+                        ),
+                      );
                     }
-                    return _balao(_mensagens[i]);
+                    final mensagem = _mensagens[i];
+                    return RepaintBoundary(
+                      key: ValueKey('chat-msg-${mensagem.id}'),
+                      child: _balao(mensagem),
+                    );
                   },
                 ),
         ),
@@ -2500,44 +2547,55 @@ class _TelaChatJuridicoState extends State<TelaChatJuridico> {
                   contentPadding:
                       const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
                 ),
-                onChanged: (_) => setState(() {}),
+                // Regra 662: digitar nao reconstrói a tela
+                // inteira, so o botao mic ou enviar troca pelo
+                // ValueListenableBuilder do campo.
+                onChanged: (_) {},
                 onSubmitted: (_) => _mandar(),
               ),
             ),
             const SizedBox(width: 4),
-            if (!_ouvindo &&
-                _campo.text.trim().isEmpty &&
-                _anexo == null &&
-                !_enviando)
-              IconButton.filled(
-                key: const Key('chat-juridico-microfone'),
-                tooltip: 'Gravar áudio para transcrever em texto',
-                onPressed: _microfone,
-                icon: const Icon(Icons.mic),
-                style: IconButton.styleFrom(
-                    backgroundColor: _principal,
-                    minimumSize: const Size(44, 44)),
-              )
-            else if (_ouvindo)
-              IconButton.filled(
-                key: const Key('chat-juridico-microfone'),
-                tooltip: 'Parar gravação',
-                onPressed: _microfone,
-                icon: const Icon(Icons.mic),
-                style: IconButton.styleFrom(
-                    backgroundColor: const Color(0xFFEF4444),
-                    minimumSize: const Size(44, 44)),
-              )
-            else
-              IconButton.filled(
-                key: const Key('chat-juridico-enviar'),
-                tooltip: 'Enviar mensagem',
-                onPressed: _enviando ? null : () => _mandar(),
-                icon: const Icon(Icons.send),
-                style: IconButton.styleFrom(
-                    backgroundColor: _principal,
-                    minimumSize: const Size(44, 44)),
-              ),
+            // Regra 662: so este botao ouve o campo, a lista de
+            // mensagens nao reconstrói a cada tecla.
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _campo,
+              builder: (_, valorCampo, __) {
+                if (!_ouvindo &&
+                    valorCampo.text.trim().isEmpty &&
+                    _anexo == null &&
+                    !_enviando) {
+                  return IconButton.filled(
+                    key: const Key('chat-juridico-microfone'),
+                    tooltip: 'Gravar áudio para transcrever em texto',
+                    onPressed: _microfone,
+                    icon: const Icon(Icons.mic),
+                    style: IconButton.styleFrom(
+                        backgroundColor: _principal,
+                        minimumSize: const Size(44, 44)),
+                  );
+                }
+                if (_ouvindo) {
+                  return IconButton.filled(
+                    key: const Key('chat-juridico-microfone'),
+                    tooltip: 'Parar gravação',
+                    onPressed: _microfone,
+                    icon: const Icon(Icons.mic),
+                    style: IconButton.styleFrom(
+                        backgroundColor: const Color(0xFFEF4444),
+                        minimumSize: const Size(44, 44)),
+                  );
+                }
+                return IconButton.filled(
+                  key: const Key('chat-juridico-enviar'),
+                  tooltip: 'Enviar mensagem',
+                  onPressed: _enviando ? null : () => _mandar(),
+                  icon: const Icon(Icons.send),
+                  style: IconButton.styleFrom(
+                      backgroundColor: _principal,
+                      minimumSize: const Size(44, 44)),
+                );
+              },
+            ),
           ]),
         ),
       ]),
@@ -2990,7 +3048,7 @@ class _BuracoNegroChatJuridicoState
 
 /// Indicador de digitação com as fases reais do AssistenteOverlay.
 class _IndicadorDigitando extends StatefulWidget {
-  const _IndicadorDigitando();
+  const _IndicadorDigitando({super.key});
 
   @override
   State<_IndicadorDigitando> createState() => _IndicadorDigitandoState();
@@ -3156,9 +3214,12 @@ class _IndicadorDigitandoState extends State<_IndicadorDigitando>
               ),
             ),
             const SizedBox(height: 8),
-            // Motion studio: as mesmas fases reais do indicador,
-            // em etapas do assistente, e o balao digitando.
-            EtapasAssistenteMotion(
+          ],
+          // Regra 662: etapas e balao digitando ficam fora do
+          // laco das 3 barrinhas de esqueleto. Dentro do laco
+          // nasciam 3 copias empilhadas, a duplicidade do print
+          // de Wesley em 2026-12-29, e 3 animacoes pesando juntas.
+          EtapasAssistenteMotion(
               cor: _principal,
               etapas: [
                 for (var i = 0; i < _fases.length; i++)
@@ -3176,12 +3237,11 @@ class _IndicadorDigitandoState extends State<_IndicadorDigitando>
             const SizedBox(height: 8),
             const Align(
               alignment: Alignment.centerLeft,
-              child: BalaoDigitandoMotion(
-                corPonto: _principal,
-                rotuloDigitando: 'Professor digitando',
-              ),
+            child: BalaoDigitandoMotion(
+              corPonto: _principal,
+              rotuloDigitando: 'Professor digitando',
             ),
-          ],
+          ),
         ]),
       ),
     );

@@ -15,6 +15,7 @@ import 'contagem_inicio_praticar.dart';
 import 'folha_atalho_estudos.dart';
 import 'fase2_conta_local.dart';
 import 'main.dart';
+import 'paginacao_postgrest.dart';
 import 'praticar_padrao_estudos.dart';
 import 'questoes_flashcards_prime.dart';
 import 'rolagem_fluida.dart';
@@ -99,36 +100,51 @@ class _Area {
       total == 0 ? 0 : (revisadosEfetivos / total).clamp(0.0, 1.0).toDouble();
 }
 
-// Reserva embutida conferida no Supabase Estudos em 2026-12-18:
-// flashcards_areas tem 22 areas e flashcards_cards 42.485 cards.
-// Contagens por area preenchidas onde conferidas no banco; as demais
-// mostram so o nome, sem contagem inventada. Com chave e banco, a
-// lista real substitui esta reserva e fica salva em cache local.
+// Reserva embutida conferida no Supabase Estudos em 2026-12-29,
+// regra 663: flashcards_cards 411.079 cards em 72 areas reais.
+// As materias principais somam 303.578 e Outras areas fecha a
+// conta com os 107.501 restantes das demais areas, para a soma
+// da reserva bater com o total, sem area zerada fingindo fato.
+// A leitura do banco pela RPC flashcards_resumo_areas substitui
+// a reserva inteira e fica salva em cache local.
 const _areasReserva = <_Area>[
-  _Area('Direito Administrativo', 2452, 0, 0),
-  _Area('Direito Ambiental', 0, 0, 0),
-  _Area('Direito Civil', 5156, 0, 0),
-  _Area('Direito Constitucional', 3886, 0, 0),
-  _Area('Direito do Consumidor', 0, 0, 0),
-  _Area('Direito do Trabalho', 0, 0, 0),
-  _Area('Direito Eleitoral', 0, 0, 0),
-  _Area('Direito Empresarial', 0, 0, 0),
-  _Area('Direito Financeiro', 0, 0, 0),
-  _Area('Direito Internacional', 0, 0, 0),
-  _Area('Direito Militar', 0, 0, 0),
-  _Area('Direito Penal', 5867, 0, 0),
-  _Area('Direito Previdenciário', 0, 0, 0),
-  _Area('Direito Processual Civil', 3962, 0, 0),
-  _Area('Direito Processual Penal', 2178, 0, 0),
-  _Area('Direito Tributário', 0, 0, 0),
-  _Area('Direito Urbanístico', 0, 0, 0),
-  _Area('Direito Desportivo', 0, 0, 0),
-  _Area('Direitos Humanos', 0, 0, 0),
-  _Area('Filosofia do Direito', 0, 0, 0),
-  _Area('Lei Penal Especial', 1587, 0, 0),
-  _Area('Português', 357, 0, 0),
+  _Area('Direito Administrativo', 31144, 0, 0),
+  _Area('Direito Ambiental', 10382, 0, 0),
+  _Area('Direito Civil', 41207, 0, 0),
+  _Area('Direito Constitucional', 24858, 0, 0),
+  _Area('Direito do Consumidor', 2299, 0, 0),
+  _Area('Direito do Trabalho', 26019, 0, 0),
+  _Area('Direito Eleitoral', 12287, 0, 0),
+  _Area('Direito Empresarial', 16285, 0, 0),
+  _Area('Direito Financeiro', 3362, 0, 0),
+  _Area('Direito Internacional', 13300, 0, 0),
+  _Area('Direito Militar', 188, 0, 0),
+  _Area('Direito Penal', 19304, 0, 0),
+  _Area('Direito Previdenciário', 17768, 0, 0),
+  _Area('Direito Processual Civil', 27604, 0, 0),
+  _Area('Direito Processual Penal', 17526, 0, 0),
+  _Area('Direito Tributário', 24517, 0, 0),
+  _Area('Direito Urbanístico', 3212, 0, 0),
+  _Area('Direito Desportivo', 3165, 0, 0),
+  _Area('Direitos Humanos', 7204, 0, 0),
+  _Area('Lei Penal Especial', 1588, 0, 0),
+  _Area('Português', 359, 0, 0),
+  _Area('Outras áreas', 107501, 0, 0),
 ];
-const _totalReserva = 42485;
+const _totalReserva = 411079;
+
+// Slugs que a tela de Flashcards linka, regra 663. Todos conferidos
+// no banco em 2026-12-29 com cards lei_seca ou sumula, adct 540
+// incluido mesmo fora do catalogo vade_mecum_leis.
+const _slugsLeisFlashcards = <String>[
+  'cf', 'adct', 'cp', 'cc', 'cpc', 'cpp', 'clt', 'ctn', 'cdc', 'ctb',
+  'ce', 'estatuto-oab', 'codigo-etica-oab-2015', 'regulamento-geral-oab',
+  'estatuto-eca', 'estatuto-idoso', 'estatuto-pessoa-deficiencia',
+  'estatuto-cidade', 'estatuto-igualdade-racial', 'estatuto-desporto',
+  'lei-maria-penha', 'lei-drogas', 'lei-lep', 'lei-lgpd',
+  'lei-meio-ambiente', 'cadh', 'sumula-vinculante', 'sumula-stf',
+  'sumula-stj', 'sumula-tst', 'sumula-tse', 'sumula-stm',
+];
 
 String _percentualProgresso(double pct) {
   final valor = pct * 100;
@@ -1147,10 +1163,31 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
   String _busca = '';
   final _buscaCtrl = TextEditingController();
   String _modoRapido = 'todos';
-  // Contagem conferida no banco em 2026-12-23: 50 cards com
-  // lei_slug cp e tipo conceitual. A leitura do banco atualiza
-  // quando houver chave, sem inventar numero.
-  int _totalCardsLei = 50;
+  // Regra 663: contagem por lei vem da RPC flashcards_resumo_leis,
+  // agrupada por lei_slug no servidor. Nunca length de linhas, o
+  // PostgREST corta em 1000 e o CP nascia 1000, e nunca zero fixo
+  // para lei que tem card no banco. Cache guarda a ultima leitura
+  // real para a tela nao zerar sem rede.
+  Map<String, ({int total, int revisados})> _resumoLeis = const {};
+  bool _resumoLeisCarregado = false;
+  int _totalLei(String slug) => _resumoLeis[slug]?.total ?? 0;
+  int _revisadosLei(String slug) => _resumoLeis[slug]?.revisados ?? 0;
+  double _fracaoLei(String slug) {
+    final total = _totalLei(slug);
+    return total == 0
+        ? 0
+        : (_revisadosLei(slug) / total).clamp(0.0, 1.0).toDouble();
+  }
+
+  int _totalLeis(List<String> slugs) =>
+      slugs.fold(0, (soma, slug) => soma + _totalLei(slug));
+  double _fracaoLeis(List<String> slugs) {
+    final total = _totalLeis(slugs);
+    if (total == 0) return 0;
+    final feitos =
+        slugs.fold(0, (soma, slug) => soma + _revisadosLei(slug));
+    return (feitos / total).clamp(0.0, 1.0).toDouble();
+  }
   bool _mostrarTodasLeis = false;
   List<Map<String, dynamic>> _trilhas = const [];
   List<Map<String, dynamic>> _decks = const [];
@@ -1198,6 +1235,20 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
         .where((a) => a.nome.isNotEmpty)
         .toList();
     final areasCache = areas;
+    try {
+      final bruto = jsonDecode(
+          prefs.getString('flashcards_resumo_leis_cache_v1') ?? '{}');
+      if (bruto is Map && bruto.isNotEmpty && !_resumoLeisCarregado) {
+        _resumoLeis = {
+          for (final e in bruto.entries)
+            if (e.value is Map)
+              '${e.key}': (
+                total: _i((e.value as Map)['total']),
+                revisados: _i((e.value as Map)['revisados']),
+              ),
+        };
+      }
+    } catch (_) {}
     if (mounted) {
       setState(() {
         _dash = dash;
@@ -1212,6 +1263,12 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
       // Dashboard e resumo em paralelo, regra 529: antes eram esperas
       // em fila atras do indicador, cada ida ao servidor somando.
       final dashboardFuture = db.rpc('flashcards_dashboard').then<Object?>(
+          (v) => v,
+          onError: (Object erro, StackTrace stack) {
+        registrarErroEstudos(erro, stack, 'flashcards_prime_pagina');
+        return null;
+      });
+      final leisFuture = db.rpc('flashcards_resumo_leis').then<Object?>(
           (v) => v,
           onError: (Object erro, StackTrace stack) {
         registrarErroEstudos(erro, stack, 'flashcards_prime_pagina');
@@ -1258,6 +1315,46 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
           areasDoBanco = true;
         }
       } catch (erro, stack) { registrarErroEstudos(erro, stack, 'flashcards_prime_pagina'); }
+      try {
+        final leisBanco = <String, ({int total, int revisados})>{};
+        for (final r in _linhas(await leisFuture)) {
+          final slug = _s(r['lei_slug']);
+          if (slug.isEmpty) continue;
+          leisBanco[slug] = (
+            total: _i(r['total_cards']),
+            revisados: _i(r['revisados']),
+          );
+        }
+        if (leisBanco.isNotEmpty) {
+          _resumoLeis = leisBanco;
+          _resumoLeisCarregado = true;
+          await prefs.setString(
+              'flashcards_resumo_leis_cache_v1',
+              jsonEncode({
+                for (final e in leisBanco.entries)
+                  e.key: {'total': e.value.total, 'revisados': e.value.revisados}
+              }));
+        }
+      } catch (erro, stack) { registrarErroEstudos(erro, stack, 'flashcards_prime_pagina'); }
+      if (!_resumoLeisCarregado) {
+        // Reserva contando exato no servidor por slug conhecido,
+        // nunca length de linhas cortadas em 1000.
+        try {
+          final reserva = <String, ({int total, int revisados})>{};
+          for (final slug in _slugsLeisFlashcards) {
+            final total = await db
+                .from('flashcards_cards')
+                .count(CountOption.exact)
+                .eq('lei_slug', slug)
+                .inFilter('tipo', const ['lei_seca', 'sumula']);
+            if (total > 0) reserva[slug] = (total: total, revisados: 0);
+          }
+          if (reserva.isNotEmpty) {
+            _resumoLeis = reserva;
+            _resumoLeisCarregado = true;
+          }
+        } catch (erro, stack) { registrarErroEstudos(erro, stack, 'flashcards_prime_pagina'); }
+      }
       if (!areasDoBanco) {
         // RPCs flashcards_dashboard/resumo ainda nao importadas no banco
         // novo (404 conferido): ler tabelas reais direto, sem inventar.
@@ -1287,11 +1384,14 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
             // Progresso real por area direto da conta: card distinto
             // revisado, compreendido e a revisar. Cobre a RPC de
             // resumo ainda ausente, sem percentual inventado.
-            final prog = _linhas(await db
-                .from('flashcards_progresso')
-                .select('card_id,area,status')
-                .eq('user_id', uid)
-                .limit(10000));
+            final prog = await paginarPostgrest(
+              (inicio, fim) => db
+                  .from('flashcards_progresso')
+                  .select('card_id,area,status')
+                  .eq('user_id', uid)
+                  .order('card_id', ascending: true)
+                  .range(inicio, fim),
+            );
             if (prog.isNotEmpty) {
               estudados = prog.length;
               compreendidos =
@@ -1492,20 +1592,6 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
       }
     }
 
-    if (db != null) {
-      try {
-        final lei = _linhas(await db
-            .from('flashcards_cards')
-            .select('id')
-            .not('lei_slug', 'is', null)
-            .limit(5000));
-        if (mounted) {
-          setState(() {
-            _totalCardsLei = lei.length;
-          });
-        }
-      } catch (erro, stack) { registrarErroEstudos(erro, stack, 'flashcards_prime_pagina'); }
-    }
     final decksHistorico = await Future.wait([buscarDecks(), buscarHistorico()]);
     final decksBanco = decksHistorico[0];
     final historicoBanco = decksHistorico[1];
@@ -1783,6 +1869,15 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
                   fontWeight: FontWeight.w400)),
         ]),
       ],
+      if (area.nome == 'Outras áreas') ...[
+        const SizedBox(height: 16),
+        const Text(
+          'Soma das demais áreas na reserva conferida. '
+          'A lista completa entra quando o banco responder.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: corMutedTexto),
+        ),
+      ] else ...[
       const SizedBox(height: 24),
       // Mesma cor da materia em tudo do modal, regra 482, sem
       // amarelo fixo misturado com a cor da area.
@@ -1797,6 +1892,7 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
         Navigator.pop(context);
         _verTrilhaTemas(area).then((_) => aoAtualizar?.call());
       }),
+      ],
     ]));
   }
 
@@ -1900,6 +1996,51 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
             quantidade: 20,
           ),
           rotulo: 'Trilha · ${_nomeArea(area.nome)} · ${etapa.titulo}',
+        ),
+      ),
+    ));
+  }
+
+  // Trilhas da lei, regra 663: temas filtrados por lei_slug no
+  // gateway e etapa estudando so cards daquela lei e tema, nunca
+  // a materia inteira misturada.
+  Future<void> _verTrilhaLei(String slug, String titulo) async {
+    var temas = <String>[];
+    try {
+      temas = _ordenarTemasTrilha(await _gateway.temasFlashcardsLei(slug));
+    } catch (erro, stack) { registrarErroEstudos(erro, stack, 'flashcards_prime_pagina'); }
+    if (!mounted) return;
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => TelaTrilhaPraticar(
+        titulo: 'Trilhas · $titulo',
+        subtitulo:
+            'Siga os assuntos desta lei nesta ordem. Acertou tudo, 3 estrelas.',
+        cor: _azul,
+        chaveProgresso: 'trilha_flashcards_lei_${slug}_v1',
+        rotuloItem: 'cards',
+        etapas: [
+          for (final tema in temas)
+            EtapaTrilhaPraticar(
+              id: tema,
+              titulo: tema,
+              subtitulo: 'Etapa de 20 cards deste assunto',
+              capitulo:
+                  RegExp(
+                    r'^(cap[ií]tulo|t[ií]tulo)[^·:]*',
+                    caseSensitive: false,
+                  ).firstMatch(tema)?.group(0)?.trim() ??
+                  '',
+              total: 20,
+            ),
+        ],
+        onEtapa: (etapa) => _estudar(
+          FiltroFlashcardsPrime(
+            leiSlug: slug,
+            leiNome: titulo,
+            tema: etapa.id,
+            quantidade: 20,
+          ),
+          rotulo: 'Trilha · $titulo · ${etapa.titulo}',
         ),
       ),
     ));
@@ -2020,10 +2161,6 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
     final lista = _areas
         .where((a) => _normalizarBusca(a.nome).contains(busca))
         .toList();
-    final mostrarLei = _totalCardsLei > 0 &&
-        (!buscando ||
-            'codigo penal cp lei artigo'.contains(busca) ||
-            busca.length < 3);
     final recente = _recentes.isEmpty
         ? null
         : _areas.where((a) => a.nome == _recentes.first).firstOrNull;
@@ -2109,8 +2246,8 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
                   DeckCategoriaPraticarEstudos(
                     key: const Key('flashcards-deck-constituicao'),
                     titulo: 'Constituição',
-                    sub: '${_totalAreas(const ['Direito Constitucional'])} flashcards',
-                    fracao: _fracaoAreas(const ['Direito Constitucional']),
+                    sub: '${_fmt(_totalCategoriaFlashcards('constituicao', const ['cf', 'adct']))} flashcards',
+                    fracao: _fracaoCategoriaFlashcards('constituicao', const ['cf', 'adct']),
                     cores: const [Color(0xFF0EA5E9), Color(0xFF0C4A6E)],
                     icone: Icons.account_balance_outlined,
                     rotuloAcao: 'Escolher tema',
@@ -2119,8 +2256,8 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
                   DeckCategoriaPraticarEstudos(
                     key: const Key('flashcards-deck-codigos'),
                     titulo: 'Códigos',
-                    sub: _totalCardsLei == 0 ? 'Sem flashcards ainda' : '$_totalCardsLei flashcards · Código Penal pronto',
-                    fracao: _fracaoArea('Direito Penal'),
+                    sub: '${_fmt(_totalCategoriaFlashcards('codigos', const ['cp', 'cc', 'cpc', 'cpp', 'clt', 'ctn', 'cdc', 'ctb', 'ce']))} flashcards',
+                    fracao: _fracaoCategoriaFlashcards('codigos', const ['cp', 'cc', 'cpc', 'cpp', 'clt', 'ctn', 'cdc', 'ctb', 'ce']),
                     cores: const [Color(0xFF38BDF8), Color(0xFF0369A1)],
                     icone: Icons.menu_book_outlined,
                     rotuloAcao: 'Escolher código',
@@ -2129,15 +2266,17 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
                   DeckCategoriaPraticarEstudos(
                     key: const Key('flashcards-deck-estatutos'),
                     titulo: 'Estatutos',
-                    sub: '${_totalAreas(const ['Direito Desportivo'])} flashcards · Desporto pronto',
-                    fracao: _fracaoAreas(const ['Direito Desportivo']),
+                    sub: '${_fmt(_totalCategoriaFlashcards('estatutos', const ['estatuto-eca', 'estatuto-idoso', 'estatuto-pessoa-deficiencia', 'estatuto-cidade', 'estatuto-igualdade-racial', 'estatuto-desporto']))} flashcards',
+                    fracao: _fracaoCategoriaFlashcards('estatutos', const ['estatuto-eca', 'estatuto-idoso', 'estatuto-pessoa-deficiencia', 'estatuto-cidade', 'estatuto-igualdade-racial', 'estatuto-desporto']),
                     cores: const [Color(0xFF34D399), Color(0xFF065F46)],
                     icone: Icons.gavel_outlined, rotuloAcao: 'Escolher estatuto',
                     onTap: () => _escolhaLeiFlashcards('estatutos'),
                   ),
                   DeckCategoriaPraticarEstudos(
                     key: const Key('flashcards-deck-sumulas'),
-                    titulo: 'Súmulas', sub: 'Sem flashcards ainda', fracao: 0,
+                    titulo: 'Súmulas',
+                    sub: '${_fmt(_totalCategoriaFlashcards('sumulas', const ['sumula-vinculante', 'sumula-stf', 'sumula-stj', 'sumula-tst', 'sumula-tse', 'sumula-stm']))} flashcards',
+                    fracao: _fracaoCategoriaFlashcards('sumulas', const ['sumula-vinculante', 'sumula-stf', 'sumula-stj', 'sumula-tst', 'sumula-tse', 'sumula-stm']),
                     cores: const [Color(0xFF818CF8), Color(0xFF3730A3)],
                     icone: Icons.balance_outlined, rotuloAcao: 'Escolher súmula',
                     onTap: () => _escolhaLeiFlashcards('sumulas'),
@@ -2145,8 +2284,8 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
                   DeckCategoriaPraticarEstudos(
                     key: const Key('flashcards-deck-penais-especiais'),
                     titulo: 'Leis Penais Especiais',
-                    sub: '${_totalAreas(const ['Lei Penal Especial'])} flashcards',
-                    fracao: _fracaoAreas(const ['Lei Penal Especial']),
+                    sub: '${_fmt(_totalCategoriaFlashcards('penais-especiais', const ['lei-maria-penha', 'lei-drogas', 'lei-lep']))} flashcards',
+                    fracao: _fracaoCategoriaFlashcards('penais-especiais', const ['lei-maria-penha', 'lei-drogas', 'lei-lep']),
                     cores: const [Color(0xFFE11D48), Color(0xFF881337)],
                     icone: Icons.gavel_outlined, rotuloAcao: 'Escolher tema',
                     onTap: () => _escolhaLeiFlashcards('penais-especiais'),
@@ -2154,15 +2293,17 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
                   DeckCategoriaPraticarEstudos(
                     key: const Key('flashcards-deck-leis-especiais'),
                     titulo: 'Leis Especiais',
-                    sub: '${_totalAreas(const ['Direito Ambiental', 'Direito Urbanístico', 'Direitos Humanos'])} flashcards',
-                    fracao: _fracaoAreas(const ['Direito Ambiental', 'Direito Urbanístico', 'Direitos Humanos']),
+                    sub: '${_fmt(_totalCategoriaFlashcards('leis-especiais', const ['lei-lgpd', 'lei-meio-ambiente', 'cadh']))} flashcards',
+                    fracao: _fracaoCategoriaFlashcards('leis-especiais', const ['lei-lgpd', 'lei-meio-ambiente', 'cadh']),
                     cores: const [Color(0xFFFBBF24), Color(0xFF92400E)],
                     icone: Icons.description_outlined, rotuloAcao: 'Escolher tema',
                     onTap: () => _escolhaLeiFlashcards('leis-especiais'),
                   ),
                   DeckCategoriaPraticarEstudos(
                     key: const Key('flashcards-deck-oab'),
-                    titulo: 'OAB', sub: 'Sem flashcards ainda', fracao: 0,
+                    titulo: 'OAB',
+                    sub: '${_fmt(_totalCategoriaFlashcards('oab', const ['estatuto-oab', 'codigo-etica-oab-2015', 'regulamento-geral-oab']))} flashcards',
+                    fracao: _fracaoCategoriaFlashcards('oab', const ['estatuto-oab', 'codigo-etica-oab-2015', 'regulamento-geral-oab']),
                     cores: const [Color(0xFF0891B2), Color(0xFF164E63)],
                     icone: Icons.school_outlined, rotuloAcao: 'Escolher tema',
                     onTap: () => _escolhaLeiFlashcards('oab'),
@@ -2211,17 +2352,17 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
                       corFuncao: _azulClaro,
                       linhaProgresso: lei.$3 == 0
                           ? 'Sem flashcards ainda'
-                          : '${lei.$3} flashcards · toque abre as trilhas',
+                          : '${_fmt(lei.$3)} flashcards · toque abre as trilhas',
                       percentual: lei.$3 == 0
                           ? '0%'
-                          : _percentualProgresso(_fracaoArea(lei.$2)),
-                      fracao: lei.$3 == 0 ? 0 : _fracaoArea(lei.$2),
+                          : _percentualProgresso(_fracaoLei(lei.$1)),
+                      fracao: lei.$3 == 0 ? 0 : _fracaoLei(lei.$1),
                       semanticaProgresso:
                           '${nomeCompletoLeiEstudos(lei.$1, lei.$1)}, ${lei.$3} flashcards',
                       onTap: () {
-                        final area = _areaPorNome(lei.$2);
-                        if (lei.$3 > 0 && area != null) {
-                          _verTrilhaTemas(area);
+                        if (lei.$3 > 0) {
+                          _verTrilhaLei(lei.$1,
+                              nomeCompletoLeiEstudos(lei.$1, lei.$1));
                         }
                       },
                       acao: lei.$3 == 0
@@ -2229,10 +2370,8 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
                           : BotaoAreaPraticarEstudos(
                               rotulo: 'Trilhas',
                               cor: _azul,
-                              onTap: () {
-                                final area = _areaPorNome(lei.$2);
-                                if (area != null) _verTrilhaTemas(area);
-                              },
+                              onTap: () => _verTrilhaLei(lei.$1,
+                                  nomeCompletoLeiEstudos(lei.$1, lei.$1)),
                             ),
                     ),
                     const SizedBox(height: respiroItemPraticarEstudos),
@@ -2271,34 +2410,16 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
     );
   }
 
-  double _fracaoArea(String nome) {
-    final area = _areas.where((a) => a.nome == nome).firstOrNull;
-    return area?.pct ?? 0;
-  }
-
-  _Area? _areaPorNome(String nome) =>
-      _areas.where((a) => a.nome == nome).firstOrNull;
-
-  int _totalAreas(List<String> nomes) => nomes.fold(
-      0, (soma, nome) => soma + (_areaPorNome(nome)?.total ?? 0));
-
-  double _fracaoAreas(List<String> nomes) {
-    final total = _totalAreas(nomes);
-    if (total == 0) return 0;
-    final feitos = nomes.fold(0,
-        (soma, nome) => soma + (_areaPorNome(nome)?.revisadosEfetivos ?? 0));
-    return (feitos / total).clamp(0.0, 1.0).toDouble();
-  }
-
-  (String, String, int, VoidCallback?) _itemAreaFlashcards(
-      String titulo, String areaNome) {
-    final area = _areaPorNome(areaNome);
-    final total = area?.total ?? 0;
+  // Item da escolha de lei, regra 663: titulo, slug, total real da
+  // RPC e Trilhas da lei quando total maior que zero.
+  (String, String, int, VoidCallback?) _itemLeiFlashcards(
+      String titulo, String slug) {
+    final total = _totalLei(slug);
     return (
       titulo,
-      areaNome,
+      slug,
       total,
-      total == 0 || area == null ? null : () => _verTrilhaTemas(area),
+      total == 0 ? null : () => _verTrilhaLei(slug, titulo),
     );
   }
 
@@ -2306,27 +2427,30 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
   // completo das Licoes, contagem real de flashcards da area
   // correspondente, lei sem card nasce honesta sem inventar.
   List<(String, String, int)> _leisMaisCobradasFlashcards() {
-    (String, String, int) item(String slug, String area, [int? total]) =>
-        (slug, area, total ?? (_areaPorNome(area)?.total ?? 0));
+    // Regra 663: total e progresso da lei pelo slug na RPC, area
+    // com o nome real do banco. Nenhum zero fixo, lei zerada so
+    // quando o banco nao tem card dela.
+    (String, String, int) item(String slug, String area) =>
+        (slug, area, _totalLei(slug));
     final leis = <(String, String, int)>[
       item('cf', 'Direito Constitucional'),
-      item('cc', 'Direito Civil', 0),
-      item('cpc', 'Processual Civil', 0),
-      item('ctn', 'Tributário', 0),
-      item('cpp', 'Processual Penal', 0),
-      item('clt', 'Direito do Trabalho', 0),
-      item('cp', 'Direito Penal', _totalCardsLei),
-      item('cdc', 'Consumidor', 0),
-      item('estatuto-oab', 'Ética Profissional', 0),
-      item('ce', 'Direito Eleitoral', 0),
-      item('estatuto-eca', 'ECA', 0),
-      item('ctb', 'Trânsito', 0),
+      item('cc', 'Direito Civil'),
+      item('cpc', 'Direito Processual Civil'),
+      item('ctn', 'Direito Tributário'),
+      item('cpp', 'Direito Processual Penal'),
+      item('clt', 'Direito do Trabalho'),
+      item('cp', 'Direito Penal'),
+      item('cdc', 'Direito do Consumidor'),
+      item('estatuto-oab', 'Ética Profissional'),
+      item('ce', 'Direito Eleitoral'),
+      item('estatuto-eca', 'Direito da Criança e do Adolescente'),
+      item('ctb', 'Direito de Trânsito'),
       item('lei-maria-penha', 'Lei Penal Especial'),
-      item('lei-drogas', 'Lei Penal Especial', 0),
-      item('lei-lep', 'Lei Penal Especial', 0),
-      item('estatuto-idoso', 'Idoso', 0),
-      item('estatuto-pessoa-deficiencia', 'PcD', 0),
-      item('lei-lgpd', 'Direito Digital e LGPD', 0),
+      item('lei-drogas', 'Lei Penal Especial'),
+      item('lei-lep', 'Direito de Execução Penal'),
+      item('estatuto-idoso', 'Direito do Idoso'),
+      item('estatuto-pessoa-deficiencia', 'Direitos da Pessoa com Deficiência'),
+      item('lei-lgpd', 'Direito Digital e LGPD'),
       item('estatuto-desporto', 'Direito Desportivo'),
       item('lei-meio-ambiente', 'Direito Ambiental'),
       item('estatuto-cidade', 'Direito Urbanístico'),
@@ -2341,66 +2465,168 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
       );
     return leis;
   }
+  // Categoria de um slug de lei com flashcards, para a escolha
+  // listar todas as leis que a RPC flashcards_resumo_leis
+  // contou, 167 leis, e nao so as 32 da lista fixa antiga.
+  String _categoriaLeiFlashcards(String slug) {
+    if (slug == 'cf' || slug == 'adct') return 'constituicao';
+    if (slug.startsWith('sumula-')) return 'sumulas';
+    if (slug == 'estatuto-oab' ||
+        slug == 'codigo-etica-oab-2015' ||
+        slug == 'regulamento-geral-oab') {
+      return 'oab';
+    }
+    const codigos = {
+      'cp', 'cc', 'cpc', 'cpp', 'clt', 'ctn', 'cdc', 'ctb', 'ce',
+      'cpm', 'cppm', 'ccom', 'cba', 'ca', 'cbt', 'cdm', 'cflorestal',
+      'ccaca', 'cpesca', 'cpi', 'cdus',
+    };
+    if (codigos.contains(slug)) return 'codigos';
+    if (slug.startsWith('estatuto-')) return 'estatutos';
+    const penais = {
+      'lei-maria-penha', 'lei-drogas', 'lei-lep',
+      'lei-organizacoes-criminosas', 'lei-abuso-autoridade',
+      'lei-antiterrorismo', 'lei-contravencoes',
+      'lei-crimes-ambientais', 'lei-crimes-financeiro',
+      'lei-crimes-hediondos', 'lei-crimes-responsabilidade',
+      'lei-crimes-tributario', 'lei-feminicidio',
+      'lei-interceptacao-telefonica', 'lei-lavagem-dinheiro',
+      'lei-pacote-anticrime', 'lei-prisao-temporaria',
+      'lei-tortura', 'lci', 'lpt', 'lrac',
+    };
+    if (penais.contains(slug)) return 'penais-especiais';
+    return 'leis-especiais';
+  }
+
+  String _nomeLeiFlashcards(String slug) {
+    final nome = nomeCompletoLeiEstudos(slug, slug);
+    if (nome != slug) return nome;
+    return slug
+        .split('-')
+        .map((parte) => parte.isEmpty
+            ? parte
+            : '${parte[0].toUpperCase()}${parte.substring(1)}')
+        .join(' ');
+  }
+
+  /// Slugs da categoria vindos da RPC, com total maior que
+  /// zero. Vazio sem RPC, e ai a escolha usa a lista reserva.
+  List<String> _slugsCategoriaFlashcards(String categoria) {
+    final slugs = [
+      for (final entrada in _resumoLeis.entries)
+        if (entrada.value.total > 0 &&
+            _categoriaLeiFlashcards(entrada.key) == categoria)
+          entrada.key,
+    ]..sort((a, b) => _nomeLeiFlashcards(a).compareTo(_nomeLeiFlashcards(b)));
+    return slugs;
+  }
+
+  int _totalCategoriaFlashcards(String categoria, List<String> reserva) {
+    final slugs = _slugsCategoriaFlashcards(categoria);
+    return _totalLeis(slugs.isEmpty ? reserva : slugs);
+  }
+
+  double _fracaoCategoriaFlashcards(String categoria, List<String> reserva) {
+    final slugs = _slugsCategoriaFlashcards(categoria);
+    return _fracaoLeis(slugs.isEmpty ? reserva : slugs);
+  }
 
   // Tela de escolha da lei, regra 557: categoria no carrossel,
   // lei especifica so aqui, contagem e porcentagem, lei escolhida
   // abre as trilhas dela. Sem flashcard ainda nasce honesto.
   void _escolhaLeiFlashcards(String categoria) {
+    // Todas as leis da categoria que a RPC contou, nome
+    // completo e total real. A lista fixa abaixo e so reserva
+    // para quando a RPC ainda nao respondeu.
+    final slugsRpc = _slugsCategoriaFlashcards(categoria);
+    if (slugsRpc.isNotEmpty) {
+      final tituloRpc = switch (categoria) {
+        'constituicao' => 'CONSTITUIÇÃO',
+        'codigos' => 'CÓDIGOS',
+        'estatutos' => 'ESTATUTOS',
+        'sumulas' => 'SÚMULAS',
+        'penais-especiais' => 'LEIS PENAIS ESPECIAIS',
+        'leis-especiais' => 'LEIS ESPECIAIS',
+        _ => 'OAB',
+      };
+      final leisRpc = [
+        for (final slug in slugsRpc)
+          _itemLeiFlashcards(_nomeLeiFlashcards(slug), slug),
+      ];
+      _paginaEscolhaLeiFlashcards(categoria, tituloRpc, leisRpc);
+      return;
+    }
     final (titulo, leis) = switch (categoria) {
       'constituicao' => ('CONSTITUIÇÃO', <(String, String, int, VoidCallback?)>[
-          _itemAreaFlashcards(
-              'Constituição Federal de 1988', 'Direito Constitucional'),
+          _itemLeiFlashcards('Constituição Federal de 1988', 'cf'),
+          // ADCT linkado aqui, regra 663: 540 cards no banco fora
+          // do catalogo vade_mecum_leis, sem inventar lei nova.
+          _itemLeiFlashcards(
+              'ADCT, Ato das Disposições Constitucionais Transitórias',
+              'adct'),
         ]),
       'codigos' => ('CÓDIGOS', <(String, String, int, VoidCallback?)>[
-          ('Código Penal', 'Direito Penal', _totalCardsLei,
-            _totalCardsLei == 0 ? null : () {
-              final area = _areas.where((a) => a.nome == 'Direito Penal').firstOrNull;
-              if (area != null) _verTrilhaTemas(area);
-            }),
-          ('Código Civil', 'Direito Civil', 0, null),
-          ('Código de Processo Civil', 'Processual Civil', 0, null),
-          ('Código de Processo Penal', 'Processual Penal', 0, null),
-          ('CLT', 'Direito do Trabalho', 0, null),
-          ('Código Tributário Nacional', 'Tributário', 0, null),
-          ('Código de Defesa do Consumidor', 'Consumidor', 0, null),
-          ('Código de Trânsito Brasileiro', 'Trânsito', 0, null),
+          _itemLeiFlashcards('Código Penal', 'cp'),
+          _itemLeiFlashcards('Código Civil', 'cc'),
+          _itemLeiFlashcards('Código de Processo Civil', 'cpc'),
+          _itemLeiFlashcards('Código de Processo Penal', 'cpp'),
+          _itemLeiFlashcards('CLT', 'clt'),
+          _itemLeiFlashcards('Código Tributário Nacional', 'ctn'),
+          _itemLeiFlashcards('Código de Defesa do Consumidor', 'cdc'),
+          _itemLeiFlashcards('Código de Trânsito Brasileiro', 'ctb'),
+          _itemLeiFlashcards('Código Eleitoral', 'ce'),
         ]),
       'estatutos' => ('ESTATUTOS', <(String, String, int, VoidCallback?)>[
-          _itemAreaFlashcards('Estatuto do Desporto', 'Direito Desportivo'),
-          ('Estatuto da Criança e do Adolescente', 'ECA', 0, null),
-          ('Estatuto do Idoso', 'Idoso', 0, null),
-          ('Estatuto da Pessoa com Deficiência', 'PcD', 0, null),
-          ('Estatuto da Cidade', 'Cidade', 0, null),
-          ('Estatuto da Igualdade Racial', 'Igualdade Racial', 0, null),
+          _itemLeiFlashcards('Estatuto da Criança e do Adolescente', 'estatuto-eca'),
+          _itemLeiFlashcards('Estatuto do Idoso', 'estatuto-idoso'),
+          _itemLeiFlashcards('Estatuto da Pessoa com Deficiência', 'estatuto-pessoa-deficiencia'),
+          _itemLeiFlashcards('Estatuto da Cidade', 'estatuto-cidade'),
+          _itemLeiFlashcards('Estatuto da Igualdade Racial', 'estatuto-igualdade-racial'),
+          _itemLeiFlashcards('Estatuto do Desporto', 'estatuto-desporto'),
         ]),
       'sumulas' => ('SÚMULAS', <(String, String, int, VoidCallback?)>[
-          ('Súmulas Vinculantes', 'STF', 0, null),
-          ('Súmulas do STF', 'STF', 0, null),
-          ('Súmulas do STJ', 'STJ', 0, null),
-          ('Súmulas do TST', 'TST', 0, null),
-          ('Súmulas do TSE', 'TSE', 0, null),
-          ('Súmulas do STM', 'STM', 0, null),
+          _itemLeiFlashcards('Súmulas Vinculantes', 'sumula-vinculante'),
+          _itemLeiFlashcards('Súmulas do STF', 'sumula-stf'),
+          _itemLeiFlashcards('Súmulas do STJ', 'sumula-stj'),
+          _itemLeiFlashcards('Súmulas do TST', 'sumula-tst'),
+          _itemLeiFlashcards('Súmulas do TSE', 'sumula-tse'),
+          _itemLeiFlashcards('Súmulas do STM', 'sumula-stm'),
         ]),
       'penais-especiais' => (
           'LEIS PENAIS ESPECIAIS',
           <(String, String, int, VoidCallback?)>[
-            _itemAreaFlashcards('Lei Penal Especial', 'Lei Penal Especial'),
+            _itemLeiFlashcards('Lei Maria da Penha', 'lei-maria-penha'),
+            _itemLeiFlashcards('Lei de Drogas', 'lei-drogas'),
+            _itemLeiFlashcards('Lei de Execução Penal', 'lei-lep'),
           ]
         ),
       'leis-especiais' => (
           'LEIS ESPECIAIS',
           <(String, String, int, VoidCallback?)>[
-            _itemAreaFlashcards('Direito Ambiental', 'Direito Ambiental'),
-            _itemAreaFlashcards('Direito Urbanístico', 'Direito Urbanístico'),
-            _itemAreaFlashcards('Direitos Humanos', 'Direitos Humanos'),
+            _itemLeiFlashcards('Lei Geral de Proteção de Dados', 'lei-lgpd'),
+            _itemLeiFlashcards(
+                'Política Nacional do Meio Ambiente', 'lei-meio-ambiente'),
+            _itemLeiFlashcards('Estatuto da Cidade', 'estatuto-cidade'),
+            _itemLeiFlashcards(
+                'Convenção Americana sobre Direitos Humanos', 'cadh'),
           ]
         ),
       _ => ('OAB', <(String, String, int, VoidCallback?)>[
-          ('Estatuto da OAB', 'OAB', 0, null),
-          ('Código de Ética e Disciplina', 'OAB', 0, null),
-          ('Regulamento Geral da OAB', 'OAB', 0, null),
+          _itemLeiFlashcards('Estatuto da OAB', 'estatuto-oab'),
+          _itemLeiFlashcards(
+              'Código de Ética e Disciplina', 'codigo-etica-oab-2015'),
+          _itemLeiFlashcards(
+              'Regulamento Geral da OAB', 'regulamento-geral-oab'),
         ]),
     };
+    _paginaEscolhaLeiFlashcards(categoria, titulo, leis);
+  }
+
+  void _paginaEscolhaLeiFlashcards(
+    String categoria,
+    String titulo,
+    List<(String, String, int, VoidCallback?)> leis,
+  ) {
     _pagina(titulo, 'Buscar lei', 'flashcards-escolha-$categoria-busca', (busca, atualizar) {
       final termo = normalizarTextoBuscaEstudos(busca);
       final visiveis = [for (final lei in leis) if (termo.isEmpty || normalizarTextoBuscaEstudos(lei.$1).contains(termo)) lei];
@@ -2414,9 +2640,9 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
               key: Key('flashcards-escolha-lei-${normalizarTextoBuscaEstudos(lei.$1).replaceAll(' ', '-')}'),
               titulo: lei.$1, icone: Icons.menu_book_outlined,
               corIcone: _azulClaro, corFuncao: _azulClaro,
-              linhaProgresso: lei.$3 == 0 ? 'Sem flashcards ainda' : '${lei.$3} flashcards · toque abre as trilhas',
-              percentual: lei.$3 == 0 ? '0%' : _percentualProgresso(_fracaoArea(lei.$2)),
-              fracao: lei.$3 == 0 ? 0 : _fracaoArea(lei.$2),
+              linhaProgresso: lei.$3 == 0 ? 'Sem flashcards ainda' : '${_fmt(lei.$3)} flashcards · toque abre as trilhas',
+              percentual: lei.$3 == 0 ? '0%' : _percentualProgresso(_fracaoLei(lei.$2)),
+              fracao: lei.$3 == 0 ? 0 : _fracaoLei(lei.$2),
               semanticaProgresso: '${lei.$1}, ${lei.$3} flashcards',
               onTap: lei.$4 ?? () {},
               acao: lei.$4 == null ? null : BotaoAreaPraticarEstudos(rotulo: 'Trilhas', cor: _azul, onTap: lei.$4!),
@@ -2490,6 +2716,7 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
 
 
   Widget _linhaArea(_Area area, {VoidCallback? aoAtualizar}) {
+    final ehOutras = area.nome == 'Outras áreas';
     final rotulo = area.total > 0 && area.revisadosEfetivos >= area.total
         ? 'Revisar'
         : area.revisadosEfetivos > 0
@@ -2501,7 +2728,10 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
       icone: _iconeArea(area.nome),
       corIcone: corAreaFlashcard(area.nome),
       corFuncao: _azulClaro,
-      linhaProgresso: area.total > 0
+      linhaProgresso: ehOutras
+          ? '${_fmt(area.total)} flashcards nas demais áreas, '
+                'lista completa aguardando o banco'
+          : area.total > 0
           ? '${_fmt(area.revisadosEfetivos)} de ${_fmt(area.total)} revisados${area.revisar > 0 ? ' · ${area.revisar} a revisar' : ''}'
           : area.revisadosEfetivos > 0
               ? '${_fmt(area.revisadosEfetivos)} revisados · total aguardando banco'
@@ -2515,7 +2745,9 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
           ? 'Progresso em ${area.nome}: ${area.revisadosEfetivos} de ${area.total} cards revisados, ${_percentualProgresso(area.pct)}'
           : 'Progresso em ${area.nome} aguardando total do banco',
       onTap: () => _modalArea(area, aoAtualizar: aoAtualizar),
-      favorito: IconButton(
+      favorito: ehOutras
+          ? null
+          : IconButton(
         tooltip: 'Favoritar área',
         visualDensity: VisualDensity.compact,
         onPressed: () async {
@@ -2530,8 +2762,10 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
             color: _favAreas.contains(area.nome)
                 ? const Color(0xFFF43F5E)
                 : corMutedTexto),
-      ),
-      acao: BotaoAreaPraticarEstudos(
+            ),
+      acao: ehOutras
+          ? null
+          : BotaoAreaPraticarEstudos(
         key: Key('flashcards-area-iniciar-${_chaveArea(area.nome)}'),
         rotulo: rotulo == 'Iniciar' ? 'Estudar' : rotulo,
         cor: _azul,

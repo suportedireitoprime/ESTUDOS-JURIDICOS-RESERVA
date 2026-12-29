@@ -5,6 +5,7 @@ import 'conta_comum.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'auth_config.dart';
+import 'paginacao_postgrest.dart';
 
 /// Lei compacta do Estudar real, LEIS_COMPACTAS gerada do catalogo de
 /// 138 leis. Nao editar a mao, regerar de lib/catalogo_leis.dart.
@@ -247,12 +248,16 @@ class SupabaseEstudosGateway implements EstudosGateway {
     final user = db?.auth.currentUser;
     if (db == null || user == null) return const [];
     try {
-      final linhas = await db
-          .from('study_sessions')
-          .select('id,tabela_nome,artigo_numero,mode,total,correct,created_at')
-          .eq('user_id', user.id)
-          .order('created_at', ascending: false)
-          .limit(10000);
+      final linhas = await paginarPostgrest(
+        (inicio, fim) => db
+            .from('study_sessions')
+            .select(
+                'id,tabela_nome,artigo_numero,mode,total,correct,created_at')
+            .eq('user_id', user.id)
+            .order('created_at', ascending: false)
+            .order('id', ascending: false)
+            .range(inicio, fim),
+      );
       return linhas.map(SessaoEstudoVacatio.fromJson).toList();
     } catch (_) {
       return const [];
@@ -289,19 +294,26 @@ class SupabaseEstudosGateway implements EstudosGateway {
   Future<List<ArtigoEstudoVacatio>> artigos(LeiEstudoVacatio lei) async {
     final db = _db;
     if (db == null) return const [];
+    // Lei grande passa de 1000 artigos e a consulta sem range
+    // era cortada pelo PostgREST: 400 em 400.
+    Future<List<Map<String, dynamic>>> ler(String select) =>
+        paginarPostgrest(
+          (inicio, fim) => db
+              .from(lei.tabela)
+              .select(select)
+              .order('ordem_numero', ascending: true)
+              .order('numero', ascending: true)
+              .range(inicio, fim),
+          tamanhoPagina: 400,
+        );
     try {
-      final linhas = await db
-          .from(lei.tabela)
-          .select('numero, rotulo, caput, paragrafos, incisos, alineas')
-          .order('ordem_numero', ascending: true);
+      final linhas =
+          await ler('numero, rotulo, caput, paragrafos, incisos, alineas');
       return linhas.map(ArtigoEstudoVacatio.fromJson).toList();
     } catch (_) {
       // Tabela sem as colunas de estrutura: seletor igual ao real.
       try {
-        final linhas = await db
-            .from(lei.tabela)
-            .select('numero, rotulo, caput')
-            .order('ordem_numero', ascending: true);
+        final linhas = await ler('numero, rotulo, caput');
         return linhas.map(ArtigoEstudoVacatio.fromJson).toList();
       } catch (_) {
         return const [];

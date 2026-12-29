@@ -18,7 +18,7 @@
 // principais estão ligadas pelo catálogo da tabela
 // pilulas_catalogo no Supabase, texto no banco e áudio no R2
 // no padrão pilulas/<slug>/artigo-<numero>.mp3, com slug de
-// [slugsR2Pilulas]. As 100 de [pilulasDisponiveis] seguem
+// slug_r2 da linha, reserva [slugsR2PilulasReserva]. As 100 de [pilulasDisponiveis] seguem
 // como prévia instantânea dos artigos 1 a 10, regra 642.
 // Tocar abre o player global com a fila das pílulas da lei, e fechar a
 // folha mantém o áudio no miniplayer cápsula.
@@ -53,6 +53,7 @@ import 'design_vacatio.dart'
 import 'estrutura_progresso.dart';
 import 'fase2_conta_local.dart';
 import 'player_global.dart';
+import 'resumos_contagem_estudos.dart' show carregarResumoPilulasLeiArea;
 import 'r2_compartilhado.dart';
 import 'icones_lei_pilulas.dart';
 

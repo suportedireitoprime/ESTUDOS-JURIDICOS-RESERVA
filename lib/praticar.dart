@@ -23,6 +23,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'auth_config.dart';
 import 'conta_planos.dart';
 import 'metricas_supabase.dart';
+import 'paginacao_postgrest.dart';
 
 const corVermelhoPraticar = Color(0xFFAD1F1F); // hsl(0 70% 40%)
 const corVermelhoClaroPraticar = Color(0xFFEB3333); // hsl(0 84% 55%)
@@ -815,15 +816,24 @@ class SupabasePraticarGateway implements PraticarGateway {
     final db = _db;
     if (db == null) return const [];
     try {
-      var q = db
-          .from('vade_mecum_artigos')
-          .select('id, numero, texto, epigrafe, ordem')
-          .eq('lei_id', leiId);
-      if (somenteComTexto) q = q.not('texto', 'is', null);
-      if (inicio != null) q = q.gte('ordem', inicio);
-      if (fim != null) q = q.lte('ordem', fim);
-      if (titulo != null) q = q.eq('epigrafe', titulo);
-      final linhas = await q.order('ordem', ascending: true).limit(5000);
+      // Lei grande passa de 1000 artigos: range em loop.
+      final linhas = await paginarPostgrest(
+        (de, ate) {
+          var q = db
+              .from('vade_mecum_artigos')
+              .select('id, numero, texto, epigrafe, ordem')
+              .eq('lei_id', leiId);
+          if (somenteComTexto) q = q.not('texto', 'is', null);
+          if (inicio != null) q = q.gte('ordem', inicio);
+          if (fim != null) q = q.lte('ordem', fim);
+          if (titulo != null) q = q.eq('epigrafe', titulo);
+          return q
+              .order('ordem', ascending: true)
+              .order('id', ascending: true)
+              .range(de, ate);
+        },
+        tamanhoPagina: 400,
+      );
       return linhas.map(LinhaLeiPraticarVacatio.fromJson).toList();
     } catch (_) {
       return const [];

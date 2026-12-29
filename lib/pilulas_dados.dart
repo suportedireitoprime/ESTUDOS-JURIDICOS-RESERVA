@@ -12,8 +12,11 @@ const _ambar = Color(0xFFFDE68A);
 /// Base pública das pílulas no bucket aplicativo-midias.
 const baseR2Pilulas = r2PilulasCompartilhado;
 
-/// Slug de cada lei no R2, do CATALOGO_R2 de pages/Pilulas.tsx.
-const slugsR2Pilulas = <String, String>{
+/// Slug de cada lei no R2, reserva datada de 2026-12-29 das
+/// 10 leis principais. A linha do catalogo no banco traz
+/// slug_r2 proprio e vence esta reserva quando carrega, entao
+/// lei nova com pilula nao depende de mapa embutido.
+const slugsR2PilulasReserva = <String, String>{
   'cp': 'codigo-penal',
   'cc': 'codigo-civil',
   'cf88': 'constituicao-federal',
@@ -29,8 +32,12 @@ const slugsR2Pilulas = <String, String>{
 /// URL padrão do áudio de um artigo. Null quando a lei não tem slug no
 /// R2. Ter URL não quer dizer pílula pronta: quem decide disponibilidade
 /// é [pilulasDisponiveis], o resto aparece em breve, sem tocar 404.
+/// Slugs aprendidos das linhas de pilulas_catalogo, coluna
+/// slug_r2, por lei. Vazio ate o catalogo carregar.
+final slugsR2PilulasDoBanco = <String, String>{};
+
 String? urlAudioPilula(String leiId, int numero) {
-  final slug = slugsR2Pilulas[leiId];
+  final slug = slugsR2PilulasDoBanco[leiId] ?? slugsR2PilulasReserva[leiId];
   if (slug == null) return null;
   return '$baseR2Pilulas/$slug/artigo-$numero.mp3';
 }
@@ -103,6 +110,7 @@ class PilulaDisponivel {
     required this.cornell,
     required this.resumo,
     this.artigoId = '',
+    this.leiId = '',
   });
   final String areaId;
   final int numero;
@@ -113,6 +121,10 @@ class PilulaDisponivel {
   final String resumo;
   final String artigoId;
 
+  /// Lei dona da pilula, coluna lei_id de pilulas_catalogo.
+  /// Vazio na previa local dos artigos 1 a 10, que e por area.
+  final String leiId;
+
   String get idArtigo => artigoId.isEmpty ? '$numero' : artigoId;
 
   String get artigo => idArtigo.contains('-')
@@ -120,29 +132,101 @@ class PilulaDisponivel {
       : (numero <= 9 ? 'Art. $numeroº' : 'Art. $numero');
 }
 
-/// Regra 654, ordem de Wesley em 2026-12-26: as 6.728
-/// pílulas já produzidas das 10 leis principais, com áudio
-/// no R2, entram no Estudos pelo catálogo gravado na tabela
-/// pilulas_catalogo do Supabase. Contagem por área conferida
-/// no catálogo de origem e no R2, sem duplicar o CPP, que
-/// tinha 42 linhas repetidas de artigo com letra.
-const totalPilulasProntasCatalogo = 6728;
-const totalPilulasCatalogoPorArea = <String, int>{
-  'penal': 434,
-  'civil': 2092,
-  'constitucional': 283,
-  'administrativo': 263,
+/// Regra 663, 2026-12-29: total de pilulas contado no banco
+/// pela RPC pilulas_resumo_areas, nunca mapa fixo velho. O mapa
+/// abaixo e so reserva da ultima contagem conferida no banco
+/// naquela data, 20.451 pilulas em 43 areas, e a leitura real
+/// substitui total e mapa sem mudar o visual aprovado.
+const totalPilulasReservaCatalogo = 20451;
+const totalPilulasReservaPorArea = <String, int>{
+  'civil': 2592,
+  'empresarial': 1338,
+  'tributario': 1237,
+  'penal': 1200,
+  'trabalho': 1146,
+  'penal-militar': 1126,
   'processo-civil': 1074,
+  'administrativo': 998,
+  'previdenciario': 909,
   'processo-penal': 853,
-  'trabalho': 1025,
-  'tributario': 245,
-  'consumidor': 130,
-  'crianca-adolescente': 329,
+  'ambiental': 768,
+  'eleitoral': 659,
+  'crianca-adolescente': 550,
+  'migracao': 538,
+  'internacional': 464,
+  'oab': 417,
+  'constitucional': 413,
+  'transito': 391,
+  'ministerio-publico': 379,
+  'aeronautico': 326,
+  'registros-publicos': 316,
+  'execucao-penal': 219,
+  'consumidor': 165,
+  'esporte': 163,
+  'defensoria': 161,
+  'militar': 155,
+  'protecao-dados': 152,
+  'urbanismo': 152,
+  'magistratura': 145,
+  'inclusao': 131,
+  'concorrencia': 130,
+  'agrario': 128,
+  'autoral': 122,
+  'educacao': 119,
+  'idoso': 118,
+  'tribunal-contas': 113,
+  'saude': 105,
+  'telecomunicacoes': 105,
+  'minerario': 102,
+  'cultura': 70,
+  'assistencia-social': 69,
+  'indigena': 68,
+  'igualdade-racial': 65,
 };
+int totalPilulasProntasCatalogo = totalPilulasReservaCatalogo;
+Map<String, int> totalPilulasCatalogoPorArea = {...totalPilulasReservaPorArea};
 
-/// Leis do catálogo que já têm área de pílulas com títulos próprios,
-/// do PILULAS_LEI_AREA real. As demais abrem pílulas em breve.
-const leiAreaPilulas = <String, String>{
+/// Atualiza total e mapa pela RPC de contagem. Sem RPC, conta
+/// exato no servidor. Falhando tudo, reserva conferida fica.
+Future<void> atualizarTotaisPilulasCatalogo() async {
+  try {
+    final cliente = Supabase.instance.client;
+    try {
+      final linhas = await cliente.rpc('pilulas_resumo_areas');
+      if (linhas is List && linhas.isNotEmpty) {
+        final mapa = <String, int>{};
+        for (final linha in linhas) {
+          if (linha is Map) {
+            final area = '${linha['area_id'] ?? ''}';
+            final total = (linha['total_pilulas'] as num?)?.toInt() ?? 0;
+            if (area.isNotEmpty && total > 0) mapa[area] = total;
+          }
+        }
+        if (mapa.isNotEmpty) {
+          totalPilulasCatalogoPorArea = mapa;
+          totalPilulasProntasCatalogo = mapa.values.fold(
+            0,
+            (soma, total) => soma + total,
+          );
+          return;
+        }
+      }
+    } catch (_) {}
+    final total = await cliente
+        .from('pilulas_catalogo')
+        .count(CountOption.exact);
+    if (total > 0) totalPilulasProntasCatalogo = total;
+  } catch (_) {
+    // Reserva conferida segue valendo sem rede.
+  }
+}
+
+/// Ligacao lei e area, reserva datada de 2026-12-29 com as
+/// 12 leis de titulos proprios. A RPC pilulas_lei_area_resumo
+/// substitui e completa este mapa com todas as leis que tem
+/// pilula no banco, entao lei fora da reserva nao abre mais
+/// Pilulas em breve tendo catalogo cheio.
+const leiAreaPilulasReserva = <String, String>{
   'cp': 'penal',
   'cc': 'civil',
   'cf88': 'constitucional',
@@ -157,13 +241,62 @@ const leiAreaPilulas = <String, String>{
   'lei-meio-ambiente': 'ambiental',
 };
 
+/// Ligacao viva lei e area. Nasce da reserva datada e a RPC
+/// pilulas_lei_area_resumo completa com o banco inteiro.
+Map<String, String> leiAreaPilulas = {...leiAreaPilulasReserva};
+
+/// Total de pilulas prontas por lei, da mesma RPC. Lei sem
+/// entrada e total ainda nao contado, nunca zero afirmado.
+Map<String, int> totalPilulasPorLei = {};
+
+/// Atualiza ligacao lei e area e total por lei pela RPC
+/// pilulas_lei_area_resumo. RPC sem resposta mantem a reserva
+/// datada e o comportamento atual, sem zero falso.
+Future<void> atualizarLigacaoLeiAreaPilulas() async {
+  final resumo = await carregarResumoPilulasLeiArea();
+  if (resumo.areaPorLei.isEmpty) return;
+  leiAreaPilulas = {...leiAreaPilulasReserva, ...resumo.areaPorLei};
+  totalPilulasPorLei = resumo.totalPorLei;
+}
+
+/// Area da lei para abrir a tela. Area com titulos proprios
+/// usa o desenho aprovado. Area que so existe no banco ganha
+/// area montada do dado real, um titulo unico com todas as
+/// pilulas da lei, em vez de cair em Pilulas em breve.
 AreaPilulas? areaDaLeiPilulas(String leiId) {
   final areaId = leiAreaPilulas[leiId];
   if (areaId == null) return null;
   for (final area in areasPilulas) {
     if (area.id == areaId) return area;
   }
-  return null;
+  LeiPilulas? lei;
+  for (final candidata in catalogoLeisPilulas) {
+    if (candidata.id == leiId) lei = candidata;
+  }
+  final nomeArea = areaId
+      .split('-')
+      .map(
+        (parte) => parte.isEmpty
+            ? parte
+            : '${parte[0].toUpperCase()}${parte.substring(1)}',
+      )
+      .join(' ');
+  return AreaPilulas(
+    id: areaId,
+    nome: nomeArea,
+    lei: lei?.nome ?? nomeArea,
+    cor: lei?.cor ?? const Color(0xFF5B3DF0),
+    titulos: const [
+      TituloPilulas(
+        id: 'todos',
+        rotulo: 'Todos',
+        nome: 'Todas as pílulas da lei',
+        faixa: 'Artigos com pílula',
+        inicio: 1,
+        fim: 999999,
+      ),
+    ],
+  );
 }
 
 /// Catálogo completo carregado do banco, por área. Antes de
@@ -210,6 +343,33 @@ String normalizarArtigoPilulas(String bruto) {
   return letra.isEmpty ? '$numero' : '$numero-$letra';
 }
 
+/// Pilulas prontas de uma lei, filtradas pela lei dona no
+/// catalogo carregado. Area mistura leis, Penal tem CP e leis
+/// penais, entao abrir a lei nao pode listar pilula de outra.
+/// Sem catalogo carregado, previa local da area da lei.
+List<PilulaDisponivel> pilulasDaLei(String leiId) {
+  final areaId = leiAreaPilulas[leiId];
+  if (areaId == null) return const [];
+  final carregadas = _catalogoPilulasCarregado[areaId];
+  if (carregadas != null) {
+    final daLei = carregadas.where((p) => p.leiId == leiId).toList();
+    if (daLei.isNotEmpty) return daLei;
+    // Catalogo antigo em cache sem lei_id: vale a area inteira
+    // so quando nenhuma linha sabe a lei dona.
+    if (carregadas.every((p) => p.leiId.isEmpty)) return carregadas;
+    return const [];
+  }
+  return pilulasDaArea(areaId);
+}
+
+PilulaDisponivel? pilulaDisponivelArtigoDaLei(String leiId, String artigo) {
+  final alvo = normalizarArtigoPilulas(artigo);
+  for (final pilula in pilulasDaLei(leiId)) {
+    if (pilula.idArtigo == alvo) return pilula;
+  }
+  return null;
+}
+
 PilulaDisponivel? pilulaDisponivelArtigoDe(String areaId, String artigo) {
   final alvo = normalizarArtigoPilulas(artigo);
   for (final pilula in pilulasDaArea(areaId)) {
@@ -233,16 +393,38 @@ String _duracaoTextoPilulas(num? segundos) {
 /// perder o identificador com letra quando houver.
 PilulaDisponivel pilulaDisponivelDeLinhaCatalogo(Map<String, dynamic> linha) {
   final areaId = '${linha['area_id'] ?? ''}';
+  final leiId = '${linha['lei_id'] ?? ''}'.trim().toLowerCase();
+  final slugR2 = '${linha['slug_r2'] ?? ''}'.trim();
+  if (leiId.isNotEmpty && slugR2.isNotEmpty) {
+    slugsR2PilulasDoBanco[leiId] = slugR2;
+  }
+  if (leiId.isNotEmpty && areaId.isNotEmpty) {
+    leiAreaPilulas.putIfAbsent(leiId, () => areaId);
+  }
   final artigoId = normalizarArtigoPilulas('${linha['artigo'] ?? ''}');
   for (final local in pilulasDisponiveis) {
-    if (local.areaId == areaId && local.idArtigo == artigoId) return local;
+    if (local.areaId == areaId && local.idArtigo == artigoId) {
+      return PilulaDisponivel(
+        areaId: local.areaId,
+        numero: local.numero,
+        titulo: local.titulo,
+        duracao: local.duracao,
+        audioUrl: local.audioUrl,
+        cornell: local.cornell,
+        resumo: local.resumo,
+        artigoId: local.artigoId,
+        leiId: leiId,
+      );
+    }
   }
   final cornellBruto = linha['cornell'];
   return PilulaDisponivel(
     areaId: areaId,
-    numero: (linha['numero'] as num?)?.toInt() ??
+    numero:
+        (linha['numero'] as num?)?.toInt() ??
         int.parse(artigoId.split('-').first),
     artigoId: artigoId,
+    leiId: leiId,
     titulo: '${linha['titulo'] ?? 'Artigo $artigoId'}',
     duracao: _duracaoTextoPilulas(linha['duracao_segundos'] as num?),
     audioUrl: normalizarUrlR2Compartilhado('${linha['audio_url'] ?? ''}'),
@@ -259,18 +441,55 @@ PilulaDisponivel pilulaDisponivelDeLinhaCatalogo(Map<String, dynamic> linha) {
   );
 }
 
-/// Carrega o catálogo completo de uma área da tabela
-/// pilulas_catalogo, com cache no aparelho. Sem rede e sem
-/// cache, volta a prévia local das 100, sem inventar áudio.
-/// Pedidos iguais ao mesmo tempo dividem o mesmo carregamento.
-Future<List<PilulaDisponivel>> carregarCatalogoPilulasArea(
+/// Busca o catalogo da area na rede paginando de 1000 em 1000
+/// e grava o cache. Regra 663.
+Future<void> _buscarCatalogoPilulasAreaRede(
   String areaId,
-) {
+  String chaveCache,
+) async {
+  final cliente = Supabase.instance.client;
+  final linhas = <Map<String, dynamic>>[];
+  for (var inicio = 0; ; inicio += 1000) {
+    final pagina = await cliente
+        .from('pilulas_catalogo')
+        .select(
+          'lei_id, area_id, slug_r2, artigo, numero, titulo, '
+          'resumo, cornell, duracao_segundos, audio_url, ordem',
+        )
+        .eq('area_id', areaId)
+        .order('ordem', ascending: true)
+        .range(inicio, inicio + 999);
+    final lista = (pagina as List).cast<Map<String, dynamic>>();
+    linhas.addAll(lista);
+    if (lista.length < 1000) break;
+  }
+  if (linhas.isNotEmpty) {
+    await CacheConteudoRemoto.gravarBytesCache(
+      chaveCache,
+      utf8.encode(jsonEncode(linhas)),
+    );
+    registrarCatalogoPilulasCarregado(
+      areaId,
+      linhas.map(pilulaDisponivelDeLinhaCatalogo).toList(),
+    );
+    totalPilulasCatalogoPorArea[areaId] = linhas.length;
+  }
+}
+
+final _catalogoPilulasRevalidando = <String>{};
+
+/// Carrega o catálogo completo de uma área da tabela
+/// pilulas_catalogo, com cache no aparelho. Regra 663: cache
+/// abre na hora e revalida na rede em segundo plano, nunca
+/// congela o catalogo velho. Sem rede e sem cache, volta a
+/// prévia local das 100, sem inventar áudio. Pedidos iguais
+/// ao mesmo tempo dividem o mesmo carregamento.
+Future<List<PilulaDisponivel>> carregarCatalogoPilulasArea(String areaId) {
   final carregadas = _catalogoPilulasCarregado[areaId];
   if (carregadas != null) return Future.value(carregadas);
   return _catalogoPilulasCarregando.putIfAbsent(areaId, () async {
     try {
-      final chaveCache = 'pilulas-catalogo-regra652-$areaId.json';
+      final chaveCache = 'pilulas-catalogo-lei-v2-$areaId.json';
       final emCache = await CacheConteudoRemoto.lerBytesCache(chaveCache);
       if (emCache != null && emCache.isNotEmpty) {
         final linhas = jsonDecode(utf8.decode(emCache));
@@ -278,39 +497,21 @@ Future<List<PilulaDisponivel>> carregarCatalogoPilulasArea(
           registrarCatalogoPilulasCarregado(areaId, [
             for (final linha in linhas)
               if (linha is Map)
-                pilulaDisponivelDeLinhaCatalogo(
-                  linha.cast<String, dynamic>(),
-                ),
+                pilulaDisponivelDeLinhaCatalogo(linha.cast<String, dynamic>()),
           ]);
+          if (_catalogoPilulasRevalidando.add(areaId)) {
+            unawaited(
+              _buscarCatalogoPilulasAreaRede(areaId, chaveCache)
+                  .catchError((_) {})
+                  .whenComplete(
+                    () => _catalogoPilulasRevalidando.remove(areaId),
+                  ),
+            );
+          }
           return pilulasDaArea(areaId);
         }
       }
-      final cliente = Supabase.instance.client;
-      final linhas = <Map<String, dynamic>>[];
-      for (var inicio = 0;; inicio += 1000) {
-        final pagina = await cliente
-            .from('pilulas_catalogo')
-            .select(
-              'area_id, artigo, numero, titulo, resumo, cornell, '
-              'duracao_segundos, audio_url, ordem',
-            )
-            .eq('area_id', areaId)
-            .order('ordem', ascending: true)
-            .range(inicio, inicio + 999);
-        final lista = (pagina as List).cast<Map<String, dynamic>>();
-        linhas.addAll(lista);
-        if (lista.length < 1000) break;
-      }
-      if (linhas.isNotEmpty) {
-        await CacheConteudoRemoto.gravarBytesCache(
-          chaveCache,
-          utf8.encode(jsonEncode(linhas)),
-        );
-        registrarCatalogoPilulasCarregado(
-          areaId,
-          linhas.map(pilulaDisponivelDeLinhaCatalogo).toList(),
-        );
-      }
+      await _buscarCatalogoPilulasAreaRede(areaId, chaveCache);
     } catch (_) {
       // Sem Supabase, sem rede ou tabela ainda não migrada:
       // a prévia local segue valendo e a próxima abertura
@@ -322,10 +523,18 @@ Future<List<PilulaDisponivel>> carregarCatalogoPilulasArea(
   });
 }
 
-/// Aquece o catálogo das 10 leis em segundo plano, uma por
-/// vez, para entrar na lei já com todas as pílulas ligadas.
+/// Atualiza os totais reais e aquece o catálogo das areas com
+/// lei linkada em segundo plano, uma por vez, para entrar na
+/// lei já com todas as pílulas ligadas. Regra 663.
 Future<void> carregarCatalogoPilulasTodas() async {
-  for (final areaId in totalPilulasCatalogoPorArea.keys) {
+  await Future.wait([
+    atualizarTotaisPilulasCatalogo(),
+    atualizarLigacaoLeiAreaPilulas(),
+  ]);
+  // Aquece as areas de titulos proprios da reserva. As demais
+  // areas do banco carregam ao abrir a lei, sem baixar o
+  // catalogo inteiro de 43 areas na abertura da tela.
+  for (final areaId in leiAreaPilulasReserva.values.toSet()) {
     await carregarCatalogoPilulasArea(areaId);
   }
 }
@@ -364,14 +573,17 @@ String normalizarBuscaPilulas(String texto) {
 }
 
 bool leiCasaBuscaPilulas(LeiPilulas lei, String busca) {
-  final termos =
-      normalizarBuscaPilulas(busca).split(' ').where((t) => t.isNotEmpty);
+  final termos = normalizarBuscaPilulas(busca)
+      .split(' ')
+      .where((t) => t.isNotEmpty);
   if (termos.isEmpty) return true;
   final alvo = normalizarBuscaPilulas(
-      [lei.nome, lei.sigla, lei.descricao, ...lei.tags].join(' '));
+    [lei.nome, lei.sigla, lei.descricao, ...lei.tags].join(' '),
+  );
   final compacto = alvo.replaceAll(' ', '');
-  return termos
-      .every((termo) => alvo.contains(termo) || compacto.contains(termo));
+  return termos.every(
+    (termo) => alvo.contains(termo) || compacto.contains(termo),
+  );
 }
 
 const _leisPenaisIds = {
@@ -457,9 +669,11 @@ String categoriaCatalogoPilulas(LeiPilulas lei) {
 
 List<LeiPilulas> leisDaCategoriaPilulas(String categoria) {
   final lista = catalogoLeisPilulas
-      .where((lei) =>
-          !ehConstituicaoAntiga(id: lei.id, sigla: lei.sigla) &&
-          categoriaCatalogoPilulas(lei) == categoria)
+      .where(
+        (lei) =>
+            !ehConstituicaoAntiga(id: lei.id, sigla: lei.sigla) &&
+            categoriaCatalogoPilulas(lei) == categoria,
+      )
       .toList();
   return lista;
 }
@@ -477,19 +691,39 @@ class CategoriaPilulas {
 
 const categoriasPilulas = <CategoriaPilulas>[
   CategoriaPilulas(
-      'codigos', 'Códigos principais', Icons.menu_book, 'quadrado'),
+    'codigos',
+    'Códigos principais',
+    Icons.menu_book,
+    'quadrado',
+  ),
   CategoriaPilulas('estatutos', 'Estatutos', Icons.receipt_long, 'retangulo'),
   CategoriaPilulas('leis-penais', 'Leis Penais', Icons.gavel, 'lista'),
   CategoriaPilulas(
-      'leis-especiais', 'Leis Especiais', Icons.auto_awesome, 'lista'),
+    'leis-especiais',
+    'Leis Especiais',
+    Icons.auto_awesome,
+    'lista',
+  ),
   CategoriaPilulas('ordinarias', 'Leis Ordinárias', Icons.description, 'lista'),
   CategoriaPilulas(
-      'complementares', 'Leis Complementares', Icons.description, 'lista'),
+    'complementares',
+    'Leis Complementares',
+    Icons.description,
+    'lista',
+  ),
   CategoriaPilulas(
-      'decretos-leis', 'Decretos-Leis', Icons.receipt_long, 'lista'),
+    'decretos-leis',
+    'Decretos-Leis',
+    Icons.receipt_long,
+    'lista',
+  ),
   CategoriaPilulas('decretos', 'Decretos', Icons.receipt_long, 'lista'),
   CategoriaPilulas(
-      'medidas-provisorias', 'Medidas Provisórias', Icons.schedule, 'lista'),
+    'medidas-provisorias',
+    'Medidas Provisórias',
+    Icons.schedule,
+    'lista',
+  ),
   CategoriaPilulas('oab', 'OAB', Icons.balance, 'lista'),
 ];
 
@@ -516,17 +750,12 @@ const itensCatalogoPilulas = <ItemCatalogoVacatio>[
   ItemCatalogoVacatio('Estatutos', Icons.receipt_long, Color(0xFFD97706)),
   ItemCatalogoVacatio('Leis Penais', Icons.gavel, Color(0xFFDC2626)),
   ItemCatalogoVacatio('OAB', Icons.balance, Color(0xFFDB2777)),
-  ItemCatalogoVacatio(
-      'Ordinárias', Icons.description, Color(0xFF0891B2)),
-  ItemCatalogoVacatio(
-      'Complementares', Icons.description, Color(0xFF4F46E5)),
+  ItemCatalogoVacatio('Ordinárias', Icons.description, Color(0xFF0891B2)),
+  ItemCatalogoVacatio('Complementares', Icons.description, Color(0xFF4F46E5)),
   ItemCatalogoVacatio('Decretos', Icons.receipt_long, Color(0xFF0D9488)),
-  ItemCatalogoVacatio(
-      'Decretos-Leis', Icons.receipt_long, Color(0xFFEA580C)),
-  ItemCatalogoVacatio(
-      'Leis Especiais', Icons.auto_awesome, Color(0xFFE11D48)),
-  ItemCatalogoVacatio(
-      'Medidas Provisórias', Icons.schedule, Color(0xFF7C3AED)),
+  ItemCatalogoVacatio('Decretos-Leis', Icons.receipt_long, Color(0xFFEA580C)),
+  ItemCatalogoVacatio('Leis Especiais', Icons.auto_awesome, Color(0xFFE11D48)),
+  ItemCatalogoVacatio('Medidas Provisórias', Icons.schedule, Color(0xFF7C3AED)),
 ];
 
 /// Rotulo do catalogo para o id da categoria das Pilulas.
@@ -578,7 +807,6 @@ const rotuloCodigoPilulas = <String, String>{
   'ctel': 'Telecomunicações',
 };
 
-
 /// Item do carrossel Em Alta, do EM_ALTA real.
 class ItemEmAltaPilulas {
   const ItemEmAltaPilulas({
@@ -601,44 +829,90 @@ class ItemEmAltaPilulas {
   final bool disponivel;
 }
 
-const emAltaPilulas = <ItemEmAltaPilulas>[
+/// Candidatos do Em Alta, lei e artigo curados. Disponivel e
+/// detalhe nao sao texto fixo: derivam do catalogo e da RPC,
+/// porque CC 186, CF 5, CDC 6 e CLT 3 ja tem pilula pronta e
+/// o Em breve fixo antigo mentia com a area cheia.
+const _candidatosEmAltaPilulas = <ItemEmAltaPilulas>[
   ItemEmAltaPilulas(
-      leiId: 'cp',
-      artigo: 'Art. 5º',
-      titulo: 'Territorialidade',
-      detalhe: 'Código Penal · 2 min 16 s',
-      cor: Color(0xFFFF2E55),
-      icone: Icons.gavel,
-      numero: 5,
-      disponivel: true),
+    leiId: 'cp',
+    artigo: 'Art. 5º',
+    titulo: 'Territorialidade',
+    detalhe: 'Código Penal · 2 min 16 s',
+    cor: Color(0xFFFF2E55),
+    icone: Icons.gavel,
+    numero: 5,
+    disponivel: true,
+  ),
   ItemEmAltaPilulas(
-      leiId: 'cc',
-      artigo: 'Art. 186',
-      titulo: 'Ato ilícito',
-      detalhe: 'Código Civil · Em breve',
-      cor: Color(0xFF3B82F6),
-      icone: Icons.balance),
+    leiId: 'cc',
+    artigo: 'Art. 186',
+    titulo: 'Ato ilícito',
+    detalhe: 'Código Civil',
+    cor: Color(0xFF3B82F6),
+    icone: Icons.balance,
+    numero: 186,
+  ),
   ItemEmAltaPilulas(
-      leiId: 'cf88',
-      artigo: 'Art. 5º',
-      titulo: 'Direitos e garantias',
-      detalhe: 'Constituição Federal · Em breve',
-      cor: Color(0xFF22C55E),
-      icone: Icons.account_balance),
+    leiId: 'cf88',
+    artigo: 'Art. 5º',
+    titulo: 'Direitos e garantias',
+    detalhe: 'Constituição Federal',
+    cor: Color(0xFF22C55E),
+    icone: Icons.account_balance,
+    numero: 5,
+  ),
   ItemEmAltaPilulas(
-      leiId: 'cdc',
-      artigo: 'Art. 6º',
-      titulo: 'Direitos do consumidor',
-      detalhe: 'Código de Defesa do Consumidor · Em breve',
-      cor: Color(0xFFF97316),
-      icone: Icons.shopping_bag),
+    leiId: 'cdc',
+    artigo: 'Art. 6º',
+    titulo: 'Direitos do consumidor',
+    detalhe: 'Código de Defesa do Consumidor',
+    cor: Color(0xFFF97316),
+    icone: Icons.shopping_bag,
+    numero: 6,
+  ),
   ItemEmAltaPilulas(
-      leiId: 'clt',
-      artigo: 'Art. 3º',
-      titulo: 'Empregado',
-      detalhe: 'CLT · Em breve',
-      cor: Color(0xFF2DD4BF),
-      icone: Icons.work),
+    leiId: 'clt',
+    artigo: 'Art. 3º',
+    titulo: 'Empregado',
+    detalhe: 'CLT',
+    cor: Color(0xFF2DD4BF),
+    icone: Icons.work,
+    numero: 3,
+  ),
+];
+
+/// Em Alta com disponibilidade derivada do dado real: pilula
+/// no catalogo carregado, total da lei na RPC maior que zero
+/// ou area com total contado maior que zero. Sem dado nenhum,
+/// detalhe sem Em breve afirmado, so o nome da lei.
+List<ItemEmAltaPilulas> get emAltaPilulas => [
+  for (final item in _candidatosEmAltaPilulas)
+    () {
+      final pilula = item.numero == null
+          ? null
+          : pilulaDisponivelArtigoDaLei(item.leiId, '${item.numero}');
+      final areaId = leiAreaPilulas[item.leiId];
+      final disponivel =
+          pilula != null ||
+          (totalPilulasPorLei[item.leiId] ?? 0) > 0 ||
+          (areaId != null && (totalPilulasCatalogoPorArea[areaId] ?? 0) > 0);
+      final base = item.detalhe.split(' · ').first;
+      return ItemEmAltaPilulas(
+        leiId: item.leiId,
+        artigo: item.artigo,
+        titulo: item.titulo,
+        detalhe: pilula != null
+            ? '$base · ${pilula.duracao}'
+            : disponivel
+            ? '$base · Pílula pronta'
+            : base,
+        cor: item.cor,
+        icone: item.icone,
+        numero: item.numero,
+        disponivel: disponivel,
+      );
+    }(),
 ];
 
 String _hexCor(Color cor) =>
@@ -681,40 +955,39 @@ class PilulaSnapshotVacatio {
   final DateTime? momento;
 
   PilulaSnapshotVacatio comMomento(DateTime valor) => PilulaSnapshotVacatio(
-        pilulaId: pilulaId,
-        leiId: leiId,
-        leiNome: leiNome,
-        artigoNumero: artigoNumero,
-        artigoRotulo: artigoRotulo,
-        titulo: titulo,
-        cor: cor,
-        duracao: duracao,
-        audioUrl: audioUrl,
-        momento: valor,
-      );
+    pilulaId: pilulaId,
+    leiId: leiId,
+    leiNome: leiNome,
+    artigoNumero: artigoNumero,
+    artigoRotulo: artigoRotulo,
+    titulo: titulo,
+    cor: cor,
+    duracao: duracao,
+    audioUrl: audioUrl,
+    momento: valor,
+  );
 
   Map<String, dynamic> _campos() => {
-        'pilula_id': pilulaId,
-        'lei_id': leiId,
-        'lei_nome': leiNome,
-        'artigo_numero': artigoNumero,
-        'artigo_rotulo': artigoRotulo,
-        'titulo': titulo,
-        'cor': _hexCor(cor),
-        'duracao': duracao,
-        'audio_url': audioUrl,
-      };
+    'pilula_id': pilulaId,
+    'lei_id': leiId,
+    'lei_nome': leiNome,
+    'artigo_numero': artigoNumero,
+    'artigo_rotulo': artigoRotulo,
+    'titulo': titulo,
+    'cor': _hexCor(cor),
+    'duracao': duracao,
+    'audio_url': audioUrl,
+  };
 
   Map<String, dynamic> toJsonFavorito() => {
-        ..._campos(),
-        'criado_em': (momento ?? DateTime.now()).toUtc().toIso8601String(),
-      };
+    ..._campos(),
+    'criado_em': (momento ?? DateTime.now()).toUtc().toIso8601String(),
+  };
 
   Map<String, dynamic> toJsonRecente() => {
-        ..._campos(),
-        'ultimo_acesso_em':
-            (momento ?? DateTime.now()).toUtc().toIso8601String(),
-      };
+    ..._campos(),
+    'ultimo_acesso_em': (momento ?? DateTime.now()).toUtc().toIso8601String(),
+  };
 
   static PilulaSnapshotVacatio? fromJson(Object? bruto) {
     if (bruto is! Map) return null;
@@ -768,7 +1041,10 @@ class PilulasPessoaisVacatio {
   }
 
   Future<void> _gravarLocal(
-      String chave, List<PilulaSnapshotVacatio> lista, bool favorito) async {
+    String chave,
+    List<PilulaSnapshotVacatio> lista,
+    bool favorito,
+  ) async {
     try {
       await gravarTextoComDono(
         chave,
@@ -800,12 +1076,13 @@ class PilulasPessoaisVacatio {
   /// Logado, sobe o que estava no aparelho, busca a conta e junta os
   /// dois lados sem perder item de nenhum.
   Future<
-      ({
-        List<PilulaSnapshotVacatio> favoritos,
-        List<PilulaSnapshotVacatio> recentes
-      })> carregar() async {
-    final excluidos =
-        (await lerListaComDono(chaveExcluidos)).toSet();
+    ({
+      List<PilulaSnapshotVacatio> favoritos,
+      List<PilulaSnapshotVacatio> recentes,
+    })
+  >
+  carregar() async {
+    final excluidos = (await lerListaComDono(chaveExcluidos)).toSet();
     final favLocal = (await lerFavoritosLocais())
         .where((f) => !excluidos.contains(f.pilulaId))
         .toList();
@@ -826,24 +1103,28 @@ class PilulasPessoaisVacatio {
             .eq('pilula_id', id);
       }
       if (favLocal.isNotEmpty) {
-        await cliente.from('pilulas_favoritos').upsert(
-          [
-            for (final f in favLocal)
-              {'user_id': usuario.id, ...f.toJsonFavorito()},
-          ],
-          onConflict: 'user_id,pilula_id',
-          ignoreDuplicates: true,
-        );
+        await cliente
+            .from('pilulas_favoritos')
+            .upsert(
+              [
+                for (final f in favLocal)
+                  {'user_id': usuario.id, ...f.toJsonFavorito()},
+              ],
+              onConflict: 'user_id,pilula_id',
+              ignoreDuplicates: true,
+            );
       }
       if (recLocal.isNotEmpty) {
-        await cliente.from('pilulas_recentes').upsert(
-          [
-            for (final r in recLocal)
-              {'user_id': usuario.id, ...r.toJsonRecente()},
-          ],
-          onConflict: 'user_id,pilula_id',
-          ignoreDuplicates: true,
-        );
+        await cliente
+            .from('pilulas_recentes')
+            .upsert(
+              [
+                for (final r in recLocal)
+                  {'user_id': usuario.id, ...r.toJsonRecente()},
+              ],
+              onConflict: 'user_id,pilula_id',
+              ignoreDuplicates: true,
+            );
       }
       final favRemoto = await cliente
           .from('pilulas_favoritos')
@@ -884,7 +1165,9 @@ class PilulasPessoaisVacatio {
   }
 
   List<PilulaSnapshotVacatio> _juntar(
-      List<PilulaSnapshotVacatio> a, List<PilulaSnapshotVacatio> b) {
+    List<PilulaSnapshotVacatio> a,
+    List<PilulaSnapshotVacatio> b,
+  ) {
     final mapa = <String, PilulaSnapshotVacatio>{};
     for (final item in [...a, ...b]) {
       final atual = mapa[item.pilulaId];
@@ -893,9 +1176,9 @@ class PilulasPessoaisVacatio {
         mapa[item.pilulaId] = item;
       }
     }
-    return mapa.values.toList()
-      ..sort((x, y) =>
-          (y.momento ?? DateTime(0)).compareTo(x.momento ?? DateTime(0)));
+    return mapa.values.toList()..sort(
+      (x, y) => (y.momento ?? DateTime(0)).compareTo(x.momento ?? DateTime(0)),
+    );
   }
 
   /// Alterna o favorito. Retorna true se ficou favoritada.
@@ -907,8 +1190,11 @@ class PilulasPessoaisVacatio {
         ? local.where((f) => f.pilulaId != snapshot.pilulaId).toList()
         : [snapshot.comMomento(agora), ...local];
     await _gravarLocal(chaveFavoritos, proxima, true);
-    await registrarExclusaoFavorito(chaveExcluidos, snapshot.pilulaId,
-        excluido: existe);
+    await registrarExclusaoFavorito(
+      chaveExcluidos,
+      snapshot.pilulaId,
+      excluido: existe,
+    );
     final cliente = _cliente;
     final usuario = cliente?.auth.currentUser;
     if (cliente != null && usuario != null) {
@@ -920,15 +1206,17 @@ class PilulasPessoaisVacatio {
               .eq('user_id', usuario.id)
               .eq('pilula_id', snapshot.pilulaId);
         } else {
-          await cliente.from('pilulas_favoritos').upsert(
-            {
-              'user_id': usuario.id,
-              ...snapshot.comMomento(agora).toJsonFavorito(),
-              'created_at': agora.toUtc().toIso8601String(),
-            },
-            onConflict: 'user_id,pilula_id',
-            ignoreDuplicates: true,
-          );
+          await cliente
+              .from('pilulas_favoritos')
+              .upsert(
+                {
+                  'user_id': usuario.id,
+                  ...snapshot.comMomento(agora).toJsonFavorito(),
+                  'created_at': agora.toUtc().toIso8601String(),
+                },
+                onConflict: 'user_id,pilula_id',
+                ignoreDuplicates: true,
+              );
         }
       } catch (_) {
         // Fica no aparelho e sobe na próxima sincronização.
@@ -940,25 +1228,24 @@ class PilulasPessoaisVacatio {
   /// Registra a pílula como ouvida agora, mais nova primeiro, sem
   /// duplicar, no máximo [limiteRecentes].
   Future<List<PilulaSnapshotVacatio>> registrarRecente(
-      PilulaSnapshotVacatio snapshot) async {
+    PilulaSnapshotVacatio snapshot,
+  ) async {
     final agora = DateTime.now();
     final proxima = [
       snapshot.comMomento(agora),
-      ...(await lerRecentesLocais())
-          .where((r) => r.pilulaId != snapshot.pilulaId),
+      ...(await lerRecentesLocais()).where(
+        (r) => r.pilulaId != snapshot.pilulaId,
+      ),
     ].take(limiteRecentes).toList();
     await _gravarLocal(chaveRecentes, proxima, false);
     final cliente = _cliente;
     final usuario = cliente?.auth.currentUser;
     if (cliente != null && usuario != null) {
       try {
-        await cliente.from('pilulas_recentes').upsert(
-          {
-            'user_id': usuario.id,
-            ...snapshot.comMomento(agora).toJsonRecente(),
-          },
-          onConflict: 'user_id,pilula_id',
-        );
+        await cliente.from('pilulas_recentes').upsert({
+          'user_id': usuario.id,
+          ...snapshot.comMomento(agora).toJsonRecente(),
+        }, onConflict: 'user_id,pilula_id');
       } catch (_) {
         // Fica no aparelho e sobe na próxima sincronização.
       }
@@ -985,4 +1272,3 @@ class ArtigoPilulas {
   String get rotulo =>
       sufixo.isEmpty && numero <= 9 ? 'Art. $numeroº' : 'Art. $numeroBruto';
 }
-

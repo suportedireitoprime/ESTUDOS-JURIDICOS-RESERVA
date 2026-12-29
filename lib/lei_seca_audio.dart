@@ -28,6 +28,7 @@ import 'design_vacatio.dart'
         TituloSecaoAudioEstudos,
         acoesPadraoAudioEstudos;
 import 'lei_seca_conta.dart';
+import 'resumos_contagem_estudos.dart';
 import 'lei_seca_cp1a5.dart';
 import 'player_modelos.dart'
     show EstudoAudioPlayerEstudos, TermoEstudoPlayerEstudos;
@@ -41,9 +42,7 @@ import 'player_global.dart'
 import 'numero_artigo_helper.dart' show numeroArtigoEmbutidoMapaPrime;
 import 'peso_cobranca.dart';
 import 'rolagem_fluida.dart'
-    show
-        AcoesFlutuantesVoltarPesquisarEstudos,
-        subirEFocarBuscaEstudos;
+    show AcoesFlutuantesVoltarPesquisarEstudos, subirEFocarBuscaEstudos;
 import 'tema_estudos.dart' show BotaoVoltarEstudos, corSuperficieLista;
 
 const _fundo = Color(0xFF181819);
@@ -62,7 +61,9 @@ class LeiLeiSecaAudio {
     required this.icone,
     this.categoria = 'Leis Especiais',
     this.totalArtigos = 0,
-    this.artigosComAudio = 0,
+    this.artigosComAudio,
+    this.artigosComAudioaula,
+    this.artigosComNarracao,
   });
   final String slug;
   final String titulo;
@@ -80,8 +81,30 @@ class LeiLeiSecaAudio {
   /// Total real de artigos vindo do catalogo do banco.
   final int totalArtigos;
 
-  /// Artigos com audioaula pronta, contagem real, sem fingir.
-  final int artigosComAudio;
+  /// Artigos com algum audio, da RPC audioaulas_resumo_leis.
+  /// Null e contagem ainda nao vinda do banco, a tela omite o
+  /// numero em vez do 3 fixo dos pilotos ou zero falso.
+  final int? artigosComAudio;
+  final int? artigosComAudioaula;
+  final int? artigosComNarracao;
+
+  LeiLeiSecaAudio comResumoAudio(ResumoAudioLeiEstudos resumo) =>
+      LeiLeiSecaAudio(
+        slug: slug,
+        titulo: titulo,
+        sigla: sigla,
+        descricao: descricao,
+        peso: peso,
+        cor: cor,
+        icone: icone,
+        categoria: categoria,
+        totalArtigos: resumo.totalNumerados > 0
+            ? resumo.totalNumerados
+            : totalArtigos,
+        artigosComAudio: resumo.comAudio,
+        artigosComAudioaula: resumo.comAudioaula,
+        artigosComNarracao: resumo.comNarracao,
+      );
 }
 
 /// Leis mais cobradas primeiro, mesma ordem de prioridade das
@@ -90,7 +113,6 @@ const leisLeiSecaAudioEstudos = <LeiLeiSecaAudio>[
   LeiLeiSecaAudio(
     slug: 'cf88',
     peso: 3,
-    artigosComAudio: 3,
     categoria: 'Códigos',
     titulo: 'Constituição Federal',
     sigla: 'CF/88',
@@ -101,7 +123,6 @@ const leisLeiSecaAudioEstudos = <LeiLeiSecaAudio>[
   LeiLeiSecaAudio(
     slug: 'cp',
     peso: 3,
-    artigosComAudio: 429,
     categoria: 'Códigos',
     titulo: 'Código Penal',
     sigla: 'CP',
@@ -112,7 +133,6 @@ const leisLeiSecaAudioEstudos = <LeiLeiSecaAudio>[
   LeiLeiSecaAudio(
     slug: 'cpc',
     peso: 3,
-    artigosComAudio: 3,
     categoria: 'Códigos',
     titulo: 'Código de Processo Civil',
     sigla: 'CPC',
@@ -123,7 +143,6 @@ const leisLeiSecaAudioEstudos = <LeiLeiSecaAudio>[
   LeiLeiSecaAudio(
     slug: 'cpp',
     peso: 3,
-    artigosComAudio: 3,
     categoria: 'Códigos',
     titulo: 'Código de Processo Penal',
     sigla: 'CPP',
@@ -134,7 +153,6 @@ const leisLeiSecaAudioEstudos = <LeiLeiSecaAudio>[
   LeiLeiSecaAudio(
     slug: 'cc',
     peso: 2,
-    artigosComAudio: 3,
     categoria: 'Códigos',
     titulo: 'Código Civil',
     sigla: 'CC',
@@ -145,7 +163,6 @@ const leisLeiSecaAudioEstudos = <LeiLeiSecaAudio>[
   LeiLeiSecaAudio(
     slug: 'clt',
     peso: 2,
-    artigosComAudio: 3,
     categoria: 'Códigos',
     titulo: 'CLT',
     sigla: 'CLT',
@@ -156,7 +173,6 @@ const leisLeiSecaAudioEstudos = <LeiLeiSecaAudio>[
   LeiLeiSecaAudio(
     slug: 'cdc',
     peso: 2,
-    artigosComAudio: 3,
     categoria: 'Códigos',
     titulo: 'Código de Defesa do Consumidor',
     sigla: 'CDC',
@@ -167,7 +183,6 @@ const leisLeiSecaAudioEstudos = <LeiLeiSecaAudio>[
   LeiLeiSecaAudio(
     slug: 'ctn',
     peso: 2,
-    artigosComAudio: 3,
     categoria: 'Códigos',
     titulo: 'Código Tributário Nacional',
     sigla: 'CTN',
@@ -415,39 +430,20 @@ IconData _iconeCategoriaLeiSeca(String categoria) => switch (categoria) {
   _ => Icons.article_outlined,
 };
 
-/// Pilotos Lei Seca dos codigos, ordem Wesley 2026-12-23:
-/// artigos 1 a 3 de cada codigo do catalogo, CP completo
-/// com 429 artigos regra 475. Contagem real banco e R2.
-const artigosComAudioLeiSecaCodigos = <String, int>{
-  'cf': 3,
-  'cf88': 3,
-  'cc': 3,
-  'cp': 429,
-  'cpc': 3,
-  'cpp': 3,
-  'clt': 3,
-  'cdc': 3,
-  'ctn': 3,
-  'ctb': 3,
-  'ce': 3,
-  'ca': 3,
-  'cba': 3,
-  'cbt': 3,
-  'ccom': 3,
-  'cdm': 3,
-  'cpm': 3,
-  'cppm': 3,
-  'cflorestal': 3,
-  'ccaca': 3,
-  'cpesca': 3,
-  'cpi': 3,
-  'cdus': 3,
-};
+/// Contagem de audio por lei vem da RPC
+/// audioaulas_resumo_leis, 14.038 audioaulas em 150 leis e
+/// 20.676 artigos com audio em 170 leis na conferencia de
+/// 2026-12-29. Sem RPC, reserva datada so no total agregado
+/// do desempenho e numero por lei omitido, nunca o 3 fixo
+/// dos pilotos de 2026-12-23 nem zero para lei fora de mapa.
 
 /// Linha do catalogo real vade_mecum_leis vira lei da Lei
 /// Seca. Principal conhecido mantem cor, icone, descricao e
 /// peso ja aprovados, so ganha total real de artigos.
-LeiLeiSecaAudio? leiLeiSecaAudioDeLinha(Map<String, dynamic> linha) {
+LeiLeiSecaAudio? leiLeiSecaAudioDeLinha(
+  Map<String, dynamic> linha, {
+  Map<String, ResumoAudioLeiEstudos> resumoAudio = const {},
+}) {
   final slug = _txt(linha['slug'] ?? linha['tabela_nome'] ?? linha['id'])
       .toLowerCase();
   final titulo = _txt(linha['nome'] ?? linha['titulo']);
@@ -473,9 +469,7 @@ LeiLeiSecaAudio? leiLeiSecaAudioDeLinha(Map<String, dynamic> linha) {
         icone: conhecida.icone,
         categoria: categoriaLeiSecaAudioDeLinha(linha),
         totalArtigos: total,
-        artigosComAudio:
-            artigosComAudioLeiSecaCodigos[slug] ?? conhecida.artigosComAudio,
-      );
+      ).comResumoSeHouver(resumoAudio, slug);
     }
   }
   final categoria = categoriaLeiSecaAudioDeLinha(linha);
@@ -493,8 +487,18 @@ LeiLeiSecaAudio? leiLeiSecaAudioDeLinha(Map<String, dynamic> linha) {
     icone: _iconeCategoriaLeiSeca(categoria),
     categoria: categoria,
     totalArtigos: total,
-    artigosComAudio: artigosComAudioLeiSecaCodigos[slug] ?? 0,
-  );
+  ).comResumoSeHouver(resumoAudio, slug);
+}
+
+extension on LeiLeiSecaAudio {
+  LeiLeiSecaAudio comResumoSeHouver(
+    Map<String, ResumoAudioLeiEstudos> resumoAudio,
+    String slug,
+  ) {
+    final resumo =
+        resumoAudio[slug] ?? resumoAudio[aliasesSlugLeiSecaAudio[slug] ?? ''];
+    return resumo == null ? this : comResumoAudio(resumo);
+  }
 }
 
 /// Artigo da lista da Lei Seca em audio. So artigo de verdade
@@ -713,7 +717,8 @@ class _TelaLeiSecaAudioEstudosState extends State<TelaLeiSecaAudioEstudos> {
   /// não houver áudio, o vazio honesto do próprio artigo.
   Future<void> _abrirArtigoAtlas() async {
     final slug = widget.leiSlugInicial!;
-    final lei = _leiPorSlug(slug) ??
+    final lei =
+        _leiPorSlug(slug) ??
         LeiLeiSecaAudio(
           slug: slug,
           titulo: widget.leiNomeInicial ?? slug.toUpperCase(),
@@ -734,11 +739,16 @@ class _TelaLeiSecaAudioEstudosState extends State<TelaLeiSecaAudioEstudos> {
   }
 
   Future<void> _carregarCatalogo() async {
-    final linhas = await buscarCatalogoLeisRemoto();
+    final resultados = await Future.wait<Object>([
+      buscarCatalogoLeisRemoto(),
+      carregarResumoAudioLeis(),
+    ]);
     if (!mounted) return;
+    final linhas = resultados[0] as List<Map<String, dynamic>>;
+    final resumoAudio = resultados[1] as Map<String, ResumoAudioLeiEstudos>;
     final porSlug = <String, LeiLeiSecaAudio>{};
     for (final linha in linhas) {
-      final lei = leiLeiSecaAudioDeLinha(linha);
+      final lei = leiLeiSecaAudioDeLinha(linha, resumoAudio: resumoAudio);
       if (lei != null) porSlug[lei.slug] = lei;
     }
     setState(() {
@@ -865,9 +875,16 @@ class _TelaLeiSecaAudioEstudosState extends State<TelaLeiSecaAudioEstudos> {
     final favoritos = {...favoritosAparelho, ...conta.favoritos};
     switch (chave) {
       case 'desempenho':
-        final comAudio = _todas.fold<int>(
+        final contagensConhecidas = _todas
+            .where((lei) => lei.artigosComAudio != null)
+            .toList();
+        final comAudio = contagensConhecidas.fold<int>(
           0,
-          (soma, lei) => soma + lei.artigosComAudio,
+          (soma, lei) => soma + (lei.artigosComAudio ?? 0),
+        );
+        final audioaulas = contagensConhecidas.fold<int>(
+          0,
+          (soma, lei) => soma + (lei.artigosComAudioaula ?? 0),
         );
         await _abrirTelaAtalhoAprendaAudio(
           context,
@@ -897,9 +914,16 @@ class _TelaLeiSecaAudioEstudosState extends State<TelaLeiSecaAudioEstudos> {
               onTap: () => _abrirAtalhoLeiSeca('favoritos'),
             ),
             ItemFolhaAtalhoAprendaAudio(
-              titulo: '$comAudio artigos com audioaula pronta',
-              subtitulo:
-                  'Pilotos dos códigos, artigos 1 a 3 de cada um e CP 1 a 5.',
+              titulo: contagensConhecidas.isEmpty
+                  ? '20.676 artigos com áudio'
+                  : '$comAudio artigos com áudio',
+              subtitulo: contagensConhecidas.isEmpty
+                  ? 'Reserva conferida em $dataReservaContagensEstudos: '
+                        '14.038 audioaulas em '
+                        '$leisComAudioaulaReservaEstudos leis, contagem '
+                        'por lei aguardando o banco.'
+                  : '$audioaulas audioaulas prontas nas leis do '
+                        'catálogo, contagem do banco.',
               icone: Icons.play_circle_outline,
               onTap: () => _abrirLei(
                 _principais.firstWhere(
@@ -1049,9 +1073,7 @@ class _TelaLeiSecaAudioEstudosState extends State<TelaLeiSecaAudioEstudos> {
                         children: [
                           if (_buscandoArtigos)
                             const EsqueletoListaAudioEstudos(
-                              key: Key(
-                                'lei-seca-esqueleto-busca-artigos',
-                              ),
+                              key: Key('lei-seca-esqueleto-busca-artigos'),
                               linhas: 4,
                             ),
                           if (_artigosBusca.isNotEmpty) ...[
@@ -1185,7 +1207,9 @@ class _TelaListaLeisLeiSeca extends StatelessWidget {
         children: [
           Row(
             children: [
-              BotaoVoltarEstudos(onPressed: () => Navigator.of(context).maybePop()),
+              BotaoVoltarEstudos(
+                onPressed: () => Navigator.of(context).maybePop(),
+              ),
               Expanded(
                 child: Text(
                   titulo,
@@ -1294,12 +1318,16 @@ class _LinhaLei extends StatelessWidget {
                           ),
                         ],
                         const SizedBox(width: 8),
-                        Text(
-                          lei.artigosComAudio > 0
-                              ? '${lei.artigosComAudio} com áudio'
-                              : 'áudio em produção',
-                          style: const TextStyle(color: _muted, fontSize: 11.5),
-                        ),
+                        if (lei.artigosComAudio != null)
+                          Text(
+                            lei.artigosComAudio! > 0
+                                ? '${lei.artigosComAudio} com áudio'
+                                : 'áudio em produção',
+                            style: const TextStyle(
+                              color: _muted,
+                              fontSize: 11.5,
+                            ),
+                          ),
                       ],
                     ),
                   ],
@@ -1428,12 +1456,12 @@ Future<void> abrirFolhaArtigosLeiSeca(
       minChildSize: .55,
       maxChildSize: .96,
       builder: (context, rolagem) => _FolhaArtigosLeiSeca(
-            lei: lei,
-            rolagem: rolagem,
-            artigoInicial: artigoInicial,
-            faixaInicial: faixaInicial,
-            faixaFinal: faixaFinal,
-          ),
+        lei: lei,
+        rolagem: rolagem,
+        artigoInicial: artigoInicial,
+        faixaInicial: faixaInicial,
+        faixaFinal: faixaFinal,
+      ),
     ),
   );
 }
@@ -1931,10 +1959,8 @@ class _FolhaArtigosLeiSecaState extends State<_FolhaArtigosLeiSeca> {
                         : '$concluidos de $total artigos concluídos',
                     fracao: fracao,
                     cor: lei.cor,
-                    percentual:
-                        total == 0 ? null : (fracao * 100).round(),
-                    chaveBarra:
-                        Key('progresso-folha-lei-seca-${lei.slug}'),
+                    percentual: total == 0 ? null : (fracao * 100).round(),
+                    chaveBarra: Key('progresso-folha-lei-seca-${lei.slug}'),
                   ),
                   const SizedBox(height: 14),
                   BuscaListaAudioEstudos(
@@ -2130,12 +2156,30 @@ Future<void> _abrirTelaAtalhoAprendaAudio(
 
 String _normalizarBuscaTelaAtalho(String texto) {
   const trocas = {
-    'á': 'a', 'à': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a',
-    'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e',
-    'í': 'i', 'ì': 'i', 'î': 'i', 'ï': 'i',
-    'ó': 'o', 'ò': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'o',
-    'ú': 'u', 'ù': 'u', 'û': 'u', 'ü': 'u',
-    'ç': 'c', 'ñ': 'n',
+    'á': 'a',
+    'à': 'a',
+    'â': 'a',
+    'ã': 'a',
+    'ä': 'a',
+    'é': 'e',
+    'è': 'e',
+    'ê': 'e',
+    'ë': 'e',
+    'í': 'i',
+    'ì': 'i',
+    'î': 'i',
+    'ï': 'i',
+    'ó': 'o',
+    'ò': 'o',
+    'ô': 'o',
+    'õ': 'o',
+    'ö': 'o',
+    'ú': 'u',
+    'ù': 'u',
+    'û': 'u',
+    'ü': 'u',
+    'ç': 'c',
+    'ñ': 'n',
   };
   final limpo = StringBuffer();
   for (final letra in texto.toLowerCase().split('')) {
@@ -2257,10 +2301,7 @@ class _TelaAtalhoAprendaAudioState extends State<_TelaAtalhoAprendaAudio> {
                     decoration: InputDecoration(
                       hintText: 'Buscar em ${widget.titulo}',
                       hintStyle: const TextStyle(color: _muted),
-                      prefixIcon: const Icon(
-                        Icons.search,
-                        color: _muted,
-                      ),
+                      prefixIcon: const Icon(Icons.search, color: _muted),
                       suffixIcon: _termo.isEmpty
                           ? null
                           : IconButton(
@@ -2268,10 +2309,7 @@ class _TelaAtalhoAprendaAudioState extends State<_TelaAtalhoAprendaAudio> {
                                 'limpar-busca-tela-atalho-${widget.chave}',
                               ),
                               tooltip: 'Limpar busca',
-                              icon: const Icon(
-                                Icons.close,
-                                color: _muted,
-                              ),
+                              icon: const Icon(Icons.close, color: _muted),
                               onPressed: () {
                                 _buscaCtrl.clear();
                                 setState(() => _termo = '');
@@ -2305,10 +2343,7 @@ class _TelaAtalhoAprendaAudioState extends State<_TelaAtalhoAprendaAudio> {
                                       : widget.textoVazio)
                                 : 'Nada encontrado para "${_termo.trim()}" em ${widget.titulo}. Limpe a busca para ver tudo.',
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: _muted,
-                              height: 1.45,
-                            ),
+                            style: const TextStyle(color: _muted, height: 1.45),
                           ),
                         )
                       : ListView.builder(

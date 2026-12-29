@@ -92,7 +92,7 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     // segundo plano, um por vez, para entrar na lei ja com a
     // lista pronta. Nao bloqueia a tela nem o toque.
     unawaited(_preCarregarArtigosPilulas());
-    // Regra 654: catalogo completo das 6.728 pilulas das 10
+    // Regra 663: catalogo completo das pilulas contadas no banco,
     // leis, texto na tabela pilulas_catalogo e audio no R2,
     // aquecido em segundo plano. A previa local dos artigos
     // 1 a 10 abre na hora e a lista completa troca quando o
@@ -172,7 +172,7 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     final lei = _leiPorId(partes[0]);
     final area = lei == null ? null : areaDaLeiPilulas(lei.id);
     if (lei == null || area == null) return;
-    if (pilulaDisponivelArtigoDe(area.id, partes[1]) == null) return;
+    if (pilulaDisponivelArtigoDaLei(lei.id, partes[1]) == null) return;
     final duracao = _player.duracao?.inMilliseconds ?? 0;
     if (duracao <= 0) return;
     final percentual = ((_player.posicao.inMilliseconds / duracao) * 100)
@@ -306,7 +306,7 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     final lei = _leiPorId(partes[0]);
     final area = lei == null ? null : areaDaLeiPilulas(lei.id);
     if (lei == null || area == null) return;
-    final pilula = pilulaDisponivelArtigoDe(area.id, partes[1]);
+    final pilula = pilulaDisponivelArtigoDaLei(lei.id, partes[1]);
     if (pilula == null) return;
     await _alternarFavorita(_snapshotDe(lei, pilula, lei.cor));
   }
@@ -327,7 +327,7 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
         ),
       );
     }
-    final fila = pilulasDaArea(area.id);
+    final fila = pilulasDaLei(lei.id);
     final indice = fila.indexWhere((p) => p.idArtigo == pilula.idArtigo);
     // Recente e carga do audio em paralelo com a subida da
     // folha, regra 484: esperar os dois antes de abrir era a
@@ -366,7 +366,7 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     if (lei == null) return;
     final area = areaDaLeiPilulas(lei.id);
     final pilula = area != null
-        ? pilulaDisponivelArtigoDe(area.id, item.artigoNumero)
+        ? pilulaDisponivelArtigoDaLei(lei.id, item.artigoNumero)
         : null;
     if (area != null && pilula != null) {
       await _abrirLei(lei);
@@ -421,7 +421,7 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     final area = areaDaLeiPilulas(lei.id);
     if (area == null) return const [];
     return [
-      for (final pilula in pilulasDaArea(area.id))
+      for (final pilula in pilulasDaLei(lei.id))
         ArtigoPilulas(
           numeroBruto: pilula.idArtigo,
           numero: pilula.numero,
@@ -453,6 +453,13 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
   Future<void> _abrirLei(LeiPilulas lei) async {
     _buscaFoco.unfocus();
     _buscaFocoSemPainel.unfocus();
+    // Lei fora do mapa reserva: confere a ligacao no banco
+    // antes de qualquer Pilulas em breve, porque o catalogo
+    // ja tem pilula de lei que a reserva nao conhecia.
+    if (areaDaLeiPilulas(lei.id) == null) {
+      await atualizarLigacaoLeiAreaPilulas();
+      if (!mounted) return;
+    }
     final area = areaDaLeiPilulas(lei.id);
     // Regra 654: garante o catalogo completo desta lei, sem
     // segurar a abertura. Chegou, a tela redesenha com todas
@@ -571,8 +578,9 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     final termo = normalizarBuscaPilulas(_busca);
     if (termo.isNotEmpty) {
       return _artigos.where((artigo) {
-        final pilula =
-            pilulaDisponivelArtigoDe(area.id, artigo.numeroBruto);
+        final pilula = _lei == null
+            ? pilulaDisponivelArtigoDe(area.id, artigo.numeroBruto)
+            : pilulaDisponivelArtigoDaLei(_lei!.id, artigo.numeroBruto);
         return normalizarBuscaPilulas(
           '${artigo.rotulo} ${pilula?.titulo ?? ''}',
         ).contains(termo);
@@ -767,7 +775,7 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     final lei = _leiPorId(partes[0]);
     final area = lei == null ? null : areaDaLeiPilulas(lei.id);
     if (lei == null || area == null) return null;
-    final pilula = pilulaDisponivelArtigoDe(area.id, partes[1]);
+    final pilula = pilulaDisponivelArtigoDaLei(lei.id, partes[1]);
     if (pilula == null) return null;
     return (lei, area, pilula);
   }
@@ -1042,24 +1050,41 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
           ...leisDaCategoriaPilulas(categoria.id)
               .where((lei) => leiCasaBuscaPilulas(lei, _busca)),
       ];
+      // Busca nas areas de titulos proprios e nas areas ja
+      // carregadas do banco, lei dona pela linha do catalogo
+      // ou pela ligacao lei e area, sem firstWhere que quebrava
+      // em area sem lei no mapa reserva, como empresarial.
+      final areasBusca = <String, AreaPilulas>{
+        for (final area in areasPilulas) area.id: area,
+        for (final leiId in leiAreaPilulas.keys)
+          if (areaDaLeiPilulas(leiId) case final area?) area.id: area,
+      };
       final pilulasEncontradas = <(LeiPilulas, AreaPilulas, PilulaDisponivel)>[
-        for (final area in areasPilulas)
+        for (final area in areasBusca.values)
           for (final pilula in pilulasDaArea(area.id))
             if (normalizarBuscaPilulas(
               '${pilula.artigo} ${pilula.idArtigo} ${pilula.titulo} '
               '${area.lei} ${area.nome}',
             ).contains(normalizarBuscaPilulas(_busca)))
               if (_leiPorId(
-                    leiAreaPilulas.entries
-                        .firstWhere((e) => e.value == area.id)
-                        .key,
+                    pilula.leiId.isNotEmpty
+                        ? pilula.leiId
+                        : leiAreaPilulas.entries
+                                  .where((e) => e.value == area.id)
+                                  .firstOrNull
+                                  ?.key ??
+                              '',
                   ) !=
                   null)
                 (
                   _leiPorId(
-                    leiAreaPilulas.entries
-                        .firstWhere((e) => e.value == area.id)
-                        .key,
+                    pilula.leiId.isNotEmpty
+                        ? pilula.leiId
+                        : leiAreaPilulas.entries
+                                  .where((e) => e.value == area.id)
+                                  .firstOrNull
+                                  ?.key ??
+                              '',
                   )!,
                   area,
                   pilula,
@@ -1317,8 +1342,8 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 448),
               child: Text(
-                'As pílulas de ${lei.nome} (${lei.descricao}) estão em '
-                'produção, um artigo por vez. Enquanto isso, ouça o '
+                'Ainda não há pílula pronta de ${lei.nome} '
+                '(${lei.descricao}) no catálogo. Enquanto isso, ouça o '
                 'artigo 5º do Código Penal.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
@@ -1376,11 +1401,12 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     final fonte = _artigosVisiveisFonte;
     final visiveis = fonte.take(_limite).toList();
     final buscando = _busca.trim().isNotEmpty;
-    final prontasLei = pilulasDaArea(area.id);
+    final prontasLei = pilulasDaLei(lei.id);
     final concluidasLei = prontasLei
         .where(
           (p) =>
-              _progressoEstrutura['${lei.id}:${p.idArtigo}']?.concluida ?? false,
+              _progressoEstrutura['${lei.id}:${p.idArtigo}']?.concluida ??
+              false,
         )
         .length;
     // Grafico real da pessoa na lei, regra 632: tempo ouvido
@@ -1673,7 +1699,9 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
   /// concluido continua no subtitulo e o circulo segue play
   /// na cor da area, como era antes do componente.
   Widget _linhaArtigo(LeiPilulas lei, AreaPilulas area, ArtigoPilulas artigo) {
-    final pilula = pilulaDisponivelArtigoDe(area.id, artigo.numeroBruto);
+    final pilula = _lei == null
+            ? pilulaDisponivelArtigoDe(area.id, artigo.numeroBruto)
+            : pilulaDisponivelArtigoDaLei(_lei!.id, artigo.numeroBruto);
     final disponivel = pilula != null;
     final snapshot = disponivel ? _snapshotDe(lei, pilula, lei.cor) : null;
     final progresso = snapshot == null

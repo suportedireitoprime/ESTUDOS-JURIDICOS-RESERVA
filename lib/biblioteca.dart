@@ -78,11 +78,11 @@ final _colecoesEmAndamento =
     <String, (DateTime, Future<List<LivroBiblioteca>>)> {};
 
 Future<List<LivroBiblioteca>> _livrosDaColecao(ColecaoBiblioteca c,
-    {int limite = 400}) {
+    {int? limite}) {
   // Future guardado fora do build: reconstrucao da tela da
   // colecao nao dispara consulta repetida nem atualizacao de
   // rede em segundo plano a cada quadro.
-  final chave = '${c.id}:$limite';
+  final chave = '${c.id}:${limite ?? 'tudo'}';
   final guardada = _colecoesEmAndamento[chave];
   if (guardada != null &&
       DateTime.now().difference(guardada.$1) <
@@ -95,18 +95,18 @@ Future<List<LivroBiblioteca>> _livrosDaColecao(ColecaoBiblioteca c,
 }
 
 Future<List<LivroBiblioteca>> _livrosDaColecaoSemTrava(ColecaoBiblioteca c,
-    {int limite = 400}) async {
+    {int? limite}) async {
   final memoria = BibliotecaCache.colecoes[c.id];
   if (memoria != null && memoria.isNotEmpty) {
     unawaited(livrosDaColecaoRedeBiblioteca(c, limite: limite)
         .catchError((_) => <LivroBiblioteca>[]));
-    return memoria.take(limite).toList();
+    return limite == null ? memoria : memoria.take(limite).toList();
   }
   final persistida = await BibliotecaCache.colecaoPersistida(c.id);
   if (persistida != null) {
     unawaited(livrosDaColecaoRedeBiblioteca(c, limite: limite)
         .catchError((_) => <LivroBiblioteca>[]));
-    return persistida.take(limite).toList();
+    return limite == null ? persistida : persistida.take(limite).toList();
   }
   try {
     final rede = await livrosDaColecaoRedeBiblioteca(c, limite: limite);
@@ -117,7 +117,7 @@ Future<List<LivroBiblioteca>> _livrosDaColecaoSemTrava(ColecaoBiblioteca c,
   final reserva = await livrosReservaEmbutidaBiblioteca(c);
   if (reserva.isNotEmpty) {
     BibliotecaCache.guardarColecao(c.id, reserva);
-    return reserva.take(limite).toList();
+    return limite == null ? reserva : reserva.take(limite).toList();
   }
   return const [];
 }
@@ -443,8 +443,8 @@ class _TelaBibliotecaState extends State<TelaBiblioteca> {
       // Colecao inteira, sem corte: com limite de 60 em ordem
       // alfabetica, Vigiar e Punir e os ultimos classicos
       // ficavam fora e o Em Alta curado nascia incompleto.
-      _livrosDaColecao(classicos, limite: 400),
-      _livrosDaColecao(areas, limite: 600),
+      _livrosDaColecao(classicos),
+      _livrosDaColecao(areas),
       _totalLivros(),
     ]);
     final classicosCarregados = resultados[0] as List<LivroBiblioteca>;
@@ -2504,7 +2504,7 @@ class _TelaColecaoBiblioteca extends StatelessWidget {
           iconTheme: const IconThemeData(color: Colors.white),
         ),
         body: FutureBuilder<List<LivroBiblioteca>>(
-          future: _livrosDaColecao(colecao, limite: 600),
+          future: _livrosDaColecao(colecao),
           builder: (context, snap) {
             if (snap.connectionState == ConnectionState.waiting) {
               return const _EsqueletoBiblioteca();
@@ -2667,7 +2667,7 @@ class _TelaBuscaBibliotecaState extends State<_TelaBuscaBiblioteca> {
   }
   late final Future<List<LivroBiblioteca>> _futuro = () async {
     final listas = await Future.wait(
-        colecoesBiblioteca.map((c) => _livrosDaColecao(c, limite: 300)));
+        colecoesBiblioteca.map((c) => _livrosDaColecao(c)));
     return listas.expand((l) => l).toList();
   }();
 

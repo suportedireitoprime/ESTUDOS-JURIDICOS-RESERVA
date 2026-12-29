@@ -3374,13 +3374,8 @@ class TelaLeis extends StatelessWidget {
                 indent: margemSeguranca,
                 endIndent: margemSeguranca),
             const SizedBox(height: 24),
-            Padding(
-              padding: EdgeInsets.only(
-                  left: desktop ? 32 - 3.8 : 0,
-                  right: desktop ? 32 : 0),
-              child: const FerramentasVacatio(),
-            ),
-            const SizedBox(height: 34),
+            // Regra 665: secao Ferramentas fora do Inicio.
+            const SizedBox(height: 10),
             secoesInicio('restante'),
           ],
           // Areas do Direito fica so no Vade Mecum, onde vivem as

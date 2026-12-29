@@ -330,7 +330,7 @@ void main() {
         greaterThanOrEqualTo(5));
     expect(fonte, contains('blurRadius: compacta ? 8 : 16'));
     expect(fonte, contains('spreadRadius: compacta ? -3 : -6'));
-    expect(fonte, contains('biblioteca_colecao_cache_v3_'));
+    expect(fonte, contains('biblioteca_colecao_cache_v4_'));
   });
 
   testWidgets('biblioteca mobile estreito fonte ampliada sem overflow',

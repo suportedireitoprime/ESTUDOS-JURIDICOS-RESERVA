@@ -8,6 +8,7 @@
 // so com agregado por artigo, sem expor quem ouviu.
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'paginacao_postgrest.dart';
 import 'registro_erros.dart' show registrarErroEstudos;
 
 /// Um artigo ouvido ou favoritado na conta.
@@ -96,14 +97,21 @@ Future<EstadoLeiSecaConta> carregarLeiSecaConta() async {
   final uid = _uid();
   if (cliente == null || uid == null) return const EstadoLeiSecaConta();
   try {
-    final linhas = await cliente
-        .from('lei_seca_audio_progresso')
-        .select(
-          'slug,artigo,favorito,plays,ultimo_play_em,posicao_segundos,duracao_segundos,concluido',
-        )
-        .eq('user_id', uid)
-        .order('ultimo_play_em', ascending: false, nullsFirst: false)
-        .limit(200);
+    // Completo por range: favorito, recente e desempenho
+    // derivam desta lista, e o teto de 200 recentes escondia
+    // favorito antigo e cortava plays e leis ouvidas.
+    final linhas = await paginarPostgrest(
+      (inicio, fim) => cliente
+          .from('lei_seca_audio_progresso')
+          .select(
+            'slug,artigo,favorito,plays,ultimo_play_em,posicao_segundos,duracao_segundos,concluido',
+          )
+          .eq('user_id', uid)
+          .order('ultimo_play_em', ascending: false, nullsFirst: false)
+          .order('slug', ascending: true)
+          .order('artigo', ascending: true)
+          .range(inicio, fim),
+    );
     final itens = <ItemLeiSecaConta>[
       for (final linha in linhas as List)
         ItemLeiSecaConta(
@@ -223,15 +231,18 @@ Future<List<ItemLeiSecaConta>> carregarProgressoLeiSecaConta(
   final uid = _uid();
   if (cliente == null || uid == null) return const [];
   try {
-    final linhas = await cliente
-        .from('lei_seca_audio_progresso')
-        .select(
-          'slug,artigo,favorito,plays,ultimo_play_em,'
-          'posicao_segundos,duracao_segundos,concluido',
-        )
-        .eq('user_id', uid)
-        .eq('slug', slug)
-        .limit(1000);
+    final linhas = await paginarPostgrest(
+      (inicio, fim) => cliente
+          .from('lei_seca_audio_progresso')
+          .select(
+            'slug,artigo,favorito,plays,ultimo_play_em,'
+            'posicao_segundos,duracao_segundos,concluido',
+          )
+          .eq('user_id', uid)
+          .eq('slug', slug)
+          .order('artigo', ascending: true)
+          .range(inicio, fim),
+    );
     return [
       for (final linha in linhas as List)
         ItemLeiSecaConta(
@@ -377,13 +388,19 @@ Future<List<Map<String, dynamic>>> buscarArtigosLeiSecaLeve({
   try {
     final leiId = await _leiIdLeiSeca(slug, nome);
     if (leiId.isEmpty) return const [];
-    final linhas = await cliente
-        .from('vade_mecum_artigos')
-        .select(colunasLevesArtigosLeiSeca)
-        .eq('lei_id', leiId)
-        .order('ordem', ascending: true)
-        .limit(5000)
-        .timeout(const Duration(seconds: 15));
+    // Lei grande passa de 1000 artigos: 400 em 400 com
+    // range, igual conteudo_remoto.dart.
+    final linhas = await paginarPostgrest(
+      (inicio, fim) => cliente
+          .from('vade_mecum_artigos')
+          .select(colunasLevesArtigosLeiSeca)
+          .eq('lei_id', leiId)
+          .order('ordem', ascending: true)
+          .order('numero', ascending: true)
+          .range(inicio, fim)
+          .timeout(const Duration(seconds: 15)),
+      tamanhoPagina: 400,
+    );
     return [
       for (final linha in linhas as List)
         Map<String, dynamic>.from(linha as Map),

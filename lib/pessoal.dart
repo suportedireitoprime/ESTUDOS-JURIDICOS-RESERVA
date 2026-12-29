@@ -34,6 +34,7 @@ import 'videoaula_artigo.dart';
 import 'busca_buraco_negro.dart';
 import 'busca_universal.dart';
 import 'conteudo_remoto.dart';
+import 'paginacao_postgrest.dart';
 import 'deep_links.dart';
 import 'compartilhado.dart';
 import 'inicio.dart';
@@ -461,11 +462,15 @@ class FontePessoalSupabase implements FontePessoalVacatio {
     final uid = _uid;
     if (db != null && uid != null) {
       try {
-        final dadosFav = await db
-            .from('biblioteca_favoritos')
-            .select('id, livro_key, categoria, created_at')
-            .eq('user_id', uid)
-            .order('created_at', ascending: false);
+        final dadosFav = await paginarPostgrest(
+          (inicio, fim) => db
+              .from('biblioteca_favoritos')
+              .select('id, livro_key, categoria, created_at')
+              .eq('user_id', uid)
+              .order('created_at', ascending: false)
+              .order('id', ascending: false)
+              .range(inicio, fim),
+        );
         for (final linha in dadosFav as List) {
           final m = Map<String, dynamic>.from(linha as Map);
           favs.add(LivroPessoalVacatio(
@@ -478,11 +483,16 @@ class FontePessoalSupabase implements FontePessoalVacatio {
         // O real pede livro_key e percentual, mas a tabela guarda
         // livro_tabela, livro_id, pagina_atual e total_paginas.
         // Ler a linha inteira e aceitar os dois formatos.
-        final dadosProg = await db
-            .from('biblioteca_leitura_progresso')
-            .select('*')
-            .eq('user_id', uid)
-            .order('updated_at', ascending: false);
+        final dadosProg = await paginarPostgrest(
+          (inicio, fim) => db
+              .from('biblioteca_leitura_progresso')
+              .select('*')
+              .eq('user_id', uid)
+              .order('updated_at', ascending: false)
+              .order('livro_tabela', ascending: true)
+              .order('livro_id', ascending: true)
+              .range(inicio, fim),
+        );
         for (final linha in dadosProg as List) {
           final m = Map<String, dynamic>.from(linha as Map);
           final chave = (m['livro_key'] ??
@@ -528,11 +538,15 @@ class FontePessoalSupabase implements FontePessoalVacatio {
     final uid = _uid;
     if (db != null && uid != null) {
       try {
-        final dados = await db
-            .from('tematica_favoritos')
-            .select('obra_id, created_at')
-            .eq('user_id', uid)
-            .order('created_at', ascending: false);
+        final dados = await paginarPostgrest(
+          (inicio, fim) => db
+              .from('tematica_favoritos')
+              .select('obra_id, created_at')
+              .eq('user_id', uid)
+              .order('created_at', ascending: false)
+              .order('obra_id', ascending: true)
+              .range(inicio, fim),
+        );
         for (final linha in dados as List) {
           ids.add('${(linha as Map)['obra_id']}');
         }
@@ -549,11 +563,22 @@ class FontePessoalSupabase implements FontePessoalVacatio {
     final porId = <String, ObraPessoalVacatio>{};
     if (db != null) {
       try {
-        final dados = await db
-            .from('tematica_juridica_obras')
-            .select(
-                'id, titulo, poster_url, categoria_juridica, categorias_juridicas, tipo, ano')
-            .inFilter('id', ids);
+        // Ids em lotes no servidor, sem estourar URL nem
+        // cortar favorito alem de 1000 obras.
+        final dados = <Map<String, dynamic>>[];
+        for (var i = 0; i < ids.length; i += 200) {
+          final lote = ids.sublist(
+              i, i + 200 > ids.length ? ids.length : i + 200);
+          dados.addAll(await paginarPostgrest(
+            (inicio, fim) => db
+                .from('tematica_juridica_obras')
+                .select(
+                    'id, titulo, poster_url, categoria_juridica, categorias_juridicas, tipo, ano')
+                .inFilter('id', lote)
+                .order('id', ascending: true)
+                .range(inicio, fim),
+          ));
+        }
         for (final linha in dados as List) {
           final obra = ObraPessoalVacatio.deMapa(
               Map<String, dynamic>.from(linha as Map));
@@ -563,7 +588,7 @@ class FontePessoalSupabase implements FontePessoalVacatio {
     }
     if (porId.length < ids.length) {
       try {
-        final bruto = prefs.getString('tematica_obras_cache_v1');
+        final bruto = prefs.getString('tematica_obras_cache_v3');
         if (bruto != null && bruto.isNotEmpty) {
           for (final linha in jsonDecode(bruto) as List) {
             final obra = ObraPessoalVacatio.deMapa(
@@ -584,11 +609,16 @@ class FontePessoalSupabase implements FontePessoalVacatio {
     final db = _db;
     final uid = _uid;
     if (db == null || uid == null) return const [];
-    final dados = await db
-        .from('jurisprudencia_favoritos')
-        .select('id, titulo, categoria, slug_local, numero_artigo, created_at')
-        .eq('user_id', uid)
-        .order('created_at', ascending: false);
+    final dados = await paginarPostgrest(
+      (inicio, fim) => db
+          .from('jurisprudencia_favoritos')
+          .select(
+              'id, titulo, categoria, slug_local, numero_artigo, created_at')
+          .eq('user_id', uid)
+          .order('created_at', ascending: false)
+          .order('id', ascending: false)
+          .range(inicio, fim),
+    );
     return [
       for (final linha in dados as List)
         JurisprudenciaFavoritaVacatio.deMapa(

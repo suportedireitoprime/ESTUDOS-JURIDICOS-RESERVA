@@ -10,6 +10,13 @@ import 'ordem_aleatoria_abertura.dart';
 /// tela. Cor e icone da tela so entram quando hoje sao diferentes
 /// dos do carrossel, para esta fatia nao mudar o visual aprovado.
 /// Unificar cor e icone numa forma so e decisao visual de Mason.
+/// Regra 665, ordem de Wesley em 2026-12-29: Ferramentas
+/// escondida da interface ate ele editar e melhorar a area.
+/// Funcao, tela, rota e catalogo continuam vivos por dentro.
+/// Para voltar, trocar para true e restaurar as entradas
+/// removidas nos pontos marcados com regra 665.
+const ferramentasVisivelEstudos = false;
+
 class FerramentaCatalogo {
   const FerramentaCatalogo({
     required this.id,

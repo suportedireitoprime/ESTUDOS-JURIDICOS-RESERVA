@@ -26,6 +26,7 @@ class GatewayFake implements QuestoesFlashcardsGateway {
   @override
   Future<List<String>> temasFlashcards(String area) async =>
       ['2. Penas', '1. Crimes', 'Crimes contra o patrimônio'];
+  Future<List<String>> temasFlashcardsLei(String leiSlug) async => const [];
   @override
   Future<Map<String, dynamic>> contagensFiltroFlashcards({
     String? segmento,

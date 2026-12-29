@@ -81,6 +81,7 @@ class GatewayFake implements QuestoesFlashcardsGateway {
   Future<List<String>> areasFlashcards() async => const [];
   @override
   Future<List<String>> temasFlashcards(String area) async => const [];
+  Future<List<String>> temasFlashcardsLei(String leiSlug) async => const [];
   @override
   Future<List<FlashcardPrime>> flashcards(FiltroFlashcardsPrime filtro) async =>
       const [];
@@ -118,7 +119,8 @@ void main() {
     expect(find.text('RESPONDIDAS'), findsOneWidget);
     expect(find.text('TAXA DE ACERTO'), findsOneWidget);
     expect(find.text('BANCO TOTAL'), findsOneWidget);
-    expect(find.text('18.757'), findsOneWidget); // reserva sem chave
+    // sem RPC, banco total nao afirma numero velho
+    expect(find.text('18.757'), findsNothing);
     expect(find.text('Praticar Questões'), findsWidgets);
     expect(find.byKey(const Key('questoes-filtro-rapido')), findsOneWidget);
     expect(find.text('Histórico'), findsWidgets);

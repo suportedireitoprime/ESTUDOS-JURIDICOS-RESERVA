@@ -33,6 +33,7 @@ import 'videoaula_artigo.dart';
 import 'busca_buraco_negro.dart';
 import 'busca_universal.dart';
 import 'conteudo_remoto.dart';
+import 'paginacao_postgrest.dart';
 import 'deep_links.dart';
 import 'compartilhado.dart';
 import 'inicio.dart';
@@ -353,29 +354,43 @@ class FonteMeuEspacoSupabase implements FonteMeuEspacoVacatio {
     final uid = _userId;
     if (db == null || uid == null) return locais;
     try {
-      final List<dynamic> dados;
+      // Favorito e grifo completos por range, sem corte em
+      // 1000. Recente e historico assumido de 150, a tela e
+      // de recentes.
+      final List<Map<String, dynamic>> dados;
       if (tipo == TipoItemMeuEspaco.favorito) {
-        dados = await db
-            .from('artigos_favoritos')
-            .select(
-                'id, tabela_codigo, numero_artigo, conteudo_preview, created_at')
-            .eq('user_id', uid)
-            .order('created_at', ascending: false);
+        dados = await paginarPostgrest(
+          (inicio, fim) => db
+              .from('artigos_favoritos')
+              .select(
+                  'id, tabela_codigo, numero_artigo, conteudo_preview, created_at')
+              .eq('user_id', uid)
+              .order('created_at', ascending: false)
+              .order('id', ascending: false)
+              .range(inicio, fim),
+        );
       } else if (tipo == TipoItemMeuEspaco.grifo) {
-        dados = await db
-            .from('artigos_grifos')
-            .select(
-                'id, tabela_codigo, numero_artigo, artigo_id, highlights, updated_at')
-            .eq('user_id', uid)
-            .order('updated_at', ascending: false);
+        dados = await paginarPostgrest(
+          (inicio, fim) => db
+              .from('artigos_grifos')
+              .select(
+                  'id, tabela_codigo, numero_artigo, artigo_id, highlights, updated_at')
+              .eq('user_id', uid)
+              .order('updated_at', ascending: false)
+              .order('id', ascending: false)
+              .range(inicio, fim),
+        );
       } else {
-        dados = await db
-            .from('artigos_visualizacoes')
-            .select('tabela_codigo, numero_artigo, visualizado_em')
-            .eq('user_id', uid)
-            .neq('tabela_codigo', 'noticia')
-            .order('visualizado_em', ascending: false)
-            .limit(150);
+        dados = await paginarPostgrest(
+          (inicio, fim) => db
+              .from('artigos_visualizacoes')
+              .select('tabela_codigo, numero_artigo, visualizado_em')
+              .eq('user_id', uid)
+              .neq('tabela_codigo', 'noticia')
+              .order('visualizado_em', ascending: false)
+              .range(inicio, fim),
+          limiteTotal: 150,
+        );
       }
       final remotos = <ItemContaVacatio>[
         for (final linha in dados)

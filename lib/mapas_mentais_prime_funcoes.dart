@@ -204,13 +204,43 @@ Future<void> registrarRecenteMapaPrime(
 /// tela mostra Gerar ou aviso honesto, nunca mapa inventado
 /// nem pronto fingido.
 Future<List<VisualMapaPrime>>? _prontosRemotosMapaEmCache;
+DateTime? _carimboProntosRemotosMapa;
+const _ttlProntosRemotosMapa = Duration(minutes: 30);
 
 Future<List<VisualMapaPrime>> carregarProntosRemotosMapaPrime() {
+  final emCache = _prontosRemotosMapaEmCache;
+  if (emCache != null) {
+    final carimbo = _carimboProntosRemotosMapa;
+    final vencido =
+        carimbo == null ||
+        DateTime.now().difference(carimbo) > _ttlProntosRemotosMapa;
+    if (vencido) {
+      // Cache vencido volta na hora e revalida em segundo
+      // plano, mapa novo entra na proxima abertura.
+      _prontosRemotosMapaEmCache = null;
+      unawaited(
+        carregarProntosRemotosMapaPrime()
+            .then((novos) {
+              if (novos.isEmpty) _prontosRemotosMapaEmCache = emCache;
+            })
+            .catchError((_) {
+              _prontosRemotosMapaEmCache = emCache;
+            }),
+      );
+    }
+    return emCache;
+  }
   return _prontosRemotosMapaEmCache ??= () async {
     try {
-      final linhas = await buscarMapasConteudo(limite: 20000);
+      // Sem limite: paginacao ate acabar em buscarMapasConteudo,
+      // nada de teto silencioso de 20.000 escondendo mapa.
+      final linhas = await buscarMapasConteudo();
       final prontos = visuaisDeLinhasMapaConteudo(linhas);
-      if (prontos.isEmpty) _prontosRemotosMapaEmCache = null;
+      if (prontos.isEmpty) {
+        _prontosRemotosMapaEmCache = null;
+      } else {
+        _carimboProntosRemotosMapa = DateTime.now();
+      }
       return await aprofundarVisuaisMapaPrimeEmLotes(prontos);
     } catch (_) {
       // Falha nao fica presa no cache: a proxima abertura
@@ -259,6 +289,8 @@ String chaveMapaArtigoLeiPrime({
 );
 
 final _cacheMapaPrincipalArtigoPrime = <String, Future<VisualMapaPrime?>>{};
+final _carimboMapaPrincipalArtigoPrime = <String, DateTime>{};
+const _ttlMapaPrincipalArtigoPrime = Duration(minutes: 30);
 
 /// Mapa so do artigo pedido, direto de mapas_conteudo pela
 /// chave, com cache local no aparelho. Abrir o Mapa Mental
@@ -274,18 +306,35 @@ Future<List<VisualMapaPrime>> _mapasDoArtigoRemoto({
     'mapas_conteudo/$chave',
   );
   if (doAparelho is List && doAparelho.isNotEmpty) {
+    if (await CacheConteudoRemoto.jsonCacheVencido('mapas_conteudo/$chave')) {
+      // Cache vencido volta na hora e revalida em segundo
+      // plano, mapa corrigido entra na proxima abertura.
+      unawaited(
+        buscarMapasConteudo(itemKey: chave, limite: 50)
+            .then((linhas) async {
+              if (linhas.isNotEmpty) {
+                await CacheConteudoRemoto.gravarJsonCache(
+                  'mapas_conteudo/$chave',
+                  linhas,
+                );
+              }
+            })
+            .catchError((_) {}),
+      );
+    }
     return visuaisDeLinhasMapaConteudo(
-      doAparelho
-          .whereType<Map>()
-          .map((l) => Map<String, dynamic>.from(l)),
+      doAparelho.whereType<Map>().map((l) => Map<String, dynamic>.from(l)),
     );
   }
   var linhas = await buscarMapasConteudo(itemKey: chave, limite: 50);
   if (linhas.isEmpty && leiId.trim().isNotEmpty) {
-    linhas = (await buscarMapasConteudo(
-      leiSlug: leiId.trim().toLowerCase(),
-      limite: 5000,
-    )).where((l) => normalizarLinhaMapaConteudo(l)?['item_key'] == chave).toList();
+    linhas =
+        (await buscarMapasConteudo(
+              leiSlug: leiId.trim().toLowerCase(),
+              limite: 5000,
+            ))
+            .where((l) => normalizarLinhaMapaConteudo(l)?['item_key'] == chave)
+            .toList();
   }
   if (linhas.isNotEmpty) {
     await CacheConteudoRemoto.gravarJsonCache('mapas_conteudo/$chave', linhas);
@@ -339,13 +388,40 @@ Future<VisualMapaPrime?> carregarMapaPrincipalArtigoPrime({
     leiId: leiId,
     numeroArtigo: numeroArtigo,
   );
+  final emCache = _cacheMapaPrincipalArtigoPrime[chave];
+  if (emCache != null) {
+    final carimbo = _carimboMapaPrincipalArtigoPrime[chave];
+    final vencido =
+        carimbo == null ||
+        DateTime.now().difference(carimbo) > _ttlMapaPrincipalArtigoPrime;
+    if (vencido) {
+      // Vencido volta na hora e revalida em segundo plano,
+      // substituindo o cache para a proxima abertura.
+      _cacheMapaPrincipalArtigoPrime.remove(chave);
+      unawaited(
+        carregarMapaPrincipalArtigoPrime(
+          leiId: leiId,
+          numeroArtigo: numeroArtigo,
+        ).catchError((_) => null),
+      );
+    }
+    return emCache;
+  }
   return _cacheMapaPrincipalArtigoPrime.putIfAbsent(chave, () async {
     try {
-      return await _carregarMapaPrincipalArtigoPrimeSemCache(
+      final visual = await _carregarMapaPrincipalArtigoPrimeSemCache(
         leiId: leiId,
         numeroArtigo: numeroArtigo,
         chave: chave,
       );
+      if (visual != null) {
+        _carimboMapaPrincipalArtigoPrime[chave] = DateTime.now();
+      } else {
+        // Sem mapa ainda nao fica preso no cache da sessao:
+        // mapa gerado depois aparece na proxima abertura.
+        _cacheMapaPrincipalArtigoPrime.remove(chave);
+      }
+      return visual;
     } catch (_) {
       _cacheMapaPrincipalArtigoPrime.remove(chave);
       rethrow;
@@ -449,4 +525,3 @@ typedef GeradorVisualMapa = Future<VisualMapaPrime> Function({
   required String itemLabel,
   required String contexto,
 });
-

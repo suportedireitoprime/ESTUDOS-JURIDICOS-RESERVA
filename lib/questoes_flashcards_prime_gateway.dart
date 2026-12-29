@@ -15,6 +15,8 @@ abstract class QuestoesFlashcardsGateway {
   );
   Future<List<String>> areasFlashcards();
   Future<List<String>> temasFlashcards(String area);
+  // Regra 663: temas so da lei, filtrando lei_slug no servidor.
+  Future<List<String>> temasFlashcardsLei(String leiSlug);
   Future<Map<String, dynamic>> contagensFiltroFlashcards({
     String? segmento,
     String? area,
@@ -65,15 +67,28 @@ class SupabaseQuestoesFlashcardsGateway implements QuestoesFlashcardsGateway {
     final db = _db;
     if (db == null) return const [];
     try {
-      final rows = _linhas(
-        await db.from('questoes').select('disciplina').limit(1000),
-      );
-      return rows
-          .map((r) => _s(r['disciplina']))
-          .where((e) => e.isNotEmpty)
-          .toSet()
-          .toList()
-        ..sort();
+      // Reserva sem esconder area: distinct andando pela
+      // disciplina ordenada, uma linha por area com gt da
+      // anterior. Ler 1000 linhas so trazia as primeiras
+      // areas em ordem de gravacao.
+      final areas = <String>{};
+      String? ultima;
+      for (var volta = 0; volta < 500; volta++) {
+        var q = db
+            .from('questoes')
+            .select('disciplina')
+            .not('disciplina', 'is', null);
+        if (ultima != null) q = q.gt('disciplina', ultima);
+        final rows = _linhas(
+          await q.order('disciplina', ascending: true).limit(1),
+        );
+        if (rows.isEmpty) break;
+        final disciplina = _s(rows.first['disciplina']);
+        if (disciplina.isEmpty || disciplina == ultima) break;
+        areas.add(disciplina);
+        ultima = disciplina;
+      }
+      return areas.toList()..sort();
     } catch (_) {
       return const [];
     }
@@ -158,13 +173,23 @@ class SupabaseQuestoesFlashcardsGateway implements QuestoesFlashcardsGateway {
     );
     if (precisaRespostas && db != null && uid != null) {
       try {
-        final rows = _linhas(
-          await db
-              .from('questoes_respostas')
-              .select('questao_id,acertou')
-              .eq('user_id', uid)
-              .limit(10000),
-        );
+        // So as respostas das questoes da lista, filtrando no
+        // servidor em lotes de ids: baixar o historico inteiro
+        // com limit era cortado em 1000 e status sumia.
+        final ids = lista.map((q) => q.id).where((id) => id.isNotEmpty).toSet().toList();
+        final rows = <Map<String, dynamic>>[];
+        for (var i = 0; i < ids.length; i += 200) {
+          final lote = ids.sublist(i, min(i + 200, ids.length));
+          rows.addAll(await paginarPostgrest(
+            (inicio, fim) => db
+                .from('questoes_respostas')
+                .select('questao_id,acertou')
+                .eq('user_id', uid)
+                .inFilter('questao_id', lote)
+                .order('questao_id', ascending: true)
+                .range(inicio, fim),
+          ));
+        }
         for (final r in rows) {
           respostas[_s(r['questao_id'])] =
               r['acertou'] == true || _s(r['acertou']).toLowerCase() == 'true';
@@ -249,25 +274,58 @@ class SupabaseQuestoesFlashcardsGateway implements QuestoesFlashcardsGateway {
     var consultaOk = false;
     final porId = <String, QuestaoPrime>{};
     for (final select in selects) {
+      // Lei e artigo filtram no servidor e a leitura pagina
+      // completa: limit de 2000 era cortado em 1000 e a
+      // questao do artigo podia ficar fora da pagina.
       final consultas = <Future<List<Map<String, dynamic>>> Function()>[
-        () async => _linhas(await db
-            .from('questoes')
-            .select(select)
-            .ilike('base_legal', '%art%${f.artigoNumero}%')
-            .limit(2000)),
+        if (select == selects.first) ...[
+          () => paginarPostgrest(
+                (inicio, fim) => db
+                    .from('questoes')
+                    .select(select)
+                    .eq('lei_slug', f.leiSlug!)
+                    .eq('artigo_numero', f.artigoNumero!)
+                    .order('id', ascending: true)
+                    .range(inicio, fim),
+              ),
+          () => paginarPostgrest(
+                (inicio, fim) => db
+                    .from('questoes')
+                    .select(select)
+                    .eq('lei_slug', f.leiSlug!)
+                    .eq('artigo_numero', '${f.artigoNumero}')
+                    .order('id', ascending: true)
+                    .range(inicio, fim),
+              ),
+        ],
+        () => paginarPostgrest(
+              (inicio, fim) => db
+                  .from('questoes')
+                  .select(select)
+                  .ilike('base_legal', '%art%${f.artigoNumero}%')
+                  .order('id', ascending: true)
+                  .range(inicio, fim),
+            ),
         if (f.materia != null && f.materia!.isNotEmpty)
-          () async => _linhas(await db
-              .from('questoes')
-              .select(select)
-              .ilike('disciplina', '%${f.materia}%')
-              .ilike('base_legal', '%art%${f.artigoNumero}%')
-              .limit(2000)),
+          () => paginarPostgrest(
+                (inicio, fim) => db
+                    .from('questoes')
+                    .select(select)
+                    .ilike('disciplina', '%${f.materia}%')
+                    .ilike('base_legal', '%art%${f.artigoNumero}%')
+                    .order('id', ascending: true)
+                    .range(inicio, fim),
+              ),
         if (f.leiNome != null && f.leiNome!.isNotEmpty)
-          () async => _linhas(await db
-              .from('questoes')
-              .select(select)
-              .ilike('base_legal', '%${f.leiNome}%')
-              .limit(2000)),
+          () => paginarPostgrest(
+                (inicio, fim) => db
+                    .from('questoes')
+                    .select(select)
+                    .ilike('base_legal', '%${f.leiNome}%')
+                    .ilike('base_legal', '%art%${f.artigoNumero}%')
+                    .order('id', ascending: true)
+                    .range(inicio, fim),
+              ),
       ];
       for (final consulta in consultas) {
         try {
@@ -311,31 +369,42 @@ class SupabaseQuestoesFlashcardsGateway implements QuestoesFlashcardsGateway {
     var consultaOk = false;
     final porId = <String, FlashcardPrime>{};
     for (final select in selects) {
+      // Lei e artigo filtram no servidor, paginado completo.
+      // Baixar a lei inteira com limit e filtrar o artigo no
+      // aparelho perdia card fora das primeiras 1000 linhas.
       final consultas = <Future<List<Map<String, dynamic>>> Function()>[
         for (final slug in _variantesSlugLeiPrime(f.leiSlug!)) ...[
-          () async => _linhas(await db
-              .from('flashcards_cards')
-              .select(select)
-              .eq('lei_slug', slug)
-              .eq('artigo_numero', f.artigoNumero!)
-              .limit(500)),
-          () async => _linhas(await db
-              .from('flashcards_cards')
-              .select(select)
-              .eq('lei_slug', slug)
-              .eq('artigo_numero', '${f.artigoNumero}')
-              .limit(500)),
-          () async => _linhas(await db
-              .from('flashcards_cards')
-              .select(select)
-              .eq('lei_slug', slug)
-              .limit(2000)),
+          () => paginarPostgrest(
+                (inicio, fim) => db
+                    .from('flashcards_cards')
+                    .select(select)
+                    .eq('lei_slug', slug)
+                    .eq('artigo_numero', f.artigoNumero!)
+                    .order('id', ascending: true)
+                    .range(inicio, fim),
+              ),
+          () => paginarPostgrest(
+                (inicio, fim) => db
+                    .from('flashcards_cards')
+                    .select(select)
+                    .eq('lei_slug', slug)
+                    .eq('artigo_numero', '${f.artigoNumero}')
+                    .order('id', ascending: true)
+                    .range(inicio, fim),
+              ),
         ],
-        () async => _linhas(await db
-            .from('flashcards_cards')
-            .select(select)
-            .ilike('base_legal', '%art%${f.artigoNumero}%')
-            .limit(2000)),
+        () => paginarPostgrest(
+              (inicio, fim) {
+                var q = db
+                    .from('flashcards_cards')
+                    .select(select)
+                    .ilike('base_legal', '%art%${f.artigoNumero}%');
+                if (f.leiNome != null && f.leiNome!.isNotEmpty) {
+                  q = q.ilike('base_legal', '%${f.leiNome}%');
+                }
+                return q.order('id', ascending: true).range(inicio, fim);
+              },
+            ),
       ];
       for (final consulta in consultas) {
         try {
@@ -594,18 +663,61 @@ class SupabaseQuestoesFlashcardsGateway implements QuestoesFlashcardsGateway {
     final db = _db;
     if (db == null) return const [];
     try {
-      final rows = _linhas(
-        await db
+      // Regra 663: reserva paginada, leitura unica cortava em
+      // 1000 linhas e perdia temas da materia.
+      final temas = <String>{};
+      for (var inicio = 0;; inicio += 1000) {
+        final lote = _linhas(await db
             .from('flashcards_cards')
             .select('tema')
-            .ilike('area', '%$area%')
-            .limit(10000),
-      );
-      return rows
+            .eq('area', area)
+            .order('id')
+            .range(inicio, inicio + 999));
+        for (final r in lote) {
+          final tema = _s(r['tema']);
+          if (tema.isNotEmpty) temas.add(tema);
+        }
+        if (lote.length < 1000) break;
+      }
+      return temas.toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  @override
+  Future<List<String>> temasFlashcardsLei(String leiSlug) async {
+    try {
+      final rows =
+          _linhas(await _rpc('flashcards_temas_lei', {'_lei_slug': leiSlug}));
+      final temas = rows
           .map((r) => _s(r['tema']))
           .where((e) => e.isNotEmpty)
           .toSet()
           .toList();
+      if (temas.isNotEmpty) return temas;
+    } catch (erro, stack) { registrarErroEstudos(erro, stack, 'questoes_flashcards_prime'); }
+    // Reserva paginada de 1000 em 1000 filtrando lei_slug, nunca
+    // uma leitura unica cortada pelo PostgREST.
+    final db = _db;
+    if (db == null) return const [];
+    try {
+      final temas = <String>{};
+      for (var inicio = 0;; inicio += 1000) {
+        final lote = _linhas(await db
+            .from('flashcards_cards')
+            .select('tema')
+            .eq('lei_slug', leiSlug)
+            .inFilter('tipo', const ['lei_seca', 'sumula'])
+            .order('id')
+            .range(inicio, inicio + 999));
+        for (final r in lote) {
+          final tema = _s(r['tema']);
+          if (tema.isNotEmpty) temas.add(tema);
+        }
+        if (lote.length < 1000) break;
+      }
+      return temas.toList();
     } catch (_) {
       return const [];
     }
@@ -722,14 +834,19 @@ class SupabaseQuestoesFlashcardsGateway implements QuestoesFlashcardsGateway {
         'materias' => _s(c.leiSlug).isEmpty,
         _ => true,
       };
+      final leiOk = f.leiSlug == null || _s(c.leiSlug) == f.leiSlug;
       final tipoCard = _s(c.tipo).toLowerCase();
       final tipoOk =
           f.tipos.isEmpty ||
           f.tipos.any((tipo) => tipoCard.contains(tipo.toLowerCase()));
-      return temaOk && assuntoOk && segmentoOk && tipoOk;
+      return temaOk && assuntoOk && segmentoOk && tipoOk && leiOk;
     }
 
+    // Regra 663: sessao da lei vai direto na tabela filtrando
+    // lei_slug, a RPC de sessao nao conhece lei e misturaria a
+    // materia inteira na trilha da lei.
     try {
+      if (f.leiSlug != null) throw StateError('sessao por lei direta');
       final data = await _rpc('flashcards_sessao', {
         '_areas': f.area == null ? null : [f.area],
         '_temas': f.temasEfetivos.isEmpty ? null : f.temasEfetivos,
@@ -765,6 +882,9 @@ class SupabaseQuestoesFlashcardsGateway implements QuestoesFlashcardsGateway {
       for (final select in selects) {
         try {
           dynamic q = db.from('flashcards_cards').select(select);
+          if (f.leiSlug != null) {
+            q = q.eq('lei_slug', f.leiSlug!);
+          }
           if (f.area != null) {
             q = q.ilike('area', '%${escaparIlike(f.area!)}%');
           }
@@ -841,13 +961,22 @@ class SupabaseQuestoesFlashcardsGateway implements QuestoesFlashcardsGateway {
     final user = db.auth.currentUser;
     if (user == null) return lista;
     try {
-      final rows = _linhas(
-        await db
-            .from('flashcards_progresso')
-            .select('card_id,status')
-            .eq('user_id', user.id)
-            .limit(10000),
-      );
+      // So o progresso dos cards da lista, no servidor em
+      // lotes de ids, sem corte em 1000 do historico inteiro.
+      final ids = lista.map((c) => c.id).where((id) => id.isNotEmpty).toSet().toList();
+      final rows = <Map<String, dynamic>>[];
+      for (var i = 0; i < ids.length; i += 200) {
+        final lote = ids.sublist(i, min(i + 200, ids.length));
+        rows.addAll(await paginarPostgrest(
+          (inicio, fim) => db
+              .from('flashcards_progresso')
+              .select('card_id,status')
+              .eq('user_id', user.id)
+              .inFilter('card_id', lote)
+              .order('card_id', ascending: true)
+              .range(inicio, fim),
+        ));
+      }
       final statusPorCard = {
         for (final r in rows) _s(r['card_id']): _s(r['status']),
       };

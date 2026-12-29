@@ -61,7 +61,9 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
   int _limiteAreas = 30;
   bool _mostrarTodasLeis = false;
   List<Map<String, dynamic>> _areas = _areasReservaQuestoes;
-  int _disponiveis = _totalBancoReserva;
+  // Null ate cache real ou RPC responder: total omitido na
+  // tela, nunca reserva datada exibida como fato atual.
+  int? _disponiveis;
   Map<String, dynamic> _desempenho = const {};
   List<Map<String, dynamic>> _cadernos = const [];
   List<Map<String, dynamic>> _historico = const [];
@@ -117,9 +119,8 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
     try {
       final prefs = await SharedPreferences.getInstance();
       var areas = <Map<String, dynamic>>[];
-      var disponiveis =
-          prefs.getInt('questoes_banco_total_cache_v1') ?? _totalBancoReserva;
-      if (disponiveis <= 0) disponiveis = _totalBancoReserva;
+      int? disponiveis = prefs.getInt('questoes_banco_total_cache_v1');
+      if (disponiveis != null && disponiveis <= 0) disponiveis = null;
       // Cache JSON das areas da abertura anterior entra antes da rede:
       // contagens reais ja aparecem sem esperar RPC nenhuma.
       try {
@@ -291,7 +292,7 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
       if (areas.isEmpty) {
         try {
           areas = (await _gateway.areasQuestoes())
-              .map((n) => {'area': n, 'total': 0})
+              .map((n) => <String, dynamic>{'area': n})
               .toList();
         } catch (erro, stack) {
           registrarErroEstudos(erro, stack, 'questoes_prime_pagina');
@@ -314,7 +315,9 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
           prefs.setString('questoes_areas_cache_v1', jsonEncode(areas)),
         );
       }
-      if (disponiveis <= 0) disponiveis = _totalBancoReserva;
+      // Sem total real, disponiveis segue nulo e a tela omite
+      // o numero. A reserva datada _totalBancoReservaDatada de
+      // _dataTotalBancoReserva nao vira fato na tela.
       // Progresso real por area: questoes_desempenho.por_area traz
       // total respondido e acertos da conta em cada area. Sem login,
       // sem chave ou sem RPC, a barra fica vazia e honesta, sem
@@ -853,7 +856,10 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
           _contagensFiltroEmVoo.remove(chave);
           if (data.isNotEmpty) {
             _contagensFiltroCache[chave] = data;
-            if (segmentos.isEmpty && materias.isEmpty && assuntos.isEmpty && bancas.isEmpty) {
+            if (segmentos.isEmpty &&
+                materias.isEmpty &&
+                assuntos.isEmpty &&
+                bancas.isEmpty) {
               _agendarSalvarContagensFiltroCache();
             }
           }
@@ -1399,18 +1405,18 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
               children: [
                 stat(
                   'RESPONDIDAS',
-                  _desempenhoCarregado ? _fmt(total) : '—',
+                  _desempenhoCarregado ? _fmt(total) : '...',
                   _historicoPagina,
                 ),
                 stat(
                   'TAXA DE ACERTO',
-                  _desempenhoCarregado ? '$pct%' : '—',
+                  _desempenhoCarregado ? '$pct%' : '...',
                   _desempenhoPagina,
                   cor: const Color(0xFFFB7185),
                 ),
                 stat(
                   'BANCO TOTAL',
-                  _fmt(_disponiveis <= 0 ? _totalBancoReserva : _disponiveis),
+                  _disponiveis == null ? '...' : _fmt(_disponiveis!),
                   _desempenhoPagina,
                 ),
               ],
@@ -1472,19 +1478,23 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
           : respondidas > 0
           ? '${_fmt(respondidas)} respondidas · total aguardando banco'
           : 'Progresso aguardando banco',
-      percentual: total > 0 || respondidas == 0 ? '$percentual%' : '-%',
-      chavePercentual:
-          Key('questoes-progresso-percentual-${_chaveArea(nome)}$sufixoChave'),
+      percentual: total > 0 ? '$percentual%' : '-%',
+      chavePercentual: Key(
+        'questoes-progresso-percentual-${_chaveArea(nome)}$sufixoChave',
+      ),
       chaveBarra: Key('questoes-progresso-${_chaveArea(nome)}$sufixoChave'),
       fracao: fracao,
       semanticaProgresso: total > 0
           ? 'Progresso em $nome: $respondidas de $total questões respondidas, $percentual por cento'
           : respondidas > 0
           ? 'Progresso em $nome: $respondidas questões respondidas, total aguardando dados do banco'
-          : 'Progresso em $nome: 0 por cento, aguardando dados do banco',
+          : 'Progresso em $nome aguardando dados do banco',
       onTap: onTapCard ?? () => _modalAreaQuestao(area),
-      acao: _botaoAreaQuestao(area,
-          acessarTitulos: acessarTitulos, sufixoChave: sufixoChave),
+      acao: _botaoAreaQuestao(
+        area,
+        acessarTitulos: acessarTitulos,
+        sufixoChave: sufixoChave,
+      ),
     );
   }
 
@@ -1574,31 +1584,32 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
 
   List<Map<String, dynamic>> _leisMaisCobradasQuestoes() {
     final busca = _normalizarNomeArea(_buscaAreas);
-    final leis = [
-      for (final a in _areas)
-        if (_slugLeiAreaQuestao(_s(a['area'] ?? a['disciplina'])) != null &&
-            (busca.isEmpty ||
-                _normalizarNomeArea(
-                  nomeCompletoLeiEstudos(
-                    _slugLeiAreaQuestao(_s(a['area'] ?? a['disciplina']))!,
-                    '',
-                  ),
-                ).contains(busca) ||
-                _normalizarNomeArea(_s(a['area'] ?? a['disciplina']))
-                    .contains(busca)))
-          a,
-    ]..sort((a, b) {
-        final totalA = _i(a['total'] ?? a['total_questoes']);
-        final totalB = _i(b['total'] ?? b['total_questoes']);
-        final c = totalB.compareTo(totalA);
-        if (c != 0) return c;
-        return compararLeisMaisCobradasEstudos(
-          _slugLeiAreaQuestao(_s(a['area'] ?? a['disciplina']))!,
-          '',
-          _slugLeiAreaQuestao(_s(b['area'] ?? b['disciplina']))!,
-          '',
-        );
-      });
+    final leis =
+        [
+          for (final a in _areas)
+            if (_slugLeiAreaQuestao(_s(a['area'] ?? a['disciplina'])) != null &&
+                (busca.isEmpty ||
+                    _normalizarNomeArea(
+                      nomeCompletoLeiEstudos(
+                        _slugLeiAreaQuestao(_s(a['area'] ?? a['disciplina']))!,
+                        '',
+                      ),
+                    ).contains(busca) ||
+                    _normalizarNomeArea(_s(a['area'] ?? a['disciplina']))
+                        .contains(busca)))
+              a,
+        ]..sort((a, b) {
+          final totalA = _i(a['total'] ?? a['total_questoes']);
+          final totalB = _i(b['total'] ?? b['total_questoes']);
+          final c = totalB.compareTo(totalA);
+          if (c != 0) return c;
+          return compararLeisMaisCobradasEstudos(
+            _slugLeiAreaQuestao(_s(a['area'] ?? a['disciplina']))!,
+            '',
+            _slugLeiAreaQuestao(_s(b['area'] ?? b['disciplina']))!,
+            '',
+          );
+        });
     return leis;
   }
 
@@ -1847,18 +1858,19 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
                   meta: meta,
                   feitoHoje: feito,
                   unidade: 'questões',
-                  sequencia: calcularSequenciaDesafioEstudos(
-                    {
-                      for (final h in _historico)
-                        if (DateTime.tryParse(_s(h['dataUltimoAcesso'] ??
-                                h['data_ultimo_acesso'])) !=
-                            null)
-                          DateTime.parse(_s(h['dataUltimoAcesso'] ??
-                              h['data_ultimo_acesso'])),
-                      if (feito >= meta) DateTime.now(),
-                    },
-                    DateTime.now(),
-                  ),
+                  sequencia: calcularSequenciaDesafioEstudos({
+                    for (final h in _historico)
+                      if (DateTime.tryParse(
+                            _s(
+                              h['dataUltimoAcesso'] ?? h['data_ultimo_acesso'],
+                            ),
+                          ) !=
+                          null)
+                        DateTime.parse(
+                          _s(h['dataUltimoAcesso'] ?? h['data_ultimo_acesso']),
+                        ),
+                    if (feito >= meta) DateTime.now(),
+                  }, DateTime.now()),
                   carregando: _abrindo,
                   onComecar: _abrindo
                       ? null
@@ -1950,47 +1962,52 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
               style: TextStyle(color: corMutedTexto, height: 1.25),
             ),
             const SizedBox(height: respiroItemPraticarEstudos),
-            Builder(builder: (context) {
-              final leis = _leisMaisCobradasQuestoes();
-              final visiveis = _mostrarTodasLeis ||
-                      _buscaAreas.trim().isNotEmpty
-                  ? leis
-                  : leis.take(10).toList();
-              if (visiveis.isEmpty) {
-                return const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 16),
-                  child: Text(
-                    'Nenhuma lei com esse nome.',
-                    style: TextStyle(color: corMutedTexto),
-                  ),
-                );
-              }
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final area in visiveis) ...[
-                    _cardAreaQuestao(
-                      area,
-                      compacto: true,
-                      sufixoChave: '-lei',
-                      tituloLei:
-                          '${posicaoLeiMaisCobradaEstudos(_slugLeiAreaQuestao(_s(area['area'] ?? area['disciplina']))!)} · ${nomeCompletoLeiEstudos(_slugLeiAreaQuestao(_s(area['area'] ?? area['disciplina']))!, _s(area['area'] ?? area['disciplina']))}',
-                      onTapCard: () => _abrirTrilhaQuestao(area),
+            Builder(
+              builder: (context) {
+                final leis = _leisMaisCobradasQuestoes();
+                final visiveis =
+                    _mostrarTodasLeis || _buscaAreas.trim().isNotEmpty
+                    ? leis
+                    : leis.take(10).toList();
+                if (visiveis.isEmpty) {
+                  return const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 16),
+                    child: Text(
+                      'Nenhuma lei com esse nome.',
+                      style: TextStyle(color: corMutedTexto),
                     ),
-                    const SizedBox(height: respiroItemPraticarEstudos),
+                  );
+                }
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final area in visiveis) ...[
+                      _cardAreaQuestao(
+                        area,
+                        compacto: true,
+                        sufixoChave: '-lei',
+                        tituloLei:
+                            '${posicaoLeiMaisCobradaEstudos(_slugLeiAreaQuestao(_s(area['area'] ?? area['disciplina']))!)} · ${nomeCompletoLeiEstudos(_slugLeiAreaQuestao(_s(area['area'] ?? area['disciplina']))!, _s(area['area'] ?? area['disciplina']))}',
+                        onTapCard: () => _abrirTrilhaQuestao(area),
+                      ),
+                      const SizedBox(height: respiroItemPraticarEstudos),
+                    ],
+                    if (leis.length > 10 && _buscaAreas.trim().isEmpty)
+                      OutlinedButton(
+                        key: const Key('questoes-leis-mais-cobradas-todas'),
+                        onPressed: () => setState(
+                          () => _mostrarTodasLeis = !_mostrarTodasLeis,
+                        ),
+                        child: Text(
+                          _mostrarTodasLeis
+                              ? 'Mostrar menos'
+                              : 'Mostrar todas as ${leis.length} leis',
+                        ),
+                      ),
                   ],
-                  if (leis.length > 10 && _buscaAreas.trim().isEmpty)
-                    OutlinedButton(
-                      key: const Key('questoes-leis-mais-cobradas-todas'),
-                      onPressed: () => setState(
-                          () => _mostrarTodasLeis = !_mostrarTodasLeis),
-                      child: Text(_mostrarTodasLeis
-                          ? 'Mostrar menos'
-                          : 'Mostrar todas as ${leis.length} leis'),
-                    ),
-                ],
-              );
-            }),
+                );
+              },
+            ),
             const SizedBox(height: respiroSecaoPraticarEstudos),
             TituloListaPraticarEstudos(
               texto: _buscaAreas.trim().isEmpty
@@ -3246,4 +3263,3 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
     );
   }
 }
-

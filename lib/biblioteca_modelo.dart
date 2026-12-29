@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'paginacao_postgrest.dart';
 import 'conteudo_remoto.dart'
     show CacheConteudoRemoto, ImagemConteudoRemoto;
 
@@ -280,23 +281,32 @@ LivroBiblioteca normalizarLivroBiblioteca(
   );
 }
 
+/// Sem [limite], a colecao inteira por range em loop: Areas
+/// tem 475 livros e limite de 300 ou 400 escondia o resto da
+/// busca e da colecao. Com limite, teto assumido de quem
+/// chamou, por exemplo o detalhe de um livro so.
 Future<List<Map<String, dynamic>>> buscarBiblioteca(String tabela,
     {required String select,
     String? ordem,
     Map<String, Object> filtros = const {},
-    int limite = 200}) async {
+    int? limite}) async {
   if (_anonKey.isEmpty) {
     throw StateError('Chave publica nao configurada nesta build.');
   }
-  dynamic q = Supabase.instance.client.from(tabela).select(select);
-  filtros.forEach((k, v) => q = q.eq(k, v));
-  if (ordem != null) q = q.order(ordem, ascending: true);
-  final data = await q.limit(limite).timeout(const Duration(seconds: 12));
-  return (data as List).cast<Map<String, dynamic>>();
+  return paginarPostgrest(
+    (inicio, fim) {
+      dynamic q = Supabase.instance.client.from(tabela).select(select);
+      filtros.forEach((k, v) => q = q.eq(k, v));
+      if (ordem != null) q = q.order(ordem, ascending: true);
+      q = q.order('id', ascending: true);
+      return q.range(inicio, fim).timeout(const Duration(seconds: 12));
+    },
+    limiteTotal: limite,
+  );
 }
 
 Future<List<LivroBiblioteca>> livrosDaColecaoRedeBiblioteca(ColecaoBiblioteca c,
-    {int limite = 400}) async {
+    {int? limite}) async {
   final rows =
       await buscarBiblioteca(c.tabela, select: c.select, ordem: c.ordem, limite: limite);
   final livros = rows
@@ -559,7 +569,7 @@ Future<List<LivroBiblioteca>> livrosReservaEmbutidaBiblioteca(
 Future<List<LivroBiblioteca>> carregarLivrosBibliotecaVacatio() async {
   final listas = await Future.wait([
     for (final colecao in colecoesBiblioteca)
-      livrosDaColecaoRedeBiblioteca(colecao, limite: 400)
+      livrosDaColecaoRedeBiblioteca(colecao)
           .catchError((_) => <LivroBiblioteca>[]),
   ]);
   final vistos = <String>{};
@@ -847,10 +857,9 @@ class BibliotecaCache {
   // v3 em Classicos, Lideranca e Oratoria: a reserva separou os
   // 28 de Lideranca que antes moravam em Classicos e cache velho
   // venceria a reserva nova para sempre sem rede.
-  static String _kColecao(String id) =>
-      id == 'areas'
-          ? 'biblioteca_colecao_cache_v2_$id'
-          : 'biblioteca_colecao_cache_v3_$id';
+  // v4: cache antigo guardava colecao cortada em 300 ou 400
+  // livros e venceria a paginacao completa na busca.
+  static String _kColecao(String id) => 'biblioteca_colecao_cache_v4_$id';
 
   static void guardarColecao(String id, List<LivroBiblioteca> livros) {
     if (livros.isEmpty) return;

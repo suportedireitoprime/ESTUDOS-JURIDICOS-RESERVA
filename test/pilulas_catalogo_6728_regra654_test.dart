@@ -2,16 +2,16 @@ import 'package:estudos_juridicos_flutter/pilulas.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('regra 654, catalogo completo das pilulas', () {
-    test('contagem por area soma 6728', () {
-      expect(totalPilulasProntasCatalogo, 6728);
-      expect(totalPilulasCatalogoPorArea.length, 10);
+  group('regra 663, catalogo completo das pilulas contado no banco', () {
+    test('reserva conferida soma 20451 em 43 areas', () {
+      expect(totalPilulasReservaCatalogo, 20451);
+      expect(totalPilulasReservaPorArea.length, 43);
       expect(
-        totalPilulasCatalogoPorArea.values.fold<int>(0, (a, b) => a + b),
-        6728,
+        totalPilulasReservaPorArea.values.fold<int>(0, (a, b) => a + b),
+        20451,
       );
-      expect(totalPilulasCatalogoPorArea['civil'], 2092);
-      expect(totalPilulasCatalogoPorArea['processo-penal'], 853);
+      expect(totalPilulasReservaPorArea['civil'], 2592);
+      expect(totalPilulasReservaPorArea['processo-penal'], 853);
     });
 
     test('artigo com letra mantem identificador e rotulo', () {

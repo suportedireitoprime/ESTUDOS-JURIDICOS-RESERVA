@@ -29,7 +29,8 @@ class _FiltroQuestoesGaveta extends StatefulWidget {
   final FiltroQuestoesPrime? inicial;
   final Map<String, dynamic> contagensIniciais;
   final List<Map<String, dynamic>> areas;
-  final int totalBanco;
+  // Null sem contagem real ainda, numero omitido.
+  final int? totalBanco;
   final Future<Map<String, dynamic>> Function(
     List<String>,
     List<String>,
@@ -118,9 +119,7 @@ class _FiltroQuestoesGavetaState extends State<_FiltroQuestoesGaveta> {
         : (i != null && i.assuntos.length == 1)
         ? [i.assuntos.first]
         : [];
-    _assuntos = (i?.materias.isNotEmpty ?? false)
-        ? [...i!.assuntos]
-        : [];
+    _assuntos = (i?.materias.isNotEmpty ?? false) ? [...i!.assuntos] : [];
     _bancas = [...(i?.bancas ?? const <String>[])];
     _anos = [...(i?.anos ?? const <int>[])];
     final statusInicial = i != null && i.status.isNotEmpty
@@ -725,15 +724,15 @@ class _FiltroQuestoesGavetaState extends State<_FiltroQuestoesGaveta> {
           break;
         case 'status':
           final novos = valores
-                    .map(
-                      (label) => _statusOpcoes
-                          .firstWhere(
-                            (e) => e.$2 == label,
-                            orElse: () => (label, label, '', ''),
-                          )
-                          .$1,
+              .map(
+                (label) => _statusOpcoes
+                    .firstWhere(
+                      (e) => e.$2 == label,
+                      orElse: () => (label, label, '', ''),
                     )
-                    .toList();
+                    .$1,
+              )
+              .toList();
           if (!_mesmaSelecao(_status, novos)) {
             _status = novos;
           }
@@ -1163,16 +1162,14 @@ class _FiltroQuestoesGavetaState extends State<_FiltroQuestoesGaveta> {
                                 Text(
                                   _carregandoCounts
                                       ? passo == 'materias'
-                                      ? 'Carregando matérias desta área...'
-                                      : 'Carregando assuntos desta matéria...'
+                                            ? 'Carregando matérias desta área...'
+                                            : 'Carregando assuntos desta matéria...'
                                       : 'Não consegui carregar os assuntos agora.',
                                   key: const Key(
                                     'filtro-questoes-assuntos-estado',
                                   ),
                                   textAlign: TextAlign.center,
-                                  style: const TextStyle(
-                                    color: corMutedTexto,
-                                  ),
+                                  style: const TextStyle(color: corMutedTexto),
                                 ),
                                 if (!_carregandoCounts) ...[
                                   const SizedBox(height: 14),
@@ -1726,7 +1723,9 @@ class _FiltroQuestoesGavetaState extends State<_FiltroQuestoesGaveta> {
                                       ),
                                   child: Text(
                                     '$_feitos/$_totalObrigatorios',
-                                    key: ValueKey('$_feitos/$_totalObrigatorios'),
+                                    key: ValueKey(
+                                      '$_feitos/$_totalObrigatorios',
+                                    ),
                                     style: const TextStyle(
                                       color: Color(0xFFFB7185),
                                       fontSize: 16,

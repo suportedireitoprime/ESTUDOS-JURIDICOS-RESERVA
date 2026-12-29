@@ -21,6 +21,7 @@ import 'fase2_conta_local.dart';
 import 'main.dart';
 import 'tela_conteudo_legado.dart';
 import 'metricas_supabase.dart';
+import 'paginacao_postgrest.dart';
 import 'transicoes_pagina.dart'
     show TransicaoConteudoResponsivaEstudos;
 

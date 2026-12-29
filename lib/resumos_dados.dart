@@ -603,15 +603,20 @@ Future<ResumoJuridico?> carregarResumoCompleto({
 Future<List<ResumoJuridico>> carregarSubtemasResumos(
     String area, String tema) async {
   _exigirChave();
-  final data = await Supabase.instance.client
-      .from('resumos_juridicos')
-      .select('id, area, tema, subtema, ordem_subtema, markdown, exemplos, termos')
-      .eq('area', area)
-      .eq('tema', tema)
-      .order('ordem_subtema', ascending: true, nullsFirst: false)
-      .order('subtema', ascending: true)
-      .limit(5000)
-      .timeout(const Duration(seconds: 15));
+  final data = await paginarPostgrest(
+    (inicio, fim) => Supabase.instance.client
+        .from('resumos_juridicos')
+        .select(
+            'id, area, tema, subtema, ordem_subtema, markdown, exemplos, termos')
+        .eq('area', area)
+        .eq('tema', tema)
+        .order('ordem_subtema', ascending: true, nullsFirst: false)
+        .order('subtema', ascending: true)
+        .order('id', ascending: true)
+        .range(inicio, fim)
+        .timeout(const Duration(seconds: 15)),
+    tamanhoPagina: 400,
+  );
   return ordenarSubtemasResumo((data as List)
       .cast<Map<String, dynamic>>()
       .map(ResumoJuridico.deLinha)

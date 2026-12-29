@@ -448,16 +448,7 @@ const _funcoesBusca = <_FuncaoBusca>[
     destino: 'Tutoriais',
     rota: '/tutoriais',
   ),
-  _FuncaoBusca(
-    id: 'ferramentas',
-    titulo: 'Ferramentas',
-    descricao: 'Atalhos das ferramentas jurídicas',
-    palavrasChave: 'ferramentas atalhos utilidades',
-    icone: Icons.handyman_outlined,
-    cor: Color(0xFF64748B),
-    destino: 'Ferramentas',
-    rota: '/ferramentas',
-  ),
+  // Regra 665: Ferramentas fora da busca universal.
   _FuncaoBusca(
     id: 'jurisprudencia',
     titulo: 'Jurisprudência',

@@ -1066,6 +1066,12 @@ Future<List<ItemMapaPrime>> carregarLeisMapaPrime() async {
 final _cacheArtigosMapaPrime = <String, List<ArtigoMapaPrime>>{};
 final _carregandoArtigosMapaPrime = <String, Future<List<ArtigoMapaPrime>>>{};
 
+/// Carimbo do cache de artigos por lei. Sem TTL, artigo
+/// corrigido ou mapa novo no banco nunca chegava a quem ja
+/// tinha aberto a lei na sessao.
+final _carimboArtigosMapaPrime = <String, DateTime>{};
+const _ttlArtigosMapaPrime = Duration(minutes: 30);
+
 String _chaveCacheArtigosMapaPrime(ItemMapaPrime item) =>
     item.slug.isNotEmpty ? item.slug : item.key;
 
@@ -1102,8 +1108,10 @@ String trechoArtigoMapaPrime(String texto) {
   if (trecho.isEmpty) {
     // Artigo inteiro e a nota, revogado ou vetado: a descricao
     // mostra a nota, nunca nasce vazia.
-    final nota = RegExp(r'\((?:Revogad[oa]|Vetad[oa])[^)]*\)', caseSensitive: false)
-        .firstMatch(texto);
+    final nota = RegExp(
+      r'\((?:Revogad[oa]|Vetad[oa])[^)]*\)',
+      caseSensitive: false,
+    ).firstMatch(texto);
     if (nota != null) return nota.group(0)!;
   }
   return trecho;
@@ -1114,7 +1122,25 @@ Future<List<ArtigoMapaPrime>> carregarArtigosMapaPrime(
 ) async {
   final chave = _chaveCacheArtigosMapaPrime(item);
   final emCache = _cacheArtigosMapaPrime[chave];
-  if (emCache != null) return emCache;
+  if (emCache != null) {
+    final carimbo = _carimboArtigosMapaPrime[chave];
+    final vencido =
+        carimbo == null ||
+        DateTime.now().difference(carimbo) > _ttlArtigosMapaPrime;
+    if (vencido && !_carregandoArtigosMapaPrime.containsKey(chave)) {
+      // Vencido volta na hora e revalida em segundo plano para
+      // a proxima abertura, sem segurar a tela nem quebrar o
+      // offline se a rede falhar.
+      final futuro = _carregarArtigosMapaPrimeSemCache(item);
+      _carregandoArtigosMapaPrime[chave] = futuro;
+      unawaited(
+        futuro
+            .catchError((_) => emCache)
+            .whenComplete(() => _carregandoArtigosMapaPrime.remove(chave)),
+      );
+    }
+    return emCache;
+  }
   final futuro = _carregandoArtigosMapaPrime.putIfAbsent(
     chave,
     () => _carregarArtigosMapaPrimeSemCache(item),
@@ -1172,16 +1198,12 @@ Future<List<ArtigoMapaPrime>> _carregarArtigosMapaPrimeSemCache(
     // artigo anterior. Sem corrigir pelo cabecalho do texto,
     // dois artigos dividem a mesma chave de mapa e o segundo
     // abre o mapa do primeiro.
-    final numero = numeroArtigoEmbutidoMapaPrime(
-      _txt(linha['numero']),
-      texto,
-    );
+    final numero = numeroArtigoEmbutidoMapaPrime(_txt(linha['numero']), texto);
     // Titulo estrutural entra na carga so para marcar o
     // capitulo dos artigos seguintes, aba Capitulos de Mason
     // em 2026-12-19. Ele nao vira card na lista.
     final estrutural = nivelEstruturalMapaPrime(numero) != null;
-    if ((!RegExp(r'^\d').hasMatch(numero) && !estrutural) ||
-        texto.isEmpty) {
+    if ((!RegExp(r'^\d').hasMatch(numero) && !estrutural) || texto.isEmpty) {
       continue;
     }
     artigos.add(
@@ -1203,6 +1225,8 @@ Future<List<ArtigoMapaPrime>> _carregarArtigosMapaPrimeSemCache(
   final prontos = atribuirCapitulosMapaPrime(artigos);
   if (prontos.isNotEmpty) {
     _cacheArtigosMapaPrime[_chaveCacheArtigosMapaPrime(item)] = prontos;
+    _carimboArtigosMapaPrime[_chaveCacheArtigosMapaPrime(item)] =
+        DateTime.now();
   }
   return prontos;
 }
@@ -1253,9 +1277,7 @@ Future<String> carregarTextoArtigoMapaPrime(String artigoId) async {
 /// artigo_numero e formato, e as coordenadas e a midia podem
 /// vir em colunas proprias, imagem_url e audio_url no R2.
 /// Sem chave ou sem conteudo a linha nao vira mapa.
-Map<String, dynamic>? normalizarLinhaMapaConteudo(
-  Map<String, dynamic> linha,
-) {
+Map<String, dynamic>? normalizarLinhaMapaConteudo(Map<String, dynamic> linha) {
   var conteudo = linha['conteudo'];
   if (conteudo is String && conteudo.isNotEmpty) {
     try {
@@ -1325,7 +1347,9 @@ Future<List<VisualMapaPrime>> carregarProntosMapaPrime() async {
   if (db == null) return const [];
   try {
     final todas = <Map<String, dynamic>>[];
-    while (todas.length < 20000) {
+    // Paginado de 1000 em 1000 ate acabar, sem teto silencioso
+    // de 20.000 que escondia mapa pronto do acervo maior.
+    while (true) {
       final linhas = await db
           .from('visuais_juridicos')
           .select(
@@ -1350,4 +1374,3 @@ Future<List<VisualMapaPrime>> carregarProntosMapaPrime() async {
     return const [];
   }
 }
-

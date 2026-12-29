@@ -15,6 +15,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'audiobooks_inicio.dart';
 import 'desempenho_inicio.dart';
 import 'estudos_dados.dart' show SessaoEstudoVacatio, SupabaseEstudosGateway;
+import 'paginacao_postgrest.dart';
 
 const _principal = Color(0xFFE61942);
 const _fundo = Color(0xFF181819);
@@ -272,12 +273,15 @@ class _TelaEstatisticasPessoaState extends State<TelaEstatisticasPessoa> {
     final uid = db?.auth.currentUser?.id;
     if (db == null || uid == null) return const [];
     try {
-      final linhas = await db
-          .from('feature_usage')
-          .select('feature_key')
-          .eq('user_id', uid)
-          .like('feature_key', 'uso_%')
-          .limit(10000);
+      final linhas = await paginarPostgrest(
+        (inicio, fim) => db
+            .from('feature_usage')
+            .select('id,feature_key')
+            .eq('user_id', uid)
+            .like('feature_key', 'uso_%')
+            .order('id', ascending: true)
+            .range(inicio, fim),
+      );
       final mapa = <String, int>{};
       for (final linha in linhas as List) {
         final chave =

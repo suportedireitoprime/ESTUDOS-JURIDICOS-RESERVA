@@ -56,12 +56,12 @@ class ConteudoEstudoArtigo {
         for (final item in (mapa['pegadinhas'] as List? ?? const []))
           if ('$item'.trim().isNotEmpty) '$item'.trim(),
       ],
+      // Existencia da imagem propria vem da linha do banco,
+      // em qualquer lei, nao de lista fixa de 5 leis.
       imagemUrl: urlR2Conteudo(
-        '${mapa['imagem_url'] ?? mapa['imagem'] ?? ''}',
+        '${mapa['imagem_url'] ?? mapa['imagem'] ?? (mapa['exemplo'] is Map ? (mapa['exemplo'] as Map)['imagem_url'] ?? (mapa['exemplo'] as Map)['imagem'] ?? '' : '')}',
       ),
-      audioUrl: urlR2Conteudo(
-        '${mapa['audio_url'] ?? mapa['audio'] ?? ''}',
-      ),
+      audioUrl: urlR2Conteudo('${mapa['audio_url'] ?? mapa['audio'] ?? ''}'),
     );
   }
 
@@ -186,8 +186,8 @@ final _buscasConteudoEstudo = <String, Future<ConteudoEstudoArtigo?>>{};
 
 /// Piloto local aprovado para conferencia de Mason em
 /// 2026-12-20: CPC art. 2 completo no metodo leigo, produzido
-/// local e ainda nao ativado na VPS. Vence a linha generica
-/// antiga da tabela ate a subida com o codigo dele. Depois de
+/// local. Reserva somente quando o banco nao responde, a
+/// linha da tabela vence sempre que existir. Depois de
 /// ativado e conferido, esta reserva sai e a tabela volta a
 /// ser a unica fonte deste artigo.
 const _pilotoLocalCpcArt2 = {
@@ -2837,7 +2837,8 @@ const _loteLocalCpcArt24 = {
 /// produzido local, ainda nao ativado na VPS, vence a linha
 /// generica antiga da tabela ate a subida com o codigo de Mason.
 const _loteLocalCpcArt25 = {
-  'titulo': 'Contrato escolheu foro estrangeiro exclusivo: o Brasil sai da causa',
+  'titulo':
+      'Contrato escolheu foro estrangeiro exclusivo: o Brasil sai da causa',
   'ideia_central': 'Não compete ao juiz brasileiro processar e julgar a ação quando o contrato internacional tem cláusula de eleição de foro exclusivo estrangeiro e o réu argui essa cláusula na contestação.',
   'complemento': 'A cláusula precisa estar em contrato internacional, eleger foro estrangeiro exclusivo e ser arguida pelo réu na contestação. Cumpridos esses requisitos, o juiz brasileiro reconhece que a causa foi combinada para outro país. A regra não vale nas hipóteses de competência internacional exclusiva do Capítulo, como imóvel, inventário e partilha de bens no Brasil. Também se aplicam as exigências do art. 63, parágrafos 1º a 4º, sobre a cláusula de eleição de foro.',
   'explicacao': {
@@ -2905,19 +2906,10 @@ const _loteLocalCpcArt25 = {
     ],
     'tabela': {
       'titulo': 'Quando o Brasil sai da causa',
-      'colunas': [
-        'Requisito',
-        'Efeito',
-      ],
+      'colunas': ['Requisito', 'Efeito'],
       'linhas': [
-        [
-          'Cláusula exclusiva estrangeira',
-          'Foro combinado fica fora',
-        ],
-        [
-          'Arguição na contestação',
-          'Réu levanta a cláusula a tempo',
-        ],
+        ['Cláusula exclusiva estrangeira', 'Foro combinado fica fora'],
+        ['Arguição na contestação', 'Réu levanta a cláusula a tempo'],
         [
           'Competência exclusiva brasileira',
           'Cláusula não afasta o juiz daqui',
@@ -2941,23 +2933,11 @@ const _loteLocalCpcArt25 = {
     ],
     'tabela': {
       'titulo': 'No caso da Helena',
-      'colunas': [
-        'Fato',
-        'Consequência',
-      ],
+      'colunas': ['Fato', 'Consequência'],
       'linhas': [
-        [
-          'Cláusula em contrato internacional',
-          'Foro estrangeiro escolhido',
-        ],
-        [
-          'Réu argui na contestação',
-          'Requisito do art. 25 cumprido',
-        ],
-        [
-          'Sem competência exclusiva',
-          'Ação segue no foro escolhido',
-        ],
+        ['Cláusula em contrato internacional', 'Foro estrangeiro escolhido'],
+        ['Réu argui na contestação', 'Requisito do art. 25 cumprido'],
+        ['Sem competência exclusiva', 'Ação segue no foro escolhido'],
       ],
     },
   },
@@ -2972,7 +2952,8 @@ const _loteLocalCpcArt25 = {
 };
 
 const _loteLocalCpcArt26 = {
-  'titulo': 'Cooperação entre países com tratado, igualdade e autoridade central',
+  'titulo':
+      'Cooperação entre países com tratado, igualdade e autoridade central',
   'ideia_central': 'A cooperação jurídica internacional é regida por tratado de que o Brasil faz parte e observa devido processo legal, igualdade de tratamento, publicidade, autoridade central e transmissão espontânea de informações.',
   'complemento': 'Sem tratado, a cooperação pode acontecer com base em reciprocidade manifestada por via diplomática, mas reciprocidade não é exigida para homologação de sentença estrangeira. Nenhum ato pode contrariar ou produzir resultado incompatível com as normas fundamentais do Estado brasileiro. Se não houver designação específica, o Ministério da Justiça exerce as funções de autoridade central, que recebe e transmite os pedidos.',
   'explicacao': {
@@ -3047,23 +3028,11 @@ const _loteLocalCpcArt26 = {
     ],
     'tabela': {
       'titulo': 'As bases do art. 26',
-      'colunas': [
-        'Base',
-        'Como funciona',
-      ],
+      'colunas': ['Base', 'Como funciona'],
       'linhas': [
-        [
-          'Com tratado',
-          'O tratado de que o Brasil faz parte rege',
-        ],
-        [
-          'Sem tratado',
-          'Reciprocidade por via diplomática',
-        ],
-        [
-          'Sem autoridade designada',
-          'Ministério da Justiça exerce a função',
-        ],
+        ['Com tratado', 'O tratado de que o Brasil faz parte rege'],
+        ['Sem tratado', 'Reciprocidade por via diplomática'],
+        ['Sem autoridade designada', 'Ministério da Justiça exerce a função'],
       ],
     },
   },
@@ -3083,23 +3052,11 @@ const _loteLocalCpcArt26 = {
     ],
     'tabela': {
       'titulo': 'No caso do Paulo',
-      'colunas': [
-        'Garantia',
-        'Onde aparece',
-      ],
+      'colunas': ['Garantia', 'Onde aparece'],
       'linhas': [
-        [
-          'Autoridade central',
-          'Recebe e transmite o pedido',
-        ],
-        [
-          'Igualdade',
-          'Brasileiro e estrangeiro no mesmo acesso',
-        ],
-        [
-          'Assistência judiciária',
-          'Paulo necessitado não fica sem defesa',
-        ],
+        ['Autoridade central', 'Recebe e transmite o pedido'],
+        ['Igualdade', 'Brasileiro e estrangeiro no mesmo acesso'],
+        ['Assistência judiciária', 'Paulo necessitado não fica sem defesa'],
       ],
     },
   },
@@ -3186,23 +3143,11 @@ const _loteLocalCpcArt27 = {
     ],
     'tabela': {
       'titulo': 'Os objetos do art. 27',
-      'colunas': [
-        'Objeto',
-        'Exemplo',
-      ],
+      'colunas': ['Objeto', 'Exemplo'],
       'linhas': [
-        [
-          'Comunicação',
-          'Citar pessoa que mora no Brasil',
-        ],
-        [
-          'Prova',
-          'Ouvir testemunha e obter informação',
-        ],
-        [
-          'Decisão e urgência',
-          'Homologar decisão e proteger bem',
-        ],
+        ['Comunicação', 'Citar pessoa que mora no Brasil'],
+        ['Prova', 'Ouvir testemunha e obter informação'],
+        ['Decisão e urgência', 'Homologar decisão e proteger bem'],
       ],
     },
   },
@@ -3222,23 +3167,11 @@ const _loteLocalCpcArt27 = {
     ],
     'tabela': {
       'titulo': 'No caso da Lívia',
-      'colunas': [
-        'Objeto',
-        'Como aparece',
-      ],
+      'colunas': ['Objeto', 'Como aparece'],
       'linhas': [
-        [
-          'Citação',
-          'Envelope oficial entregue em casa',
-        ],
-        [
-          'Colheita de provas',
-          'Contador ouvido no Brasil',
-        ],
-        [
-          'Informações',
-          'Extratos obtidos e transmitidos',
-        ],
+        ['Citação', 'Envelope oficial entregue em casa'],
+        ['Colheita de provas', 'Contador ouvido no Brasil'],
+        ['Informações', 'Extratos obtidos e transmitidos'],
       ],
     },
   },
@@ -3319,23 +3252,11 @@ const _loteLocalCpcArt28 = {
     ],
     'tabela': {
       'titulo': 'Auxílio direto ou homologação',
-      'colunas': [
-        'Situação',
-        'Via',
-      ],
+      'colunas': ['Situação', 'Via'],
       'linhas': [
-        [
-          'Localizar testemunha no Brasil',
-          'Auxílio direto',
-        ],
-        [
-          'Obter informação sem sentença de fora',
-          'Auxílio direto',
-        ],
-        [
-          'Fazer sentença estrangeira valer aqui',
-          'Homologação, com delibação',
-        ],
+        ['Localizar testemunha no Brasil', 'Auxílio direto'],
+        ['Obter informação sem sentença de fora', 'Auxílio direto'],
+        ['Fazer sentença estrangeira valer aqui', 'Homologação, com delibação'],
       ],
     },
   },
@@ -3355,23 +3276,11 @@ const _loteLocalCpcArt28 = {
     ],
     'tabela': {
       'titulo': 'No caso da testemunha',
-      'colunas': [
-        'Elemento',
-        'Consequência',
-      ],
+      'colunas': ['Elemento', 'Consequência'],
       'linhas': [
-        [
-          'Sem decisão judicial estrangeira',
-          'Nada para homologar',
-        ],
-        [
-          'Sem juízo de delibação',
-          'Via direta aberta',
-        ],
-        [
-          'Medida de localização',
-          'Auxílio direto do art. 28',
-        ],
+        ['Sem decisão judicial estrangeira', 'Nada para homologar'],
+        ['Sem juízo de delibação', 'Via direta aberta'],
+        ['Medida de localização', 'Auxílio direto do art. 28'],
       ],
     },
   },
@@ -3425,8 +3334,6 @@ ConteudoEstudoArtigo? conteudoPilotoLocalArtigo(
   return ConteudoEstudoArtigo.deMapa(Map<String, dynamic>.from(piloto));
 }
 
-
-
 /// Busca a linha real do artigo em artigo_estudo_conteudo,
 /// arquitetura de Mason em 2026-12-21: texto no Supabase,
 /// imagem e audio no R2, nada pesado na build. O JSON local
@@ -3444,10 +3351,10 @@ Future<ConteudoEstudoArtigo?> buscarConteudoEstudoArtigo({
   bool ehAdct = false,
 }) async {
   final slug = leiSlug.trim().toLowerCase();
-  final piloto = conteudoPilotoLocalArtigo(slug, artigoNumero);
-  if (piloto != null) return piloto;
   final chaveNumero = chaveNumeroArtigoEstudo(artigoNumero, ehAdct: ehAdct);
-  if (slug.isEmpty || chaveNumero.isEmpty) return null;
+  if (slug.isEmpty || chaveNumero.isEmpty) {
+    return conteudoPilotoLocalArtigo(slug, artigoNumero);
+  }
   final chaveCache = '$slug|$chaveNumero';
   final emMemoria = _cacheConteudoEstudo[chaveCache];
   if (emMemoria != null) return emMemoria;
@@ -3467,10 +3374,14 @@ Future<ConteudoEstudoArtigo?> buscarConteudoEstudoArtigo({
           return conteudo;
         }
       }
-      return await _atualizarConteudoEstudoArtigo(slug, chaveNumero);
+      final doBanco = await _atualizarConteudoEstudoArtigo(slug, chaveNumero);
+      // Piloto CPC 1 a 28 e so reserva: banco respondeu, banco
+      // vence. Banco sem linha, sem login ou sem rede, piloto
+      // aprovado segura a folha em vez de aviso vazio.
+      return doBanco ?? conteudoPilotoLocalArtigo(slug, artigoNumero);
     } catch (erro, stack) {
       registrarErroEstudos(erro, stack, 'artigo_estudo_conteudo');
-      return null;
+      return conteudoPilotoLocalArtigo(slug, artigoNumero);
     } finally {
       _buscasConteudoEstudo.remove(chaveCache);
     }
@@ -3520,14 +3431,21 @@ Future<ConteudoEstudoArtigo?> _atualizarConteudoEstudoArtigo(
 /// de outro artigo fingindo ser a cena dele.
 /// URL da cena no R2. Nome antigo mantido, agora URL com
 /// cache local na exibicao e nao asset empacotado.
-String assetImagemArtigoEstudo(String leiSlug, String artigoNumero) {
+String assetImagemArtigoEstudo(
+  String leiSlug,
+  String artigoNumero, {
+  String imagemUrlBanco = '',
+}) {
+  // Linha do banco manda na existencia da imagem, em qualquer
+  // lei. A convencao das 5 leis e so reserva sem linha.
+  if (imagemUrlBanco.trim().isNotEmpty) {
+    return urlR2Conteudo(imagemUrlBanco);
+  }
   final slug = leiSlug.trim().toLowerCase();
   final chave = chaveNumeroArtigoEstudo(artigoNumero);
   const leisComImagemPropria = {'cp', 'cc', 'cpc', 'eoab', 'ei'};
   if (slug == 'cp' && chave == '1') {
-    return urlR2Conteudo(
-      'mapas/personagem-codigo-penal-art1-legalidade.jpg',
-    );
+    return urlR2Conteudo('mapas/personagem-codigo-penal-art1-legalidade.jpg');
   }
   if (slug == 'cp' && chave == '2') {
     return urlR2Conteudo('mapas/personagem-codigo-penal-art2-tempo.jpg');
@@ -3586,9 +3504,11 @@ class ConteudoEstudoArtigoView extends StatelessWidget {
   int get _numeroInteiro =>
       int.tryParse(RegExp(r'^[0-9]+').firstMatch(_chave)?.group(0) ?? '') ?? 0;
 
-  String get _assetImagem => conteudo.imagemUrl.isNotEmpty
-      ? conteudo.imagemUrl
-      : assetImagemArtigoEstudo(leiSlug, artigoNumero);
+  String get _assetImagem => assetImagemArtigoEstudo(
+    leiSlug,
+    artigoNumero,
+    imagemUrlBanco: conteudo.imagemUrl,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -3714,8 +3634,9 @@ class _IdeiaEstudo extends StatelessWidget {
     final tamanhoFrase = (fonte + (telaLarga ? 4 : 3))
         .clamp(18.0, telaLarga ? 21.0 : 19.0)
         .toDouble();
-    final tamanhoComplemento =
-        fonte.clamp(15.0, telaLarga ? 16.0 : 15.5).toDouble();
+    final tamanhoComplemento = fonte
+        .clamp(15.0, telaLarga ? 16.0 : 15.5)
+        .toDouble();
     return Container(
       key: const Key('ideia-conteudo-estudo-tabela'),
       clipBehavior: Clip.antiAlias,

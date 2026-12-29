@@ -183,11 +183,13 @@ class AulaAudioVacatio {
       );
 }
 
-/// Area do catalogo de 27 areas: as 22 do audioaulasHelper.ts real
-/// mais Consumidor, Eleitoral, Crianca e Adolescente, Militar e
-/// Internacional, ainda sem aulas no acervo.
-/// Areas sem aula no acervo aparecem como em breve, igual ao real,
-/// que inicializa o mapa com todas e conta as aulas por cima.
+/// Area do catalogo: nome, descricao e capa das 27 areas
+/// conhecidas servem de metadado. Disponibilidade nao nasce
+/// desta lista: area so aparece na tela com aula de verdade no
+/// catalogo carregado. O banco nao tem tabela nem RPC desta
+/// frente de audioaulas tematicas por area, a fonte carregada
+/// e o catalogo asset de 2.234 aulas, entao area zerada nele
+/// nao vira Em breve falso, ela simplesmente nao lista.
 class AreaAudioaulasVacatio {
   const AreaAudioaulasVacatio(this.nome, this.descricao, this.capa,
       {this.total = 0});
@@ -393,22 +395,22 @@ class CatalogoAudioaulasVacatio {
 
   int get total => aulas.length;
 
-  /// 27 areas do catalogo, com aulas primeiro da maior para a menor,
-  /// depois as em breve em ordem alfabetica, igual ao real.
+  /// Areas com aula no dado carregado, da maior para a menor.
+  /// Area conhecida sem aula no catalogo nao entra, sem Em
+  /// breve falso. Area nova no dado entra mesmo fora da lista
+  /// de metadados, com capa pela regra da area.
   List<AreaAudioaulasVacatio> get areas =>
       _cache.areas ??= _calcularAreas();
 
   List<AreaAudioaulasVacatio> _calcularAreas() {
-    final contagem = <String, int>{
-      for (final a in catalogoAreasAudioaulas) a.nome: 0,
-    };
+    final contagem = <String, int>{};
     for (final aula in aulas) {
       final nome = areaCanonicaAudioaulas(aula.area);
       contagem[nome] = (contagem[nome] ?? 0) + 1;
     }
     final lista = [
       for (final a in catalogoAreasAudioaulas)
-        a.comTotal(contagem[a.nome] ?? 0),
+        if ((contagem[a.nome] ?? 0) > 0) a.comTotal(contagem[a.nome]!),
       for (final nome in contagem.keys
           .where((n) => !catalogoAreasAudioaulas.any((a) => a.nome == n)))
         AreaAudioaulasVacatio(nome, '', capaDaAreaAudioaulas(nome),
@@ -1761,9 +1763,9 @@ class _TelaAudioaulasAcervoState extends State<TelaAudioaulasAcervo> {
               icone: Icons.play_circle_outline,
             ),
             ItemFolhaAtalhoAprendaAudio(
-              titulo:
-                  '${catalogo.areas.where((a) => a.total > 0).length} áreas com aulas',
-              subtitulo: '${catalogo.areas.length} áreas no catálogo.',
+              titulo: '${catalogo.areas.length} áreas com aulas',
+              subtitulo:
+                  '${formatarNumeroVacatio(catalogo.total)} aulas no catálogo carregado.',
               icone: Icons.menu_book_outlined,
             ),
             ItemFolhaAtalhoAprendaAudio(
@@ -2182,7 +2184,7 @@ class _TelaAudioaulasAcervoState extends State<TelaAudioaulasAcervo> {
   Widget _cardArea(AreaAudioaulasVacatio area) {
     return InkWell(
       key: Key('area-audioaulas-${area.nome}'),
-      onTap: area.total == 0 ? null : () => _abrirFolhaArea(area),
+      onTap: () => _abrirFolhaArea(area),
       borderRadius: BorderRadius.circular(20),
       child: Container(
         width: 160,
@@ -2205,9 +2207,7 @@ class _TelaAudioaulasAcervoState extends State<TelaAudioaulasAcervo> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                      area.total == 0
-                          ? 'Em breve'
-                          : '${formatarNumeroVacatio(area.total)} aulas',
+                      '${formatarNumeroVacatio(area.total)} aulas',
                       style:
                           const TextStyle(color: _muted, fontSize: 12)),
                 ]),
@@ -2263,23 +2263,19 @@ class _TelaAudioaulasAcervoState extends State<TelaAudioaulasAcervo> {
                   titulo: catalogo.areas[i].nome,
                   subtitulo: catalogo.areas[i].descricao,
                   cor: corAudioaulasVacatio,
-                  disponivel: catalogo.areas[i].total > 0,
-                  trailing: catalogo.areas[i].total == 0
-                      ? null
-                      : Text(
-                          '${formatarNumeroVacatio(catalogo.areas[i].total)} aulas',
-                          style: const TextStyle(
-                              color: _muted,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w400),
-                        ),
+                  disponivel: true,
+                  trailing: Text(
+                    '${formatarNumeroVacatio(catalogo.areas[i].total)} aulas',
+                    style: const TextStyle(
+                        color: _muted,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w400),
+                  ),
                   chaveItem: Key('todas-areas-${catalogo.areas[i].nome}'),
-                  onTap: catalogo.areas[i].total == 0
-                      ? null
-                      : () {
-                          Navigator.pop(contexto);
-                          _abrirFolhaArea(catalogo.areas[i]);
-                        },
+                  onTap: () {
+                    Navigator.pop(contexto);
+                    _abrirFolhaArea(catalogo.areas[i]);
+                  },
                 ),
                 const SizedBox(height: 8),
               ],

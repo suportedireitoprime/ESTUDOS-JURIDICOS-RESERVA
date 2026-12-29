@@ -64,6 +64,22 @@ class CacheConteudoRemoto {
   static final _memoria = <String, Uint8List>{};
   static final _baixando = <String, Future<Uint8List?>>{};
 
+  /// Carimbo de quando cada chave entrou no cache, memoria da
+  /// sessao e espelho em disco ao lado do arquivo. Sem carimbo
+  /// o cache central nunca vencia e conteudo corrigido no
+  /// servidor nao chegava ao aparelho.
+  static final _carimbos = <String, DateTime>{};
+  static final _revalidando = <String>{};
+
+  /// TTL curto padrao do conteudo remoto. Vencido nao apaga:
+  /// a tela mostra o cache na hora e a revalidacao em segundo
+  /// plano troca para a proxima abertura, offline intacto.
+  static const ttlPadrao = Duration(hours: 6);
+
+  /// TTL do JSON de catalogo e artigos, que muda mais rapido
+  /// que imagem de mapa ou capa.
+  static const ttlJson = Duration(minutes: 30);
+
   static String _caminhoCache(String chave, {String extensao = 'bin'}) {
     final hash = sha256.convert(utf8.encode(chave)).toString();
     final ext = extensao.replaceAll(RegExp(r'[^a-z0-9]'), '');
@@ -108,17 +124,57 @@ class CacheConteudoRemoto {
     return null;
   }
 
+  /// Idade do cache da chave. Null quando nao ha carimbo, por
+  /// exemplo cache gravado por build antiga, e ai a chave conta
+  /// como vencida para revalidar uma vez e ganhar carimbo.
+  static Future<Duration?> idadeCache(String chave) async {
+    final emMemoria = _carimbos[chave];
+    if (emMemoria != null) return DateTime.now().difference(emMemoria);
+    try {
+      final bruto = await armazenamento.lerBytes(
+        '${_caminhoCache(chave, extensao: _extensaoDe(chave))}.carimbo',
+      );
+      final millis = int.tryParse(utf8.decode(bruto ?? const []));
+      if (millis != null) {
+        final quando = DateTime.fromMillisecondsSinceEpoch(millis);
+        _carimbos[chave] = quando;
+        return DateTime.now().difference(quando);
+      }
+    } catch (_) {
+      // Sem carimbo legivel, vencido e o caminho seguro.
+    }
+    return null;
+  }
+
+  /// Cache vencido pelo TTL pedido. Sem carimbo tambem vence,
+  /// para cache de build antiga revalidar em segundo plano.
+  static Future<bool> cacheVencido(
+    String chave, {
+    Duration ttl = ttlPadrao,
+  }) async {
+    final idade = await idadeCache(chave);
+    return idade == null || idade > ttl;
+  }
+
   static Future<void> gravarBytesCache(
     String chave,
     List<int> bytes, {
     bool guardarMemoria = true,
   }) async {
     if (bytes.isEmpty) return;
+    _carimbos[chave] = DateTime.now();
     if (guardarMemoria) _guardarMemoria(chave, Uint8List.fromList(bytes));
     try {
       await armazenamento.gravarBytes(
         _caminhoCache(chave, extensao: _extensaoDe(chave)),
         bytes,
+      );
+      // Carimbo em disco para o TTL valer entre aberturas do
+      // aplicativo, nao so na sessao. Falha aqui nao perde o
+      // conteudo, so volta a tratar a chave como vencida.
+      await armazenamento.gravarBytes(
+        '${_caminhoCache(chave, extensao: _extensaoDe(chave))}.carimbo',
+        utf8.encode('${DateTime.now().millisecondsSinceEpoch}'),
       );
     } catch (_) {
       // Web sem disco persistente: fica so na memoria da
@@ -136,33 +192,63 @@ class CacheConteudoRemoto {
     String url, {
     Duration timeout = const Duration(seconds: 20),
     bool guardarMemoria = true,
-  }) {
+    Duration ttl = ttlPadrao,
+  }) async {
     final endereco = urlR2Conteudo(url);
-    if (endereco.isEmpty) return Future.value(null);
-    return _baixando.putIfAbsent(endereco, () async {
-      try {
-        final emCache = await lerBytesCache(endereco);
-        if (emCache != null) return emCache;
-        final resposta = await http
-            .get(Uri.parse(endereco))
-            .timeout(timeout);
-        if (resposta.statusCode < 200 || resposta.statusCode >= 300) {
-          return null;
-        }
-        if (resposta.bodyBytes.isEmpty) return null;
-        await gravarBytesCache(
-          endereco,
-          resposta.bodyBytes,
-          guardarMemoria: guardarMemoria,
-        );
-        return resposta.bodyBytes;
-      } catch (erro, stack) {
-        registrarErroEstudos(erro, stack, 'conteudo_remoto_download');
-        return null;
-      } finally {
-        _baixando.remove(endereco);
+    if (endereco.isEmpty) return null;
+    final emCache = await lerBytesCache(endereco);
+    if (emCache != null) {
+      // Cache fresco volta sem rede. Vencido volta na hora do
+      // mesmo jeito e revalida em segundo plano, uma vez por
+      // chave, sem segurar a tela nem quebrar o offline: se a
+      // rede falhar, o cache antigo continua valendo.
+      if (await cacheVencido(endereco, ttl: ttl)) {
+        _revalidarBytes(endereco, timeout: timeout);
       }
-    });
+      return emCache;
+    }
+    return _baixando.putIfAbsent(
+      endereco,
+      () => _baixarBytesRede(
+        endereco,
+        timeout: timeout,
+        guardarMemoria: guardarMemoria,
+      ),
+    );
+  }
+
+  static void _revalidarBytes(String endereco, {required Duration timeout}) {
+    if (!_revalidando.add(endereco)) return;
+    unawaited(
+      _baixarBytesRede(endereco, timeout: timeout, guardarMemoria: true)
+          .catchError((_) => null)
+          .whenComplete(() => _revalidando.remove(endereco)),
+    );
+  }
+
+  static Future<Uint8List?> _baixarBytesRede(
+    String endereco, {
+    required Duration timeout,
+    required bool guardarMemoria,
+  }) async {
+    try {
+      final resposta = await http.get(Uri.parse(endereco)).timeout(timeout);
+      if (resposta.statusCode < 200 || resposta.statusCode >= 300) {
+        return null;
+      }
+      if (resposta.bodyBytes.isEmpty) return null;
+      await gravarBytesCache(
+        endereco,
+        resposta.bodyBytes,
+        guardarMemoria: guardarMemoria,
+      );
+      return resposta.bodyBytes;
+    } catch (erro, stack) {
+      registrarErroEstudos(erro, stack, 'conteudo_remoto_download');
+      return null;
+    } finally {
+      _baixando.remove(endereco);
+    }
   }
 
   /// Texto do R2, por exemplo o indice de capas. Rede
@@ -243,14 +329,19 @@ class CacheConteudoRemoto {
     }
   }
 
+  /// JSON em cache vencido pelo TTL curto. Quem le JSON usa
+  /// isto para revalidar em segundo plano so quando venceu, em
+  /// vez de ir a rede em toda abertura da tela.
+  static Future<bool> jsonCacheVencido(
+    String chave, {
+    Duration ttl = ttlJson,
+  }) => cacheVencido('supabase:$chave', ttl: ttl);
+
   static Future<void> gravarJsonCache(String chave, Object? valor) async {
     if (valor == null) return;
     // Memoria tambem: na web nao ha disco persistente e a
     // sessao precisa reaproveitar o que ja baixou.
-    await gravarBytesCache(
-      'supabase:$chave',
-      utf8.encode(jsonEncode(valor)),
-    );
+    await gravarBytesCache('supabase:$chave', utf8.encode(jsonEncode(valor)));
   }
 }
 
@@ -357,7 +448,6 @@ SupabaseClient? clienteSupabaseConteudo() {
     return null;
   }
 }
-
 
 /// Codigo do catalogo do aplicativo para o slug real de
 /// vade_mecum_leis no Supabase Estudos. O catalogo nasceu com
@@ -479,9 +569,13 @@ Future<List<Map<String, dynamic>>> buscarArtigosLeiRemota({
   final chaveCache = 'vade_mecum_artigos_v2/$slugBanco';
   final doAparelho = await CacheConteudoRemoto.lerJsonCache(chaveCache);
   if (doAparelho is List && doAparelho.isNotEmpty) {
-    unawaited(
-      _atualizarArtigosLeiRemota(slugBanco, tabela: tabela, nome: nome),
-    );
+    // TTL curto: cache fresco abre sem rede, vencido abre do
+    // cache e revalida em segundo plano para a proxima vez.
+    if (await CacheConteudoRemoto.jsonCacheVencido(chaveCache)) {
+      unawaited(
+        _atualizarArtigosLeiRemota(slugBanco, tabela: tabela, nome: nome),
+      );
+    }
     return doAparelho
         .whereType<Map>()
         .map((l) => Map<String, dynamic>.from(l))
@@ -541,11 +635,12 @@ Future<List<Map<String, dynamic>>> _atualizarArtigosLeiRemota(
     // celular e o teto do PostgREST cortava lei grande.
     final linhas = <Map<String, dynamic>>[];
     const tamanhoPagina = 400;
-    for (var inicio = 0;; inicio += tamanhoPagina) {
+    for (var inicio = 0; ; inicio += tamanhoPagina) {
       final pagina = await db
           .from('vade_mecum_artigos')
           .select(
-              'id,numero,epigrafe,texto,ordem,audio_url,audio_duracao_segundos,audio_transcricao,audio_roteiro,audio_ideia_titulo,audio_ideia_central,audio_ideia_complemento,audio_resumo_cornell,audio_formula,audio_termos,audio_exemplo')
+            'id,numero,epigrafe,texto,ordem,audio_url,audio_duracao_segundos,audio_transcricao,audio_roteiro,audio_ideia_titulo,audio_ideia_central,audio_ideia_complemento,audio_resumo_cornell,audio_formula,audio_termos,audio_exemplo',
+          )
           .eq('lei_id', leiId)
           .order('ordem', ascending: true)
           .range(inicio, inicio + tamanhoPagina - 1)
@@ -573,8 +668,7 @@ Future<List<Map<String, dynamic>>> _atualizarArtigosLeiRemota(
             'audio_roteiro': '${l['audio_roteiro'] ?? ''}',
             'audio_ideia_titulo': '${l['audio_ideia_titulo'] ?? ''}',
             'audio_ideia_central': '${l['audio_ideia_central'] ?? ''}',
-            'audio_ideia_complemento':
-                '${l['audio_ideia_complemento'] ?? ''}',
+            'audio_ideia_complemento': '${l['audio_ideia_complemento'] ?? ''}',
             'audio_resumo_cornell': l['audio_resumo_cornell'],
             'audio_formula': l['audio_formula'],
             'audio_termos': l['audio_termos'],
@@ -609,6 +703,10 @@ Future<List<Map<String, dynamic>>> buscarCatalogoLeisRemoto() async {
       : const <Map<String, dynamic>>[];
   final db = clienteSupabaseConteudo();
   if (db == null) return emCache;
+  if (emCache.isNotEmpty &&
+      !await CacheConteudoRemoto.jsonCacheVencido(chaveCache)) {
+    return emCache;
+  }
   try {
     final linhas = await db
         .from('vade_mecum_leis')
@@ -637,7 +735,7 @@ Future<List<Map<String, dynamic>>> buscarCatalogoLeisRemoto() async {
 Future<List<Map<String, dynamic>>> buscarMapasConteudo({
   String itemKey = '',
   String leiSlug = '',
-  int limite = 1000,
+  int limite = 0,
 }) async {
   final db = clienteSupabaseConteudo();
   if (db == null) return const [];
@@ -648,14 +746,21 @@ Future<List<Map<String, dynamic>>> buscarMapasConteudo({
   ];
   if (filtros.isEmpty) {
     try {
-      // Paginado de 1000 em 1000: o PostgREST corta consulta
-      // grande e o acervo de mapas passa de 11 mil visuais.
+      // Paginado de 1000 em 1000 ate acabar: o PostgREST corta
+      // consulta grande e o acervo de mapas passa de 11 mil
+      // visuais. Sem teto silencioso, limite positivo so quando
+      // quem chamou pede corte nomeado.
       final todas = <Map<String, dynamic>>[];
-      while (todas.length < limite) {
+      while (limite <= 0 || todas.length < limite) {
         final linhas = await db
             .from('mapas_conteudo')
             .select()
-            .range(todas.length, todas.length + 999)
+            .range(
+              todas.length,
+              limite > 0 && todas.length + 999 >= limite
+                  ? limite - 1
+                  : todas.length + 999,
+            )
             .timeout(const Duration(seconds: 20));
         final lote = linhas.cast<Map<String, dynamic>>();
         if (lote.isEmpty) break;
@@ -674,7 +779,7 @@ Future<List<Map<String, dynamic>>> buscarMapasConteudo({
           .from('mapas_conteudo')
           .select()
           .eq(coluna, valor)
-          .limit(limite)
+          .limit(limite > 0 ? limite : 1000)
           .timeout(const Duration(seconds: 12));
       final resultado = linhas.cast<Map<String, dynamic>>();
       if (resultado.isNotEmpty) return resultado;

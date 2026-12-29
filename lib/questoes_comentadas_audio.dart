@@ -173,6 +173,8 @@ class _QuestaoComentada {
     required this.assunto,
     required this.banca,
     required this.ano,
+    this.audioUrl = '',
+    this.audioDuracaoSegundos,
   });
   final String id;
   final String enunciado;
@@ -183,6 +185,16 @@ class _QuestaoComentada {
   final String assunto;
   final String banca;
   final int? ano;
+
+  /// Audio comentado gravado no banco, quando a coluna
+  /// existir. Falta no banco hoje: questoes.audio_url, e
+  /// audio_duracao_segundos se quiser duracao na linha. Sem a
+  /// coluna, a consulta cai para as colunas atuais e so o
+  /// piloto penal tem audio, sem inventar play.
+  final String audioUrl;
+  final double? audioDuracaoSegundos;
+
+  bool get temAudioBanco => audioUrl.trim().isNotEmpty;
 
   factory _QuestaoComentada.deMapa(Map<String, dynamic> r) {
     final alternativas = <String, String>{};
@@ -207,6 +219,10 @@ class _QuestaoComentada {
           : _txt(r['tema_central']),
       banca: _txt(r['banca']),
       ano: _intOuNulo(r['ano']),
+      audioUrl: _txt(
+        r['audio_url'] ?? r['audio_comentado_url'] ?? r['comentario_audio_url'],
+      ),
+      audioDuracaoSegundos: (r['audio_duracao_segundos'] as num?)?.toDouble(),
     );
   }
 
@@ -226,24 +242,52 @@ class _QuestaoComentada {
   }
 }
 
-/// Unica questao com audio pronto hoje, o piloto penal.
-/// As demais mostram EM BREVE no item padrao, sem play falso,
-/// e o toque segue abrindo o detalhe com gabarito e comentario.
-bool _temAudioPilotoQuestao(_QuestaoComentada item) =>
+/// Piloto penal, unico audio reconhecido hoje, reserva
+/// enquanto o banco nao tem coluna de audio na questao. O
+/// reconhecimento por texto fica so para este piloto nomeado,
+/// audio novo entra pelo campo do banco, nunca por texto.
+bool _ehPilotoPenalQuestao(_QuestaoComentada item) =>
     item.enunciado.contains('cerca elétrica') &&
     item.enunciado.contains('Jaime');
+
+/// Tem audio tocavel: campo do banco quando existir, piloto
+/// penal como reserva. As demais mostram EM BREVE no item
+/// padrao, sem play falso.
+bool _temAudioQuestao(_QuestaoComentada item) =>
+    item.temAudioBanco || _ehPilotoPenalQuestao(item);
+
+/// Colunas da consulta, com audio quando o banco tiver a
+/// coluna. Consulta com coluna ausente erra inteira no
+/// PostgREST, entao quem busca tenta com audio e cai para a
+/// lista atual sem derrubar a tela.
+const _colunasQuestaoComentada =
+    'id,disciplina,assunto,tema_central,ano,banca,enunciado,'
+    'alt_a,alt_b,alt_c,alt_d,alt_e,gabarito_oficial,'
+    'gabarito_comentado,comentario_ia';
+const _colunasQuestaoComentadaComAudio =
+    '$_colunasQuestaoComentada,audio_url,audio_duracao_segundos';
+
+Future<T> _comColunaAudioSeExistir<T>(
+  Future<T> Function(String colunas) consulta,
+) async {
+  try {
+    return await consulta(_colunasQuestaoComentadaComAudio);
+  } catch (_) {
+    return consulta(_colunasQuestaoComentada);
+  }
+}
 
 /// Subtitulo do item padrao: banca, ano, gabarito e peso na
 /// primeira linha, enunciado na segunda, nada apagado.
 String _subtituloQuestaoComentada(_QuestaoComentada item) => [
-      [
-        if (item.banca.isNotEmpty) item.banca,
-        if (item.ano != null) '${item.ano}',
-        'gabarito ${item.gabarito.toUpperCase()}',
-        rotuloCorPesoCobranca(item.peso).$1,
-      ].join(' · '),
-      item.enunciado,
-    ].join('\n');
+  [
+    if (item.banca.isNotEmpty) item.banca,
+    if (item.ano != null) '${item.ano}',
+    'gabarito ${item.gabarito.toUpperCase()}',
+    rotuloCorPesoCobranca(item.peso).$1,
+  ].join(' · '),
+  item.enunciado,
+].join('\n');
 
 String _tituloBuscaQuestaoComentada(_QuestaoComentada item) {
   final titulo = [
@@ -333,21 +377,19 @@ class _TelaQuestoesComentadasAudioEstudosState
     _debounceBuscaCache = Timer(const Duration(milliseconds: 450), () async {
       try {
         final limpo = valor.trim().replaceAll(RegExp(r'[%(),*]'), ' ').trim();
-        final linhas = await Supabase.instance.client
-            .from('questoes')
-            .select(
-              'id,disciplina,assunto,tema_central,ano,banca,enunciado,'
-              'alt_a,alt_b,alt_c,alt_d,alt_e,gabarito_oficial,'
-              'gabarito_comentado,comentario_ia',
-            )
-            .or('gabarito_comentado.not.is.null,comentario_ia.not.is.null')
-            .or(
-              'enunciado.ilike.%$limpo%,assunto.ilike.%$limpo%,'
-              'tema_central.ilike.%$limpo%,disciplina.ilike.%$limpo%,'
-              'banca.ilike.%$limpo%',
-            )
-            .limit(30)
-            .timeout(const Duration(seconds: 12));
+        final linhas = await _comColunaAudioSeExistir(
+          (colunas) => Supabase.instance.client
+              .from('questoes')
+              .select(colunas)
+              .or('gabarito_comentado.not.is.null,comentario_ia.not.is.null')
+              .or(
+                'enunciado.ilike.%$limpo%,assunto.ilike.%$limpo%,'
+                'tema_central.ilike.%$limpo%,disciplina.ilike.%$limpo%,'
+                'banca.ilike.%$limpo%',
+              )
+              .limit(30)
+              .timeout(const Duration(seconds: 12)),
+        );
         if (!mounted || _busca != valor) return;
         setState(() {
           _resultadosBusca = [
@@ -431,7 +473,7 @@ class _TelaQuestoesComentadasAudioEstudosState
                             titulo: _tituloBuscaQuestaoComentada(item),
                             subtitulo: _subtituloQuestaoComentada(item),
                             cor: _cor,
-                            disponivel: _temAudioPilotoQuestao(item),
+                            disponivel: _temAudioQuestao(item),
                             favorito: _favoritos.contains(item.id),
                             onFavorito: () => _alternarFavoritoBusca(item),
                             onTap: () => Navigator.of(context).push(
@@ -447,8 +489,9 @@ class _TelaQuestoesComentadasAudioEstudosState
                               ),
                             ),
                             chaveItem: Key('questoes-busca-${item.id}'),
-                            chaveFavorito:
-                                Key('questoes-busca-favorito-${item.id}'),
+                            chaveFavorito: Key(
+                              'questoes-busca-favorito-${item.id}',
+                            ),
                           ),
                           const SizedBox(height: 8),
                         ],
@@ -737,35 +780,31 @@ class _TelaListaQuestoesComentadasState
         throw StateError('sem supabase');
       }
       final categoria = widget.categoria;
-      var q = Supabase.instance.client
-          .from('questoes')
-          .select(
-            'id,disciplina,assunto,tema_central,ano,banca,enunciado,'
-            'alt_a,alt_b,alt_c,alt_d,alt_e,gabarito_oficial,'
-            'gabarito_comentado,comentario_ia',
-          );
-      // So questao comentada de verdade: comentario escrito no
-      // banco, em qualquer uma das duas colunas.
-      q = q.or('gabarito_comentado.not.is.null,comentario_ia.not.is.null');
       final trecho = categoria.trechoDisciplina;
-      if (trecho != null) {
-        q = q.ilike('disciplina', '%$trecho%');
-      }
       final termo = _busca.trim();
-      if (termo.isNotEmpty) {
-        final seguro = termo.replaceAll(RegExp(r'[%(),*]'), ' ').trim();
-        if (seguro.isNotEmpty) {
-          q = q.or(
-            'enunciado.ilike.%$seguro%,assunto.ilike.%$seguro%,'
-            'tema_central.ilike.%$seguro%,banca.ilike.%$seguro%',
-          );
-        }
-      }
       final inicio = _itens.length;
-      final data = await q
-          .order('id')
-          .range(inicio, inicio + _pagina - 1)
-          .timeout(const Duration(seconds: 15));
+      final data = await _comColunaAudioSeExistir((colunas) {
+        var q = Supabase.instance.client.from('questoes').select(colunas);
+        // So questao comentada de verdade: comentario escrito
+        // no banco, em qualquer uma das duas colunas.
+        q = q.or('gabarito_comentado.not.is.null,comentario_ia.not.is.null');
+        if (trecho != null) {
+          q = q.ilike('disciplina', '%$trecho%');
+        }
+        if (termo.isNotEmpty) {
+          final seguro = termo.replaceAll(RegExp(r'[%(),*]'), ' ').trim();
+          if (seguro.isNotEmpty) {
+            q = q.or(
+              'enunciado.ilike.%$seguro%,assunto.ilike.%$seguro%,'
+              'tema_central.ilike.%$seguro%,banca.ilike.%$seguro%',
+            );
+          }
+        }
+        return q
+            .order('id')
+            .range(inicio, inicio + _pagina - 1)
+            .timeout(const Duration(seconds: 15));
+      });
       final lote = (data as List)
           .cast<Map<String, dynamic>>()
           .map(_QuestaoComentada.deMapa)
@@ -905,7 +944,7 @@ class _TelaListaQuestoesComentadasState
                   ),
                 ),
                 const SizedBox(height: 18),
-                if (_temAudioPilotoQuestao(item)) ...[
+                if (_temAudioQuestao(item)) ...[
                   FilledButton.icon(
                     key: const Key('questoes-comentadas-piloto-penal'),
                     style: FilledButton.styleFrom(
@@ -932,19 +971,36 @@ class _TelaListaQuestoesComentadasState
                         rootNavigator: true,
                       ).context;
                       Navigator.of(context).pop();
-                      unawaited(PlayerGlobalVacatio.instancia.tocarFaixa(
-                        FaixaPlayerGlobal(
-                          id: 'questao-comentada-oab13-q61-penal',
-                          titulo: 'OAB 13 · Questão 61',
-                          subtitulo: 'Direito Penal · Droll Barge',
-                          url: audioUrlQuestaoPilotoPenal,
-                          cor: widget.categoria.cor,
-                          icone: Icons.gavel_rounded,
-                          transcricao: transcricaoQuestaoPilotoPenal,
-                          questaoVisual: questaoVisualPilotoPenal,
-                          transcricaoTexto: item.comentario,
+                      final piloto = !item.temAudioBanco;
+                      unawaited(
+                        PlayerGlobalVacatio.instancia.tocarFaixa(
+                          FaixaPlayerGlobal(
+                            id: piloto
+                                ? 'questao-comentada-oab13-q61-penal'
+                                : 'questao-comentada-${item.id}',
+                            titulo: piloto
+                                ? 'OAB 13 · Questão 61'
+                                : item.assunto.isNotEmpty
+                                ? item.assunto
+                                : item.disciplina,
+                            subtitulo: piloto
+                                ? 'Direito Penal · Droll Barge'
+                                : item.disciplina,
+                            url: piloto
+                                ? audioUrlQuestaoPilotoPenal
+                                : item.audioUrl,
+                            cor: widget.categoria.cor,
+                            icone: Icons.gavel_rounded,
+                            transcricao: piloto
+                                ? transcricaoQuestaoPilotoPenal
+                                : const [],
+                            questaoVisual: piloto
+                                ? questaoVisualPilotoPenal
+                                : null,
+                            transcricaoTexto: item.comentario,
+                          ),
                         ),
-                      ));
+                      );
                       if (contextoRaiz.mounted) {
                         await abrirFolhaPlayerGlobal(contextoRaiz);
                       }
@@ -971,8 +1027,10 @@ class _TelaListaQuestoesComentadasState
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          _temAudioPilotoQuestao(item)
+                          _ehPilotoPenalQuestao(item) && !item.temAudioBanco
                               ? 'Piloto com questão visível, destaque sincronizado e certa por último. Ative a Transcrição no player.'
+                              : _temAudioQuestao(item)
+                              ? 'Áudio comentado pronto. Ative a Transcrição no player para acompanhar o comentário.'
                               : 'Áudio comentado desta questão em produção. '
                                     'Ele aparece aqui assim que o áudio ficar pronto.',
                           style: TextStyle(
@@ -1009,7 +1067,9 @@ class _TelaListaQuestoesComentadasState
                   padding: EdgeInsets.fromLTRB(8, topo + 8, 16, 0),
                   child: Row(
                     children: [
-                      BotaoVoltarEstudos(onPressed: () => Navigator.of(context).maybePop()),
+                      BotaoVoltarEstudos(
+                        onPressed: () => Navigator.of(context).maybePop(),
+                      ),
                       Expanded(
                         child: TituloSecaoAudioEstudos(
                           titulo: categoria.titulo,
@@ -1051,8 +1111,8 @@ class _TelaListaQuestoesComentadasState
                     ],
                     chavePrefixo: 'questoes-comentadas-audio-ordenar',
                     onSelecionar: (valor) => setState(
-                      () => _ordenacao =
-                          OrdenacaoListaAudio.values.byName(valor),
+                      () =>
+                          _ordenacao = OrdenacaoListaAudio.values.byName(valor),
                     ),
                   ),
                 ),
@@ -1152,7 +1212,7 @@ class _TelaListaQuestoesComentadasState
             titulo: item.assunto.isNotEmpty ? item.assunto : item.disciplina,
             subtitulo: _subtituloQuestaoComentada(item),
             cor: widget.categoria.cor,
-            disponivel: _temAudioPilotoQuestao(item),
+            disponivel: _temAudioQuestao(item),
             favorito: _favoritos.contains(item.id),
             onFavorito: () => _alternarFavorito(item),
             onTap: () => _abrirDetalhe(item),
@@ -1266,12 +1326,30 @@ Future<void> _abrirTelaAtalhoAprendaAudio(
 
 String _normalizarBuscaTelaAtalho(String texto) {
   const trocas = {
-    'á': 'a', 'à': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a',
-    'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e',
-    'í': 'i', 'ì': 'i', 'î': 'i', 'ï': 'i',
-    'ó': 'o', 'ò': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'o',
-    'ú': 'u', 'ù': 'u', 'û': 'u', 'ü': 'u',
-    'ç': 'c', 'ñ': 'n',
+    'á': 'a',
+    'à': 'a',
+    'â': 'a',
+    'ã': 'a',
+    'ä': 'a',
+    'é': 'e',
+    'è': 'e',
+    'ê': 'e',
+    'ë': 'e',
+    'í': 'i',
+    'ì': 'i',
+    'î': 'i',
+    'ï': 'i',
+    'ó': 'o',
+    'ò': 'o',
+    'ô': 'o',
+    'õ': 'o',
+    'ö': 'o',
+    'ú': 'u',
+    'ù': 'u',
+    'û': 'u',
+    'ü': 'u',
+    'ç': 'c',
+    'ñ': 'n',
   };
   final limpo = StringBuffer();
   for (final letra in texto.toLowerCase().split('')) {
@@ -1403,10 +1481,7 @@ class _TelaAtalhoAprendaAudioState extends State<_TelaAtalhoAprendaAudio> {
                                       : widget.textoVazio)
                                 : 'Nada encontrado para "${_termo.trim()}" em ${widget.titulo}. Limpe a busca para ver tudo.',
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: _muted,
-                              height: 1.45,
-                            ),
+                            style: const TextStyle(color: _muted, height: 1.45),
                           ),
                         )
                       : ListView.builder(
