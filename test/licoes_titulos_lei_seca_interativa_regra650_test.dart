@@ -65,7 +65,7 @@ void main() {
       'licoes-titulo-',
       '_abrirLicaoInterativa',
       'licaoLeiSecaInterativa',
-      'buscarArtigosLeiRemota',
+      'buscarTextoArtigoLeiRemota', // regra 679, so o artigo tocado
       'TelaLicaoCpPlayer',
     ]) {
       expect(licoes, contains(trecho), reason: trecho);

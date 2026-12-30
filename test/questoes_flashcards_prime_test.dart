@@ -449,11 +449,9 @@ void main() {
     expect(find.text('REVISADOS'), findsOneWidget);
     expect(find.text('BANCO TOTAL'), findsOneWidget);
     expect(find.text('411.079'), findsOneWidget); // regra 663, banco total real
-    // Sem revisados ainda o botao da area e Estudar, Continuar
-    // so depois de revisar algum card.
-    expect(find.text('Estudar'), findsWidgets);
-    expect(find.text('Continuar'), findsNothing);
-    expect(find.text('Desafio de hoje'), findsOneWidget);
+    // Regra 681: sem Desafio de hoje no hub. Areas em lista
+    // preguicosa, regra 682: botao Estudar so monta ao rolar.
+    expect(find.text('Desafio de hoje'), findsNothing);
     expect(find.byKey(const Key('flashcards-carrossel-decks')), findsOneWidget);
     expect(find.textContaining('Memorize, revise'), findsNothing);
     expect(find.textContaining('Escolha uma matéria'), findsNothing);
@@ -496,6 +494,10 @@ void main() {
     expect(find.byKey(const Key('flashcards-progresso-administrativo')),
         findsOneWidget);
     expect(find.text('0 de 31.144 revisados'), findsOneWidget);
+    // Sem revisados ainda o botao da area e Estudar, Continuar
+    // so depois de revisar algum card.
+    expect(find.text('Estudar'), findsWidgets);
+    expect(find.text('Continuar'), findsNothing);
   });
 
   testWidgets('area fecha e Trilhas mostra assuntos em ordem', (tester) async {
@@ -505,8 +507,10 @@ void main() {
     ));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
-    await tester.ensureVisible(
-        find.byKey(const Key('flashcards-area-administrativo')));
+    await tester.dragUntilVisible(
+        find.byKey(const Key('flashcards-area-administrativo')),
+        find.byKey(const Key('flashcards-lista-principal')),
+        const Offset(0, -300));
     await tester.pump(const Duration(milliseconds: 350));
     await tester.tap(find.byKey(const Key('flashcards-area-administrativo')));
     // Motion em loop nao assenta: o primeiro quadro inicia a
@@ -555,8 +559,10 @@ void main() {
     ));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
-    await tester.ensureVisible(
-        find.byKey(const Key('flashcards-area-administrativo')));
+    await tester.dragUntilVisible(
+        find.byKey(const Key('flashcards-area-administrativo')),
+        find.byKey(const Key('flashcards-lista-principal')),
+        const Offset(0, -300));
     await tester.pump(const Duration(milliseconds: 350));
     await tester.tap(find.text('Administrativo').first);
     // Motion em loop nao assenta: o primeiro quadro inicia a
@@ -584,8 +590,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Filtro Flashcards'), findsNothing);
 
-    await tester.ensureVisible(
-        find.byKey(const Key('flashcards-area-administrativo')));
+    await tester.dragUntilVisible(
+        find.byKey(const Key('flashcards-area-administrativo')),
+        find.byKey(const Key('flashcards-lista-principal')),
+        const Offset(0, -300));
     await tester.pump(const Duration(milliseconds: 350));
     await tester.tap(find.text('Administrativo').first);
     // Motion em loop nao assenta: o primeiro quadro inicia a

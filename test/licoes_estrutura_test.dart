@@ -252,8 +252,7 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.scrollUntilVisible(find.text('Desafio diário'), 300,
-        scrollable: find.byType(Scrollable).first);
+    await tester.drag(find.byType(ListView).first, const Offset(0, -600));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Desafio diário'), findsNothing); // regra 681
     expect(find.textContaining('Você fez 0 de 6'), findsNothing); // regra 681

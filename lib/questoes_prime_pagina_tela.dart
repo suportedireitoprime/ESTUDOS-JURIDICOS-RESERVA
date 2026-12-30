@@ -1265,11 +1265,9 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
                           children: [
                             Row(
                               children: [
-                                IconButton(
-                                  tooltip: 'Voltar',
+                                BotaoVoltarEstudos(
                                   onPressed: () =>
                                       Navigator.maybePop(context),
-                                  icon: const Icon(Icons.arrow_back),
                                 ),
                                 Expanded(
                                   child: Text(
@@ -1278,7 +1276,7 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
                                       fontSize: 18,
-                                      fontWeight: FontWeight.w700,
+                                      fontWeight: FontWeight.w400,
                                     ),
                                   ),
                                 ),

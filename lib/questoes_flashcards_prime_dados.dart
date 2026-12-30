@@ -214,7 +214,12 @@ Map<String, dynamic> contagensFiltroQuestoesPrime(
         materiasLower.isEmpty || materiasLower.contains(l.materiaLower);
     final okAssunto =
         assuntosLower.isEmpty ||
-        assuntosLower.any((a) => l.assuntoLower == a);
+        assuntosLower.any(
+          (a) =>
+              l.assuntoLower == a ||
+              l.assuntoLower.startsWith('$a >') ||
+              l.temaLower == a,
+        );
     final okBanca = bancasLower.isEmpty || bancasLower.contains(l.bancaLower);
     final okAno = anosSet.isEmpty || anosSet.contains(l.ano);
     if (okSegmento && okDisciplina && okMateria && okAssunto && okBanca && okAno) {

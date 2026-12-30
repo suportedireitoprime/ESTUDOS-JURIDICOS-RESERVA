@@ -103,14 +103,13 @@ void main() {
     expect(padrao, contains('alturaBase: sequencia == null ? 192 : 230'));
     expect(padrao, contains('alturaBase: 126'));
     expect(padrao, contains('alturaMinima: 44'));
-    expect(licoes, contains('alturaBase: 318'));
+    expect(licoes, contains('alturaBase: 238')); // regra 681, cartao compacto escondido
     expect(licoes, contains('alturaBase: 138'));
     expect(padrao, isNot(contains('alturaBase: sequencia == null ? 210 : 254')));
     expect(licoes, isNot(contains('alturaBase: 288')));
-    // Respiro entre a linha de concluidas e o carrossel.
-    expect(
-        licoes,
-        contains(
-            'const SizedBox(height: respiroBlocoPraticarEstudos),\n                  _CartaoDesafioDiarioLicoes'));
+    // Regra 681: cartao vivo por dentro, fora da interface,
+    // sem chamada na tela de Licoes.
+    expect(licoes, contains('class _CartaoDesafioDiarioLicoes'));
+    expect(licoes, contains('regra 681 desafios escondidos'));
   });
 }

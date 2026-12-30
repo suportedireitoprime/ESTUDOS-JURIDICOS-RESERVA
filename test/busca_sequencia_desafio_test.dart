@@ -83,13 +83,15 @@ void main() {
     expect(licoes, contains('capitulo.ilike'));
     expect(licoes, contains('artigo_numero.eq'));
     expect(licoes, contains('_buscando'));
-    expect(licoes, contains('calcularSequenciaDesafioEstudos'));
+    // Regra 681: desafio fora da interface das tres telas, a
+    // funcao de sequencia continua viva por dentro do padrao.
+    expect(licoes, isNot(contains('calcularSequenciaDesafioEstudos')));
     for (final arquivo in [
       'lib/flashcards_prime_pagina.dart',
       'lib/questoes_prime_pagina_tela.dart',
     ]) {
       final fonte = File(arquivo).readAsStringSync();
-      expect(fonte, contains('sequencia: calcularSequenciaDesafioEstudos'),
+      expect(fonte, isNot(contains('sequencia: calcularSequenciaDesafioEstudos')),
           reason: arquivo);
     }
     final design = File('lib/design_vacatio.dart').readAsStringSync();

@@ -51,11 +51,13 @@ void main() {
     // 2026-12-20, usam o TituloSecaoVacatio unico, BebasNeue
     // 22 em caixa alta com o risquinho vermelho do lado
     // esquerdo. Nenhum titulo de secao volta a Text solto.
-    expect(find.byType(TituloSecaoVacatio), findsNWidgets(4));
+    // Regra 680: Resumos em destaque e a quinta secao.
+    expect(find.byType(TituloSecaoVacatio), findsNWidgets(5));
     for (final titulo in [
       'PRATIQUE E FIXE',
       'APRENDA EM ÁUDIO',
       'LIÇÕES DO DIA',
+      'RESUMOS EM DESTAQUE',
       'AUDIOBOOKS',
     ]) {
       final texto = tester.widget<Text>(find.text(titulo));

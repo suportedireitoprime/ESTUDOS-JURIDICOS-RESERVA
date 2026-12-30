@@ -26,7 +26,6 @@ import 'metricas_supabase.dart';
 import 'questoes_flashcards_prime.dart';
 import 'trilha_praticar.dart';
 import 'velocidade_percebida_estudos.dart' show EsqueletoListaEstudos;
-
 // Regra 598: arquivo gigante quebrado em partes da mesma biblioteca,
 // tela, atalhos, lista, player e dados separados, sem mudar
 // comportamento. Importar este arquivo, parte nao se importa direto.

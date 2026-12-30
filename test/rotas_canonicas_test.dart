@@ -79,7 +79,10 @@ void main() {
     // contagem real 4274. Daqui o teto volta a so cair.
     expect(vacatio, lessThanOrEqualTo(4274));
     // Regra 598: gigantes quebrados em partes da mesma biblioteca,
-    // teto do principal e de cada parte so cai.
+    // teto do principal e de cada parte so cai. Base nova das
+    // partes de Questoes e Flashcards na regra 682, fluidez com
+    // esqueleto, busca em paralelo e registro em segundo plano,
+    // contagem real medida na correcao do erro 2 da build 186.
     final gigantes = <String, int>{
       'lib/mapas_mentais_prime.dart': 50,
       'lib/mapas_mentais_prime_dados.dart': 1376, // regra 664, contagem real
@@ -97,14 +100,14 @@ void main() {
       'lib/pilulas_tela.dart': 2093,
       'lib/pilulas_atalho.dart': 248,
       'lib/questoes_flashcards_prime.dart': 36,
-      'lib/questoes_flashcards_prime_dados.dart': 730,
-      'lib/questoes_flashcards_prime_gateway.dart': 1183,
+      'lib/questoes_flashcards_prime_dados.dart': 768, // regra 682, contagem real
+      'lib/questoes_flashcards_prime_gateway.dart': 1337, // regra 682, contagem real
       'lib/questoes_flashcards_prime_componentes.dart': 440,
-      'lib/questoes_flashcards_prime_tela_questoes.dart': 2285,
-      'lib/questoes_flashcards_prime_tela_flashcards.dart': 1019,
+      'lib/questoes_flashcards_prime_tela_questoes.dart': 2394, // regra 682, contagem real
+      'lib/questoes_flashcards_prime_tela_flashcards.dart': 1054, // regra 682, contagem real
       'lib/questoes_prime_pagina.dart': 35,
       'lib/questoes_prime_pagina_apoio.dart': 267,
-      'lib/questoes_prime_pagina_tela.dart': 3265,
+      'lib/questoes_prime_pagina_tela.dart': 3409, // regra 682, contagem real
       'lib/questoes_prime_pagina_atalhos.dart': 37,
       'lib/questoes_prime_pagina_filtro.dart': 1784,
       'lib/resumos.dart': 74,

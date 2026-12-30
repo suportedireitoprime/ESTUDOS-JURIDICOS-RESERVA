@@ -273,6 +273,10 @@ void main() {
     // Contagem 3-2-1-Ja antes da sessao: toque pula para a questao.
     expect(find.byKey(const Key('contagem-inicio-praticar')), findsOneWidget);
     await tester.tap(find.byKey(const Key('contagem-inicio-praticar')));
+    // Regra 682: busca roda durante a contagem e a sessao monta
+    // com esqueleto, a pergunta entra no quadro seguinte.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.pump();
     expect(gateway.ultimoFiltro?.segmentos, ['oab']);
     expect(gateway.ultimoFiltro?.disciplinas, ['Direito Penal']);
@@ -403,6 +407,10 @@ void main() {
     // Contagem 3-2-1-Ja antes da sessao: toque pula para a questao.
     expect(find.byKey(const Key('contagem-inicio-praticar')), findsOneWidget);
     await tester.tap(find.byKey(const Key('contagem-inicio-praticar')));
+    // Regra 682: busca roda durante a contagem e a sessao monta
+    // com esqueleto, a pergunta entra no quadro seguinte.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.pump();
     // A materia fixada continua indo na consulta, so nao vira passo.
     expect(gateway.ultimoFiltro?.segmentos, ['oab']);
@@ -723,6 +731,10 @@ void main() {
     // timer pendente no fim do teste.
     expect(find.byKey(const Key('contagem-inicio-praticar')), findsOneWidget);
     await tester.tap(find.byKey(const Key('contagem-inicio-praticar')));
+    // Regra 682: busca roda durante a contagem e a sessao monta
+    // com esqueleto, a pergunta entra no quadro seguinte.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.pump();
     expect(gateway.ultimoFiltro?.segmentos, ['conceituais']);
     expect(gateway.ultimoFiltro?.disciplinas, ['Direito Penal']);

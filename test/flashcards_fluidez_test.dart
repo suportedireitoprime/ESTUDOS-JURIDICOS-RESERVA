@@ -90,11 +90,16 @@ void main() {
         ),
       ),
     );
-    await tester.pump();
+    // Entrada flutuante termina antes do toque, igual aos
+    // testes de virada: tocar durante a entrada nao vira.
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Pergunta um'), findsOneWidget);
     await tester.tap(find.byKey(const Key('flashcard-cartao')));
-    await tester.pump(const Duration(milliseconds: 550));
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pump(const Duration(milliseconds: 700));
     expect(find.text('Resposta um'), findsOneWidget);
     await tester.tap(find.byKey(const Key('flashcard-compreendido')));
+    await tester.pump();
     // Saida de 260 ms e entrada do proximo, com o registro ainda
     // pendurado na rede: o card dois ja tem que estar na tela.
     await tester.pump(const Duration(milliseconds: 300));

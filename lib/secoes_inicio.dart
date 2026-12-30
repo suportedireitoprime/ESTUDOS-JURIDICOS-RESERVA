@@ -12,6 +12,7 @@ import 'biblioteca_modelo.dart' show LivroBiblioteca;
 import 'design_vacatio.dart'
     show
         TituloSecaoVacatio,
+        corFundoBrancoEstudos,
         shadeVacatio,
         sombrasContornoTituloCardEstudos,
         voltarEstudos;
@@ -225,9 +226,13 @@ class SecoesInicioVacatio extends StatelessWidget {
       ];
       Widget cardResumosPrincipal({
         required String chave,
+        required IconData icone,
         required VoidCallback onTap,
-      }) =>
-          Material(
+      }) {
+        // Gradiente no padrao dos cards do Inicio, regra 634:
+        // cor clara nunca fica crua atras do titulo branco.
+        const cor = Color(0xFF2563EB);
+        return Material(
             color: Colors.transparent,
             child: InkWell(
               key: Key(chave),
@@ -239,9 +244,9 @@ class SecoesInicioVacatio extends StatelessWidget {
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [
-                      shadeVacatio(const Color(0xFF2563EB), .22),
-                      const Color(0xFF2563EB),
-                      shadeVacatio(const Color(0xFF2563EB), -.22),
+                      corFundoBrancoEstudos(shadeVacatio(cor, .22)),
+                      corFundoBrancoEstudos(cor),
+                      shadeVacatio(corFundoBrancoEstudos(cor), -.22),
                     ],
                     stops: const [0, .55, 1],
                   ),
@@ -259,8 +264,8 @@ class SecoesInicioVacatio extends StatelessWidget {
                           color: Colors.white.withValues(alpha: .18),
                         ),
                         alignment: Alignment.center,
-                        child: const Icon(Icons.menu_book_outlined,
-                            color: Colors.white, size: 24),
+                        child:
+                            Icon(icone, color: Colors.white, size: 26),
                       ),
                       const SizedBox(width: 12),
                       const Expanded(
@@ -299,6 +304,8 @@ class SecoesInicioVacatio extends StatelessWidget {
               ),
             ),
           );
+      }
+
       Widget atalhoMetodoResumo(
           (String, String, String, IconData, Color) item) {
         final (metodo, chave, rotulo, icone, cor) = item;
@@ -353,7 +360,7 @@ class SecoesInicioVacatio extends StatelessWidget {
                                     color: Color(0xFFFAFAFA),
                                     fontSize: 11.5,
                                     height: 1.1,
-                                    fontWeight: FontWeight.w600)),
+                                    fontWeight: FontWeight.w400)),
                           ],
                         ),
                       ),
@@ -436,11 +443,14 @@ class SecoesInicioVacatio extends StatelessWidget {
                               style: TextStyle(
                                   color: Color(0xE6FFFFFF), fontSize: 13)),
                           const SizedBox(height: 16),
+                          // 7 dias em 320 com fonte ampliada: cada
+                          // dia ocupa 1/7 da largura e o rotulo
+                          // encolhe ate caber, sem estourar a linha.
                           Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               for (var d = 1; d <= 7; d++)
-                                Column(children: [
+                                Expanded(
+                                    child: Column(children: [
                                   Container(
                                     width: 36,
                                     height: 36,
@@ -462,12 +472,16 @@ class SecoesInicioVacatio extends StatelessWidget {
                                             : Colors.white),
                                   ),
                                   const SizedBox(height: 4),
-                                  Text(dias[d - 1],
-                                      style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.w600)),
-                                ]),
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(dias[d - 1],
+                                        maxLines: 1,
+                                        style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w600)),
+                                  ),
+                                ])),
                             ],
                           ),
                           const SizedBox(height: 16),
@@ -503,6 +517,7 @@ class SecoesInicioVacatio extends StatelessWidget {
             child: Column(children: [
               cardResumosPrincipal(
                 chave: 'inicio-resumos',
+                icone: Icons.menu_book_outlined,
                 onTap: () => abrirResumos(),
               ),
               const SizedBox(height: 12),

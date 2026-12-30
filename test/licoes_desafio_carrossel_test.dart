@@ -73,23 +73,16 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.drag(find.byType(ListView).first, const Offset(0, -650));
     await tester.pump(const Duration(milliseconds: 300));
+    // Regra 681: sem data do desafio, sem Ver todos e sem
+    // pontos na tela, carrosseis diretos logo depois da busca.
     expect(find.byKey(const Key('licoes-desafio-data-dia')), findsNothing);
-    expect(find.text('23'), findsWidgets);
+    expect(find.byKey(const Key('licoes-desafio-ver-todos')), findsNothing);
+    expect(find.text('Desafio diário'), findsNothing);
     expect(find.text('Pendente'), findsNothing);
     expect(find.byKey(const Key('licoes-carrossel-categorias')),
         findsOneWidget);
     expect(find.byKey(const Key('licoes-deck-codigos')), findsOneWidget);
-    await Scrollable.ensureVisible(
-        tester.element(find.byKey(const Key('licoes-desafio-ver-todos'))),
-        alignment: 0.5);
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(
-        find.byKey(const Key('licoes-desafio-ver-todos')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 900));
-    expect(find.byKey(const Key('tela-desafios-licoes')), findsOneWidget);
-    expect(find.text('140 pontos'), findsOneWidget);
-    expect(find.textContaining('1 desafios feitos'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   test('fonte regra 554 sem negrito forte', () {
