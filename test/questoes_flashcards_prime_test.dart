@@ -495,7 +495,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
     expect(find.byKey(const Key('flashcards-progresso-administrativo')),
         findsOneWidget);
-    expect(find.text('0 de 2.452 revisados'), findsOneWidget);
+    expect(find.text('0 de 31.144 revisados'), findsOneWidget);
   });
 
   testWidgets('area fecha e Trilhas mostra assuntos em ordem', (tester) async {
