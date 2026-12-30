@@ -10,7 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'main.dart' show buscarTabela, supabaseAnonKey;
+import 'main.dart' show supabaseAnonKey;
 
 const _semanas = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
 const _meses = [
@@ -411,6 +411,44 @@ const fontesNoticiasFeed = ['migalhas', 'gran_concursos', 'gran_oab'];
 /// sem ela em vez de quebrar.
 class FeedSemChavePublica implements Exception {
   const FeedSemChavePublica();
+}
+
+/// Noticia do Inicio: so a manchete mais recente, consulta leve
+/// sem conteudo_md. Antes o Inicio baixava as 60 noticias com o
+/// conteudo integral para mostrar um titulo de uma linha.
+Future<NoticiaFeed?> carregarNoticiaMaisRecenteFeed() async {
+  if (supabaseAnonKey.isEmpty) throw const FeedSemChavePublica();
+  const leve =
+      'id, titulo, resumo, imagem_url, categoria, link, data_publicacao, fonte';
+  const leveSemFonte =
+      'id, titulo, resumo, imagem_url, categoria, link, data_publicacao';
+  List<Map<String, dynamic>> rows;
+  try {
+    rows = await buscarTabela('noticias_juridicas',
+        select: leve,
+        ordem: 'data_publicacao',
+        descendente: true,
+        limite: 10);
+  } catch (_) {
+    rows = await buscarTabela('noticias_juridicas',
+        select: leveSemFonte,
+        ordem: 'data_publicacao',
+        descendente: true,
+        limite: 10);
+  }
+  final lista = filtrarNoticiasFeed(
+      rows.map(NoticiaFeed.deLinha).where((n) => n.titulo.isNotEmpty).toList(),
+      '',
+      alternarTodas: false);
+  if (lista.isEmpty) return null;
+  final hoje = DateTime.now();
+  return lista.firstWhere(
+    (n) =>
+        n.dataPublicacao.year == hoje.year &&
+        n.dataPublicacao.month == hoje.month &&
+        n.dataPublicacao.day == hoje.day,
+    orElse: () => lista.first,
+  );
 }
 
 Future<List<NoticiaFeed>> carregarNoticiasFeed() async {

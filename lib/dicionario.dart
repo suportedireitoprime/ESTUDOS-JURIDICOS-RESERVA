@@ -446,8 +446,19 @@ class _TelaDicionarioState extends State<TelaDicionario> {
     }
     // Banco e atualizacao em segundo plano, bem depois da entrada:
     // nunca compete com a transicao nem com a primeira lista.
-    unawaited(Future<void>.delayed(const Duration(milliseconds: 1200),
-        () => _atualizarDoBanco(base)));
+    // Com prazo: delta fresco de menos de 24 horas nao baixa
+    // os ate 10 mil termos de novo a cada abertura.
+    var fresco = false;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final em = prefs.getInt('${_kCacheDelta}_em') ?? 0;
+      fresco = DateTime.now().millisecondsSinceEpoch - em <
+          const Duration(hours: 24).inMilliseconds;
+    } catch (_) {}
+    if (!fresco) {
+      unawaited(Future<void>.delayed(const Duration(milliseconds: 1200),
+          () => _atualizarDoBanco(base)));
+    }
   }
 
   Future<void> _atualizarDoBanco(List<TermoDicionario> base) async {
@@ -496,6 +507,8 @@ class _TelaDicionarioState extends State<TelaDicionario> {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(
           _kCacheDelta, await compute(_codificarTermos, delta));
+      await prefs.setInt(
+          '${_kCacheDelta}_em', DateTime.now().millisecondsSinceEpoch);
       if (mounted) {
         setState(() {
           _definirTermos(mesclados);

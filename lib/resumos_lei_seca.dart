@@ -29,6 +29,7 @@ import 'resumos_feynman_cp.dart';
 import 'resumos_fluxograma_cp.dart';
 import 'resumos_lei_seca_catalogo.dart';
 import 'resumos_sq3r_comparativas_cp.dart';
+import 'velocidade_percebida_estudos.dart' show EsqueletoListaEstudos;
 import 'tema_estudos.dart'
     show
         corBordaLista,
@@ -1261,6 +1262,23 @@ class _TelaArtigosResumoLeiSecaState extends State<TelaArtigosResumoLeiSeca> {
   bool _carregando = true;
   String? _erro;
   String _busca = '';
+  int _limiteArtigos = 60;
+  // Indice de busca e contagem memoizados por lista: a tecla
+  // remontava o texto de cada artigo da lei inteira.
+  List<ResumoLeiSecaMetodo>? _indiceFonte;
+  List<String> _indiceBusca = const [];
+  int _aplicaveisMemo = 0;
+
+  void _garantirIndice() {
+    if (identical(_indiceFonte, _artigos)) return;
+    _indiceFonte = _artigos;
+    _indiceBusca = [
+      for (final artigo in _artigos)
+        '${artigo.rotulo} ${artigo.numeroCanonico} ${artigo.titulo}'
+            .toLowerCase(),
+    ];
+    _aplicaveisMemo = _artigos.where((a) => a.aplicavel).length;
+  }
   TextEditingController? _buscaControllerCache;
   TextEditingController get _buscaController =>
       _buscaControllerCache ??= TextEditingController();
@@ -1326,16 +1344,13 @@ class _TelaArtigosResumoLeiSecaState extends State<TelaArtigosResumoLeiSeca> {
 
   @override
   Widget build(BuildContext context) {
+    _garantirIndice();
     final termo = _busca.trim().toLowerCase();
     final visiveis = [
-      for (final artigo in _artigos)
-        if (termo.isEmpty ||
-            '${artigo.rotulo} ${artigo.numeroCanonico} ${artigo.titulo}'
-                .toLowerCase()
-                .contains(termo))
-          artigo,
+      for (var i = 0; i < _artigos.length; i++)
+        if (termo.isEmpty || _indiceBusca[i].contains(termo)) _artigos[i],
     ];
-    final aplicaveis = _artigos.where((a) => a.aplicavel).length;
+    final aplicaveis = _aplicaveisMemo;
     return Scaffold(
       backgroundColor: corFundo,
       appBar: AppBar(
@@ -1372,7 +1387,10 @@ class _TelaArtigosResumoLeiSecaState extends State<TelaArtigosResumoLeiSeca> {
                   TextField(
                     key: const Key('resumos-lei-seca-busca-artigo'),
                     controller: _buscaController,
-                    onChanged: (valor) => setState(() => _busca = valor),
+                    onChanged: (valor) => setState(() {
+                      _busca = valor;
+                      _limiteArtigos = 60;
+                    }),
                     style: const TextStyle(color: corTexto, fontSize: 14),
                     decoration: InputDecoration(
                       hintText: 'Buscar artigo, por exemplo 121 ou furto',
@@ -1398,16 +1416,7 @@ class _TelaArtigosResumoLeiSecaState extends State<TelaArtigosResumoLeiSeca> {
                   ),
                   const SizedBox(height: 14),
                   if (_carregando)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 48),
-                      child: Column(children: [
-                        CircularProgressIndicator(),
-                        SizedBox(height: 14),
-                        Text('Carregando os artigos publicados...',
-                            style:
-                                TextStyle(color: corMutedTexto, fontSize: 13)),
-                      ]),
-                    )
+                    const EsqueletoListaEstudos(linhas: 5)
                   else if (_erro != null)
                     _estadoLeiSeca(
                       _erro!,
@@ -1425,8 +1434,10 @@ class _TelaArtigosResumoLeiSecaState extends State<TelaArtigosResumoLeiSeca> {
                       'Nenhum artigo com esse nome ou número aqui.',
                       chave: 'resumos-lei-seca-busca-vazia',
                     )
-                  else
-                    for (final artigo in visiveis) ...[
+                  else ...[
+                    // Aos poucos: lei grande nao monta mais de
+                    // 2.000 cards de uma vez na abertura.
+                    for (final artigo in visiveis.take(_limiteArtigos)) ...[
                       Material(
                         color: corSuperficieLista,
                         borderRadius: BorderRadius.circular(16),
@@ -1485,6 +1496,16 @@ class _TelaArtigosResumoLeiSecaState extends State<TelaArtigosResumoLeiSeca> {
                       ),
                       const SizedBox(height: 10),
                     ],
+                    if (visiveis.length > _limiteArtigos)
+                      OutlinedButton(
+                        key: const Key('resumos-lei-seca-mostrar-mais'),
+                        onPressed: () =>
+                            setState(() => _limiteArtigos += 100),
+                        child: Text(
+                          'Mostrar mais artigos (${visiveis.length - _limiteArtigos} restantes)',
+                        ),
+                      ),
+                  ],
                 ],
               ),
             ),

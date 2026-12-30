@@ -606,8 +606,9 @@ Future<List<ResumoJuridico>> carregarSubtemasResumos(
   final data = await paginarPostgrest(
     (inicio, fim) => Supabase.instance.client
         .from('resumos_juridicos')
-        .select(
-            'id, area, tema, subtema, ordem_subtema, markdown, exemplos, termos')
+        // Lista leve: titulo e ordem. O texto completo vem
+        // so do topico aberto, pelo R2 ou carregarResumoCompleto.
+        .select('id, area, tema, subtema, ordem_subtema')
         .eq('area', area)
         .eq('tema', tema)
         .order('ordem_subtema', ascending: true, nullsFirst: false)

@@ -82,7 +82,29 @@ TipoLinhaArtigoVacatio _classificar(String linha) {
   return TipoLinhaArtigoVacatio.texto;
 }
 
+// Ultimo artigo parseado guardado: a folha, a busca interna e o
+// karaoke da narracao chamam as linhas a cada build e a cada tick
+// do player, e o parse com regex rodava inteiro de novo.
+String? _linhasMemoTexto;
+bool _linhasMemoRedacao = false;
+List<LinhaArtigoVacatio>? _linhasMemo;
+
 List<LinhaArtigoVacatio> linhasArtigoVacatio(String texto,
+    {bool mostrarRedacao = false}) {
+  final memo = _linhasMemo;
+  if (memo != null &&
+      _linhasMemoRedacao == mostrarRedacao &&
+      (identical(_linhasMemoTexto, texto) || _linhasMemoTexto == texto)) {
+    return memo;
+  }
+  final linhas = _linhasArtigoSemMemo(texto, mostrarRedacao: mostrarRedacao);
+  _linhasMemoTexto = texto;
+  _linhasMemoRedacao = mostrarRedacao;
+  _linhasMemo = linhas;
+  return linhas;
+}
+
+List<LinhaArtigoVacatio> _linhasArtigoSemMemo(String texto,
     {bool mostrarRedacao = false}) {
   if (texto.trim().isEmpty) return const [];
   final bruto = _quebrarInline(texto.replaceAll('\r', ''));
@@ -1147,8 +1169,16 @@ int linhaNarradaArtigoVacatio(
   double alvo;
   if (timings.isNotEmpty) {
     var palavra = timings.length - 1;
-    for (var i = 0; i < timings.length; i++) {
-      if (posicaoSegundos < timings[i].fim) { palavra = i; break; }
+    var baixo = 0;
+    var alto = timings.length - 1;
+    while (baixo <= alto) {
+      final meio = (baixo + alto) ~/ 2;
+      if (posicaoSegundos < timings[meio].fim) {
+        palavra = meio;
+        alto = meio - 1;
+      } else {
+        baixo = meio + 1;
+      }
     }
     alvo = (palavra + .5) / timings.length;
   } else {

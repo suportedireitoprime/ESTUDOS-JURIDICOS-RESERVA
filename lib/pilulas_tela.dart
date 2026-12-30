@@ -32,7 +32,7 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
   // disco. Preenchido na abertura, na previa das pilulas
   // prontas e no pre-carregamento em segundo plano.
   static final _cacheArtigosLei = <String, List<ArtigoPilulas>>{};
-  static bool _preCarregandoArtigos = false;
+  static final _cacheArtigosLeiEm = <String, DateTime>{};
 
   final _rolagem = ScrollController();
   final _buscaCtrl = TextEditingController();
@@ -88,10 +88,10 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     _ouvindoPlayerCache = true;
     _carregarPessoais();
     unawaited(_carregarProgressoEstrutura());
-    // Regra 642: aquece os artigos das leis com pilulas em
-    // segundo plano, um por vez, para entrar na lei ja com a
-    // lista pronta. Nao bloqueia a tela nem o toque.
-    unawaited(_preCarregarArtigosPilulas());
+    // Regra 673: sem pre-carregar artigos de todas as leis.
+    // Baixar texto integral de 168 leis em segundo plano
+    // saturava rede e processador e travava o toque de
+    // abrir a lei. So a lei aberta carrega, e leve.
     // Regra 663: catalogo completo das pilulas contadas no banco,
     // leis, texto na tabela pilulas_catalogo e audio no R2,
     // aquecido em segundo plano. A previa local dos artigos
@@ -173,6 +173,7 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     final area = lei == null ? null : areaDaLeiPilulas(lei.id);
     if (lei == null || area == null) return;
     if (pilulaDisponivelArtigoDaLei(lei.id, partes[1]) == null) return;
+    _aquecerDetalhePilulaAtual();
     final duracao = _player.duracao?.inMilliseconds ?? 0;
     if (duracao <= 0) return;
     final percentual = ((_player.posicao.inMilliseconds / duracao) * 100)
@@ -180,8 +181,15 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
         .clamp(0, 100);
     final anterior = _progressoEstrutura[faixa.id];
     final concluida = (anterior?.concluida ?? false) || percentual >= 95;
-    if (anterior?.percentual != percentual ||
-        anterior?.concluida != concluida) {
+    // Regra 673: player avisa muitas vezes por segundo e
+    // cada aviso reconstruia metas, titulos e 60 linhas.
+    // Tela redesenha a cada 5 por cento ou na conclusao,
+    // miniplayer segue suave por conta propria.
+    final mudouNaTela =
+        anterior == null ||
+        (percentual - anterior.percentual).abs() >= 5 ||
+        anterior.concluida != concluida;
+    if (mudouNaTela) {
       if (mounted) {
         setState(
           () => _progressoEstrutura = {
@@ -197,6 +205,62 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
       }
     }
     _salvarPosicaoPilula();
+  }
+
+  /// Catalogo leve nao traz resumo nem Cornell: o detalhe do
+  /// artigo que esta tocando desce sozinho e entra na folha
+  /// aberta, e o proximo da fila aquece junto, so o provavel.
+  final _detalhePilulaPedido = <String>{};
+
+  void _aquecerDetalhePilulaAtual() {
+    final faixa = _player.faixaAtual;
+    if (faixa == null || faixa.cornell.isNotEmpty) return;
+    final partes = faixa.id.split(':');
+    if (partes.length != 2) return;
+    final lei = _leiPorId(partes[0]);
+    final area = lei == null ? null : areaDaLeiPilulas(lei.id);
+    if (lei == null || area == null) return;
+    final fila = pilulasDaLei(lei.id);
+    final indice = fila.indexWhere((p) => p.idArtigo == partes[1]);
+    if (indice < 0) return;
+    for (final pilula in [
+      fila[indice],
+      if (indice + 1 < fila.length) fila[indice + 1],
+    ]) {
+      if (pilula.cornell.isNotEmpty || pilula.resumo.isNotEmpty) continue;
+      final chave = '${lei.id}:${pilula.idArtigo}';
+      if (!_detalhePilulaPedido.add(chave)) continue;
+      unawaited(
+        buscarDetalhePilula(
+          areaId: area.id,
+          leiId: lei.id,
+          artigoId: pilula.idArtigo,
+          numero: pilula.numero,
+        ).then((detalhe) {
+          _detalhePilulaPedido.remove(chave);
+          if (detalhe == null) return;
+          final atual = _player.fila
+              .where((f) => f.id == chave)
+              .firstOrNull;
+          if (atual == null || atual.cornell.isNotEmpty) return;
+          _player.atualizarFaixa(
+            FaixaPlayerGlobal(
+              id: atual.id,
+              titulo: atual.titulo,
+              subtitulo: atual.subtitulo,
+              url: atual.url,
+              cor: atual.cor,
+              icone: atual.icone,
+              rotuloArtigo: atual.rotuloArtigo,
+              mostrarFila: atual.mostrarFila,
+              minimalista: atual.minimalista,
+              cornell: detalhe.cornell,
+              resumo: detalhe.resumo,
+            ),
+          );
+        }),
+      );
+    }
   }
 
   void _salvarPosicaoPilula({bool forcado = false}) {
@@ -344,6 +408,7 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
         for (final p in fila) _faixaDe(lei, area, p),
       ], indice: indice < 0 ? 0 : indice),
     );
+    _aquecerDetalhePilulaAtual();
     if (!mounted) return;
     await abrirFolhaPlayerGlobal(
       context,
@@ -434,31 +499,26 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     ];
   }
 
-  Future<void> _preCarregarArtigosPilulas() async {
-    if (_preCarregandoArtigos) return;
-    _preCarregandoArtigos = true;
-    try {
-      // Respiro para a primeira tela pintar antes da rede.
-      await Future<void>.delayed(const Duration(milliseconds: 600));
-      for (final leiId in leiAreaPilulas.keys) {
-        if (_cacheArtigosLei.containsKey(leiId)) continue;
-        final artigos = await _carregarArtigos(leiId);
-        if (artigos.isNotEmpty) _cacheArtigosLei[leiId] = artigos;
-      }
-    } finally {
-      _preCarregandoArtigos = false;
-    }
-  }
-
   Future<void> _abrirLei(LeiPilulas lei) async {
     _buscaFoco.unfocus();
     _buscaFocoSemPainel.unfocus();
-    // Lei fora do mapa reserva: confere a ligacao no banco
-    // antes de qualquer Pilulas em breve, porque o catalogo
-    // ja tem pilula de lei que a reserva nao conhecia.
+    // Lei fora do mapa reserva: a tela abre no toque com a
+    // previa e a ligacao confere em segundo plano, sem segurar
+    // a abertura na rede. Chegou a area, a lista troca sozinha.
     if (areaDaLeiPilulas(lei.id) == null) {
-      await atualizarLigacaoLeiAreaPilulas();
-      if (!mounted) return;
+      unawaited(
+        atualizarLigacaoLeiAreaPilulas().then((_) {
+          if (!mounted || _lei?.id != lei.id) return;
+          final areaNova = areaDaLeiPilulas(lei.id);
+          if (areaNova == null) return;
+          setState(() {
+            _tituloId = areaNova.titulos.firstOrNull?.id ?? '';
+            if (_artigos.isEmpty) _artigos = _previaArtigosLei(lei);
+            _carregandoArtigos = _artigos.isEmpty;
+          });
+          unawaited(_carregarArtigosLeiAberta(lei, areaNova));
+        }),
+      );
     }
     final area = areaDaLeiPilulas(lei.id);
     // Regra 654: garante o catalogo completo desta lei, sem
@@ -487,13 +547,43 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
       _artigos = previa;
       _carregandoArtigos = area != null && previa.isEmpty;
     });
-    if (area == null || emMemoria != null) return;
+    if (area == null) return;
+    if (emMemoria != null) {
+      // Reabertura instantanea da memoria, revalidando em
+      // segundo plano depois do prazo, sem apagar a lista.
+      final em = _cacheArtigosLeiEm[lei.id];
+      if (em == null ||
+          DateTime.now().difference(em) >= validadeCatalogoPilulasArea) {
+        unawaited(_carregarArtigosLeiAberta(lei, area, silencioso: true));
+      }
+      return;
+    }
+    await _carregarArtigosLeiAberta(lei, area);
+  }
+
+  Future<void> _carregarArtigosLeiAberta(
+    LeiPilulas lei,
+    AreaPilulas area, {
+    bool silencioso = false,
+  }) async {
+    if (!catalogoPilulasCarregado(area.id)) {
+      unawaited(carregarCatalogoPilulasArea(area.id));
+    }
     final artigos = await _carregarArtigos(lei.id);
-    if (artigos.isNotEmpty) _cacheArtigosLei[lei.id] = artigos;
+    if (artigos.isNotEmpty) {
+      _cacheArtigosLei.remove(lei.id);
+      _cacheArtigosLei[lei.id] = artigos;
+      _cacheArtigosLeiEm[lei.id] = DateTime.now();
+      while (_cacheArtigosLei.length > 3) {
+        final antiga = _cacheArtigosLei.keys.first;
+        _cacheArtigosLei.remove(antiga);
+        _cacheArtigosLeiEm.remove(antiga);
+      }
+    }
     if (!mounted || _lei?.id != lei.id) return;
     setState(() {
       if (artigos.isNotEmpty) _artigos = artigos;
-      _carregandoArtigos = false;
+      if (!silencioso) _carregandoArtigos = false;
     });
   }
 
@@ -507,13 +597,13 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
   /// encerrado sem artigo inventado.
   Future<List<ArtigoPilulas>> _carregarArtigos(String leiId) async {
     try {
-      final linhas = await buscarArtigosLeiRemota(slug: leiId);
+      final linhas = await buscarNumerosArtigosLeiRemota(slug: leiId);
       final porNumero = <String, ArtigoPilulas>{};
       var capitulo = '';
       for (final linha in linhas) {
         final numeroBruto = '${linha['numero'] ?? ''}'.trim();
-        final texto = '${linha['texto'] ?? ''}'.trim();
-        if (numeroBruto.isEmpty || texto.isEmpty) continue;
+        final texto = '${linha['epigrafe'] ?? linha['texto'] ?? ''}'.trim();
+        if (numeroBruto.isEmpty) continue;
         final capituloLinha = '${linha['capitulo'] ?? ''}'.trim();
         if (capituloLinha.isNotEmpty) capitulo = capituloLinha;
         final casamento = RegExp(r'^(\d+)(.*)$').firstMatch(numeroBruto);
@@ -525,7 +615,7 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
           numeroBruto: numeroBruto,
           numero: int.parse(casamento.group(1)!),
           sufixo: casamento.group(2)!.trim(),
-          texto: texto,
+          texto: '',
           capitulo: capitulo,
         );
         final existente = porNumero[numeroBruto];

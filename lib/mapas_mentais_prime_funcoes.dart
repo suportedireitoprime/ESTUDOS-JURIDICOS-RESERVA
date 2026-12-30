@@ -232,16 +232,19 @@ Future<List<VisualMapaPrime>> carregarProntosRemotosMapaPrime() {
   }
   return _prontosRemotosMapaEmCache ??= () async {
     try {
-      // Sem limite: paginacao ate acabar em buscarMapasConteudo,
-      // nada de teto silencioso de 20.000 escondendo mapa.
-      final linhas = await buscarMapasConteudo();
-      final prontos = visuaisDeLinhasMapaConteudo(linhas);
+      // Indice leve paginado, sem conteudo: abrir Mapas nao
+      // baixa mais o texto dos mais de 11 mil visuais nem
+      // aprofunda milhares de mapas na entrada. O conteudo
+      // vem so do item aberto.
+      final prontos = indiceDeLinhasMapaConteudo(
+        await _indiceLeveMapasConteudo(),
+      );
       if (prontos.isEmpty) {
         _prontosRemotosMapaEmCache = null;
       } else {
         _carimboProntosRemotosMapa = DateTime.now();
       }
-      return await aprofundarVisuaisMapaPrimeEmLotes(prontos);
+      return prontos;
     } catch (_) {
       // Falha nao fica presa no cache: a proxima abertura
       // tenta de novo.
@@ -249,6 +252,78 @@ Future<List<VisualMapaPrime>> carregarProntosRemotosMapaPrime() {
       rethrow;
     }
   }();
+}
+
+/// Linhas leves de mapas_conteudo, tentando os desenhos
+/// conhecidos da tabela do mais completo ao minimo. Falha de
+/// coluna cai para o desenho seguinte; sem nenhum, vazio e a
+/// tela mostra Gerar, nunca pronto fingido.
+Future<List<Map<String, dynamic>>> _indiceLeveMapasConteudo() async {
+  final db = _dbMapas;
+  if (db == null) return const [];
+  const desenhos = [
+    'id,tipo,categoria,item_key,item_label,titulo,fonte,views',
+    'id,tipo,item_key,titulo',
+    'id,formato,item_key,titulo',
+    'id,tipo,chave,titulo',
+    'id,tipo,lei_slug,artigo_numero,titulo',
+    'id,formato,lei_slug,artigo_numero,titulo',
+  ];
+  for (final colunas in desenhos) {
+    try {
+      final todas = <Map<String, dynamic>>[];
+      while (true) {
+        final linhas = await db
+            .from('mapas_conteudo')
+            .select(colunas)
+            .range(todas.length, todas.length + 999)
+            .timeout(const Duration(seconds: 20));
+        final lote = linhas.cast<Map<String, dynamic>>();
+        if (lote.isEmpty) break;
+        todas.addAll(lote);
+        if (lote.length < 1000) break;
+      }
+      if (todas.isNotEmpty) return todas;
+    } catch (erro, stack) {
+      registrarErroEstudos(erro, stack, 'mapas_conteudo_indice');
+    }
+  }
+  return const [];
+}
+
+/// Conteudo so do item aberto: busca os formatos irmaos da
+/// mesma chave nas duas fontes e aprofunda so este item.
+/// Visual que ja tem conteudo volta direto, sem rede.
+Future<List<VisualMapaPrime>> carregarConteudoVisualMapaPrime(
+  VisualMapaPrime visual,
+) async {
+  if (visual.conteudo.isNotEmpty) return [visual];
+  var doItem = visuaisDeLinhasMapaConteudo(
+    await buscarMapasConteudo(itemKey: visual.itemKey, limite: 50),
+  );
+  if (doItem.isEmpty) {
+    final db = _dbMapas;
+    if (db != null) {
+      try {
+        final linhas = await db
+            .from('visuais_juridicos')
+            .select(
+              'id, tipo, categoria, item_key, item_label, titulo, conteudo, fonte, views, created_at',
+            )
+            .eq('item_key', visual.itemKey)
+            .order('created_at', ascending: false)
+            .timeout(const Duration(seconds: 12));
+        doItem = linhas
+            .cast<Map<String, dynamic>>()
+            .map(VisualMapaPrime.deJson)
+            .where((v) => v.conteudo.isNotEmpty)
+            .toList();
+      } catch (erro, stack) {
+        registrarErroEstudos(erro, stack, 'visuais_juridicos_mapas');
+      }
+    }
+  }
+  return aprofundarVisuaisMapaPrime(doItem);
 }
 
 /// Nome antigo mantido para quem ja chamava, agora a fonte e
@@ -266,7 +341,7 @@ int contarMapasMentaisDisponiveisMapaPrime(Iterable<VisualMapaPrime> visuais) =>
           (visual) =>
               visual.tipo == 'mapa_mental' &&
               visual.itemKey.isNotEmpty &&
-              visual.conteudo.isNotEmpty,
+              (visual.conteudo.isNotEmpty || visual.prontoSemConteudo),
         )
         .map((visual) => visual.itemKey)
         .toSet()

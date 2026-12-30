@@ -313,7 +313,10 @@ Future<List<LivroBiblioteca>> livrosDaColecaoRedeBiblioteca(ColecaoBiblioteca c,
       .map((r) => normalizarLivroBiblioteca(r, c))
       .where((l) => l.titulo.isNotEmpty)
       .toList();
-  BibliotecaCache.guardarColecao(c.id, livros);
+  // Colecao cortada por limite nunca sobrescreve o cache inteiro.
+  if (limite == null) {
+    BibliotecaCache.guardarColecao(c.id, livros, daRede: true);
+  }
   return livros;
 }
 
@@ -861,18 +864,45 @@ class BibliotecaCache {
   // livros e venceria a paginacao completa na busca.
   static String _kColecao(String id) => 'biblioteca_colecao_cache_v4_$id';
 
-  static void guardarColecao(String id, List<LivroBiblioteca> livros) {
+  // Prazo do cache: abertura instantanea sempre, revalidacao da
+  // colecao inteira so depois de 30 minutos. Antes toda abertura
+  // da Biblioteca baixava as colecoes de novo em segundo plano.
+  static const prazoRevalidacao = Duration(minutes: 30);
+  static final _colecaoEm = <String, DateTime>{};
+  static DateTime? _homeEm;
+
+  static bool colecaoFresca(String id) {
+    final em = _colecaoEm[id];
+    return em != null &&
+        DateTime.now().difference(em) < prazoRevalidacao;
+  }
+
+  static bool get homeFresca =>
+      _homeEm != null &&
+      DateTime.now().difference(_homeEm!) < prazoRevalidacao;
+
+  static void guardarColecao(String id, List<LivroBiblioteca> livros,
+      {bool daRede = false}) {
     if (livros.isEmpty) return;
     colecoes[id] = livros;
+    if (daRede) _colecaoEm[id] = DateTime.now();
     unawaited(() async {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(
           _kColecao(id), jsonEncode(livros.map((l) => l.toJson()).toList()));
+      if (daRede) {
+        await prefs.setInt(
+            '${_kColecao(id)}_em', DateTime.now().millisecondsSinceEpoch);
+      }
     }());
   }
 
   static Future<List<LivroBiblioteca>?> colecaoPersistida(String id) async {
     final prefs = await SharedPreferences.getInstance();
+    final em = prefs.getInt('${_kColecao(id)}_em');
+    if (em != null) {
+      _colecaoEm[id] = DateTime.fromMillisecondsSinceEpoch(em);
+    }
     final raw = prefs.getString(_kColecao(id));
     if (raw == null || raw.isEmpty) return null;
     try {
@@ -891,15 +921,20 @@ class BibliotecaCache {
 
   static void guardarHome(DadosBiblioteca dados) {
     home = dados;
+    _homeEm = DateTime.now();
     unawaited(() async {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_kHome, jsonEncode(dados.toJson()));
+      await prefs.setInt(
+          '${_kHome}_em', DateTime.now().millisecondsSinceEpoch);
     }());
   }
 
   static Future<DadosBiblioteca?> homePersistida() async {
     if (home != null) return home;
     final prefs = await SharedPreferences.getInstance();
+    final em = prefs.getInt('${_kHome}_em');
+    if (em != null) _homeEm = DateTime.fromMillisecondsSinceEpoch(em);
     final raw = prefs.getString(_kHome);
     if (raw == null || raw.isEmpty) return null;
     try {

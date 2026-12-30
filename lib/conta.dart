@@ -205,8 +205,14 @@ class _TelaContaState extends State<TelaConta> {
       });
     }
     try {
-      final perfil = await _service.perfil();
-      final assinatura = await _service.assinatura();
+      // Perfil e assinatura em paralelo: em fila somavam as
+      // idas a rede atras do carregando da Conta.
+      final resultados = await Future.wait<Object?>([
+        _service.perfil(),
+        _service.assinatura(),
+      ]);
+      final perfil = resultados[0] as Map<String, dynamic>?;
+      final assinatura = resultados[1] as AssinaturaInfo;
       if (!mounted) return;
       setState(() {
         _perfil = perfil;

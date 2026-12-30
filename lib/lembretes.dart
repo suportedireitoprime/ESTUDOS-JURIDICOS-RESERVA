@@ -452,14 +452,20 @@ class FonteLembretesSupabase implements FonteLembretesVacatio {
     final db = _db;
     final uid = _uid;
     if (db == null || uid == null) return const [];
-    final dados =
-        await db.from('reading_reminders').select('*').eq('user_id', uid);
-    final lista = [
+    final dados = await db
+        .from('reading_reminders')
+        .select(
+          'id, enabled, livro_id, livro_area, livro_titulo, livro_capa, '
+          'title, time_of_day, timezone, preset, days_of_week, channels, '
+          'next_fire_at, created_at',
+        )
+        .eq('user_id', uid)
+        .order('created_at', ascending: false)
+        .limit(200);
+    return [
       for (final linha in dados as List)
         LembreteLeituraVacatio.deMapa(Map<String, dynamic>.from(linha as Map)),
-    ]..sort((a, b) =>
-        (b.createdAt ?? DateTime(0)).compareTo(a.createdAt ?? DateTime(0)));
-    return lista;
+    ];
   }
 
   @override

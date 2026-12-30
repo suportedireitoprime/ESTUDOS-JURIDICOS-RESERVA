@@ -226,8 +226,9 @@ class _QuestaoComentada {
     );
   }
 
-  bool get valida =>
-      enunciado.isNotEmpty && alternativas.length >= 2 && gabarito.isNotEmpty;
+  bool get valida => enunciado.isNotEmpty && gabarito.isNotEmpty;
+
+  bool get detalheCompleto => alternativas.length >= 2;
 
   /// Peso pela disciplina, para a lista Todas ordenar por peso.
   int get peso {
@@ -260,12 +261,62 @@ bool _temAudioQuestao(_QuestaoComentada item) =>
 /// coluna. Consulta com coluna ausente erra inteira no
 /// PostgREST, entao quem busca tenta com audio e cai para a
 /// lista atual sem derrubar a tela.
+/// Lista leve: alternativas e comentario de 50 questoes nao
+/// descem para listar. O detalhe de uma questao so desce ao
+/// abrir, em _buscarDetalheQuestaoComentada.
 const _colunasQuestaoComentada =
+    'id,disciplina,assunto,tema_central,ano,banca,enunciado,'
+    'gabarito_oficial';
+const _colunasDetalheQuestaoComentada =
     'id,disciplina,assunto,tema_central,ano,banca,enunciado,'
     'alt_a,alt_b,alt_c,alt_d,alt_e,gabarito_oficial,'
     'gabarito_comentado,comentario_ia';
 const _colunasQuestaoComentadaComAudio =
     '$_colunasQuestaoComentada,audio_url,audio_duracao_segundos';
+
+final _detalheQuestaoComentadaCache = <String, _QuestaoComentada>{};
+
+/// Alternativas e comentario de uma questao so, ao abrir.
+/// Cache de memoria com teto, reabrir nao volta a rede.
+Future<_QuestaoComentada?> _buscarDetalheQuestaoComentada(
+  _QuestaoComentada item,
+) async {
+  if (item.detalheCompleto) return item;
+  final pronto = _detalheQuestaoComentadaCache.remove(item.id);
+  if (pronto != null) {
+    _detalheQuestaoComentadaCache[item.id] = pronto;
+    return pronto;
+  }
+  try {
+    Future<Object?> consulta(String colunas) => Supabase.instance.client
+        .from('questoes')
+        .select(colunas)
+        .eq('id', item.id)
+        .limit(1)
+        .timeout(const Duration(seconds: 12));
+    Object? linhas;
+    try {
+      linhas = await consulta(
+        '$_colunasDetalheQuestaoComentada,audio_url,audio_duracao_segundos',
+      );
+    } catch (_) {
+      linhas = await consulta(_colunasDetalheQuestaoComentada);
+    }
+    if (linhas is! List || linhas.isEmpty) return null;
+    final completo = _QuestaoComentada.deMapa(
+      Map<String, dynamic>.from(linhas.first as Map),
+    );
+    _detalheQuestaoComentadaCache[item.id] = completo;
+    while (_detalheQuestaoComentadaCache.length > 24) {
+      _detalheQuestaoComentadaCache.remove(
+        _detalheQuestaoComentadaCache.keys.first,
+      );
+    }
+    return completo;
+  } catch (_) {
+    return null;
+  }
+}
 
 Future<T> _comColunaAudioSeExistir<T>(
   Future<T> Function(String colunas) consulta,
@@ -840,7 +891,15 @@ class _TelaListaQuestoesComentadasState
     });
   }
 
-  void _abrirDetalhe(_QuestaoComentada item) {
+  void _abrirDetalhe(_QuestaoComentada itemInicial) {
+    // Folha abre no toque com o enunciado leve e esqueleto das
+    // alternativas, detalhe de uma linha entra quando chega.
+    final itemNotifier = ValueNotifier<_QuestaoComentada>(itemInicial);
+    unawaited(
+      _buscarDetalheQuestaoComentada(itemInicial).then((completo) {
+        if (completo != null) itemNotifier.value = completo;
+      }),
+    );
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -848,7 +907,9 @@ class _TelaListaQuestoesComentadasState
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (context) => SafeArea(
+      builder: (context) => ValueListenableBuilder<_QuestaoComentada>(
+        valueListenable: itemNotifier,
+        builder: (context, item, _) => SafeArea(
         child: ConstrainedBox(
           constraints: BoxConstraints(
             maxHeight: MediaQuery.sizeOf(context).height * .88,
@@ -900,6 +961,10 @@ class _TelaListaQuestoesComentadasState
                           ),
                         ),
                         const SizedBox(height: 16),
+                        if (!item.detalheCompleto)
+                          const EsqueletoListaAudioEstudos(
+                            key: Key('questao-detalhe-esqueleto'),
+                          ),
                         for (final entrada in item.alternativas.entries) ...[
                           _LinhaAlternativa(
                             letra: entrada.key,
@@ -1047,8 +1112,9 @@ class _TelaListaQuestoesComentadasState
             ),
           ),
         ),
+        ),
       ),
-    );
+    ).whenComplete(itemNotifier.dispose);
   }
 
   @override

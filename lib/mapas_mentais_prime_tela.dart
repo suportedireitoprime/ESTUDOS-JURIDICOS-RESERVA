@@ -142,7 +142,14 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
   List<ItemMapaPrime> get _todosItens => [..._materias, ..._leis, ..._sumulas];
 
   Future<void> _carregar() async {
-    await _carregarPrefs();
+    // Prefs em paralelo, sem segurar o catalogo. Catalogo e
+    // leis pintam assim que chegam; o indice leve de prontos
+    // atualiza os selos depois, sem travar a abertura. Nada
+    // de pre-carregar artigos do Codigo Penal inteiro: so a
+    // lei que a pessoa abrir, com cache do ja visto.
+    unawaited(_carregarPrefs());
+    unawaited(_carregarPermissao());
+    unawaited(_carregarIndiceProntos());
     try {
       final resultados = await Future.wait<Object?>([
         (widget.carregarCatalogo ?? carregarCatalogoResumosPrime)().catchError(
@@ -151,30 +158,11 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
         (widget.carregarLeis ?? carregarLeisMapaPrime)().catchError(
           (_) => const <ItemMapaPrime>[],
         ),
-        Future.wait<List<VisualMapaPrime>>([
-          carregarProntosPilotoMapaPrime().catchError(
-            (_) => const <VisualMapaPrime>[],
-          ),
-          (widget.carregarProntos ?? carregarProntosMapaPrime)().catchError(
-            (_) => const <VisualMapaPrime>[],
-          ),
-        ]).then((partes) => [...partes[0], ...partes[1]]),
       ]);
       if (!mounted) return;
-      final prontos = aprofundarVisuaisMapaPrime(
-        resultados[2] as List<VisualMapaPrime>,
-      );
       setState(() {
         _catalogo = resultados[0] as List<AreaCatalogoPrime>;
         _leis = resultados[1] as List<ItemMapaPrime>;
-        _prontos = {
-          for (final visual in prontos) visual.itemKey: visual,
-          for (final visual in prontos)
-            '${visual.itemKey}|${visual.tipo}': visual,
-        };
-        _totalMapasDisponiveis = contarMapasMentaisDisponiveisMapaPrime(
-          prontos,
-        );
         _carregando = false;
         _erroCatalogo = _catalogo.isEmpty && _leis.isEmpty
             ? 'Não foi possível carregar o catálogo de mapas agora.'
@@ -187,14 +175,48 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
         _erroCatalogo = 'Não foi possível carregar o catálogo de mapas agora.';
       });
     }
-    final codigoPenal = _leis.where((item) => item.slug == 'cp').firstOrNull;
-    if (codigoPenal != null) {
-      unawaited(
-        carregarArtigosMapaPrime(codigoPenal)
-            .catchError((_) => const <ArtigoMapaPrime>[]),
-      );
+  }
+
+  Future<void> _carregarIndiceProntos() async {
+    try {
+      final partes = await Future.wait<List<VisualMapaPrime>>([
+        carregarProntosPilotoMapaPrime().catchError(
+          (_) => const <VisualMapaPrime>[],
+        ),
+        (widget.carregarProntos ?? carregarProntosMapaPrime)().catchError(
+          (_) => const <VisualMapaPrime>[],
+        ),
+      ]);
+      if (!mounted) return;
+      final todos = [...partes[0], ...partes[1]];
+      // Aprofunda so quem ja veio com conteudo, por exemplo
+      // injetado; indice leve aprofunda ao abrir o item.
+      final comConteudo = [
+        for (final visual in todos)
+          if (visual.conteudo.isNotEmpty) visual,
+      ];
+      final aprofundados = {
+        for (final visual in aprofundarVisuaisMapaPrime(comConteudo))
+          '${visual.itemKey}|${visual.tipo}': visual,
+      };
+      final prontos = [
+        for (final visual in todos)
+          aprofundados['${visual.itemKey}|${visual.tipo}'] ?? visual,
+      ];
+      setState(() {
+        _prontos = {
+          ..._prontos,
+          for (final visual in prontos) visual.itemKey: visual,
+          for (final visual in prontos)
+            '${visual.itemKey}|${visual.tipo}': visual,
+        };
+        _totalMapasDisponiveis = contarMapasMentaisDisponiveisMapaPrime(
+          prontos,
+        );
+      });
+    } catch (erro, stack) {
+      registrarErroEstudos(erro, stack, 'mapas_mentais_prime');
     }
-    unawaited(_carregarPermissao());
   }
 
   Future<void> _carregarPermissao() async {
@@ -224,9 +246,17 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
   }
 
   Future<void> _carregarPrefs() async {
-    final favoritos = await _lerChaves('vj:favoritos');
-    final recentes = await _lerChaves('vj:recentes');
-    final favoritosConta = await lerFavoritosConta('mapas_mentais');
+    // Leituras independentes em paralelo.
+    final leituras = await Future.wait<Object?>([
+      _lerChaves('vj:favoritos'),
+      _lerChaves('vj:recentes'),
+      lerFavoritosConta('mapas_mentais'),
+      carregarFuncoesMapasPrime(),
+      ServicoEstruturaProgressoEstudos.ler(funcaoEstruturaMapas),
+    ]);
+    final favoritos = leituras[0] as List<String>;
+    final recentes = leituras[1] as List<String>;
+    final favoritosConta = leituras[2] as Set<String>;
     var metadados = <String, Map<String, dynamic>>{};
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -247,9 +277,9 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
     } catch (erro, stack) {
       registrarErroEstudos(erro, stack, 'mapas_mentais_prime');
     }
-    final funcoes = await carregarFuncoesMapasPrime();
+    final funcoes = leituras[3] as FuncoesMapasPrime;
     final progressoEstrutura =
-        await ServicoEstruturaProgressoEstudos.ler(funcaoEstruturaMapas);
+        leituras[4] as Map<String, ProgressoEstruturaEstudos>;
     if (!mounted) return;
     setState(() {
       _progressoEstrutura = progressoEstrutura;
@@ -658,6 +688,44 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
     String tema = '',
     String subtema = '',
   }) async {
+    // Indice leve: conteudo so deste item, com os irmaos,
+    // guardado de volta para reabrir na hora.
+    if (visual.conteudo.isEmpty) {
+      setState(() => _gerando = true);
+      try {
+        final doItem = await carregarConteudoVisualMapaPrime(visual);
+        if (!mounted) return;
+        if (doItem.isNotEmpty) {
+          setState(() {
+            _prontos = {
+              ..._prontos,
+              for (final v in doItem) v.itemKey: v,
+              for (final v in doItem) '${v.itemKey}|${v.tipo}': v,
+            };
+          });
+          visual = doItem.firstWhere(
+            (v) => v.tipo == visual.tipo,
+            orElse: () => doItem.first,
+          );
+        }
+      } catch (erro, stack) {
+        registrarErroEstudos(erro, stack, 'mapas_mentais_prime');
+      } finally {
+        if (mounted) setState(() => _gerando = false);
+      }
+      if (!mounted) return;
+      if (visual.conteudo.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Não foi possível abrir este mapa agora. Confira a conexão e tente de novo.',
+            ),
+            duration: Duration(seconds: 6),
+          ),
+        );
+        return;
+      }
+    }
     await _marcarRecente(
       chave,
       item: item,
@@ -1255,6 +1323,7 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
               alinhamento: const Alignment(0.5, 0),
               child: Image.asset(
                 'assets/images/praticar/mapas-mentais-hero.webp',
+                cacheWidth: 1080,
                 fit: BoxFit.cover,
                 gaplessPlayback: true,
                 alignment: const Alignment(0.5, 0),
@@ -2582,7 +2651,7 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       settings: RouteSettings(name: '/mapas-mentais/$filtro'),
       builder: (contextoTela) => Scaffold(
         key: Key('mapas-atalho-tela-$filtro'),
-        backgroundColor: _fundo,
+        backgroundColor: const Color(0xFF0A0A0A),
         body: SafeArea(
           child: Column(
             children: [

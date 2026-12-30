@@ -383,6 +383,87 @@ class AnexoChatJuridico {
 }
 
 
+/// Chat rapido: historico enxuto no envio. Antes iam 12 mensagens
+/// sem teto de caracteres e o base64 de anexo ja respondido era
+/// reenviado a cada pergunta, pesando no provedor sem ajudar.
+/// Agora vao no maximo 6 mensagens, com teto total de caracteres,
+/// mensagem antiga longa cortada e anexo so na pergunta atual.
+const limiteMensagensHistoricoChatJuridico = 6;
+const limiteCaracteresHistoricoChatJuridico = 12000;
+const limiteCaracteresMensagemAntigaChatJuridico = 4000;
+
+List<MensagemChatJuridico> historicoEnxutoChatJuridico(
+    List<MensagemChatJuridico> historico) {
+  final recentes = historico.length > limiteMensagensHistoricoChatJuridico
+      ? historico.sublist(
+          historico.length - limiteMensagensHistoricoChatJuridico)
+      : historico;
+  var total = 0;
+  final mantidas = <MensagemChatJuridico>[];
+  for (final m in recentes.reversed) {
+    final tamanho = m.texto.length > limiteCaracteresMensagemAntigaChatJuridico
+        ? limiteCaracteresMensagemAntigaChatJuridico
+        : m.texto.length;
+    // A pergunta atual entra sempre, mesmo se ela sozinha for longa.
+    if (mantidas.isNotEmpty &&
+        total + tamanho > limiteCaracteresHistoricoChatJuridico) {
+      break;
+    }
+    mantidas.add(m);
+    total += tamanho;
+  }
+  return mantidas.reversed.toList(growable: false);
+}
+
+/// Mensagens do envio, iguais no streaming e no envio fechado:
+/// instrucao do sistema, historico enxuto, anexo com base64 so na
+/// ultima mensagem e anexo antigo virando so o nome do arquivo.
+List<Map<String, dynamic>> mensagensEnvioChatJuridico(
+  List<MensagemChatJuridico> historico, {
+  required bool analiseTempoReal,
+}) {
+  final recentes = historicoEnxutoChatJuridico(historico);
+  return <Map<String, dynamic>>[
+    {'role': 'system', 'content': _instrucaoSistemaChatJuridico(analiseTempoReal)},
+    for (var i = 0; i < recentes.length; i++)
+      if (recentes[i].anexo != null && i == recentes.length - 1)
+        {
+          'role': recentes[i].papel,
+          'content': [
+            {
+              'type': 'text',
+              'text': recentes[i].texto.isEmpty
+                  ? '[Arquivo Anexado: ${recentes[i].anexo!.nome}]'
+                  : '${recentes[i].texto}\n\n[Arquivo Anexado: ${recentes[i].anexo!.nome}]',
+            },
+            parteAnexoChatJuridico(recentes[i].anexo!),
+          ],
+        }
+      else
+        {
+          'role': recentes[i].papel,
+          'content': _textoHistoricoChatJuridico(
+              recentes[i], i == recentes.length - 1),
+        },
+  ];
+}
+
+String _textoHistoricoChatJuridico(MensagemChatJuridico m, bool ehUltima) {
+  var texto = m.texto;
+  if (!ehUltima &&
+      texto.length > limiteCaracteresMensagemAntigaChatJuridico) {
+    texto =
+        '${texto.substring(0, limiteCaracteresMensagemAntigaChatJuridico)}…';
+  }
+  final nomeAnexo = m.anexo?.nome ?? m.anexoNome;
+  if (!ehUltima && nomeAnexo != null) {
+    texto = texto.isEmpty
+        ? '[Arquivo Anexado: $nomeAnexo]'
+        : '$texto\n\n[Arquivo Anexado: $nomeAnexo]';
+  }
+  return texto;
+}
+
 /// Streaming de verdade: servidor repassa SSE do provedor e o texto
 /// surge em partes. Se vier JSON fechado, devolve o texto dele.
 Future<RespostaChatJuridico> enviarMensagemChatJuridicoStreaming(
@@ -393,18 +474,8 @@ Future<RespostaChatJuridico> enviarMensagemChatJuridicoStreaming(
   if (sessao == null) {
     throw const ChatJuridicoException('Entre na sua conta para usar o Chat Jurídico.');
   }
-  final recentes = historico.length > 12 ? historico.sublist(historico.length - 12) : historico;
-  final mensagens = <Map<String, dynamic>>[
-    {'role': 'system', 'content': _instrucaoSistemaChatJuridico(true)},
-    for (final m in recentes)
-      if (m.anexo != null)
-        {'role': m.papel, 'content': [
-          {'type': 'text', 'text': m.texto.isEmpty ? '[Arquivo Anexado: ${m.anexo!.nome}]' : '${m.texto}\n\n[Arquivo Anexado: ${m.anexo!.nome}]'},
-          parteAnexoChatJuridico(m.anexo!),
-        ]}
-      else
-        {'role': m.papel, 'content': m.texto},
-  ];
+  final mensagens =
+      mensagensEnvioChatJuridico(historico, analiseTempoReal: true);
   final cliente = http.Client();
   try {
     final pedido = http.Request('POST', Uri.parse('$supabaseUrlVacatio/functions/v1/assistente-juridica'))
@@ -414,13 +485,27 @@ Future<RespostaChatJuridico> enviarMensagemChatJuridicoStreaming(
         'Authorization': 'Bearer ${sessao.accessToken}',
       })
       ..body = jsonEncode({...corpoIaServidorVacatio(recurso: 'chat', mensagens: mensagens), 'stream': true});
-    final resposta = await cliente.send(pedido).timeout(const Duration(seconds: 90));
+    // Ociosidade de 25 s: sem primeiro texto nem pedaco novo nesse
+    // tempo, para com tentar de novo em vez de girar sem fim. O
+    // normal agora e primeiro texto perto de 1,5 s.
+    final resposta = await cliente
+        .send(pedido)
+        .timeout(const Duration(seconds: 25), onTimeout: () {
+      throw const ChatJuridicoException(
+          'A resposta demorou demais para começar. Toque em tentar de novo.');
+    });
     if (resposta.statusCode == 403) throw const ChatJuridicoException('O Chat Jurídico é um recurso Premium.');
     if (resposta.statusCode == 429) throw const ChatJuridicoException('Você atingiu o limite de uso de hoje. Tente de novo amanhã.');
     if (resposta.statusCode >= 400) throw const ChatJuridicoException('Não consegui responder agora. Tente de novo em instantes.');
     var texto = '';
     var resto = '';
-    await for (final pedaco in resposta.stream.transform(utf8.decoder)) {
+    await for (final pedaco in resposta.stream
+        .timeout(const Duration(seconds: 25), onTimeout: (sink) {
+          sink.addError(const ChatJuridicoException(
+              'A resposta parou no meio. Toque em tentar de novo.'));
+          sink.close();
+        })
+        .transform(utf8.decoder)) {
       resto += pedaco;
       if (!resto.contains('data:')) continue;
       final linhas = resto.split('\n');
@@ -702,15 +787,19 @@ String _novoId() =>
 /// e faz a reserva quando a cota do principal esgota. O cliente nao
 /// manda endereco interno nem nome de modelo.
 
+/// Prompt enxuto do Chat rapido: resposta direta primeiro, alvo de
+/// 250 a 350 palavras, tabela so em comparacao, exemplo so quando
+/// ajudar. Antes o prompt pedia ate 7 blocos e a resposta vinha com
+/// 522 a 856 palavras, demorando para gerar e para ler.
 String _instrucaoSistemaChatJuridico(bool analiseTempoReal) =>
-    'Você é um assistente jurídico especializado em Direito Brasileiro.\n'
-    'Análise em tempo real sempre ligada: use informações jurídicas atualizadas e jurisprudência recente quando forem pertinentes, sem inventar julgado, súmula ou fonte.\n'
-    'REGRAS DE ESTILO E FORMATO:\n'
-    '- Escreva em português do Brasil com acentuação completa e correta em todas as palavras, por exemplo subtração, violência, ameaça, código, número, disponível e é. Nunca responda sem acentos, mesmo se a pergunta ou o histórico vierem sem acentos.\n'
+    'Você é um assistente jurídico especializado em Direito Brasileiro. Responda direto, sem preâmbulo, em português do Brasil com acentuação completa.\n'
+    '- Comece por ## Resposta direta, com 1 a 3 frases que já resolvam a pergunta.\n'
+    '- Alvo de 250 a 350 palavras no total. Pergunta simples pode ser menor. Só passe disso se a pergunta pedir detalhe ou houver vários requisitos indispensáveis.\n'
+    '- Depois, ## Fundamento legal, citando artigo e lei com exatidão, sem inventar julgado, súmula ou fonte.\n'
+    '- Tabela só em comparação ou lista de requisitos que fique mais clara em tabela. Exemplo prático só quando ajudar a entender ou aplicar. Pegadinha só confusão real comum. Não use todos os blocos por padrão.\n'
+    '- Defeito em produto essencial do CDC, como geladeira, fogão ou celular de trabalho: diga logo na resposta direta que, sendo produto essencial, o consumidor pode pedir de imediato a troca ou a devolução do dinheiro, sem esperar o prazo de 30 dias, art. 18, parágrafo 3º, do CDC. O prazo de 30 dias do art. 18, parágrafo 1º, é a regra geral, e reclamar de vício aparente em bem durável tem prazo de 90 dias, art. 26, II, do CDC.\n'
     '- Nunca use negrito, nem com ** nem com __. Corpo e títulos em peso normal.\n'
-    '- Organize em blocos curtos com estes títulos, nesta ordem, omitindo bloco que não se aplicar: ## Resposta direta, ## Fundamento legal, ## Tabela, ## Exemplo prático, ## Pegadinha, ## Resumo para guardar, ## Base legal e fontes.\n'
-    '- Resposta direta com no máximo 3 frases. Fundamento legal cita artigo e lei com exatidão. Tabela só quando comparar ou listar requisitos, em Markdown GFM, cada linha em sua própria linha, células curtas. Exemplo prático concreto e curto. Pegadinha só confusão real comum. Resumo para guardar em 1 frase.\n'
-    '- Em Base legal e fontes liste só artigos, leis e referências oficiais realmente usados, com link oficial quando souber o endereço exato. Não invente fonte consultada.';
+    '- Termine com ## Base legal e fontes em uma linha curta, só com artigos e leis realmente usados.';
 
 Future<RespostaChatJuridico> enviarMensagemChatJuridicoSupabase(
   List<MensagemChatJuridico> historico,
@@ -726,32 +815,8 @@ Future<RespostaChatJuridico> enviarMensagemChatJuridicoSupabase(
     throw const ChatJuridicoException(
         'Entre na sua conta para usar o Chat Jurídico.');
   }
-  // Historico com teto: conversa longa nao reenvia tudo a cada
-  // mensagem, o custo por mensagem fica previsivel.
-  final recentes =
-      historico.length > 12 ? historico.sublist(historico.length - 12) : historico;
-  final mensagens = <Map<String, dynamic>>[
-    {
-      'role': 'system',
-      'content': _instrucaoSistemaChatJuridico(analiseTempoReal)
-    },
-    for (final m in recentes)
-      if (m.anexo != null)
-        {
-          'role': m.papel,
-          'content': [
-            {
-              'type': 'text',
-              'text': m.texto.isEmpty
-                  ? '[Arquivo Anexado: ${m.anexo!.nome}]'
-                  : '${m.texto}\n\n[Arquivo Anexado: ${m.anexo!.nome}]',
-            },
-            parteAnexoChatJuridico(m.anexo!),
-          ],
-        }
-      else
-        {'role': m.papel, 'content': m.texto},
-  ];
+  final mensagens = mensagensEnvioChatJuridico(historico,
+      analiseTempoReal: analiseTempoReal);
 
   Object? dados;
   try {
@@ -887,10 +952,45 @@ bool ehPremiumPerfilChatJuridico({
 /// Trava Premium igual ao real: no AssistenteOverlay só Premium ou admin
 /// manda mensagem, anexo e análise em tempo real. Aqui confere perfil e
 /// assinaturas ativas nas mesmas tabelas da tela de conta.
-Future<AcessoChatJuridico> verificarAcessoChatJuridicoSupabase() async {
+/// Cache curto do acesso por usuario: reabrir o Chat nao
+/// refaz perfil e tres fontes de assinatura do zero.
+String? _acessoChatUsuarioCache;
+AcessoChatJuridico? _acessoChatCache;
+DateTime? _acessoChatCacheEm;
+Future<AcessoChatJuridico>? _acessoChatEmVoo;
+
+Future<AcessoChatJuridico> verificarAcessoChatJuridicoSupabase() {
   if (supabaseAnonKeyVacatio.isEmpty) {
-    return const AcessoChatJuridico(logado: false);
+    return Future.value(const AcessoChatJuridico(logado: false));
   }
+  final usuario = Supabase.instance.client.auth.currentUser;
+  if (usuario == null) {
+    return Future.value(const AcessoChatJuridico(logado: false));
+  }
+  if (_acessoChatUsuarioCache == usuario.id &&
+      _acessoChatCache != null &&
+      _acessoChatCacheEm != null &&
+      DateTime.now().difference(_acessoChatCacheEm!) <
+          const Duration(minutes: 5)) {
+    return Future.value(_acessoChatCache);
+  }
+  if (_acessoChatEmVoo != null &&
+      _acessoChatUsuarioCache == usuario.id) {
+    return _acessoChatEmVoo!;
+  }
+  _acessoChatUsuarioCache = usuario.id;
+  final futuro = _verificarAcessoChatJuridicoRede().then((acesso) {
+    // Falha de rede, premium nulo, nao entra no cache.
+    if (acesso.premium != null) {
+      _acessoChatCache = acesso;
+      _acessoChatCacheEm = DateTime.now();
+    }
+    return acesso;
+  }).whenComplete(() => _acessoChatEmVoo = null);
+  return _acessoChatEmVoo = futuro;
+}
+
+Future<AcessoChatJuridico> _verificarAcessoChatJuridicoRede() async {
   final cliente = Supabase.instance.client;
   final usuario = cliente.auth.currentUser;
   if (usuario == null) return const AcessoChatJuridico(logado: false);
@@ -941,24 +1041,28 @@ Future<AcessoChatJuridico> verificarAcessoChatJuridicoSupabase() async {
       }
     }
 
-    final premium = await ativa('play_subscriptions', const [
-          'SUBSCRIPTION_STATE_ACTIVE',
-          'SUBSCRIPTION_STATE_IN_GRACE_PERIOD',
-        ]) ||
-        await ativa('apple_subscriptions', const ['active', 'in_grace']) ||
-        await ativa('assinaturas', const [
-          'ACTIVE',
-          'active',
-          'Active',
-          'CONFIRMED',
-          'confirmed',
-          'RECEIVED',
-          'received',
-          'PAID',
-          'paid',
-          'TRIALING',
-          'trialing',
-        ]);
+    // Tres fontes em paralelo, nao em fila somando rede.
+    final fontes = await Future.wait([
+      ativa('play_subscriptions', const [
+        'SUBSCRIPTION_STATE_ACTIVE',
+        'SUBSCRIPTION_STATE_IN_GRACE_PERIOD',
+      ]),
+      ativa('apple_subscriptions', const ['active', 'in_grace']),
+      ativa('assinaturas', const [
+        'ACTIVE',
+        'active',
+        'Active',
+        'CONFIRMED',
+        'confirmed',
+        'RECEIVED',
+        'received',
+        'PAID',
+        'paid',
+        'TRIALING',
+        'trialing',
+      ]),
+    ]);
+    final premium = fontes.any((f) => f);
     if (premium) return const AcessoChatJuridico(logado: true, premium: true);
     // Consulta que falhou não prova falta de Premium: premium nulo deixa
     // o servidor decidir no envio, sem travar quem já pagou.
@@ -1241,9 +1345,7 @@ class _MarkdownState extends State<MarkdownSimplesVacatio> {
                     nomeBloco,
                     base.copyWith(
                         fontSize: nivel == 1 ? tamanhoCorpo + 3 : tamanhoCorpo + 1,
-                        // Titulo e destaque real: negrito so aqui e
-                        // no **destaque**, corpo segue peso normal.
-                        fontWeight: FontWeight.w800))),
+                        fontWeight: FontWeight.w400))),
           ]),
         ));
         i++;
@@ -1665,9 +1767,18 @@ class _TelaChatJuridicoState extends State<TelaChatJuridico> {
         _descer();
       }
     }
+    var primeiroParcialAplicado = false;
     void mostrarParcial(String parcial) {
       if (!mounted || parcial.isEmpty || parcial == parcialPendente) return;
       parcialPendente = parcial;
+      // Chat rapido: o primeiro texto aparece na hora, sem esperar
+      // o freio. O freio de 90 ms da regra 662 vale so dos pedacos
+      // seguintes em diante, para a tela nao reconstruir sem parar.
+      if (!primeiroParcialAplicado) {
+        primeiroParcialAplicado = true;
+        aplicarParcial();
+        return;
+      }
       timerParcial ??=
           Timer(const Duration(milliseconds: 90), aplicarParcial);
     }
@@ -1682,15 +1793,11 @@ class _TelaChatJuridicoState extends State<TelaChatJuridico> {
         final palavras = resposta.texto.split(RegExp(r'(?<=\s)'));
         var acumulado = '';
         for (var i = 0; i < palavras.length; i++) {
-          if (_pararRevelacao || !mounted) break;
+          if (_pararRevelacao) break;
           acumulado += palavras[i];
           if (i % 3 == 2 || i == palavras.length - 1) {
             mostrarParcial(acumulado);
-            // Sem espera depois do ultimo trecho: ela so atrasava
-            // o fechamento e deixava timer pendente na saida.
-            if (i != palavras.length - 1) {
-              await Future<void>.delayed(const Duration(milliseconds: 24));
-            }
+            await Future<void>.delayed(const Duration(milliseconds: 24));
           }
         }
       }
@@ -2292,29 +2399,11 @@ class _TelaChatJuridicoState extends State<TelaChatJuridico> {
 
 
   List<FonteChatJuridico> _fontesDaMensagem(MensagemChatJuridico m) {
-    // A mesma base legal chega em duas grafias: a fonte
-    // consultada diz 'CF, art. 5º' e o texto cita 'Art. 5º da
-    // CF'. Comparar so o rotulo inteiro listava as duas como
-    // fontes diferentes; a chave e o conjunto de palavras e
-    // numeros, sem art. nem preposicao, em qualquer ordem.
-    String chaveFonte(String rotulo) {
-      const fora = {'art', 'artigo', 'da', 'do', 'de', 'das', 'dos', 'e'};
-      final partes = RegExp(r'[a-zà-ÿ0-9]+')
-          .allMatches(rotulo.toLowerCase())
-          .map((t) => t.group(0)!)
-          .where((p) => !fora.contains(p))
-          .toList()
-        ..sort();
-      return partes.join(' ');
-    }
-
     final fontes = [...m.fontes];
-    final vistos = fontes.map((f) => chaveFonte(f.rotulo)).toSet();
+    final vistos = fontes.map((f) => f.rotulo.toLowerCase()).toSet();
     for (final trecho in RegExp(r'art\.\s*[0-9]+[ºo°]?(?:-[A-Z])?(?:\s*,?\s*§\s*[0-9]+[ºo°]?)?\s+d[aoe]\s+[^,.;\n)]+', caseSensitive: false).allMatches(m.texto)) {
       final rotulo = trecho.group(0)!.trim();
-      if (vistos.add(chaveFonte(rotulo))) {
-        fontes.add(FonteChatJuridico(rotulo));
-      }
+      if (vistos.add(rotulo.toLowerCase())) fontes.add(FonteChatJuridico(rotulo));
     }
     return fontes;
   }
@@ -3046,7 +3135,12 @@ class _BuracoNegroChatJuridicoState
   }
 }
 
-/// Indicador de digitação com as fases reais do AssistenteOverlay.
+/// Indicador de espera honesto do Chat rapido. Antes as etapas
+/// avancavam por relogio a cada 2,2 s, ciclavam aos 6,6 s, voltavam
+/// atras e marcavam check sem evento real nenhum. Agora so a etapa
+/// real fica marcada, pergunta enviada, a do meio roda enquanto o
+/// servidor prepara e a ultima espera o texto surgir, com os
+/// segundos decorridos aparecendo na espera.
 class _IndicadorDigitando extends StatefulWidget {
   const _IndicadorDigitando({super.key});
 
@@ -3057,17 +3151,14 @@ class _IndicadorDigitando extends StatefulWidget {
 class _IndicadorDigitandoState extends State<_IndicadorDigitando>
     with SingleTickerProviderStateMixin {
   static const _fases = [
+    ('Pergunta enviada', 'Sua pergunta já saiu do aparelho'),
     (
-      'Consultando e fundamentando resposta…',
-      'Pesquisando legislação e artigos aplicáveis'
+      'Preparando a resposta…',
+      'Servidor fundamentando nos artigos aplicáveis'
     ),
     (
-      'Analisando normas e jurisprudência…',
-      'Cruzando entendimentos dos tribunais'
-    ),
-    (
-      'Sintetizando explicação jurídica…',
-      'Estruturando resposta clara e fundamentada'
+      'Texto surgindo na tela',
+      'A resposta aparece em partes, sem esperar o fim'
     ),
   ];
 
@@ -3085,13 +3176,16 @@ class _IndicadorDigitandoState extends State<_IndicadorDigitando>
     }
   }
   Timer? _timer;
-  int _fase = 0;
+  int _segundosEsperando = 0;
 
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(milliseconds: 2200), (_) {
-      if (mounted) setState(() => _fase = (_fase + 1) % _fases.length);
+    // So o relogio da espera anda. Etapa nenhuma avanca, cicla ou
+    // volta atras por tempo, porque nao ha evento real do servidor
+    // para marcar progresso antes do primeiro texto.
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() => _segundosEsperando++);
     });
   }
 
@@ -3107,7 +3201,7 @@ class _IndicadorDigitandoState extends State<_IndicadorDigitando>
     // ChatThinkingIndicator do real: sem cartao, largura maxima de 340,
     // icone girando, fases em 12px, tres pontos e linhas com brilho
     // varrendo em onda.
-    final fase = _fases[_fase];
+    final fase = _fases[1];
     return Align(
       alignment: Alignment.centerLeft,
       child: Container(
@@ -3225,15 +3319,20 @@ class _IndicadorDigitandoState extends State<_IndicadorDigitando>
                 for (var i = 0; i < _fases.length; i++)
                   EtapaAssistenteEstudos(
                     _fases[i].$1,
-                    i < _fase
+                    i == 0
                         ? EstadoEtapaEstudos.feita
-                        : i == _fase
+                        : i == 1
                             ? EstadoEtapaEstudos.rodando
                             : EstadoEtapaEstudos.esperando,
                     detalhe: _fases[i].$2,
                   ),
               ],
             ),
+            if (_segundosEsperando >= 2) ...[
+              const SizedBox(height: 8),
+              Text('Esperando há $_segundosEsperando s',
+                  style: const TextStyle(fontSize: 11, color: _muted)),
+            ],
             const SizedBox(height: 8),
             const Align(
               alignment: Alignment.centerLeft,

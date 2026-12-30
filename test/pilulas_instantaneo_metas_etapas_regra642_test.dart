@@ -10,7 +10,8 @@ void main() {
     final tela = File('lib/pilulas_tela.dart').readAsStringSync();
     expect(tela, contains('_cacheArtigosLei'));
     expect(tela, contains('_previaArtigosLei'));
-    expect(tela, contains('_preCarregarArtigosPilulas'));
+    // Regra 673: pre-carregar todas as leis travava o toque.
+    expect(tela, isNot(contains('_preCarregarArtigosPilulas')));
     expect(tela, contains('_carregandoArtigos = area != null && previa.isEmpty'));
   });
 

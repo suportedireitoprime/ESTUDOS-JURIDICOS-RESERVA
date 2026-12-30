@@ -310,6 +310,25 @@ class SupabaseFonteOfflineVacatio implements FonteOfflineVacatio {
 
   @override
   Future<Map<String, int>> contagensNarracoes() async {
+    // Contagem de todas as narracoes em cache do aparelho com
+    // prazo de 24 horas: baixar a tabela inteira so para
+    // contar a cada abertura era o peso da tela offline.
+    const chave = 'offline_contagens_narracoes_v1';
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final em = prefs.getInt('${chave}_em') ?? 0;
+      final bruto = prefs.getString(chave);
+      if (bruto != null &&
+          bruto.isNotEmpty &&
+          DateTime.now().millisecondsSinceEpoch - em <
+              const Duration(hours: 24).inMilliseconds) {
+        final mapa = jsonDecode(bruto) as Map<String, dynamic>;
+        return {
+          for (final e in mapa.entries)
+            e.key: (e.value as num?)?.toInt() ?? 0,
+        };
+      }
+    } catch (_) {}
     final linhas = await _buscar('narracoes_artigos',
         select: 'tabela_nome', ordem: 'tabela_nome.asc', paginar: true);
     final contagens = <String, int>{};
@@ -317,6 +336,12 @@ class SupabaseFonteOfflineVacatio implements FonteOfflineVacatio {
       final tabela = linha['tabela_nome']?.toString() ?? '';
       if (tabela.isNotEmpty) contagens[tabela] = (contagens[tabela] ?? 0) + 1;
     }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(chave, jsonEncode(contagens));
+      await prefs.setInt(
+          '${chave}_em', DateTime.now().millisecondsSinceEpoch);
+    } catch (_) {}
     return contagens;
   }
 

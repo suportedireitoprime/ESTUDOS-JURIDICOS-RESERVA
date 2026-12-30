@@ -13,6 +13,7 @@
 // lib/estudar.dart e navega para estas telas com o contexto da lei.
 import 'registro_erros.dart';
 import 'motion_estudo_estudos.dart';
+import 'dart:async' show unawaited;
 import 'dart:convert';
 import 'dart:math';
 
@@ -738,6 +739,15 @@ abstract class PraticarGateway {
 }
 
 class SupabasePraticarGateway implements PraticarGateway {
+  // Cache de memoria com prazo e voo unico: reabrir a mesma
+  // lei volta na hora, sem baixar o texto dos artigos de novo.
+  static const _validadeArtigos = Duration(minutes: 10);
+  static final _cacheArtigos =
+      <String, (DateTime, List<LinhaLeiPraticarVacatio>)>{};
+  static final _emVooArtigos =
+      <String, Future<List<LinhaLeiPraticarVacatio>>>{};
+  static bool _leisRevalidando = false;
+
   SupabaseClient? get _db {
     if (supabaseAnonKeyVacatio.isEmpty) return null;
     try {
@@ -763,25 +773,40 @@ class SupabasePraticarGateway implements PraticarGateway {
     }
     final db = _db;
     if (db == null) return cache;
-    try {
-      final linhas = await db
-          .from('vade_mecum_leis')
-          .select('id, nome, slug')
-          .order('nome', ascending: true)
-          .limit(500);
-      final leis = linhas
-          .map((l) => LeiPraticarVacatio.fromJson(l))
-          .where((l) => l.nome.isNotEmpty)
-          .toList();
-      if (leis.isNotEmpty) {
-        await prefs.setString(chaveLeisPraticar,
-            jsonEncode(leis.map((l) => l.toJson()).toList()));
-        return leis;
+    Future<List<LeiPraticarVacatio>> buscar() async {
+      try {
+        final linhas = await db
+            .from('vade_mecum_leis')
+            .select('id, nome, slug')
+            .order('nome', ascending: true)
+            .limit(500);
+        final leis = linhas
+            .map((l) => LeiPraticarVacatio.fromJson(l))
+            .where((l) => l.nome.isNotEmpty)
+            .toList();
+        if (leis.isNotEmpty) {
+          await prefs.setString(chaveLeisPraticar,
+              jsonEncode(leis.map((l) => l.toJson()).toList()));
+          return leis;
+        }
+      } catch (erro, stack) {
+        registrarErroEstudos(erro, stack, 'praticar');
       }
-    } catch (_) {
-      // Sem rede fica o cache local, igual ao real.
+      return cache;
     }
-    return cache;
+
+    // Ja visto abre na hora do aparelho e revalida em segundo
+    // plano para a proxima abertura, sem segurar a tela na rede.
+    if (cache.isNotEmpty) {
+      if (!_leisRevalidando) {
+        _leisRevalidando = true;
+        unawaited(
+          buscar().whenComplete(() => _leisRevalidando = false),
+        );
+      }
+      return cache;
+    }
+    return buscar();
   }
 
   @override
@@ -813,6 +838,36 @@ class SupabasePraticarGateway implements PraticarGateway {
     String? titulo,
     bool somenteComTexto = false,
   }) async {
+    final chave = '$leiId|$inicio|$fim|$titulo|$somenteComTexto';
+    final emCache = _cacheArtigos[chave];
+    if (emCache != null &&
+        DateTime.now().difference(emCache.$1) < _validadeArtigos) {
+      return emCache.$2;
+    }
+    return _emVooArtigos.putIfAbsent(chave, () async {
+      try {
+        return await _artigosSemCache(
+          leiId,
+          chave: chave,
+          inicio: inicio,
+          fim: fim,
+          titulo: titulo,
+          somenteComTexto: somenteComTexto,
+        );
+      } finally {
+        _emVooArtigos.remove(chave);
+      }
+    });
+  }
+
+  Future<List<LinhaLeiPraticarVacatio>> _artigosSemCache(
+    String leiId, {
+    required String chave,
+    int? inicio,
+    int? fim,
+    String? titulo,
+    bool somenteComTexto = false,
+  }) async {
     final db = _db;
     if (db == null) return const [];
     try {
@@ -834,8 +889,13 @@ class SupabasePraticarGateway implements PraticarGateway {
         },
         tamanhoPagina: 400,
       );
-      return linhas.map(LinhaLeiPraticarVacatio.fromJson).toList();
-    } catch (_) {
+      final artigos = linhas.map(LinhaLeiPraticarVacatio.fromJson).toList();
+      if (artigos.isNotEmpty) {
+        _cacheArtigos[chave] = (DateTime.now(), artigos);
+      }
+      return artigos;
+    } catch (erro, stack) {
+      registrarErroEstudos(erro, stack, 'praticar');
       return const [];
     }
   }
@@ -848,16 +908,28 @@ class SupabasePraticarGateway implements PraticarGateway {
     final user = db?.auth.currentUser;
     if (db == null || user == null || ids.isEmpty) return store;
     try {
-      // Em lotes para nao estourar a URL do PostgREST com lei grande.
-      for (var i = 0; i < ids.length; i += 200) {
-        final lote = ids.sublist(i, min(i + 200, ids.length));
-        final linhas = await db
-            .from('praticar_progresso_artigo')
-            .select(
-                'artigo_id, estrelas, melhor_pct, tentativas, acertos_total, ultima_sessao_em')
-            .eq('user_id', user.id)
-            .inFilter('artigo_id', lote);
-        for (final row in linhas) {
+      // Lotes de 200 ids, 6 em paralelo: nao estoura a URL do
+      // PostgREST nem espera lote por lote em lei grande.
+      final lotes = <List<String>>[
+        for (var i = 0; i < ids.length; i += 200)
+          ids.sublist(i, min(i + 200, ids.length)),
+      ];
+      final respostas = <dynamic>[];
+      for (var i = 0; i < lotes.length; i += 6) {
+        respostas.addAll(
+          await Future.wait([
+            for (final lote in lotes.skip(i).take(6))
+              db
+                  .from('praticar_progresso_artigo')
+                  .select(
+                      'artigo_id, estrelas, melhor_pct, tentativas, acertos_total, ultima_sessao_em')
+                  .eq('user_id', user.id)
+                  .inFilter('artigo_id', lote),
+          ]),
+        );
+      }
+      for (final linhas in respostas) {
+        for (final row in linhas as List) {
           final id = row['artigo_id']?.toString() ?? '';
           if (id.isEmpty) continue;
           final prev = store[id];
@@ -1612,6 +1684,7 @@ class _TelaPraticarAreaVacatioState extends State<TelaPraticarAreaVacatio> {
                         right: 0,
                         width: 180,
                         child: Image.asset(area.capa,
+                            cacheWidth: 540,
                             fit: BoxFit.cover,
                             opacity: const AlwaysStoppedAnimation(0.45)),
                       ),
@@ -1763,6 +1836,7 @@ class _TelaPraticarAreaVacatioState extends State<TelaPraticarAreaVacatio> {
                                             padding: const EdgeInsets.all(4),
                                             child: Image.asset(
                                                 _tiersConquista[i].img,
+                                                cacheWidth: 160,
                                                 fit: BoxFit.contain),
                                           ),
                                         ),

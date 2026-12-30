@@ -2,7 +2,6 @@ import 'biblioteca_modelo.dart' show txtBiblioteca;
 import 'tela_conteudo_legado.dart' show buscarTabela;
 import 'registro_erros.dart';
 import 'dart:async';
-import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -23,6 +22,8 @@ import 'resumos_catalogo_prime.dart';
 import 'dicionario.dart' show carregarTermosDicionarioEmLotes;
 import 'rotas_deferred.dart';
 import 'main.dart';
+import 'busca_universal.dart' show buscarArtigosBuscaEstudos;
+import 'conteudo_remoto.dart' show slugBancoLeiEstudos;
 import 'tela_conteudo_legado.dart';
 
 /// Busca principal do Inicio. Diferente da busca de Leis, aqui nao
@@ -89,13 +90,13 @@ class _TelaBuscaGeralInicioState extends State<TelaBuscaGeralInicio> {
 
   static const _chaveRecentesBusca = 'busca_geral_recentes_v1';
 
-  // Indices reaproveitados entre buscas e aberturas da tela: varrer
-  // todos os artigos de todas as leis normalizando o texto inteiro a
-  // cada tecla travava a busca em aparelho fraco.
-  static Future<List<(Lei, Artigo, List<Artigo>, String)>>?
-      _indiceArtigos;
+  // Artigo vem do indice do servidor, sem baixar lei nenhuma.
+  // Antes a primeira busca baixava o texto integral de todas as
+  // leis e guardava o indice inteiro na memoria da sessao.
+  static Map<String, Lei>? _leiPorSlugBanco;
   static final _cacheBlocos =
-      <String, (DateTime, Future<List<Map<String, dynamic>>>)>{};
+      <String, (DateTime, Future<List<(String, String)>>)>{
+  };
 
   static const _ordemGrupos = [
     'Funções',
@@ -564,54 +565,44 @@ class _TelaBuscaGeralInicioState extends State<TelaBuscaGeralInicio> {
                 _empurrar(context, TelaLeiAberta(lei: lei)),
           ),
     ];
-    final indice = await (_indiceArtigos ??= () async {
-      final todas = await LeisEmbutidas.carregarTodas();
-      return <(Lei, Artigo, List<Artigo>, String)>[
-        for (final lei in catalogoInicial)
-          for (final artigo in todas[lei.id] ?? const <Artigo>[])
-            if (artigo.numero.startsWith('Art.'))
-              (
-                lei,
-                artigo,
-                todas[lei.id] ?? const <Artigo>[],
-                normalizarBuscaLei('${artigo.numero} ${artigo.titulo} '
-                    '${artigo.texto} ${lei.nome} ${lei.sigla}'),
-              ),
-      ];
-    }());
-    final palavras = termo.split(RegExp(r'\s+'))
-        .where((p) => p.isNotEmpty)
-        .toList();
-    int relevanciaArtigo((Lei, Artigo, List<Artigo>, String) item) {
-      // Artigo pelo numero, com ou sem sigla da lei, vem primeiro:
-      // 121, art 121 e cp 121 acham o artigo, nao texto que cita 121.
-      final numero = normalizarBuscaLei(item.$2.numero)
-          .replaceAll(RegExp(r'[^0-9a-z]'), '');
-      final numeroPuro = numero.replaceFirst(RegExp(r'^art'), '');
-      if (palavras.contains(numeroPuro)) return 0;
-      return 1 + _relevancia(item.$2.titulo, termo);
-    }
-
-    final artigos = <(Lei, Artigo, List<Artigo>, String)>[
-      for (final item in indice)
-        if (palavras.every(item.$4.contains)) item,
-    ]..sort((a, b) => relevanciaArtigo(a) - relevanciaArtigo(b));
-    saida.addAll([
-      for (final item in artigos.take(24))
-        _ResultadoBuscaGeral(
+    final mapa = _leiPorSlugBanco ??= {
+      for (final lei in catalogoInicial)
+        slugBancoLeiEstudos(lei.id, tabela: lei.tabela): lei,
+    };
+    try {
+      final achados = await buscarArtigosBuscaEstudos(termo, limite: 24);
+      for (final item in achados) {
+        final lei = mapa[item.leiSlug];
+        if (lei == null) continue;
+        saida.add(_ResultadoBuscaGeral(
           grupo: 'Leis e artigos',
           titulo:
-              '${item.$1.sigla} ${rotuloArtigoVacatio(item.$2.numero)}${item.$2.titulo.isEmpty ? '' : ' · ${item.$2.titulo}'}',
-          subtitulo: _trecho(item.$2.texto, termo),
+              '${lei.sigla} Art. ${item.numero}${item.titulo.isEmpty ? '' : ' · ${item.titulo}'}',
+          subtitulo: item.trecho,
           icone: Icons.description_outlined,
           cor: const Color(0xFFF59E0B),
-          relevancia: relevanciaArtigo(item),
-          abrir: (context) {
-            Navigator.of(context).pop();
-            abrirArtigoFolhaVacatio(context, item.$1, item.$2, item.$3);
+          relevancia: 1 + _relevancia(item.titulo, termo),
+          abrir: (context) async {
+            // So a lei do resultado tocado abre, com o artigo
+            // integral na folha.
+            final navegador = Navigator.of(context);
+            final artigos = await LeisEmbutidas.carregar(lei);
+            final exato = artigos
+                    .where((a) =>
+                        normalizarBuscaLei(a.numero) ==
+                        normalizarBuscaLei('Art. ${item.numero}'))
+                    .firstOrNull ??
+                Artigo('Art. ${item.numero}', item.titulo, item.trecho);
+            navegador.pop();
+            await abrirArtigoFolhaVacatio(navegador.context, lei, exato,
+                artigos.isEmpty ? [exato] : artigos);
           },
-        ),
-    ]);
+        ));
+      }
+    } catch (_) {
+      // Sem rede, leis pelo nome continuam aparecendo e nenhum
+      // catalogo inteiro desce para procurar artigo.
+    }
     return saida.take(32).toList();
   }
 
@@ -659,7 +650,7 @@ class _TelaBuscaGeralInicioState extends State<TelaBuscaGeralInicio> {
             'id,titulo,titulo_original,sinopse,categorias_juridicas,habilidades,trailer_youtube_id')
         .eq('ativo', true)
         .or('titulo.ilike.%$q%,titulo_original.ilike.%$q%,sinopse.ilike.%$q%')
-        .limit(40)
+        .limit(20)
         .timeout(const Duration(seconds: 12));
     final linhas = (data as List).cast<Map<String, dynamic>>();
     return [
@@ -688,23 +679,24 @@ class _TelaBuscaGeralInicioState extends State<TelaBuscaGeralInicio> {
       String termo, String termoOriginal) async {
     if (supabaseAnonKey.isEmpty) return const [];
     final q = _filtroIlike(termoOriginal);
+    // Consulta leve de lista: markdown, exemplos e termos sao o
+    // conteudo integral e so descem do resumo tocado. O filtro
+    // no servidor continua citando o markdown, sem baixar ele.
     final data = await Supabase.instance.client
         .from('resumos_juridicos')
-        .select('id,area,tema,subtema,ordem_subtema,markdown,exemplos,termos')
+        .select('id,area,tema,subtema,ordem_subtema')
         .or('area.ilike.%$q%,tema.ilike.%$q%,subtema.ilike.%$q%,markdown.ilike.%$q%')
-        .limit(60)
+        .limit(24)
         .timeout(const Duration(seconds: 12));
     final resumos = (data as List)
         .cast<Map<String, dynamic>>()
         .map(ResumoJuridico.deLinha)
-        .where((r) =>
-            r.id.isNotEmpty &&
-            _casa('${r.area} ${r.tema} ${r.subtema} ${r.markdown}', termo))
+        .where((r) => r.id.isNotEmpty)
         .toList()
       ..sort((a, b) =>
           _relevancia(a.titulo, termo) - _relevancia(b.titulo, termo));
     return [
-      for (final resumo in resumos.take(24))
+      for (final resumo in resumos)
         _ResultadoBuscaGeral(
           grupo: 'Resumos',
           titulo: resumo.titulo,
@@ -712,8 +704,27 @@ class _TelaBuscaGeralInicioState extends State<TelaBuscaGeralInicio> {
           icone: Icons.summarize_outlined,
           cor: const Color(0xFF10B981),
           relevancia: _relevancia(resumo.titulo, termo),
-          abrir: (context) =>
-              _empurrar(context, LeitorResumoJuridico(resumo: resumo)),
+          abrir: (context) async {
+            final navegador = Navigator.of(context);
+            var completo = resumo;
+            try {
+              final linha = await Supabase.instance.client
+                  .from('resumos_juridicos')
+                  .select('id,area,tema,subtema,ordem_subtema,markdown,exemplos,termos')
+                  .eq('id', resumo.id)
+                  .maybeSingle()
+                  .timeout(const Duration(seconds: 12));
+              if (linha != null) {
+                completo = ResumoJuridico.deLinha(
+                    Map<String, dynamic>.from(linha));
+              }
+            } catch (_) {
+              // Sem rede o leitor abre com o que a lista ja tem.
+            }
+            navegador.pop();
+            await navegador.push(MaterialPageRoute(
+                builder: (_) => LeitorResumoJuridico(resumo: completo)));
+          },
         ),
     ];
   }
@@ -740,12 +751,19 @@ class _TelaBuscaGeralInicioState extends State<TelaBuscaGeralInicio> {
     ];
   }
 
+  // Alvo normalizado guardado por livro: a busca nao normaliza
+  // titulo, autor, area e colecao de todos a cada tecla.
+  static final _alvoLivro = Expando<String>('alvoBuscaLivro');
+
   Future<List<_ResultadoBuscaGeral>> _biblioteca(String termo) async {
     final livros = await carregarLivrosBibliotecaVacatio();
-    final achados = livros
-        .where((l) =>
-            _casa('${l.titulo} ${l.autor} ${l.area} ${l.colecaoNome}', termo))
-        .toList()
+    final palavras =
+        termo.split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    final achados = livros.where((l) {
+      final alvo = _alvoLivro[l] ??=
+          normalizarBuscaLei('${l.titulo} ${l.autor} ${l.area} ${l.colecaoNome}');
+      return palavras.every(alvo.contains);
+    }).toList()
       ..sort((a, b) =>
           _relevancia(a.titulo, termo) - _relevancia(b.titulo, termo));
     return [
@@ -779,41 +797,48 @@ class _TelaBuscaGeralInicioState extends State<TelaBuscaGeralInicio> {
       String termo, String tipo) async {
     if (supabaseAnonKey.isEmpty) return const [];
     // Mil linhas por tipo nao descem a cada tecla: cache de cinco
-    // minutos, compartilhado entre buscas seguidas.
+    // minutos com o alvo ja normalizado uma vez. Antes cada busca
+    // remontava e normalizava o payload integral das mil linhas.
     final agora = DateTime.now();
     final emCache = _cacheBlocos[tipo];
-    final Future<List<Map<String, dynamic>>> fonte;
+    final Future<List<(String, String)>> fonte;
     if (emCache != null &&
         agora.difference(emCache.$1) < const Duration(minutes: 5)) {
       fonte = emCache.$2;
     } else {
-      fonte = buscarTabela('aprender_blocos',
-          select: 'id,payload', filtros: {'tipo': tipo}, limite: 1000);
+      fonte = () async {
+        final rows = await buscarTabela('aprender_blocos',
+            select: 'id,payload', filtros: {'tipo': tipo}, limite: 1000);
+        String textoDe(Object? valor) => switch (valor) {
+              Map mapa => mapa.values.map(textoDe).join(' '),
+              List lista => lista.map(textoDe).join(' '),
+              String texto => texto,
+              _ => '',
+            };
+        return [
+          for (final row in rows)
+            if (row['payload'] is Map)
+              (
+                txtBiblioteca((row['payload'] as Map)['frente'] ??
+                    (row['payload'] as Map)['pergunta'] ??
+                    (row['payload'] as Map)['titulo'] ??
+                    (row['payload'] as Map)['tema']),
+                normalizarBuscaLei(
+                    textoDe((row['payload'] as Map).cast<String, dynamic>())),
+              ),
+        ].where((item) => item.$1.isNotEmpty).toList();
+      }();
       _cacheBlocos[tipo] = (agora, fonte);
       fonte.catchError((_) {
         _cacheBlocos.remove(tipo);
-        return <Map<String, dynamic>>[];
+        return <(String, String)>[];
       });
     }
-    final rows = await fonte;
-    String textoDe(Object? valor) => switch (valor) {
-          Map mapa => mapa.values.map(textoDe).join(' '),
-          List lista => lista.map(textoDe).join(' '),
-          String texto => texto,
-          _ => '',
-        };
+    final indice = await fonte;
+    final palavras = termo.split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
     final saida = <_ResultadoBuscaGeral>[];
-    for (final row in rows) {
-      final payload = row['payload'] is Map
-          ? (row['payload'] as Map).cast<String, dynamic>()
-          : <String, dynamic>{};
-      final texto = textoDe(payload);
-      if (!_casa(texto, termo)) continue;
-      final titulo = txtBiblioteca(payload['frente'] ??
-          payload['pergunta'] ??
-          payload['titulo'] ??
-          payload['tema']);
-      if (titulo.isEmpty) continue;
+    for (final (titulo, alvo) in indice) {
+      if (!palavras.every(alvo.contains)) continue;
       final questao = tipo == 'pergunta';
       saida.add(_ResultadoBuscaGeral(
         grupo: questao ? 'Questões' : 'Flashcards',
@@ -863,17 +888,14 @@ class _TelaBuscaGeralInicioState extends State<TelaBuscaGeralInicio> {
     final q = _filtroIlike(termoOriginal);
     final data = await Supabase.instance.client
         .from('blog_edicao_posts')
-        .select('id,titulo,resumo,imagem_url,categoria,conteudo_md')
+        .select('id,titulo,resumo,imagem_url,categoria')
         .eq('publicado', true)
         .or('titulo.ilike.%$q%,resumo.ilike.%$q%,categoria.ilike.%$q%,conteudo_md.ilike.%$q%')
-        .limit(60)
+        .limit(20)
         .timeout(const Duration(seconds: 12));
-    final linhas = (data as List)
-        .cast<Map<String, dynamic>>()
-        .where((r) => _casa(
-            '${r['titulo']} ${r['resumo']} ${r['categoria']} ${r['conteudo_md']}',
-            termo))
-        .toList()
+    // Sem conteudo_md na lista, o acerto do servidor vale: ele
+    // ja filtrou pela palavra mais forte tambem no conteudo.
+    final linhas = (data as List).cast<Map<String, dynamic>>().toList()
       ..sort((a, b) => _relevancia(txtBiblioteca(a['titulo']), termo) -
           _relevancia(txtBiblioteca(b['titulo']), termo));
     return [

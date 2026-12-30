@@ -1029,8 +1029,11 @@ class _TelaAudioaulasAcervoState extends State<TelaAudioaulasAcervo> {
         .clamp(0, 100);
     final anterior = _progressoEstrutura[faixa.id];
     final concluida = (anterior?.concluida ?? false) || percentual >= 95;
-    if (anterior?.percentual != percentual ||
-        anterior?.concluida != concluida) {
+    // Freio igual Pilulas: redesenha a cada 5 por cento ou na
+    // conclusao, nao a cada por cento ouvido.
+    if (anterior == null ||
+        (percentual - anterior.percentual).abs() >= 5 ||
+        anterior.concluida != concluida) {
       if (mounted) {
         setState(() {
           _progressoEstrutura = {

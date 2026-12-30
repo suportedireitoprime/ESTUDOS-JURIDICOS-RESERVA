@@ -304,6 +304,15 @@ AreaPilulas? areaDaLeiPilulas(String leiId) {
 /// para a lista abrir no primeiro quadro sem spinner.
 final _catalogoPilulasCarregado = <String, List<PilulaDisponivel>>{};
 final _catalogoPilulasCarregando = <String, Future<List<PilulaDisponivel>>>{};
+final _indicePilulasLei = <String, Map<String, PilulaDisponivel>>{};
+final _indicePilulasArea = <String, Map<String, PilulaDisponivel>>{};
+final _listaPilulasLei = <String, List<PilulaDisponivel>>{};
+final _catalogoPilulasCarregadoEm = <String, DateTime>{};
+
+/// Prazo do catalogo em memoria: reabrir a area depois dele
+/// mostra a previa em memoria e revalida em segundo plano,
+/// nunca congela o catalogo da sessao inteira.
+const validadeCatalogoPilulasArea = Duration(minutes: 10);
 
 /// Registra o catálogo de uma área já resolvido, do banco ou
 /// do cache do aparelho, em ordem de artigo.
@@ -317,6 +326,12 @@ void registrarCatalogoPilulasCarregado(
       final porNumero = a.numero.compareTo(b.numero);
       return porNumero != 0 ? porNumero : a.idArtigo.compareTo(b.idArtigo);
     });
+  // Regra 673: catalogo novo invalida indice da lei, busca
+  // por artigo vira direta sem varrer a area a cada linha.
+  _indicePilulasLei.clear();
+  _indicePilulasArea.remove(areaId);
+  _listaPilulasLei.clear();
+  _catalogoPilulasCarregadoEm[areaId] = DateTime.now();
 }
 
 bool catalogoPilulasCarregado(String areaId) =>
@@ -348,32 +363,64 @@ String normalizarArtigoPilulas(String bruto) {
 /// penais, entao abrir a lei nao pode listar pilula de outra.
 /// Sem catalogo carregado, previa local da area da lei.
 List<PilulaDisponivel> pilulasDaLei(String leiId) {
+  final pronta = _listaPilulasLei[leiId];
+  if (pronta != null) return pronta;
   final areaId = leiAreaPilulas[leiId];
   if (areaId == null) return const [];
   final carregadas = _catalogoPilulasCarregado[areaId];
+  final List<PilulaDisponivel> daLei;
   if (carregadas != null) {
-    final daLei = carregadas.where((p) => p.leiId == leiId).toList();
-    if (daLei.isNotEmpty) return daLei;
-    // Catalogo antigo em cache sem lei_id: vale a area inteira
-    // so quando nenhuma linha sabe a lei dona.
-    if (carregadas.every((p) => p.leiId.isEmpty)) return carregadas;
-    return const [];
+    final filtradas = carregadas.where((p) => p.leiId == leiId).toList();
+    if (filtradas.isNotEmpty) {
+      daLei = filtradas;
+    } else if (carregadas.every((p) => p.leiId.isEmpty)) {
+      // Catalogo antigo em cache sem lei_id: vale a area
+      // inteira so quando nenhuma linha sabe a lei dona.
+      daLei = carregadas;
+    } else {
+      daLei = const [];
+    }
+  } else {
+    daLei = pilulasDaArea(areaId);
   }
-  return pilulasDaArea(areaId);
+  // So guarda em cache com catalogo carregado, previa local
+  // nao pode congelar a lista antes do banco chegar.
+  if (carregadas != null) _listaPilulasLei[leiId] = daLei;
+  return daLei;
 }
 
 PilulaDisponivel? pilulaDisponivelArtigoDaLei(String leiId, String artigo) {
   final alvo = normalizarArtigoPilulas(artigo);
-  for (final pilula in pilulasDaLei(leiId)) {
-    if (pilula.idArtigo == alvo) return pilula;
+  final indice = _indicePilulasLei.putIfAbsent(
+    leiId,
+    () => {for (final p in pilulasDaLei(leiId)) p.idArtigo: p},
+  );
+  final achada = indice[alvo];
+  if (achada != null) return achada;
+  // Indice montado sobre previa local: refaz uma vez com a
+  // lista atual antes de responder que nao tem.
+  final atual = pilulasDaLei(leiId);
+  if (atual.length != indice.length) {
+    _indicePilulasLei[leiId] = {for (final p in atual) p.idArtigo: p};
+    return _indicePilulasLei[leiId]![alvo];
   }
   return null;
 }
 
 PilulaDisponivel? pilulaDisponivelArtigoDe(String areaId, String artigo) {
   final alvo = normalizarArtigoPilulas(artigo);
-  for (final pilula in pilulasDaArea(areaId)) {
-    if (pilula.idArtigo == alvo) return pilula;
+  // Indice direto por area: a linha da lista chamava varredura
+  // linear da area inteira a cada redesenho.
+  final indice = _indicePilulasArea.putIfAbsent(
+    areaId,
+    () => {for (final p in pilulasDaArea(areaId)) p.idArtigo: p},
+  );
+  final achada = indice[alvo];
+  if (achada != null) return achada;
+  final atual = pilulasDaArea(areaId);
+  if (atual.length != indice.length) {
+    _indicePilulasArea[areaId] = {for (final p in atual) p.idArtigo: p};
+    return _indicePilulasArea[areaId]![alvo];
   }
   return null;
 }
@@ -386,6 +433,10 @@ String _duracaoTextoPilulas(num? segundos) {
   final total = segundos.round();
   return '${total ~/ 60} min ${'${total % 60}'.padLeft(2, '0')} s';
 }
+
+final _previasPilulasPorAreaArtigo = <String, PilulaDisponivel>{
+  for (final p in pilulasDisponiveis) '${p.areaId}|${p.idArtigo}': p,
+};
 
 /// Linha da tabela pilulas_catalogo virando pílula tocável,
 /// com o link do áudio no R2 gravado na linha. Artigo dos
@@ -402,20 +453,21 @@ PilulaDisponivel pilulaDisponivelDeLinhaCatalogo(Map<String, dynamic> linha) {
     leiAreaPilulas.putIfAbsent(leiId, () => areaId);
   }
   final artigoId = normalizarArtigoPilulas('${linha['artigo'] ?? ''}');
-  for (final local in pilulasDisponiveis) {
-    if (local.areaId == areaId && local.idArtigo == artigoId) {
-      return PilulaDisponivel(
-        areaId: local.areaId,
-        numero: local.numero,
-        titulo: local.titulo,
-        duracao: local.duracao,
-        audioUrl: local.audioUrl,
-        cornell: local.cornell,
-        resumo: local.resumo,
-        artigoId: local.artigoId,
-        leiId: leiId,
-      );
-    }
+  // Indice direto das previas locais: converter o catalogo da
+  // area varria as 100 previas por linha, milhares de vezes.
+  final local = _previasPilulasPorAreaArtigo['$areaId|$artigoId'];
+  if (local != null) {
+    return PilulaDisponivel(
+      areaId: local.areaId,
+      numero: local.numero,
+      titulo: local.titulo,
+      duracao: local.duracao,
+      audioUrl: local.audioUrl,
+      cornell: local.cornell,
+      resumo: local.resumo,
+      artigoId: local.artigoId,
+      leiId: leiId,
+    );
   }
   final cornellBruto = linha['cornell'];
   return PilulaDisponivel(
@@ -452,9 +504,12 @@ Future<void> _buscarCatalogoPilulasAreaRede(
   for (var inicio = 0; ; inicio += 1000) {
     final pagina = await cliente
         .from('pilulas_catalogo')
+        // Lista leve: resumo e Cornell de milhares de linhas
+        // nao descem para listar. O detalhe de um artigo so
+        // desce ao tocar, em buscarDetalhePilula.
         .select(
           'lei_id, area_id, slug_r2, artigo, numero, titulo, '
-          'resumo, cornell, duracao_segundos, audio_url, ordem',
+          'duracao_segundos, audio_url, ordem',
         )
         .eq('area_id', areaId)
         .order('ordem', ascending: true)
@@ -486,10 +541,26 @@ final _catalogoPilulasRevalidando = <String>{};
 /// ao mesmo tempo dividem o mesmo carregamento.
 Future<List<PilulaDisponivel>> carregarCatalogoPilulasArea(String areaId) {
   final carregadas = _catalogoPilulasCarregado[areaId];
-  if (carregadas != null) return Future.value(carregadas);
+  if (carregadas != null) {
+    final em = _catalogoPilulasCarregadoEm[areaId];
+    if (em == null ||
+        DateTime.now().difference(em) >= validadeCatalogoPilulasArea) {
+      if (_catalogoPilulasRevalidando.add(areaId)) {
+        unawaited(
+          _buscarCatalogoPilulasAreaRede(
+            areaId,
+            'pilulas-catalogo-lei-v3-leve-$areaId.json',
+          ).catchError((_) {}).whenComplete(
+            () => _catalogoPilulasRevalidando.remove(areaId),
+          ),
+        );
+      }
+    }
+    return Future.value(carregadas);
+  }
   return _catalogoPilulasCarregando.putIfAbsent(areaId, () async {
     try {
-      final chaveCache = 'pilulas-catalogo-lei-v2-$areaId.json';
+      final chaveCache = 'pilulas-catalogo-lei-v3-leve-$areaId.json';
       final emCache = await CacheConteudoRemoto.lerBytesCache(chaveCache);
       if (emCache != null && emCache.isNotEmpty) {
         final linhas = jsonDecode(utf8.decode(emCache));
@@ -523,6 +594,70 @@ Future<List<PilulaDisponivel>> carregarCatalogoPilulasArea(String areaId) {
   });
 }
 
+/// Detalhe de uma pilula, resumo e Cornell, buscado so do
+/// artigo tocado e do proximo provavel da fila. Cache de
+/// memoria com teto, reabrir o mesmo artigo nao volta a rede.
+final _detalhePilulasCache =
+    <String, ({String resumo, List<ParCornellVacatio> cornell})>{};
+final _detalhePilulasEmVoo =
+    <String, Future<({String resumo, List<ParCornellVacatio> cornell})?>>{};
+
+Future<({String resumo, List<ParCornellVacatio> cornell})?>
+buscarDetalhePilula({
+  required String areaId,
+  required String leiId,
+  required String artigoId,
+  required int numero,
+}) {
+  final chave = '$leiId|$artigoId';
+  final pronto = _detalhePilulasCache.remove(chave);
+  if (pronto != null) {
+    _detalhePilulasCache[chave] = pronto;
+    return Future.value(pronto);
+  }
+  return _detalhePilulasEmVoo.putIfAbsent(chave, () async {
+    try {
+      final linhas = await Supabase.instance.client
+          .from('pilulas_catalogo')
+          .select('artigo, resumo, cornell')
+          .eq('area_id', areaId)
+          .eq('lei_id', leiId)
+          .eq('numero', numero)
+          .limit(12)
+          .timeout(const Duration(seconds: 12));
+      for (final linha in linhas as List) {
+        if (linha is! Map) continue;
+        if (normalizarArtigoPilulas('${linha['artigo'] ?? ''}') != artigoId) {
+          continue;
+        }
+        final cornellBruto = linha['cornell'];
+        final detalhe = (
+          resumo: '${linha['resumo'] ?? ''}',
+          cornell: <ParCornellVacatio>[
+            if (cornellBruto is List)
+              for (final par in cornellBruto)
+                if (par is Map)
+                  ParCornellVacatio(
+                    '${par['pergunta'] ?? ''}',
+                    '${par['resposta'] ?? ''}',
+                  ),
+          ],
+        );
+        _detalhePilulasCache[chave] = detalhe;
+        while (_detalhePilulasCache.length > 24) {
+          _detalhePilulasCache.remove(_detalhePilulasCache.keys.first);
+        }
+        return detalhe;
+      }
+      return null;
+    } catch (_) {
+      return null;
+    } finally {
+      _detalhePilulasEmVoo.remove(chave);
+    }
+  });
+}
+
 /// Atualiza os totais reais e aquece o catálogo das areas com
 /// lei linkada em segundo plano, uma por vez, para entrar na
 /// lei já com todas as pílulas ligadas. Regra 663.
@@ -531,12 +666,10 @@ Future<void> carregarCatalogoPilulasTodas() async {
     atualizarTotaisPilulasCatalogo(),
     atualizarLigacaoLeiAreaPilulas(),
   ]);
-  // Aquece as areas de titulos proprios da reserva. As demais
-  // areas do banco carregam ao abrir a lei, sem baixar o
-  // catalogo inteiro de 43 areas na abertura da tela.
-  for (final areaId in leiAreaPilulasReserva.values.toSet()) {
-    await carregarCatalogoPilulasArea(areaId);
-  }
+  // Regra 673: nao aquece area nenhuma na abertura. Baixar
+  // catalogo de todas as areas com resumo e Cornell travava
+  // o toque de abrir a lei. Area carrega ao abrir a lei,
+  // com previa local e esqueleto imediatos.
 }
 
 /// Busca sem acento e sem pontuação, para 11.343 casar com 11343,

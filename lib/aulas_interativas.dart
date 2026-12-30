@@ -170,13 +170,32 @@ class AulaInterativa {
 }
 
 class CatalogoAulas {
-  const CatalogoAulas(this.materias, this.aulas);
+  CatalogoAulas(this.materias, this.aulas) {
+    // Indices diretos montados uma vez na carga do catalogo.
+    // Antes cada build varria todas as aulas por materia, por
+    // disciplina, pela ultima aberta e normalizava titulo e
+    // descricao de todas a cada tecla da busca.
+    for (final m in materias) {
+      _porDisciplina.putIfAbsent(m.disciplinaId, () => []).add(m);
+    }
+    for (final a in aulas) {
+      _porMateria.putIfAbsent(a.materiaId, () => []).add(a);
+      _porId[a.id] = a;
+      _alvoBusca[a.id] = _normalizarBuscaAula(
+          '${a.titulo} ${a.descricao} ${disciplinaAula(a.disciplinaId).nome}');
+    }
+  }
   final List<MateriaAula> materias;
   final List<AulaInterativa> aulas;
-  List<AulaInterativa> daMateria(String id) =>
-      aulas.where((a) => a.materiaId == id).toList();
+  final _porMateria = <String, List<AulaInterativa>>{};
+  final _porDisciplina = <String, List<MateriaAula>>{};
+  final _porId = <String, AulaInterativa>{};
+  final _alvoBusca = <String, String>{};
+  List<AulaInterativa> daMateria(String id) => _porMateria[id] ?? const [];
   List<MateriaAula> daDisciplina(String id) =>
-      materias.where((m) => m.disciplinaId == id).toList();
+      _porDisciplina[id] ?? const [];
+  AulaInterativa? porId(String id) => _porId[id];
+  String alvoBusca(AulaInterativa aula) => _alvoBusca[aula.id] ?? '';
 }
 
 Future<CatalogoAulas>? _catalogoFuturo;
@@ -1051,12 +1070,7 @@ class _TelaAulasInterativasState extends State<TelaAulasInterativas> {
     final resultadosBusca = busca.length < 3 || catalogo == null
         ? const <AulaInterativa>[]
         : catalogo.aulas
-            .where((a) =>
-                _normalizarBuscaAula(a.titulo).contains(busca) ||
-                _normalizarBuscaAula(a.descricao).contains(busca) ||
-                _normalizarBuscaAula(
-                        disciplinaAula(a.disciplinaId).nome)
-                    .contains(busca))
+            .where((a) => catalogo.alvoBusca(a).contains(busca))
             .take(60)
             .toList();
     final disciplinaSelecionada =
@@ -1064,12 +1078,8 @@ class _TelaAulasInterativasState extends State<TelaAulasInterativas> {
     final materias = disciplinaSelecionada == null || catalogo == null
         ? const <MateriaAula>[]
         : catalogo.daDisciplina(disciplinaSelecionada.id);
-    AulaInterativa? ultima;
-    if (catalogo != null && _ultimaId != null) {
-      for (final a in catalogo.aulas) {
-        if (a.id == _ultimaId) ultima = a;
-      }
-    }
+    final ultima =
+        catalogo != null && _ultimaId != null ? catalogo.porId(_ultimaId!) : null;
 
     return Scaffold(
       backgroundColor: _fundo,
@@ -1130,10 +1140,19 @@ class _TelaAulasInterativasState extends State<TelaAulasInterativas> {
                 ),
               ),
             if (catalogo == null && _erro == null)
-              const SliverToBoxAdapter(
-                child: Padding(
-                  padding: EdgeInsets.all(40),
-                  child: Center(child: CircularProgressIndicator(color: _amarelo)),
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(margem, 18, margem, 40),
+                sliver: SliverList.separated(
+                  itemCount: 5,
+                  separatorBuilder: (_, __) => const SizedBox(height: 12),
+                  itemBuilder: (_, __) => Container(
+                    key: const Key('aulas-esqueleto-catalogo'),
+                    height: 132,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF2E3036),
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                  ),
                 ),
               )
             else if (busca.length >= 3 && resultadosBusca.isEmpty)
@@ -2540,11 +2559,18 @@ class _PlayerAulaInterativaState extends State<PlayerAulaInterativa> {
   @override
   void initState() {
     super.initState();
+    // Freio de redesenho: a tela da etapa so redesenha quando o
+    // segundo muda, nao a cada tick de posicao do player.
     _subPosicao = _player.positionStream.listen((d) {
-      if (mounted) setState(() => _posicao = d);
+      if (mounted && d.inSeconds != _posicao.inSeconds) {
+        setState(() => _posicao = d);
+      }
     });
     _subDuracao = _player.durationStream.listen((d) {
-      if (mounted) setState(() => _duracao = d ?? Duration.zero);
+      final nova = d ?? Duration.zero;
+      if (mounted && nova.inSeconds != _duracao.inSeconds) {
+        setState(() => _duracao = nova);
+      }
     });
     _subEstado = _player.playerStateStream.listen((estado) {
       if (!mounted) return;
@@ -2780,7 +2806,29 @@ class _PlayerAulaInterativaState extends State<PlayerAulaInterativa> {
               ),
             )
           : conteudo == null
-              ? const Center(child: CircularProgressIndicator(color: _amarelo))
+              ? Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                  child: Column(children: [
+                    Container(
+                      key: const Key('aula-esqueleto-etapa'),
+                      height: 220,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF2E3036),
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    for (var i = 0; i < 3; i++)
+                      Container(
+                        height: 18,
+                        margin: const EdgeInsets.only(bottom: 10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF2E3036),
+                          borderRadius: BorderRadius.circular(9),
+                        ),
+                      ),
+                  ]),
+                )
               : Column(
                   children: [
                     LinearProgressIndicator(

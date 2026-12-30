@@ -412,12 +412,14 @@ class FonteMeuEspacoSupabase implements FonteMeuEspacoVacatio {
           locais.where((i) => !chavesRemotas.contains(i.chave)).toList();
       // Backfill igual a syncLocalToRemote do real. Recente nao sobe aqui,
       // senao cada abertura criaria uma visualizacao nova no historico.
-      if (tipo != TipoItemMeuEspaco.recente) {
-        for (final item in soLocais) {
-          await db.from(_tabelaDe(tipo)).upsert(item.paraInsert(uid),
+      if (tipo != TipoItemMeuEspaco.recente && soLocais.isNotEmpty) {
+        // Backfill em lote, nao uma ida a rede por item local
+        // na abertura da tela.
+        await db.from(_tabelaDe(tipo)).upsert(
+              [for (final item in soLocais) item.paraInsert(uid)],
               onConflict: 'user_id,tabela_codigo,numero_artigo',
-              ignoreDuplicates: true);
-        }
+              ignoreDuplicates: true,
+            );
       }
       final juntos = [...remotos, ...soLocais]
         ..sort((a, b) => b.data.compareTo(a.data));

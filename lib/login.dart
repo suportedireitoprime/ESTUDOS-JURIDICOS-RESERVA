@@ -1434,9 +1434,7 @@ class _TelaLoginState extends State<TelaLogin> {
             children: [
               Padding(
                 padding: EdgeInsets.only(top: math.max(topo + 40, 56)),
-                child: const FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Row(
+                child: const Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     _BrasaoVacatio(),
@@ -1452,18 +1450,13 @@ class _TelaLoginState extends State<TelaLogin> {
                       ),
                     ),
                   ],
-                  ),
                 ),
               ),
-              Expanded(
-                child: Align(
-                  alignment: Alignment.bottomCenter,
-                  child: SingleChildScrollView(
-                    reverse: true,
-                    child: Padding(
+              const Spacer(),
+              Padding(
                 padding: EdgeInsets.fromLTRB(
                   24,
-                  12,
+                  0,
                   24,
                   math.max(baixo + 24, 32),
                 ),
@@ -1537,9 +1530,6 @@ class _TelaLoginState extends State<TelaLogin> {
                           ),
                         ),
                       ],
-                    ),
-                  ),
-                ),
                     ),
                   ),
                 ),
@@ -1696,6 +1686,7 @@ class _TelaLoginState extends State<TelaLogin> {
                                 'assets/images/logo-estudos-juridicos.webp',
                                 width: 44,
                                 height: 44,
+                                cacheWidth: 132,
                                 fit: BoxFit.contain,
                               ),
                             ),
@@ -1779,6 +1770,7 @@ class _TelaLoginState extends State<TelaLogin> {
                         Image.asset(
                           'assets/images/brasao-republica.webp',
                           width: largura >= 1280 ? 80 : 64,
+                          cacheWidth: 240,
                         ),
                         const SizedBox(height: 12),
                         const Text.rich(
@@ -1862,6 +1854,7 @@ class _TelaLoginState extends State<TelaLogin> {
                           'assets/images/logo-estudos-juridicos.webp',
                           width: 40,
                           height: 40,
+                          cacheWidth: 120,
                           fit: BoxFit.contain,
                         ),
                       ),

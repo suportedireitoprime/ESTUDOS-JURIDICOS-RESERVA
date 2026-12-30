@@ -116,7 +116,7 @@ Future<AssinaturaNewsletter?> _carregarSupabase() async {
   if (usuario == null) return null;
   final data = await Supabase.instance.client
       .from('newsletter_subscriptions')
-      .select('*')
+      .select('id, email, ativo, preferencias')
       .eq('user_id', usuario.id)
       .maybeSingle();
   if (data == null) return null;

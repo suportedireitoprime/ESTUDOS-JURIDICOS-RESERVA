@@ -276,14 +276,10 @@ class _State extends State<TelaSimuladosPrimePagina> {
         () async {
           if (uid == null) return null;
           try {
+            // Uma leitura paginada leve serve recentes e somas:
+            // a consulta separada dos 50 recentes repetia as
+            // mesmas linhas da primeira pagina.
             final resultadosHistorico = await Future.wait<Object?>([
-              db
-                  .from('user_simulados_historico')
-                  .select(
-                      'simulado_id, total_questoes, acertos, status, started_at')
-                  .eq('user_id', uid)
-                  .order('started_at', ascending: false)
-                  .limit(50),
               db
                   .from('user_simulados_historico')
                   .count(CountOption.exact)
@@ -291,22 +287,20 @@ class _State extends State<TelaSimuladosPrimePagina> {
               paginarPostgrest(
                 (inicio, fim) => db
                     .from('user_simulados_historico')
-                    .select('simulado_id, total_questoes, acertos')
+                    .select(
+                        'simulado_id, total_questoes, acertos, status, started_at')
                     .eq('user_id', uid)
                     .order('started_at', ascending: false)
                     .order('simulado_id', ascending: false)
                     .range(inicio, fim),
               ),
             ]);
-            final recentes = (resultadosHistorico[0] as List)
-                .whereType<Map>()
-                .map((e) => Map<String, dynamic>.from(e))
-                .where(ehSimuladoReal)
-                .toList();
-            final todas = resultadosHistorico[2] as List<Map<String, dynamic>>;
+            final todas = resultadosHistorico[1] as List<Map<String, dynamic>>;
+            final recentes =
+                todas.where(ehSimuladoReal).take(50).toList();
             return (
               recentes: recentes,
-              total: resultadosHistorico[1] as int,
+              total: resultadosHistorico[0] as int,
               acertos: todas.fold<int>(0, (s, h) => s + _i(h['acertos'])),
               feitas:
                   todas.fold<int>(0, (s, h) => s + _i(h['total_questoes'])),
@@ -366,10 +360,48 @@ class _State extends State<TelaSimuladosPrimePagina> {
       _historico.fold<int>(0, (s, h) => s + _i(h['total_questoes']));
   int get _pct => _feitas == 0 ? 0 : (_acertos * 100 / _feitas).round();
 
-  List<Map<String, dynamic>> _provasDaCarreira(_Carreira c) => _provas
-      .where((p) =>
-          c.termos.any((t) => buscaProvaSimulado(p).contains(t)))
-      .toList();
+  // Indice de busca memoizado por identidade do catalogo:
+  // buscaProvaSimulado monta titulo com regex, e era refeito
+  // por prova, por carreira e por tecla.
+  List<Map<String, dynamic>>? _provasMemoFonte;
+  List<String> _buscaProvasMemo = const [];
+  final _carreiraMemo = <String, List<Map<String, dynamic>>>{};
+  Map<String, List<Map<String, dynamic>>>? _gruposMemo;
+
+  void _invalidarMemoProvas() {
+    if (identical(_provasMemoFonte, _provas)) return;
+    _provasMemoFonte = _provas;
+    _buscaProvasMemo = [
+      for (final p in _provas)
+        normalizarTextoBuscaEstudos(buscaProvaSimulado(p)),
+    ];
+    _carreiraMemo.clear();
+    _gruposMemo = null;
+  }
+
+  static final _buscaPorProva = Expando<String>('buscaProvaSimulado');
+
+  String _buscaNormalizadaProva(Map<String, dynamic> prova) =>
+      _buscaPorProva[prova] ??=
+          normalizarTextoBuscaEstudos(buscaProvaSimulado(prova));
+
+  Map<String, List<Map<String, dynamic>>> get _gruposCargo {
+    _invalidarMemoProvas();
+    return _gruposMemo ??= agruparSimuladosPorCargo(_provas);
+  }
+
+  List<Map<String, dynamic>> _provasDaCarreira(_Carreira c) {
+    _invalidarMemoProvas();
+    return _carreiraMemo.putIfAbsent(c.id, () {
+      final saida = <Map<String, dynamic>>[];
+      for (var i = 0; i < _provas.length; i++) {
+        if (c.termos.any(_buscaProvasMemo[i].contains)) {
+          saida.add(_provas[i]);
+        }
+      }
+      return saida;
+    });
+  }
 
   Future<void> _iniciar({
     Map<String, dynamic>? prova,
@@ -558,6 +590,7 @@ class _State extends State<TelaSimuladosPrimePagina> {
                         widthFactor: .44,
                         child: Image.asset(
                             'assets/images/praticar/praticar-simulados.webp',
+                            cacheWidth: 360,
                             fit: BoxFit.contain,
                             gaplessPlayback: true,
                             alignment: Alignment.bottomRight,
@@ -721,8 +754,7 @@ class _State extends State<TelaSimuladosPrimePagina> {
         final filtradas = base
             .where((prova) =>
                 termo.isEmpty ||
-                normalizarTextoBuscaEstudos(buscaProvaSimulado(prova))
-                    .contains(termo))
+                _buscaNormalizadaProva(prova).contains(termo))
             .toList();
         return ListView(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
@@ -1333,7 +1365,7 @@ class _State extends State<TelaSimuladosPrimePagina> {
                               )
                             else
                               for (final grupo
-                                  in agruparSimuladosPorCargo(_provas).entries)
+                                  in _gruposCargo.entries)
                                 Padding(
                                   padding: const EdgeInsets.only(bottom: 10),
                                   child: InkWell(

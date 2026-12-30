@@ -971,10 +971,36 @@ String dataLongaRadar(DateTime d) =>
 
 // ---------------------------------------------------------------- servicos
 
+// Cache de sessao com prazo de 15 minutos por consulta do Radar:
+// reabrir painel nao repete a mesma consulta, e dado velho
+// revalida depois do prazo.
+final _cacheRadar = <String, (DateTime, Future<dynamic>)>{};
+
+Future<T> _comCacheRadar<T>(String chave, Future<T> Function() buscar) {
+  final guardado = _cacheRadar.remove(chave);
+  if (guardado != null &&
+      DateTime.now().difference(guardado.$1) <
+          const Duration(minutes: 15)) {
+    _cacheRadar[chave] = guardado;
+    return guardado.$2 as Future<T>;
+  }
+  final futuro = buscar();
+  _cacheRadar[chave] = (DateTime.now(), futuro);
+  futuro.then<void>((_) {}, onError: (Object _, StackTrace __) {
+    _cacheRadar.remove(chave);
+  });
+  return futuro;
+}
+
 Future<List<DeputadoRadar>> buscarDeputadosRadar({
   String busca = '',
   String uf = '',
-}) async {
+}) =>
+    _comCacheRadar(
+        'deputados|$busca|$uf', () => _buscarDeputadosRadar(busca, uf));
+
+Future<List<DeputadoRadar>> _buscarDeputadosRadar(
+    String busca, String uf) async {
   if (_temSupabase) {
     try {
       dynamic q = Supabase.instance.client
@@ -1017,12 +1043,16 @@ Future<List<DespesaRadar>> buscarDespesasDeputadoRadar(
   return _lista(json['dados']).map((e) => DespesaRadar.deApi(_map(e))).toList();
 }
 
-Future<List<VotacaoRadar>> buscarVotacoesRadar() async {
+Future<List<VotacaoRadar>> buscarVotacoesRadar() =>
+    _comCacheRadar('votacoes', _buscarVotacoesRadar);
+
+Future<List<VotacaoRadar>> _buscarVotacoesRadar() async {
   if (_temSupabase) {
     try {
       final data = await Supabase.instance.client
           .from('radar_votacoes')
-          .select('*')
+          // Colunas da lista, sem dados_json integral por linha.
+          .select('id_externo,descricao,resultado,data')
           .order('data', ascending: false)
           .limit(50)
           .timeout(const Duration(seconds: 12));
@@ -1045,12 +1075,16 @@ Future<List<VotoRadar>> buscarVotosRadar(String id) async {
   return _lista(json['dados']).map((e) => VotoRadar.deApi(_map(e))).toList();
 }
 
-Future<List<ProposicaoRadar>> buscarProposicoesRadar({int pagina = 1}) async {
+Future<List<ProposicaoRadar>> buscarProposicoesRadar({int pagina = 1}) =>
+    _comCacheRadar(
+        'proposicoes|$pagina', () => _buscarProposicoesRadar(pagina));
+
+Future<List<ProposicaoRadar>> _buscarProposicoesRadar(int pagina) async {
   if (_temSupabase) {
     try {
       final data = await Supabase.instance.client
           .from('radar_proposicoes')
-          .select('*')
+          .select('id_externo,sigla_tipo,numero,ano,ementa,atualizado_em')
           .order('atualizado_em', ascending: false)
           .range((pagina - 1) * 20, pagina * 20 - 1)
           .timeout(const Duration(seconds: 12));
@@ -1071,6 +1105,13 @@ Future<List<ProposicaoRadar>> buscarProposicoesRadar({int pagina = 1}) async {
 }
 
 Future<List<RankingRadar>> buscarRankingRadar(
+  CriterioRankingRadar criterio,
+) =>
+    _comCacheRadar(
+        'ranking|${criterio.coluna}|${criterio.ascendente}',
+        () => _buscarRankingRadar(criterio));
+
+Future<List<RankingRadar>> _buscarRankingRadar(
   CriterioRankingRadar criterio,
 ) async {
   if (!_temSupabase) return const [];
@@ -1341,6 +1382,7 @@ Future<List<PassoTramitacaoRadar>> buscarHistoricoTramitacaoRadar(
 }
 
 List<ResenhaRadar>? _cacheResenha;
+DateTime? _cacheResenhaEm;
 
 const _chaveCacheResenha = 'radar_juridico_resenha_v1';
 
@@ -1395,7 +1437,14 @@ Future<void> _salvarCacheResenha(List<ResenhaRadar> itens) async {
 /// porque transformar falha em lista vazia fez Novidades mostrar
 /// 0 atos como se não existisse lei na semana.
 Future<List<ResenhaRadar>> buscarResenhaRadar({bool forcar = false}) async {
-  if (!forcar && _cacheResenha != null && _cacheResenha!.isNotEmpty) {
+  // Previa do aparelho continua instantanea na tela, mas a
+  // revalidacao acontece depois de 15 minutos, nao nunca.
+  if (!forcar &&
+      _cacheResenha != null &&
+      _cacheResenha!.isNotEmpty &&
+      _cacheResenhaEm != null &&
+      DateTime.now().difference(_cacheResenhaEm!) <
+          const Duration(minutes: 15)) {
     return _cacheResenha!;
   }
   if (!_temSupabase) {
@@ -1426,6 +1475,7 @@ Future<List<ResenhaRadar>> buscarResenhaRadar({bool forcar = false}) async {
         .map(ResenhaRadar.deSupabase)
         .toList();
     _cacheResenha = itens;
+    _cacheResenhaEm = DateTime.now();
     unawaited(_salvarCacheResenha(itens));
     return itens;
   } catch (_) {

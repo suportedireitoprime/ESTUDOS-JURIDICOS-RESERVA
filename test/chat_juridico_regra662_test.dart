@@ -47,13 +47,10 @@ void main() {
     expect(find.byType(BalaoDigitandoMotion), findsOneWidget);
     // Cada fase aparece no maximo 2 vezes, cabecalho da fase atual
     // mais a lista de etapas. Antes eram 4, cabecalho mais 3 copias.
-    expect(find.textContaining('Consultando e fundamentando'),
-        findsNWidgets(2));
-    expect(
-        find.textContaining('Analisando normas e jurisprudência'),
-        findsOneWidget);
-    expect(find.textContaining('Sintetizando explicação jurídica'),
-        findsOneWidget);
+    // Regra 674: etapas honestas, sem avancar por relogio.
+    expect(find.textContaining('Pergunta enviada'), findsOneWidget);
+    expect(find.textContaining('Preparando a resposta'), findsNWidgets(2));
+    expect(find.textContaining('Texto surgindo na tela'), findsOneWidget);
 
     trava.complete();
     await tester.pump(const Duration(milliseconds: 200));

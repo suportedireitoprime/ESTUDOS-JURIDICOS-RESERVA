@@ -1037,14 +1037,34 @@ class _TelaFilmesJuridicosState extends State<TelaFilmesJuridicos> {
       // A tabela real da VPS veio importada sem ativo, destaque
       // nem ordem: filtrar ou ordenar por essas colunas devolve
       // 400 e o catalogo do banco nunca entrava, so a reserva.
-      final data = await paginarPostgrest(
-        (inicio, fim) => db
-            .from('tematica_juridica_obras')
-            .select('*')
-            .order('id', ascending: true)
-            .range(inicio, fim)
-            .timeout(const Duration(seconds: 12)),
-      );
+      // Lista leve: detalhes_api_json e elenco de todas as
+      // obras nao descem para montar a grade. Coluna ausente
+      // na VPS cai para a leitura antiga, sem esvaziar a tela.
+      Object data;
+      try {
+        data = await paginarPostgrest(
+          (inicio, fim) => db
+              .from('tematica_juridica_obras')
+              .select(
+                'id,tipo,titulo,titulo_original,sinopse,ano,nota,'
+                'duracao_min,poster_url,backdrop_url,trailer_youtube_id,'
+                'generos,categorias_juridicas,porque_assistir,diretor,'
+                'classificacao_indicativa,temporadas,episodios',
+              )
+              .order('id', ascending: true)
+              .range(inicio, fim)
+              .timeout(const Duration(seconds: 12)),
+        );
+      } catch (_) {
+        data = await paginarPostgrest(
+          (inicio, fim) => db
+              .from('tematica_juridica_obras')
+              .select('*')
+              .order('id', ascending: true)
+              .range(inicio, fim)
+              .timeout(const Duration(seconds: 12)),
+        );
+      }
       final obras = (data as List).cast<Map<String, dynamic>>().map(ObraFilme.fromJson).where((o) => o.titulo.isNotEmpty).toList();
       if (obras.isNotEmpty) {
         final prefs = await SharedPreferences.getInstance();
@@ -1066,33 +1086,30 @@ class _TelaFilmesJuridicosState extends State<TelaFilmesJuridicos> {
     try {
       final uid = db.auth.currentUser?.id;
       if (uid == null) return;
-      final favs = await paginarPostgrest(
-        (inicio, fim) => db
-            .from('tematica_favoritos')
-            .select('obra_id')
-            .eq('user_id', uid)
-            .order('obra_id', ascending: true)
-            .range(inicio, fim),
-      );
-      final watch = await paginarPostgrest(
-        (inicio, fim) => db
-            .from('tematica_watchlist')
-            .select('obra_id')
-            .eq('user_id', uid)
-            .order('obra_id', ascending: true)
-            .range(inicio, fim),
-      );
-      List<Map<String, dynamic>> progressos = const [];
-      try {
-        progressos = await paginarPostgrest(
-          (inicio, fim) => db
-              .from('tematica_progresso')
-              .select('obra_id,status,progresso,temporada,episodio,minha_nota')
-              .eq('user_id', uid)
-              .order('obra_id', ascending: true)
-              .range(inicio, fim),
-        );
-      } catch (erro, stack) { registrarErroEstudos(erro, stack, 'filmes_juridicos'); }
+      // Favoritos, quero ver e progresso em paralelo.
+      Future<List<Map<String, dynamic>>> buscar(String tabela, String colunas) =>
+          paginarPostgrest(
+            (inicio, fim) => db
+                .from(tabela)
+                .select(colunas)
+                .eq('user_id', uid)
+                .order('obra_id', ascending: true)
+                .range(inicio, fim),
+          );
+      final resultados = await Future.wait([
+        buscar('tematica_favoritos', 'obra_id'),
+        buscar('tematica_watchlist', 'obra_id'),
+        buscar(
+          'tematica_progresso',
+          'obra_id,status,progresso,temporada,episodio,minha_nota',
+        ).catchError((Object erro, StackTrace stack) {
+          registrarErroEstudos(erro, stack, 'filmes_juridicos');
+          return <Map<String, dynamic>>[];
+        }),
+      ]);
+      final favs = resultados[0];
+      final watch = resultados[1];
+      final progressos = resultados[2];
       if (!mounted) return;
       setState(() {
         _favoritos = {..._favoritos, for (final l in favs as List) '${(l as Map)['obra_id']}'};
@@ -1972,6 +1989,44 @@ class _DetalheFilme extends StatefulWidget {
 class _DetalheFilmeState extends State<_DetalheFilme> {
   late MarcaFilme _marca = widget.marca;
   late bool _favorito = widget.favorito;
+  late ObraFilme _obra = widget.obra;
+
+  /// Detalhe de uma obra so, com teto: elenco e onde assistir
+  /// nao descem mais com o catalogo inteiro.
+  static final _detalhesCache = <String, ObraFilme>{};
+
+  @override
+  void initState() {
+    super.initState();
+    final emCache = _detalhesCache[widget.obra.id];
+    if (emCache != null) {
+      _obra = emCache;
+    } else if (widget.obra.providers.isEmpty &&
+        widget.obra.elenco.isEmpty &&
+        supabaseAnonKeyVacatio.isNotEmpty) {
+      unawaited(_buscarDetalhe());
+    }
+  }
+
+  Future<void> _buscarDetalhe() async {
+    try {
+      final linha = await Supabase.instance.client
+          .from('tematica_juridica_obras')
+          .select('*')
+          .eq('id', widget.obra.id)
+          .maybeSingle()
+          .timeout(const Duration(seconds: 12));
+      if (linha == null) return;
+      final completa = ObraFilme.deMapa(linha);
+      _detalhesCache[completa.id] = completa;
+      while (_detalhesCache.length > 24) {
+        _detalhesCache.remove(_detalhesCache.keys.first);
+      }
+      if (mounted) setState(() => _obra = completa);
+    } catch (erro, stack) {
+      registrarErroEstudos(erro, stack, 'filmes_juridicos');
+    }
+  }
 
   void _atualizar(MarcaFilme marca) {
     setState(() => _marca = marca);
@@ -1980,7 +2035,7 @@ class _DetalheFilmeState extends State<_DetalheFilme> {
 
   @override
   Widget build(BuildContext context) {
-    final obra = widget.obra;
+    final obra = _obra;
     final margem = MediaQuery.sizeOf(context).width >= 1024 ? 56.0 : 20.0;
     return Scaffold(
       backgroundColor: _fundo,

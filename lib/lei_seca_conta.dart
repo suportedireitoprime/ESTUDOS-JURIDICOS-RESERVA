@@ -382,29 +382,35 @@ Future<String> _leiIdLeiSeca(String slug, String nome) async {
 Future<List<Map<String, dynamic>>> buscarArtigosLeiSecaLeve({
   required String slug,
   String nome = '',
+  void Function(List<Map<String, dynamic>> pagina)? aoChegarPagina,
 }) async {
   final cliente = _cliente();
   if (cliente == null) return const [];
   try {
     final leiId = await _leiIdLeiSeca(slug, nome);
     if (leiId.isEmpty) return const [];
-    // Lei grande passa de 1000 artigos: 400 em 400 com
-    // range, igual conteudo_remoto.dart.
-    final linhas = await paginarPostgrest(
-      (inicio, fim) => cliente
+    // Lei grande passa de 1000 artigos: 400 em 400 com range.
+    // A primeira pagina ja entra na tela, o resto chega em
+    // segundo plano sem segurar a abertura da folha.
+    final linhas = <Map<String, dynamic>>[];
+    for (var inicio = 0; ; inicio += 400) {
+      final pagina = await cliente
           .from('vade_mecum_artigos')
           .select(colunasLevesArtigosLeiSeca)
           .eq('lei_id', leiId)
           .order('ordem', ascending: true)
           .order('numero', ascending: true)
-          .range(inicio, fim)
-          .timeout(const Duration(seconds: 15)),
-      tamanhoPagina: 400,
-    );
-    return [
-      for (final linha in linhas as List)
-        Map<String, dynamic>.from(linha as Map),
-    ];
+          .range(inicio, inicio + 399)
+          .timeout(const Duration(seconds: 15));
+      final lote = [
+        for (final linha in pagina as List)
+          Map<String, dynamic>.from(linha as Map),
+      ];
+      linhas.addAll(lote);
+      aoChegarPagina?.call(lote);
+      if (lote.length < 400) break;
+    }
+    return linhas;
   } catch (erro, pilha) {
     registrarErroEstudos(erro, pilha, 'lei-seca-artigos-leve');
     return const [];

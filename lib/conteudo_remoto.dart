@@ -584,6 +584,77 @@ Future<List<Map<String, dynamic>>> buscarArtigosLeiRemota({
   return _atualizarArtigosLeiRemota(slugBanco, tabela: tabela, nome: nome);
 }
 
+/// Numeros dos artigos de uma lei, consulta leve regra 673:
+/// lista de Pilulas so precisa numero e capitulo, baixar o
+/// texto integral de todos os artigos travava a abertura.
+/// Cache proprio, nao mistura com o cache completo do Vade.
+Future<List<Map<String, dynamic>>> buscarNumerosArtigosLeiRemota({
+  required String slug,
+}) async {
+  final id = slug.trim().toLowerCase();
+  if (!_chaveSeguraConsulta(id)) return const [];
+  final slugBanco = slugBancoLeiEstudos(id);
+  final chaveCache = 'vade_mecum_numeros_v1/$slugBanco';
+  final doAparelho = await CacheConteudoRemoto.lerJsonCache(chaveCache);
+  if (doAparelho is List && doAparelho.isNotEmpty) {
+    return doAparelho
+        .whereType<Map>()
+        .map((l) => Map<String, dynamic>.from(l))
+        .toList();
+  }
+  final db = clienteSupabaseConteudo();
+  if (db == null) return const [];
+  try {
+    String leiId = '';
+    for (final valor in {slugBanco, id}) {
+      if (!_chaveSeguraConsulta(valor)) continue;
+      try {
+        final linha = await db
+            .from('vade_mecum_leis')
+            .select('id')
+            .eq('slug', valor)
+            .limit(1)
+            .maybeSingle()
+            .timeout(const Duration(seconds: 8));
+        leiId = '${linha?['id'] ?? ''}'.trim();
+      } catch (_) {
+        leiId = '';
+      }
+      if (leiId.isNotEmpty) break;
+    }
+    if (leiId.isEmpty) return const [];
+    final linhas = <Map<String, dynamic>>[];
+    const tamanhoPagina = 1000;
+    for (var inicio = 0; ; inicio += tamanhoPagina) {
+      final pagina = await db
+          .from('vade_mecum_artigos')
+          .select('numero,epigrafe,ordem')
+          .eq('lei_id', leiId)
+          .order('ordem', ascending: true)
+          .range(inicio, inicio + tamanhoPagina - 1)
+          .timeout(const Duration(seconds: 20));
+      final lote = pagina.cast<Map<String, dynamic>>();
+      linhas.addAll(lote);
+      if (lote.length < tamanhoPagina) break;
+    }
+    final numeros = linhas
+        .map(
+          (l) => <String, dynamic>{
+            'numero': '${l['numero'] ?? ''}',
+            'epigrafe': '${l['epigrafe'] ?? ''}',
+            'ordem': l['ordem'] ?? 0,
+          },
+        )
+        .toList();
+    if (numeros.isNotEmpty) {
+      await CacheConteudoRemoto.gravarJsonCache(chaveCache, numeros);
+    }
+    return numeros;
+  } catch (_) {
+    return const [];
+  }
+}
+
 Future<List<Map<String, dynamic>>> _atualizarArtigosLeiRemota(
   String slug, {
   String tabela = '',

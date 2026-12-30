@@ -1528,6 +1528,10 @@ class _FolhaArtigosLeiSecaState extends State<_FolhaArtigosLeiSeca> {
   String? _ultimaFaixaRegistradaCache;
   double? _ultimaPosicaoSalvaCache;
   bool? _ouvindoPlayerCache;
+  List<ArtigoLeiSecaAudio>? _filtradosCache;
+  String? _filtradosChaveCache;
+  Map<String, String>? _buscaProntaCache;
+  int? _buscaProntaTotalCache;
 
   PlayerGlobalVacatio get _player => PlayerGlobalVacatio.instancia;
 
@@ -1620,9 +1624,29 @@ class _FolhaArtigosLeiSecaState extends State<_FolhaArtigosLeiSeca> {
     // texto e audio de cada artigo. A busca completa, com
     // transcricao e estudo de todos, so entra de reserva sem
     // rede, pelo cache do aparelho.
+    var primeiraPagina = true;
     var linhas = await buscarArtigosLeiSecaLeve(
       slug: widget.lei.slug,
       nome: widget.lei.titulo,
+      aoChegarPagina: (pagina) {
+        if (!mounted || pagina.isEmpty) return;
+        final novos = artigosLeiSecaAudioDeLinhas(pagina);
+        setState(() {
+          if (primeiraPagina) {
+            _todos = novos;
+            _carregando = false;
+            _mostrando = _pagina;
+          } else {
+            final vistos = {for (final a in _todos) a.numero};
+            _todos = [
+              ..._todos,
+              for (final a in novos)
+                if (vistos.add(a.numero)) a,
+            ];
+          }
+        });
+        primeiraPagina = false;
+      },
     );
     if (linhas.isEmpty) {
       linhas = await buscarArtigosLeiRemota(
@@ -1642,7 +1666,34 @@ class _FolhaArtigosLeiSecaState extends State<_FolhaArtigosLeiSeca> {
   bool _concluido(ArtigoLeiSecaAudio item) =>
       _progresso[item.numero]?.concluido ?? false;
 
+  String _buscaPronta(ArtigoLeiSecaAudio a) {
+    if (_buscaProntaCache == null ||
+        _buscaProntaTotalCache != _todos.length) {
+      _buscaProntaTotalCache = _todos.length;
+      _buscaProntaCache = {
+        for (final artigo in _todos)
+          artigo.numero: _normalizarBuscaLeiSeca(
+            '${artigo.rotulo} ${artigo.numero} ${artigo.epigrafe} ${artigo.texto}',
+          ),
+      };
+    }
+    return _buscaProntaCache![a.numero] ?? '';
+  }
+
   List<ArtigoLeiSecaAudio> get _filtrados {
+    final concluidos = _progresso.values.where((p) => p.concluido).length;
+    final chave =
+        '$_busca|$_filtro|${_todos.length}|${_favoritos.length}|$concluidos|'
+        '${widget.faixaInicial}|${widget.faixaFinal}|${widget.artigoInicial}';
+    final pronto = _filtradosCache;
+    if (pronto != null && _filtradosChaveCache == chave) return pronto;
+    final resultado = _calcularFiltrados();
+    _filtradosCache = resultado;
+    _filtradosChaveCache = chave;
+    return resultado;
+  }
+
+  List<ArtigoLeiSecaAudio> _calcularFiltrados() {
     final termo = _normalizarBuscaLeiSeca(_busca);
     final artigoAtlas = widget.artigoInicial;
     if (artigoAtlas != null && termo == '$artigoAtlas') {
@@ -1666,15 +1717,7 @@ class _FolhaArtigosLeiSecaState extends State<_FolhaArtigosLeiSeca> {
     }
     var lista = termo.isEmpty
         ? base
-        : base
-              .where(
-                (a) =>
-                    _normalizarBuscaLeiSeca(a.rotulo).contains(termo) ||
-                    _normalizarBuscaLeiSeca(a.numero).contains(termo) ||
-                    _normalizarBuscaLeiSeca(a.epigrafe).contains(termo) ||
-                    _normalizarBuscaLeiSeca(a.texto).contains(termo),
-              )
-              .toList();
+        : base.where((a) => _buscaPronta(a).contains(termo)).toList();
     lista = switch (_filtro) {
       'concluidos' => lista.where(_concluido).toList(),
       'favoritos' =>
@@ -1707,7 +1750,20 @@ class _FolhaArtigosLeiSecaState extends State<_FolhaArtigosLeiSeca> {
         (anterior?.concluido ?? false) ||
         posicao >= duracao * .95 ||
         duracao - posicao <= 5;
-    if (mounted) {
+    // Freio igual Pilulas e Sumulas: a folha redesenha a cada
+    // 5 por cento ou na conclusao, nao a cada aviso do player.
+    final percentual = (posicao / duracao * 100).round().clamp(0, 100);
+    final percentualAnterior = anterior == null || anterior.duracaoSegundos <= 0
+        ? null
+        : (anterior.posicaoSegundos / anterior.duracaoSegundos * 100)
+              .round()
+              .clamp(0, 100);
+    final mudouNaTela =
+        anterior == null ||
+        percentualAnterior == null ||
+        (percentual - percentualAnterior).abs() >= 5 ||
+        anterior.concluido != concluido;
+    if (mounted && mudouNaTela) {
       setState(() {
         _progresso[numero] = ItemLeiSecaConta(
           slug: widget.lei.slug,

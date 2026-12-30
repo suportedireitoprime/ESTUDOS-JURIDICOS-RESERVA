@@ -749,6 +749,91 @@ class _ResultadoRpcBusca {
   final int total;
 }
 
+/// Artigo achado pela busca no servidor, sem baixar lei nenhuma.
+/// A busca do Vade Mecum e a busca geral usavam carregarTodas e
+/// baixavam o texto integral de todas as leis para achar artigo,
+/// o mesmo erro das Pilulas da regra 673. Agora quem procura e o
+/// indice do servidor, busca_universal_estudos, e so a lei do
+/// resultado tocado abre.
+class ResultadoArtigoBuscaEstudos {
+  const ResultadoArtigoBuscaEstudos({
+    required this.leiSlug,
+    required this.numero,
+    required this.titulo,
+    required this.trecho,
+    required this.total,
+  });
+
+  final String leiSlug;
+
+  /// Numero puro do artigo, como vem do banco, por exemplo 121.
+  final String numero;
+
+  /// Epigrafe do artigo, sem o numero na frente.
+  final String titulo;
+
+  /// Trecho do texto citando o termo, sem marcador de destaque.
+  final String trecho;
+  final int total;
+}
+
+final _cacheArtigosBuscaEstudos =
+    <String, (DateTime, Future<List<ResultadoArtigoBuscaEstudos>>)>{
+};
+
+/// Busca artigos no servidor com cache curto de 5 minutos e teto
+/// de 80 termos guardados. Erro sobe para quem chamou decidir a
+/// reserva local, sem ficar preso no cache.
+Future<List<ResultadoArtigoBuscaEstudos>> buscarArtigosBuscaEstudos(
+  String termo, {
+  int limite = 80,
+}) {
+  final chave = '${normalizarBuscaLei(termo)}|$limite';
+  final agora = DateTime.now();
+  final guardado = _cacheArtigosBuscaEstudos.remove(chave);
+  if (guardado != null &&
+      agora.difference(guardado.$1) < const Duration(minutes: 5)) {
+    _cacheArtigosBuscaEstudos[chave] = guardado;
+    return guardado.$2;
+  }
+  final futuro = () async {
+    final bruto = await Supabase.instance.client
+        .rpc('busca_universal_estudos', params: {
+          'p_termo': termo,
+          'p_categoria': 'artigos',
+          'p_limite': limite,
+          'p_deslocamento': 0,
+        })
+        .timeout(const Duration(seconds: 8));
+    return [
+      for (final linha in bruto as List)
+        () {
+          final item = _ResultadoRpcBusca.deMapa(
+              Map<String, dynamic>.from(linha as Map));
+          var titulo = item.titulo.trim();
+          if (titulo.startsWith(item.artigoNumero)) {
+            titulo = titulo.substring(item.artigoNumero.length).trim();
+          }
+          return ResultadoArtigoBuscaEstudos(
+            leiSlug: item.leiSlug,
+            numero: item.artigoNumero,
+            titulo: titulo,
+            trecho: item.trecho.replaceAll('<<', '').replaceAll('>>', ''),
+            total: item.total,
+          );
+        }(),
+    ];
+  }();
+  _cacheArtigosBuscaEstudos[chave] = (agora, futuro);
+  while (_cacheArtigosBuscaEstudos.length > 80) {
+    _cacheArtigosBuscaEstudos.remove(_cacheArtigosBuscaEstudos.keys.first);
+  }
+  unawaited(futuro.then<void>((_) {}, onError: (Object _, StackTrace __) {
+    _cacheArtigosBuscaEstudos.remove(chave);
+  }));
+  return futuro;
+}
+
 /// Estado inicial limpo da busca universal, ordem de Wesley em
 /// 2026-12-23: abrir sem menu de alternancia, sem lista de leis
 /// nem de funcoes. Menu e resultados so depois de pesquisar.
@@ -836,7 +921,12 @@ class _TelaBuscaUniversalState extends State<TelaBuscaUniversal> {
   bool get _pesquisando => _busca.trim().isNotEmpty;
   bool get _buscando => _buscandoRpc || _buscandoLocais || _carregandoMais;
 
-  static final _cacheRpc = <String, Future<List<_ResultadoRpcBusca>>>{};
+  // Cache da busca com prazo de 5 minutos e teto de 80 paginas:
+  // antes cada termo digitado ficava guardado a sessao inteira e
+  // resultado velho nunca revalidava.
+  static final _cacheRpc =
+      <String, (DateTime, Future<List<_ResultadoRpcBusca>>)>{
+  };
   static Future<List<_ConteudoBusca>>? _indiceResumos;
   static Future<List<_ConteudoBusca>>? _indiceAudioaulas;
 
@@ -968,8 +1058,13 @@ class _TelaBuscaUniversalState extends State<TelaBuscaUniversal> {
     int deslocamento,
   ) {
     final chave = '$categoria|${normalizarBuscaLei(termo)}|$deslocamento';
-    final guardada = _cacheRpc[chave];
-    if (guardada != null) return guardada;
+    final guardada = _cacheRpc.remove(chave);
+    if (guardada != null &&
+        DateTime.now().difference(guardada.$1) <
+            const Duration(minutes: 5)) {
+      _cacheRpc[chave] = guardada;
+      return guardada.$2;
+    }
     final futuro = () async {
       final bruto = await Supabase.instance.client
           .rpc('busca_universal_estudos', params: {
@@ -985,7 +1080,10 @@ class _TelaBuscaUniversalState extends State<TelaBuscaUniversal> {
               Map<String, dynamic>.from(linha as Map)),
       ];
     }();
-    _cacheRpc[chave] = futuro;
+    _cacheRpc[chave] = (DateTime.now(), futuro);
+    while (_cacheRpc.length > 80) {
+      _cacheRpc.remove(_cacheRpc.keys.first);
+    }
     futuro.catchError((Object erro, StackTrace stack) {
       _cacheRpc.remove(chave);
       registrarErroEstudos(erro, stack, 'busca_universal-rpc-$categoria');

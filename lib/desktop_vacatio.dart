@@ -302,7 +302,8 @@ class _MenuLateralDesktopVacatioState extends State<MenuLateralDesktopVacatio> {
                         scale: 1.08,
                           child: Image.asset(
                               'assets/images/logo-estudos-juridicos.webp',
-                            fit: BoxFit.contain),
+                              cacheWidth: 144,
+                              fit: BoxFit.contain),
                       ),
                     ),
                     if (!_recolhido) ...[

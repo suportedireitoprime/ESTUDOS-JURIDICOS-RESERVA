@@ -1837,7 +1837,7 @@ class _TelaPesquisasProntasListaState extends State<TelaPesquisasProntasLista> {
               : (await _linhas(
                   _db
                       .from('jurisprudencia_prontas')
-                      .select('*')
+                      .select('id, tribunal, ramo, assunto, titulo, slug, query_url, ordem')
                       .eq('tribunal', _tribunal)
                       .order('ramo', ascending: true)
                       .order('assunto', ascending: true)
@@ -2133,7 +2133,7 @@ class _TelaPesquisaProntaTemaState extends State<TelaPesquisaProntaTema> {
         final rows = await _linhas(
           _db
               .from('jurisprudencia_prontas')
-              .select('*')
+              .select('id, tribunal, ramo, assunto, titulo, slug, query_url, ordem')
               .eq('slug', Uri.decodeComponent(widget.slug))
               .limit(1),
         );

@@ -128,11 +128,21 @@ class _TelaLeiAbertaState extends State<TelaLeiAberta> {
   Set<String> _favoritos = {};
   bool _salvoOffline = false;
   List<Artigo> _artigosOffline = const [];
-  late List<Artigo> _artigosBanco = widget.lei.artigos;
+  List<Artigo> _artigosBanco = const [];
   bool _carregandoBanco = true;
   String? _erroBanco;
   double _fonte = 17;
-  int _limiteArtigos = 100;
+  // Lista preguicosa de verdade: nasce com 30 linhas montadas e
+  // cresce rolando. Antes 100 cartoes nasciam de uma vez na
+  // abertura da lei, disputando com a transicao.
+  int _limiteArtigos = 30;
+  List<Artigo>? _baseMemo;
+  Map<Artigo, int>? _indiceMemo;
+  Map<int, List<int>>? _ancestraisMemo;
+  int _totalNumeradosMemo = 0;
+  Set<String>? _favoritosMemoSet;
+  Set<Artigo>? _favoritosMemo;
+  List<String>? _alvosBuscaMemo;
   String _abaLei = 'Artigos';
   String? _capituloExpandido;
   final Set<int> _hierarquiasLeiExpandidas = {};
@@ -160,6 +170,14 @@ class _TelaLeiAbertaState extends State<TelaLeiAberta> {
           _mostrarVoltarTopoLei = topo;
           _mostrarBuscaFlutuanteLei = busca;
         });
+      }
+      // Perto do fim, mais 60 linhas entram sem toque em botao.
+      if (mounted &&
+          _abaLei == 'Artigos' &&
+          _rolagemLei.position.maxScrollExtent > 0 &&
+          y > _rolagemLei.position.maxScrollExtent - 900 &&
+          _limiteArtigos < _baseLeiAtual.length) {
+        setState(() => _limiteArtigos += 60);
       }
     });
     _recarregarFavoritos();
@@ -311,12 +329,10 @@ class _TelaLeiAbertaState extends State<TelaLeiAberta> {
       final artigos = await LeisEmbutidas.carregar(widget.lei);
       if (!mounted) return;
       setState(() {
-        // Lei com artigos ja entregues nao apaga a lista se a
-        // carga embutida voltar vazia.
-        if (artigos.isNotEmpty) _artigosBanco = artigos;
+        _artigosBanco = artigos;
         _carregandoBanco = false;
         _salvoOffline = artigos.isNotEmpty;
-        _erroBanco = _artigosBanco.isEmpty
+        _erroBanco = artigos.isEmpty
             ? 'Não consegui carregar os artigos desta lei agora. Toque em tentar de novo.'
             : null;
       });
@@ -540,12 +556,13 @@ class _TelaLeiAbertaState extends State<TelaLeiAberta> {
   // Capítulo acima dele, mesmo quando só o artigo casa com o termo.
   List<Artigo> _artigosComHierarquiaBusca(List<Artigo> base, String termo) {
     final correspondentes = <int>{};
+    // Alvo normalizado uma vez por lei aberta, nao a cada busca.
+    final alvos = _alvosBuscaMemo ??= [
+      for (final a in base)
+        normalizarBuscaLei('${a.numero} ${a.titulo} ${a.capitulo} ${a.texto}'),
+    ];
     for (var i = 0; i < base.length; i++) {
-      final a = base[i];
-      if (normalizarBuscaLei('${a.numero} ${a.titulo} ${a.capitulo} ${a.texto}')
-          .contains(termo)) {
-        correspondentes.add(i);
-      }
+      if (alvos[i].contains(termo)) correspondentes.add(i);
     }
     final incluidos = {...correspondentes};
     final pilha = <({int indice, int nivel})>[];
@@ -728,7 +745,7 @@ class _TelaLeiAbertaState extends State<TelaLeiAberta> {
                               fontWeight: FontWeight.w400,
                               color: corTexto)),
                       const TextSpan(text: '  —  '),
-                      TextSpan(text: textoArtigoLimpoVacatio(a.texto)),
+                      TextSpan(text: previaTextoArtigoVacatio(a.texto)),
                     ],
                   ),
                 ),
@@ -978,32 +995,42 @@ class _TelaLeiAbertaState extends State<TelaLeiAberta> {
     // lei, mesma chave nome-numero do coracao da folha. Sem este
     // filtro a aba mostrava o aviso vazio e, embaixo, a lista
     // inteira, entao o favoritado nunca aparecia como favorito.
-    final favoritosLei = base
-        .where((a) =>
-            a.numero.startsWith('Art.') &&
-            _favoritos.contains('${widget.lei.nome}-${a.numero}'))
-        .toList();
+    // Derivados da lei memoizados pela identidade da lista: build
+    // de rolagem, favorito ou fonte nao recalcula indice,
+    // hierarquia, favoritos e contagem da lei inteira.
+    if (!identical(_baseMemo, base)) {
+      _baseMemo = base;
+      _indiceMemo = {};
+      _totalNumeradosMemo = 0;
+      for (var i = 0; i < base.length; i++) {
+        _indiceMemo!.putIfAbsent(base[i], () => i);
+        if (base[i].numero.startsWith('Art.')) _totalNumeradosMemo++;
+      }
+      _ancestraisMemo = _ancestraisHierarquiaLei([
+        for (var i = 0; i < base.length; i++) (indice: i, artigo: base[i])
+      ]);
+      _favoritosMemoSet = null;
+      _alvosBuscaMemo = null;
+    }
+    if (!identical(_favoritosMemoSet, _favoritos)) {
+      _favoritosMemoSet = _favoritos;
+      _favoritosMemo = {
+        for (final a in base)
+          if (a.numero.startsWith('Art.') &&
+              _favoritos.contains('${widget.lei.nome}-${a.numero}'))
+            a,
+      };
+    }
+    final favoritosLei = _favoritosMemo!;
     final artigos = _abaLei == 'Favoritos'
-        ? artigosBusca
-            .where((a) => favoritosLei.contains(a))
-            .toList()
+        ? artigosBusca.where(favoritosLei.contains).toList()
         : artigosBusca;
     final artigosFiltrados = artigos;
     final artigosVisiveis = artigosFiltrados.take(_limiteArtigos).toList();
-    // Indice pre-calculado uma vez por build. Antes cada artigo
-    // chamava base.indexOf varias vezes, milhoes de comparacoes
-    // por build numa lei grande, disputando com a transicao.
-    final indicePorArtigo = <Artigo, int>{};
-    for (var i = 0; i < base.length; i++) {
-      indicePorArtigo.putIfAbsent(base[i], () => i);
-    }
+    final indicePorArtigo = _indiceMemo!;
     int indiceDe(Artigo a) => indicePorArtigo[a] ?? 0;
-    final ancestraisHierarquiaLei = termo.isEmpty
-        ? _ancestraisHierarquiaLei([
-            for (final a in artigosFiltrados)
-              (indice: indiceDe(a), artigo: a)
-          ])
-        : const <int, List<int>>{};
+    final ancestraisHierarquiaLei =
+        termo.isEmpty ? _ancestraisMemo! : const <int, List<int>>{};
     final indicesAncestraisOcultos = <int>{
       for (final entrada in ancestraisHierarquiaLei.entries)
         if (!_hierarquiasLeiExpandidas.contains(entrada.key)) ...entrada.value
@@ -1424,7 +1451,7 @@ class _TelaLeiAbertaState extends State<TelaLeiAberta> {
                           style: const TextStyle(height: 1.55)),
                       const SizedBox(height: 12),
                       Text(
-                          '${base.where((a) => a.numero.startsWith('Art.')).length} artigos numerados carregados do banco, com capítulos e busca nesta lei.',
+                          '$_totalNumeradosMemo artigos numerados carregados do banco, com capítulos e busca nesta lei.',
                           style: const TextStyle(color: corMutedTexto)),
                     ]),
               ),
@@ -1583,7 +1610,7 @@ class _TelaLeiAbertaState extends State<TelaLeiAberta> {
                                                 color: corTexto)),
                                         const TextSpan(text: '  —  '),
                                         TextSpan(
-                                            text: textoArtigoLimpoVacatio(
+                                            text: previaTextoArtigoVacatio(
                                                 a.texto)),
                                       ],
                                     ),

@@ -1252,14 +1252,23 @@ class _TelaAudioImersivaInicioState extends State<_TelaAudioImersivaInicio> {
   /// Trecho catalogado que esta na faixa atual, nas 23 obras
   /// do player unico. O primeiro trecho usa o id antigo da
   /// obra e os demais o id proprio do catalogo.
+  Map<String, ItemAudiobookCatalogo>? _indiceCatalogoCache;
+  List<ItemAudiobookCatalogo>? _indiceCatalogoFonteCache;
+
   ItemAudiobookCatalogo? get _itemCatalogoAtual {
     if (widget.itensCatalogo.isEmpty) return null;
     final id = _player.faixaAtual?.id;
     if (id == null) return null;
-    for (final item in widget.itensCatalogo) {
-      if (idFaixaItemAudiobookCatalogo(item) == id) return item;
+    // Indice direto: varrer o catalogo a cada aviso do player
+    // e a cada getter do build pesava a tela imersiva.
+    if (!identical(_indiceCatalogoFonteCache, widget.itensCatalogo)) {
+      _indiceCatalogoFonteCache = widget.itensCatalogo;
+      _indiceCatalogoCache = {
+        for (final item in widget.itensCatalogo)
+          idFaixaItemAudiobookCatalogo(item): item,
+      };
     }
-    return null;
+    return _indiceCatalogoCache![id];
   }
 
   bool get _obraAtual =>
@@ -1408,6 +1417,8 @@ class _TelaAudioImersivaInicioState extends State<_TelaAudioImersivaInicio> {
     }
   }
 
+  String? _assinaturaTelaCache;
+
   void _aoMudar() {
     if (!mounted) return;
     // A fila avancando sozinha para o proximo capitulo troca o
@@ -1422,7 +1433,17 @@ class _TelaAudioImersivaInicioState extends State<_TelaAudioImersivaInicio> {
       _precarregarFundos();
       unawaited(_carregarLegendaSrt());
     }
-    setState(() {});
+    // Freio de redesenho: a tela so redesenha quando o segundo,
+    // o momento do fundo, a faixa ou o estado mudam, nao a
+    // cada aviso de posicao do player.
+    final assinatura =
+        '${_player.faixaAtual?.id}|${_player.posicao.inSeconds}|'
+        '$_momentoFundo|${_player.tocando}|${_player.carregando}|'
+        '${_player.duracao?.inSeconds}';
+    if (assinatura != _assinaturaTelaCache) {
+      _assinaturaTelaCache = assinatura;
+      setState(() {});
+    }
     if (_indiceItemAtual != _ultimoIndiceChip) {
       _centralizarChipAtual();
     }
@@ -1653,7 +1674,7 @@ class _TelaAudioImersivaInicioState extends State<_TelaAudioImersivaInicio> {
       for (final url in urls) {
         unawaited(
           precacheImage(
-            NetworkImage(url),
+            ResizeImage(NetworkImage(url), width: 900),
             context,
             onError: (_, _) {},
           ).catchError((_) {}),
@@ -1678,7 +1699,7 @@ class _TelaAudioImersivaInicioState extends State<_TelaAudioImersivaInicio> {
     for (final url in urls) {
       unawaited(
         precacheImage(
-          NetworkImage(url),
+          ResizeImage(NetworkImage(url), width: 900),
           context,
           onError: (_, _) {},
         ).catchError((_) {}),

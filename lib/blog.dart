@@ -510,6 +510,18 @@ class _TelaBlogState extends State<TelaBlog> {
     } catch (erro, stack) {
       registrarErroEstudos(erro, stack, 'blog');
     }
+    // Cache fresco abre e nao volta a rede nesta abertura.
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final cacheEm = prefs.getInt('${_kCache}_em') ?? 0;
+      final raw = prefs.getString(_kCache);
+      if (raw != null &&
+          raw.isNotEmpty &&
+          DateTime.now().millisecondsSinceEpoch - cacheEm <
+              const Duration(hours: 6).inMilliseconds) {
+        return;
+      }
+    } catch (_) {}
     if (supabaseAnonKeyVacatio.isEmpty) {
       if (mounted) {
         setState(() {
@@ -520,18 +532,19 @@ class _TelaBlogState extends State<TelaBlog> {
       return;
     }
     try {
-      final data = await paginarPostgrest(
-        (inicio, fim) => Supabase.instance.client
-            .from('blog_edicao_posts')
-            .select(
-              'id, titulo, resumo, imagem_url, categoria, tempo_leitura_min, audio_url',
-            )
-            .eq('publicado', true)
-            .order('data_publicacao', ascending: false)
-            .order('id', ascending: false)
-            .range(inicio, fim)
-            .timeout(const Duration(seconds: 12)),
-      );
+      // A grade mostra no maximo 60: baixar o catalogo inteiro
+      // de posts para listar era peso sem uso. 120 recentes
+      // cobrem grade, categorias e busca local da abertura.
+      final data = await Supabase.instance.client
+          .from('blog_edicao_posts')
+          .select(
+            'id, titulo, resumo, imagem_url, categoria, tempo_leitura_min, audio_url',
+          )
+          .eq('publicado', true)
+          .order('data_publicacao', ascending: false)
+          .order('id', ascending: false)
+          .limit(120)
+          .timeout(const Duration(seconds: 12));
       final posts = (data as List)
           .cast<Map<String, dynamic>>()
           .map(_Post.fromJson)
@@ -541,6 +554,10 @@ class _TelaBlogState extends State<TelaBlog> {
       await prefs.setString(
         _kCache,
         jsonEncode(posts.map((p) => p.toJson()).toList()),
+      );
+      await prefs.setInt(
+        '${_kCache}_em',
+        DateTime.now().millisecondsSinceEpoch,
       );
       if (mounted) {
         setState(() {
@@ -654,6 +671,7 @@ class _TelaBlogState extends State<TelaBlog> {
                             alinhamento: const Alignment(0.44, 0),
                             child: Image.asset(
                               'assets/images/blog/blog-filosofo-roxo.webp',
+                              cacheWidth: 1080,
                               fit: BoxFit.cover,
                               gaplessPlayback: true,
                               alignment: const Alignment(0.44, 0),
@@ -1445,8 +1463,6 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
   bool _favorito = false;
   int _nota = 0;
   List<String> _comentarios = const [];
-  String? _avisoFolha;
-  Timer? _avisoFolhaTimer;
 
   bool get _ehCasoSuzane => '${widget.post.id}' == idCasoSuzaneBlog;
   ArtigoSenadoCronologia? get _artigoLocal =>
@@ -1456,11 +1472,23 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
   /// Titulo primeiro, depois o artigo inteiro, na ordem da tela.
   /// No Caso Suzane a narracao le 100 por cento do texto da capa
   /// e das telas: titulo, resumo e depois cada titulo e paragrafo.
-  List<String> get _segmentos => [
-    widget.post.titulo,
-    if (_ehLocal) widget.post.resumo,
-    ...segmentosNarracaoBlog(_texto.isEmpty ? widget.post.resumo : _texto),
-  ];
+  List<String>? _segmentosCache;
+  String? _segmentosTextoCache;
+
+  /// Segmentos prontos uma vez por texto: o aviso de posicao
+  /// recalculava a divisao do artigo inteiro a cada tick.
+  List<String> get _segmentos {
+    final base = _texto.isEmpty ? widget.post.resumo : _texto;
+    if (_segmentosCache != null && _segmentosTextoCache == base) {
+      return _segmentosCache!;
+    }
+    _segmentosTextoCache = base;
+    return _segmentosCache = [
+      widget.post.titulo,
+      if (_ehLocal) widget.post.resumo,
+      ...segmentosNarracaoBlog(base),
+    ];
+  }
 
   @override
   void initState() {
@@ -1500,7 +1528,6 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
 
   @override
   void dispose() {
-    _avisoFolhaTimer?.cancel();
     unawaited(_assinaturaPosicao?.cancel());
     unawaited(_assinaturaEstado?.cancel());
     _paginasCtrl.dispose();
@@ -1912,20 +1939,6 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
     ).whenComplete(controller.dispose);
   }
 
-  /// Aviso dentro da propria folha do artigo. SnackBar do
-  /// Scaffold nasce atras da folha modal, fora da vista, e
-  /// ainda fica na fila ou na saida do aviso anterior, como
-  /// no toque em voltar logo depois do aviso do play. Aqui
-  /// o aviso novo substitui o anterior na hora, sem fila.
-  void _mostrarAvisoFolha(String texto) {
-    if (!mounted) return;
-    _avisoFolhaTimer?.cancel();
-    setState(() => _avisoFolha = texto);
-    _avisoFolhaTimer = Timer(const Duration(seconds: 4), () {
-      if (mounted) setState(() => _avisoFolha = null);
-    });
-  }
-
   Future<void> _favoritar() async {
     final favs = (await lerListaComDono('blog_favoritos_v1')).toSet();
     _favorito
@@ -1934,8 +1947,12 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
     await gravarListaComDono('blog_favoritos_v1', favs.toList());
     if (mounted) {
       setState(() => _favorito = !_favorito);
-      _mostrarAvisoFolha(
-        _favorito ? 'Artigo favoritado.' : 'Artigo removido dos favoritos.',
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _favorito ? 'Artigo favoritado.' : 'Artigo removido dos favoritos.',
+          ),
+        ),
       );
     }
   }
@@ -1951,8 +1968,10 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
     } catch (erro, stack) {
       registrarErroEstudos(erro, stack, 'blog-compartilhar');
       if (mounted) {
-        _mostrarAvisoFolha(
-          'Não foi possível abrir o compartilhamento agora.',
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Não foi possível abrir o compartilhamento agora.'),
+          ),
         );
       }
     }
@@ -2014,7 +2033,11 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
       child: InkWell(
         key: chave,
         customBorder: const CircleBorder(),
-        onTap: ativo ? acao : () => _mostrarAvisoFolha(avisoInativo),
+        onTap: ativo
+            ? acao
+            : () => ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(avisoInativo)),
+              ),
         child: SizedBox(
           width: 48,
           height: 48,
@@ -2072,8 +2095,12 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
     }
     final fonte = _fonteAudio;
     if (fonte.isEmpty) {
-      _mostrarAvisoFolha(
-        'A narração gravada deste artigo ainda está sendo gerada.',
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'A narração gravada deste artigo ainda está sendo gerada.',
+          ),
+        ),
       );
       return;
     }
@@ -2142,7 +2169,11 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
           _audioCarregado = false;
           if (mounted && geracao == _geracaoNarracao) {
             setState(() => _tocando = false);
-            _mostrarAvisoFolha('A narração não conseguiu começar agora.');
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('A narração não conseguiu começar agora.'),
+              ),
+            );
           }
         }),
       );
@@ -2151,7 +2182,11 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
       _audioCarregado = false;
       if (mounted && geracao == _geracaoNarracao) {
         setState(() => _tocando = false);
-        _mostrarAvisoFolha('A narração não conseguiu começar agora.');
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('A narração não conseguiu começar agora.'),
+          ),
+        );
       }
     }
   }
@@ -2694,7 +2729,6 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
               linhaNarrada: segmentoTexto,
               segmentoInicial: segmentoInicial,
               chaveLinhaNarrada: contemNarrado ? _chaveLinhaNarrada : null,
-              aoAvisar: _mostrarAvisoFolha,
             ),
           ],
         ),
@@ -2789,46 +2823,6 @@ class _FolhaArtigoState extends State<_FolhaArtigo> {
             ),
           ),
           Positioned(left: 0, right: 0, bottom: 0, child: _menuFlutuanteBlog()),
-          if (_avisoFolha != null)
-            Positioned(
-              left: 16,
-              right: 76,
-              bottom: 132,
-              child: IgnorePointer(
-                child: Semantics(
-                  liveRegion: true,
-                  child: Container(
-                    key: const Key('aviso-folha-blog'),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 12,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF2E3036).withValues(alpha: .97),
-                      border: Border.all(
-                        color: _roxo.withValues(alpha: .55),
-                      ),
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x66000000),
-                          blurRadius: 24,
-                          offset: Offset(0, 8),
-                        ),
-                      ],
-                    ),
-                    child: Text(
-                      _avisoFolha!,
-                      style: const TextStyle(
-                        fontSize: 13.5,
-                        height: 1.35,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
         ],
       ),
     );
@@ -3044,7 +3038,6 @@ class MarkdownArtigoBlog extends StatefulWidget {
     this.segmentoInicial = 0,
     this.chaveLinhaNarrada,
     this.temaCaso = false,
-    this.aoAvisar,
   });
   final String texto;
 
@@ -3060,10 +3053,6 @@ class MarkdownArtigoBlog extends StatefulWidget {
   /// Papel recortado dos Casos Juridicos: texto escuro sobre
   /// papel claro, titulo vermelho e grifo ambar com brilho.
   final bool temaCaso;
-
-  /// Aviso dentro da folha que hospeda o texto, quando ela
-  /// tem um. Sem ele, o aviso de link cai no SnackBar.
-  final void Function(String)? aoAvisar;
   @override
   State<MarkdownArtigoBlog> createState() => _MarkdownArtigoBlogState();
 }
@@ -3119,14 +3108,9 @@ class _MarkdownArtigoBlogState extends State<MarkdownArtigoBlog> {
       }
     }
     if (!abriu && mounted) {
-      const aviso = 'Não foi possível abrir este link agora.';
-      if (widget.aoAvisar != null) {
-        widget.aoAvisar!(aviso);
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text(aviso)),
-        );
-      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Não foi possível abrir este link agora.')),
+      );
     }
   }
 

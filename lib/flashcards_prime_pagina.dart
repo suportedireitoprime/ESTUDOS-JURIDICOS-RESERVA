@@ -1189,6 +1189,20 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
     return (feitos / total).clamp(0.0, 1.0).toDouble();
   }
   bool _mostrarTodasLeis = false;
+  // Memo por identidade do resumo: carrossel de decks chamava
+  // _slugsCategoriaFlashcards 14 vezes por quadro, varrendo e
+  // ordenando as 167 leis a cada tecla da busca.
+  Map<String, ({int total, int revisados})>? _resumoMemoFonte;
+  final _slugsCategoriaMemo = <String, List<String>>{};
+  List<(String, String, int)>? _leisMaisCobradasMemo;
+
+  void _invalidarMemoResumo() {
+    if (!identical(_resumoMemoFonte, _resumoLeis)) {
+      _resumoMemoFonte = _resumoLeis;
+      _slugsCategoriaMemo.clear();
+      _leisMaisCobradasMemo = null;
+    }
+  }
   List<Map<String, dynamic>> _trilhas = const [];
   List<Map<String, dynamic>> _decks = const [];
   List<Map<String, dynamic>> _historico = const [];
@@ -1341,13 +1355,23 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
         // nunca length de linhas cortadas em 1000.
         try {
           final reserva = <String, ({int total, int revisados})>{};
-          for (final slug in _slugsLeisFlashcards) {
-            final total = await db
-                .from('flashcards_cards')
-                .count(CountOption.exact)
-                .eq('lei_slug', slug)
-                .inFilter('tipo', const ['lei_seca', 'sumula']);
-            if (total > 0) reserva[slug] = (total: total, revisados: 0);
+          // Lotes de 12 em paralelo: em fila eram 168 idas ao
+          // servidor segurando a abertura quando a RPC faltava.
+          for (var i = 0; i < _slugsLeisFlashcards.length; i += 12) {
+            final lote = _slugsLeisFlashcards.skip(i).take(12).toList();
+            final totais = await Future.wait([
+              for (final slug in lote)
+                db
+                    .from('flashcards_cards')
+                    .count(CountOption.exact)
+                    .eq('lei_slug', slug)
+                    .inFilter('tipo', const ['lei_seca', 'sumula']),
+            ]);
+            for (var j = 0; j < lote.length; j++) {
+              if (totais[j] > 0) {
+                reserva[lote[j]] = (total: totais[j], revisados: 0);
+              }
+            }
           }
           if (reserva.isNotEmpty) {
             _resumoLeis = reserva;
@@ -2427,6 +2451,9 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
   // completo das Licoes, contagem real de flashcards da area
   // correspondente, lei sem card nasce honesta sem inventar.
   List<(String, String, int)> _leisMaisCobradasFlashcards() {
+    _invalidarMemoResumo();
+    final pronta = _leisMaisCobradasMemo;
+    if (pronta != null) return pronta;
     // Regra 663: total e progresso da lei pelo slug na RPC, area
     // com o nome real do banco. Nenhum zero fixo, lei zerada so
     // quando o banco nao tem card dela.
@@ -2463,7 +2490,7 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
           nomeCompletoLeiEstudos(b.$1, b.$1),
         ),
       );
-    return leis;
+    return _leisMaisCobradasMemo = leis;
   }
   // Categoria de um slug de lei com flashcards, para a escolha
   // listar todas as leis que a RPC flashcards_resumo_leis
@@ -2512,13 +2539,16 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
   /// Slugs da categoria vindos da RPC, com total maior que
   /// zero. Vazio sem RPC, e ai a escolha usa a lista reserva.
   List<String> _slugsCategoriaFlashcards(String categoria) {
+    _invalidarMemoResumo();
+    final pronta = _slugsCategoriaMemo[categoria];
+    if (pronta != null) return pronta;
     final slugs = [
       for (final entrada in _resumoLeis.entries)
         if (entrada.value.total > 0 &&
             _categoriaLeiFlashcards(entrada.key) == categoria)
           entrada.key,
     ]..sort((a, b) => _nomeLeiFlashcards(a).compareTo(_nomeLeiFlashcards(b)));
-    return slugs;
+    return _slugsCategoriaMemo[categoria] = slugs;
   }
 
   int _totalCategoriaFlashcards(String categoria, List<String> reserva) {

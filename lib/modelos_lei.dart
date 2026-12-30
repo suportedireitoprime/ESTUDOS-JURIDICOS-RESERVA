@@ -46,6 +46,14 @@ String textoArtigoLimpoVacatio(String texto) {
   return t.trim();
 }
 
+/// Previa de lista: corta antes de limpar. A linha mostra 2
+/// linhas e antes a limpeza rodava regex no texto integral do
+/// artigo a cada build da lista.
+String previaTextoArtigoVacatio(String texto, {int maximo = 280}) {
+  final corte = texto.length > maximo * 2 ? texto.substring(0, maximo * 2) : texto;
+  final limpo = textoArtigoLimpoVacatio(corte);
+  return limpo.length > maximo ? limpo.substring(0, maximo) : limpo;
+}
 
 class Lei {
   const Lei(

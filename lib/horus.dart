@@ -595,23 +595,26 @@ class ServicoHorusSupabase implements ServicoHorus {
       }
     }
 
-    return await ativa('assinaturas', const [
-          'ACTIVE',
-          'active',
-          'CONFIRMED',
-          'confirmed',
-          'RECEIVED',
-          'received',
-          'PAID',
-          'paid',
-          'TRIALING',
-          'trialing',
-        ]) ||
-        await ativa('play_subscriptions', const [
-          'SUBSCRIPTION_STATE_ACTIVE',
-          'SUBSCRIPTION_STATE_IN_GRACE_PERIOD',
-        ]) ||
-        await ativa('apple_subscriptions', const ['active', 'in_grace']);
+    final fontes = await Future.wait([
+      ativa('assinaturas', const [
+        'ACTIVE',
+        'active',
+        'CONFIRMED',
+        'confirmed',
+        'RECEIVED',
+        'received',
+        'PAID',
+        'paid',
+        'TRIALING',
+        'trialing',
+      ]),
+      ativa('play_subscriptions', const [
+        'SUBSCRIPTION_STATE_ACTIVE',
+        'SUBSCRIPTION_STATE_IN_GRACE_PERIOD',
+      ]),
+      ativa('apple_subscriptions', const ['active', 'in_grace']),
+    ]);
+    return fontes.any((f) => f);
   }
 
   @override
@@ -619,7 +622,10 @@ class ServicoHorusSupabase implements ServicoHorus {
     final usuario = _usuario;
     if (usuario == null) return const StatusHorus(logado: false);
     try {
-      final vinculo = await _db
+      // Vinculo, perfil e estatisticas em paralelo: em fila
+      // somavam tres idas a rede na abertura, com a previa do
+      // cache esperando atras.
+      Future<Map<String, dynamic>?> buscarVinculo() => _db
           .from('horus_whatsapp_users')
           .select(
             'phone_e164, verified_at, nome_preferido, apelido, apelido_ativo, notif_prefs, opt_in_leis, opt_in_blog, opt_in_lembretes',
@@ -627,39 +633,53 @@ class ServicoHorusSupabase implements ServicoHorus {
           .eq('user_id', usuario.id)
           .maybeSingle()
           .timeout(const Duration(seconds: 12));
-      Map<String, dynamic>? perfil;
-      try {
-        perfil = await _db
-            .from('profiles')
-            .select('display_name, is_premium, plano, horus_onboarded_at')
-            .eq('id', usuario.id)
-            .maybeSingle()
-            .timeout(const Duration(seconds: 12));
-      } catch (_) {
+      Future<Map<String, dynamic>?> buscarPerfil() async {
         try {
-          perfil = await _db
+          return await _db
               .from('profiles')
-              .select('display_name, is_premium, plano')
+              .select('display_name, is_premium, plano, horus_onboarded_at')
               .eq('id', usuario.id)
+              .maybeSingle()
+              .timeout(const Duration(seconds: 12));
+        } catch (_) {
+          try {
+            return await _db
+                .from('profiles')
+                .select('display_name, is_premium, plano')
+                .eq('id', usuario.id)
+                .maybeSingle()
+                .timeout(const Duration(seconds: 12));
+          } catch (erro, stack) {
+            registrarErroEstudos(erro, stack, 'horus');
+            return null;
+          }
+        }
+      }
+
+      Future<Map<String, dynamic>?> buscarStats() async {
+        try {
+          return await _db
+              .from('horus_user_stats')
+              .select(
+                'nome_preferido, plano_atual, total_questoes_respondidas, dias_streak_estudo, materia_mais_estudada_7d',
+              )
+              .eq('user_id', usuario.id)
               .maybeSingle()
               .timeout(const Duration(seconds: 12));
         } catch (erro, stack) {
           registrarErroEstudos(erro, stack, 'horus');
+          return null;
         }
       }
-      Map<String, dynamic>? stats;
-      try {
-        stats = await _db
-            .from('horus_user_stats')
-            .select(
-              'nome_preferido, plano_atual, total_questoes_respondidas, dias_streak_estudo, materia_mais_estudada_7d',
-            )
-            .eq('user_id', usuario.id)
-            .maybeSingle()
-            .timeout(const Duration(seconds: 12));
-      } catch (erro, stack) {
-        registrarErroEstudos(erro, stack, 'horus');
-      }
+
+      final resultados = await Future.wait([
+        buscarVinculo(),
+        buscarPerfil(),
+        buscarStats(),
+      ]);
+      final vinculo = resultados[0];
+      final perfil = resultados[1];
+      final stats = resultados[2];
       final alertas = <String, bool>{};
       final prefs = vinculo?['notif_prefs'];
       if (prefs is Map) {
@@ -3609,7 +3629,8 @@ class _TelaLigacaoHorusState extends State<_TelaLigacaoHorus> {
   String? _erro;
   bool _microfone = true;
   bool _encerrando = false;
-  int _segundos = 0;
+  // Relogio da ligacao fora do setState da tela toda.
+  final _segundos = ValueNotifier<int>(0);
   Timer? _relogio;
 
   @override
@@ -3622,6 +3643,7 @@ class _TelaLigacaoHorusState extends State<_TelaLigacaoHorus> {
   void dispose() {
     _relogio?.cancel();
     _sessao?.encerrar();
+    _segundos.dispose();
     super.dispose();
   }
 
@@ -3672,8 +3694,8 @@ class _TelaLigacaoHorusState extends State<_TelaLigacaoHorus> {
       setState(() => _microfone = sessao.microfoneAtivo);
       _relogio = Timer.periodic(const Duration(seconds: 1), (_) {
         if (!mounted || _encerrando) return;
-        setState(() => _segundos++);
-        if (_segundos >= _limiteSegundos) _encerrarPorLimite();
+        _segundos.value++;
+        if (_segundos.value >= _limiteSegundos) _encerrarPorLimite();
       });
     } catch (e) {
       if (!mounted) return;
@@ -3740,7 +3762,6 @@ class _TelaLigacaoHorusState extends State<_TelaLigacaoHorus> {
   Widget build(BuildContext context) {
     final falando = _status == StatusProfessorLive.falando;
     final ouvindo = _status == StatusProfessorLive.ouvindo;
-    final restante = (_limiteSegundos - _segundos).clamp(0, _limiteSegundos);
     return Scaffold(
       backgroundColor: const Color(0xFF181819),
       body: Stack(
@@ -3768,13 +3789,16 @@ class _TelaLigacaoHorusState extends State<_TelaLigacaoHorus> {
                   ),
                 ),
                 const SizedBox(height: 6),
-                Text(
-                  _erro != null
-                      ? 'Falha na chamada'
-                      : _status == StatusProfessorLive.conectando
-                      ? 'Ligando...'
-                      : '${_tempo(_segundos)} de conversa • ${_tempo(restante)} restantes',
-                  style: const TextStyle(color: Colors.white70),
+                ValueListenableBuilder<int>(
+                  valueListenable: _segundos,
+                  builder: (_, segundos, _) => Text(
+                    _erro != null
+                        ? 'Falha na chamada'
+                        : _status == StatusProfessorLive.conectando
+                        ? 'Ligando...'
+                        : '${_tempo(segundos)} de conversa • ${_tempo((_limiteSegundos - segundos).clamp(0, _limiteSegundos))} restantes',
+                    style: const TextStyle(color: Colors.white70),
+                  ),
                 ),
                 if (ouvindo) ...[
                   const SizedBox(height: 10),

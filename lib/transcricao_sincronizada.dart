@@ -104,6 +104,11 @@ class _TranscricaoSincronizadaEstudosState
     super.dispose();
   }
 
+  final _palavrasCache = Expando<int>('palavrasFrase');
+
+  int _palavrasDaFrase(FraseTranscricaoEstudos frase) =>
+      _palavrasCache[frase] ??= frase.texto.split(' ').length;
+
   void _aoMover() {
     if (!mounted) return;
     final segundos = widget.segundos.value;
@@ -115,7 +120,7 @@ class _TranscricaoSincronizadaEstudosState
         final fracao =
             ((segundos - frase.inicio) / (frase.fim - frase.inicio))
                 .clamp(0.0, 0.999);
-        palavra = (fracao * frase.texto.split(' ').length).floor();
+        palavra = (fracao * _palavrasDaFrase(frase)).floor();
       }
     }
     if (atual == _ultimaFrase && palavra == _ultimaPalavra) return;

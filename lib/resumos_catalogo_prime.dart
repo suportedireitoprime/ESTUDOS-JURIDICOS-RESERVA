@@ -5,6 +5,7 @@
 // tabela resumos_juridicos do Supabase Estudos continua como
 // reserva, nunca como única fonte: ela ainda não existe no banco
 // novo e depender só dela fazia o clique no tópico não abrir.
+import 'dart:async' show unawaited;
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show compute, kIsWeb;
@@ -276,8 +277,9 @@ AreaCatalogoPrime? interpretarMateriaResumosR2(Object? bruto) {
 AreaCatalogoPrime? _interpretarMateriaResumosR2Bytes(Uint8List bytes) =>
     interpretarMateriaResumosR2(jsonDecode(utf8.decode(bytes)));
 
-final _materiasResumosR2EmCache = <String, AreaCatalogoPrime>{};
+final _materiasResumosR2EmCache = <String, (DateTime, AreaCatalogoPrime)>{};
 final _materiasResumosR2EmVoo = <String, Future<AreaCatalogoPrime?>>{};
+const _validadeMateriaResumosR2 = Duration(minutes: 30);
 
 /// Baixa a matéria completa uma vez, com deduplicação em voo e
 /// cache curto de duas matérias. Cada arquivo tem de 0,1 a 3,1 MB:
@@ -290,8 +292,23 @@ Future<AreaCatalogoPrime?> carregarMateriaResumosR2(
   final pronta = _materiasResumosR2EmCache.remove(slug);
   if (pronta != null) {
     _materiasResumosR2EmCache[slug] = pronta;
-    return Future.value(pronta);
+    // Pronta volta na hora; vencida revalida em segundo plano
+    // para a proxima abertura pegar a correcao do R2.
+    if (DateTime.now().difference(pronta.$1) >=
+            _validadeMateriaResumosR2 &&
+        !_materiasResumosR2EmVoo.containsKey(slug)) {
+      unawaited(_baixarMateriaResumosR2(area, slug, cliente: cliente));
+    }
+    return Future.value(pronta.$2);
   }
+  return _baixarMateriaResumosR2(area, slug, cliente: cliente);
+}
+
+Future<AreaCatalogoPrime?> _baixarMateriaResumosR2(
+  String area,
+  String slug, {
+  http.Client? cliente,
+}) {
   return _materiasResumosR2EmVoo[slug] ??= () async {
     try {
       final resposta = await (cliente ?? http.Client())
@@ -307,7 +324,7 @@ Future<AreaCatalogoPrime?> carregarMateriaResumosR2(
           : await compute(
               _interpretarMateriaResumosR2Bytes, resposta.bodyBytes);
       if (materia == null) return null;
-      _materiasResumosR2EmCache[slug] = materia;
+      _materiasResumosR2EmCache[slug] = (DateTime.now(), materia);
       while (_materiasResumosR2EmCache.length > 2) {
         _materiasResumosR2EmCache.remove(_materiasResumosR2EmCache.keys.first);
       }
@@ -392,6 +409,13 @@ class ResultadoBuscaCatalogoPrime {
 }
 
 /// Busca de verdade em matéria, tema e tópico, sem depender da rede.
+final _indiceBuscaCatalogo = Expando<
+    List<
+        ({
+          String area,
+          List<({String tema, List<String> subtemas})> temas
+        })>>('indiceBuscaResumos');
+
 List<ResultadoBuscaCatalogoPrime> buscarCatalogoResumosPrime(
   List<AreaCatalogoPrime> catalogo,
   String consulta, {
@@ -399,15 +423,39 @@ List<ResultadoBuscaCatalogoPrime> buscarCatalogoResumosPrime(
 }) {
   final alvo = normalizarCatalogoPrime(consulta);
   if (alvo.isEmpty) return const [];
+  // Textos normalizados uma vez por catalogo: a busca varria
+  // 3.341 subtemas renormalizando tudo a cada tecla.
+  var indice = _indiceBuscaCatalogo[catalogo];
+  if (indice == null) {
+    indice = [
+      for (final area in catalogo)
+        (
+          area: normalizarCatalogoPrime(area.area),
+          temas: [
+            for (final tema in area.temas)
+              (
+                tema: normalizarCatalogoPrime(tema.tema),
+                subtemas: [
+                  for (final subtema in tema.subtemas)
+                    normalizarCatalogoPrime(subtema.subtema),
+                ],
+              ),
+          ],
+        ),
+    ];
+    _indiceBuscaCatalogo[catalogo] = indice;
+  }
   final resultados = <ResultadoBuscaCatalogoPrime>[];
-  for (final area in catalogo) {
-    if (normalizarCatalogoPrime(area.area).contains(alvo)) {
+  for (var iArea = 0; iArea < catalogo.length; iArea++) {
+    final area = catalogo[iArea];
+    if (indice[iArea].area.contains(alvo)) {
       resultados.add(
         ResultadoBuscaCatalogoPrime(area: area.area, total: area.total),
       );
     }
-    for (final tema in area.temas) {
-      if (normalizarCatalogoPrime(tema.tema).contains(alvo)) {
+    for (var iTema = 0; iTema < area.temas.length; iTema++) {
+      final tema = area.temas[iTema];
+      if (indice[iArea].temas[iTema].tema.contains(alvo)) {
         resultados.add(
           ResultadoBuscaCatalogoPrime(
             area: area.area,
@@ -416,8 +464,9 @@ List<ResultadoBuscaCatalogoPrime> buscarCatalogoResumosPrime(
           ),
         );
       }
-      for (final subtema in tema.subtemas) {
-        if (normalizarCatalogoPrime(subtema.subtema).contains(alvo)) {
+      for (var iSub = 0; iSub < tema.subtemas.length; iSub++) {
+        final subtema = tema.subtemas[iSub];
+        if (indice[iArea].temas[iTema].subtemas[iSub].contains(alvo)) {
           resultados.add(
             ResultadoBuscaCatalogoPrime(
               area: area.area,

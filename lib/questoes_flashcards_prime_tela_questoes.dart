@@ -67,7 +67,9 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
   bool _abaTexto = false;
   String? _erro;
   DateTime _inicioQuestao = DateTime.now();
-  int _segundos = 0;
+  // Relogio isolado: o tick de 1 segundo redesenha so o texto
+  // do tempo, nunca a sessao inteira com enunciado e feedback.
+  final _segundos = ValueNotifier<int>(0);
   Timer? _timer;
 
   bool _mostrarTextoAssociado(QuestaoPrime q) =>
@@ -77,7 +79,13 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
   void initState() {
     super.initState();
     if (widget.filtroInicial != null) _filtro = widget.filtroInicial!;
-    _carregarAreasFavoritos();
+    _carregarFavoritos();
+    // Areas so servem ao filtro inicial: sessao que ja nasceu
+    // com questoes nao baixa a lista de areas na abertura.
+    if (widget.iniciais == null &&
+        widget.filtroInicial?.artigoExato != true) {
+      _carregarAreas();
+    }
     if (widget.iniciais != null) {
       final vistos = <String>{};
       _questoes = widget.iniciais!
@@ -105,10 +113,11 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
   @override
   void dispose() {
     _timer?.cancel();
+    _segundos.dispose();
     super.dispose();
   }
 
-  Future<void> _carregarAreasFavoritos() async {
+  Future<void> _carregarFavoritos() async {
     final favoritas = mesclarFavoritos(
       daConta: await lerFavoritosConta('questao'),
       doAparelho:
@@ -116,10 +125,6 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
       excluidos: (await lerListaComDono('questoes_favoritas_excluidas_v1'))
           .toSet(),
     );
-    List<String> areas = const [];
-    try {
-      areas = await _gateway.areasQuestoes();
-    } catch (erro, stack) { registrarErroEstudos(erro, stack, 'questoes_flashcards_prime'); }
     if (mounted) {
       setState(() {
         _favoritas = favoritas;
@@ -132,16 +137,31 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
             _favoritas.remove(id);
           }
         });
-        _areas = areas;
       });
+    }
+  }
+
+  bool _areasPedidas = false;
+
+  /// Areas do filtro sob demanda, uma vez so: abrir o filtro
+  /// avancado ou voltar aos filtros e o provavel uso.
+  Future<void> _carregarAreas() async {
+    if (_areasPedidas) return;
+    _areasPedidas = true;
+    try {
+      final areas = await _gateway.areasQuestoes();
+      if (mounted && areas.isNotEmpty) setState(() => _areas = areas);
+    } catch (erro, stack) {
+      _areasPedidas = false;
+      registrarErroEstudos(erro, stack, 'questoes_flashcards_prime');
     }
   }
 
   void _iniciarTimer() {
     _timer?.cancel();
-    _segundos = 0;
+    _segundos.value = 0;
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted && _iniciou && !_terminou) setState(() => _segundos++);
+      if (mounted && _iniciou && !_terminou) _segundos.value++;
     });
   }
 
@@ -269,6 +289,7 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
   }
 
   Future<void> _filtros() async {
+    unawaited(_carregarAreas());
     var modo = _filtro.modo;
     var area = _filtro.area;
     var quantidade = _filtro.quantidade;
@@ -576,7 +597,7 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
         ),
         const SizedBox(height: 8),
         Text(
-          '$_acertos de $total acertos, $pct%, em ${_segundos ~/ 60}min ${_segundos % 60}s',
+          '$_acertos de $total acertos, $pct%, em ${_segundos.value ~/ 60}min ${_segundos.value % 60}s',
           textAlign: TextAlign.center,
           style: const TextStyle(color: corMutedTexto),
         ),
@@ -596,7 +617,7 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
               _idx = 0;
               _selecao = null;
               _terminou = false;
-              _segundos = 0;
+              _segundos.value = 0;
               _inicioQuestao = DateTime.now();
               _iniciarTimer();
             }),
@@ -604,10 +625,13 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
           ),
         const SizedBox(height: 12),
         OutlinedButton(
-          onPressed: () => setState(() {
-            _iniciou = false;
-            _terminou = false;
-          }),
+          onPressed: () {
+            unawaited(_carregarAreas());
+            setState(() {
+              _iniciou = false;
+              _terminou = false;
+            });
+          },
           child: const Text('Voltar aos filtros'),
         ),
       ],
@@ -1333,15 +1357,18 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
                         fontWeight: FontWeight.w400,
                       ),
                     ),
-                    Text(
-                      '${_segundos ~/ 60}:${(_segundos % 60).toString().padLeft(2, '0')}'
-                      '${widget.tituloSessao == null ? '' : ' · ${widget.tituloSessao}'}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Colors.white70,
-                        fontSize: 12,
+                    ValueListenableBuilder<int>(
+                      valueListenable: _segundos,
+                      builder: (context, segundos, _) => Text(
+                        '${segundos ~/ 60}:${(segundos % 60).toString().padLeft(2, '0')}'
+                        '${widget.tituloSessao == null ? '' : ' · ${widget.tituloSessao}'}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 12,
+                        ),
                       ),
                     ),
                   ],

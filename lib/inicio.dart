@@ -1,4 +1,5 @@
 import 'registro_erros.dart';
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -11,7 +12,8 @@ import 'design_vacatio.dart';
 import 'biblioteca_modelo.dart' show BibliotecaLocal, LivroBiblioteca;
 import 'estudos_dados.dart'
     show SessaoEstudoVacatio, SupabaseEstudosGateway, nomesTabelasEstudoVacatio;
-import 'feed_dados.dart' show NoticiaFeed, carregarNoticiasFeed, filtrarNoticiasFeed;
+import 'feed_dados.dart'
+    show NoticiaFeed, carregarNoticiaMaisRecenteFeed, lerCacheFeed;
 import 'audiobooks_inicio.dart';
 import 'inicio_personagens.dart';
 import 'player_audio.dart';
@@ -176,17 +178,10 @@ class _TelaInicioState extends State<TelaInicio> {
     _carregar();
   }
 
-  Future<NoticiaFeed?> _noticiaDoDia() async {
-    // Noticia do Inicio e a mais recente pura, sem o ciclo da
-    // aba Todas das Noticias Juridicas, regra 522.
-    final lista = filtrarNoticiasFeed(await carregarNoticiasFeed(), '',
-        agora: _agora, alternarTodas: false);
-    if (lista.isEmpty) return null;
-    return lista.firstWhere(
-      (n) => _dia(n.dataPublicacao) == _dia(_agora),
-      orElse: () => lista.first,
-    );
-  }
+  Future<NoticiaFeed?> _noticiaDoDia() =>
+      // Manchete mais recente pura, sem o ciclo da aba Todas,
+      // regra 522, e sem baixar as 60 noticias com conteudo.
+      carregarNoticiaMaisRecenteFeed();
 
   Future<(LivroBiblioteca, int)?> _livroRecenteReal() async {
     final recentes = await BibliotecaLocal.recentes();
@@ -198,26 +193,116 @@ class _TelaInicioState extends State<TelaInicio> {
     return null;
   }
 
+  String? get _chavePreviewSessoes {
+    if (supabaseAnonKeyVacatio.isEmpty) return null;
+    try {
+      final id = Supabase.instance.client.auth.currentUser?.id;
+      return id == null ? null : 'inicio_sessoes_preview_v1_$id';
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Abertura instantanea do ja visto: sessoes e noticia da
+  /// ultima visita aparecem no primeiro quadro e a rede
+  /// revalida atras, sem segurar a tela no mais lento.
+  Future<void> _previewLocal() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final chave = _chavePreviewSessoes;
+      final bruto = chave == null ? null : prefs.getString(chave);
+      if (bruto != null && bruto.isNotEmpty && mounted && _carregando) {
+        final sessoes = (jsonDecode(bruto) as List)
+            .whereType<Map>()
+            .map((e) =>
+                SessaoEstudoVacatio.fromJson(e.cast<String, dynamic>()))
+            .toList();
+        if (sessoes.isNotEmpty) {
+          setState(() {
+            _sessoes = sessoes;
+            _carregando = false;
+          });
+        }
+      }
+    } catch (_) {
+      // Preview e conforto, nunca trava o Inicio.
+    }
+    try {
+      final cache = await lerCacheFeed();
+      if (cache.isNotEmpty && mounted && _noticia == null) {
+        final ordenadas = [...cache]
+          ..sort((a, b) => b.dataPublicacao.compareTo(a.dataPublicacao));
+        setState(() => _noticia = ordenadas.first);
+      }
+    } catch (_) {
+      // Idem.
+    }
+  }
+
+  Future<void> _guardarPreviewSessoes(
+      List<SessaoEstudoVacatio> sessoes) async {
+    final chave = _chavePreviewSessoes;
+    if (chave == null || sessoes.isEmpty) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+          chave,
+          jsonEncode([
+            for (final s in sessoes.take(2000))
+              {
+                'tabela_nome': s.tabelaNome,
+                'artigo_numero': s.artigoNumero,
+                'mode': s.mode,
+                'total': s.total,
+                'correct': s.correct,
+                'created_at': s.createdAt.toIso8601String(),
+              },
+          ]));
+    } catch (_) {
+      // Idem.
+    }
+  }
+
   Future<void> _carregar() async {
+    if (widget.carregarSessoes == null && widget.carregarNoticia == null) {
+      await _previewLocal();
+    }
+    // Cada parte aparece quando chega: antes um setState unico
+    // depois do futuro mais lento segurava desempenho, noticia e
+    // continuar estudando juntos.
     final sessoesFuturo = (widget.carregarSessoes ??
             () => SupabaseEstudosGateway().sessoes())()
-        .catchError((_) => <SessaoEstudoVacatio>[]);
-    final noticiaFuturo = (widget.carregarNoticia ?? _noticiaDoDia)()
-        .catchError((_) => null);
-    final livroFuturo =
-        (widget.carregarLivroRecente ?? _livroRecenteReal)()
-            .catchError((_) => null);
-    final sessoes = await sessoesFuturo;
-    final noticia = await noticiaFuturo;
-    final livro = await livroFuturo;
-    if (!mounted) return;
-    setState(() {
-      _sessoes = sessoes;
-      _noticia = noticia;
-      _livroRecente = livro?.$1;
-      _paginaLivro = livro?.$2 ?? 1;
-      _carregando = false;
+        .catchError((_) => <SessaoEstudoVacatio>[])
+        .then((sessoes) {
+      if (mounted) {
+        setState(() {
+          _sessoes = sessoes;
+          _carregando = false;
+        });
+      }
+      if (widget.carregarSessoes == null) {
+        _guardarPreviewSessoes(sessoes);
+      }
     });
+    final noticiaFuturo = (widget.carregarNoticia ?? _noticiaDoDia)()
+        .catchError((_) => null)
+        .then((noticia) {
+      if (mounted && noticia != null) {
+        setState(() => _noticia = noticia);
+      }
+    });
+    final livroFuturo = (widget.carregarLivroRecente ?? _livroRecenteReal)()
+        .catchError((_) => null)
+        .then((livro) {
+      if (mounted && livro != null) {
+        setState(() {
+          _livroRecente = livro.$1;
+          _paginaLivro = livro.$2;
+        });
+      }
+    });
+    await Future.wait([sessoesFuturo, noticiaFuturo, livroFuturo]);
+    if (mounted && _carregando) setState(() => _carregando = false);
   }
 
   @override
@@ -1529,9 +1614,9 @@ class SecaoResumosInicioVacatio extends StatelessWidget {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  corFundoBrancoEstudos(shadeVacatio(cor, .22)),
-                  corFundoBrancoEstudos(cor),
-                  shadeVacatio(corFundoBrancoEstudos(cor), -.22),
+                  shadeVacatio(cor, .22),
+                  cor,
+                  shadeVacatio(cor, -.22),
                 ],
                 stops: const [0, .55, 1],
               ),
@@ -1882,9 +1967,9 @@ class SecaoAprendaDoSeuJeitoVacatio extends StatelessWidget {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  corFundoBrancoEstudos(shadeVacatio(cor, .22)),
-                  corFundoBrancoEstudos(cor),
-                  shadeVacatio(corFundoBrancoEstudos(cor), -.22),
+                  shadeVacatio(cor, .22),
+                  cor,
+                  shadeVacatio(cor, -.22),
                 ],
                 stops: const [0, .55, 1],
               ),

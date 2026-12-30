@@ -399,12 +399,35 @@ class _TelaDesempenhoInicioState extends State<TelaDesempenhoInicio> {
   int get metaDiaria => widget.metaDiaria;
   int get sequencia => widget.sequencia;
 
-  int _total(String modo) => sessoes
-      .where((s) => s.mode == modo)
-      .fold(0, (soma, s) => soma + math.max(0, s.total));
-  int _acertos(String modo) => sessoes
-      .where((s) => s.mode == modo)
-      .fold(0, (soma, s) => soma + math.max(0, s.correct));
+  // Agregados memoizados por identidade das sessoes: _total e
+  // _acertos eram chamados 10 vezes por quadro, cada um
+  // varrendo todas as sessoes.
+  List<SessaoEstudoVacatio>? _agregadosFonte;
+  final _totaisMemo = <String, int>{};
+  final _acertosMemo = <String, int>{};
+
+  void _garantirAgregados() {
+    if (identical(_agregadosFonte, sessoes)) return;
+    _agregadosFonte = sessoes;
+    _totaisMemo.clear();
+    _acertosMemo.clear();
+    for (final sessao in sessoes) {
+      _totaisMemo[sessao.mode] =
+          (_totaisMemo[sessao.mode] ?? 0) + math.max(0, sessao.total);
+      _acertosMemo[sessao.mode] =
+          (_acertosMemo[sessao.mode] ?? 0) + math.max(0, sessao.correct);
+    }
+  }
+
+  int _total(String modo) {
+    _garantirAgregados();
+    return _totaisMemo[modo] ?? 0;
+  }
+
+  int _acertos(String modo) {
+    _garantirAgregados();
+    return _acertosMemo[modo] ?? 0;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -419,14 +442,14 @@ class _TelaDesempenhoInicioState extends State<TelaDesempenhoInicio> {
     final acertos = sessoes.fold(0, (s, x) => s + math.max(0, x.correct));
     final segunda = _diaDesempenho(agora)
         .subtract(Duration(days: agora.weekday - 1));
-    final semana = [
-      for (var i = 0; i < 7; i++)
-        sessoes
-            .where((s) =>
-                _diaDesempenho(s.createdAt) ==
-                segunda.add(Duration(days: i)))
-            .fold(0, (soma, s) => soma + math.max(1, s.total))
-    ];
+    // Uma passagem so, nao 7 varreduras por quadro.
+    final semana = List<int>.filled(7, 0);
+    for (final sessao in sessoes) {
+      final dia = _diaDesempenho(sessao.createdAt).difference(segunda).inDays;
+      if (dia >= 0 && dia < 7) {
+        semana[dia] += math.max(1, sessao.total);
+      }
+    }
     const rotulosSemana = ['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB', 'DOM'];
     final maxSemana = math.max(1, semana.reduce(math.max));
     return Scaffold(
@@ -614,14 +637,9 @@ class _TelaDesempenhoInicioState extends State<TelaDesempenhoInicio> {
                 child: Text(rotulo,
                     style: const TextStyle(
                         color: Colors.white, fontWeight: FontWeight.w400))),
-            Flexible(
-              child: Text(detalhe,
-                  textAlign: TextAlign.right,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                      color: _mutedDesempenho, fontSize: 12)),
-            ),
+            Text(detalhe,
+                style:
+                    const TextStyle(color: _mutedDesempenho, fontSize: 12)),
           ]),
           const SizedBox(height: 7),
           LinearProgressIndicator(

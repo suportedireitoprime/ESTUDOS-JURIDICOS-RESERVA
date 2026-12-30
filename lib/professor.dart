@@ -1112,7 +1112,9 @@ class _TelaProfessorState extends State<TelaProfessor>
   String? _analisando;
   String? _anexoNome;
   Timer? _timerLimite;
-  int _restanteSegundos = 300;
+  // Relogio do limite fora do setState da tela: so o selo do
+  // tempo redesenha a cada segundo, nao o personagem inteiro.
+  final _restanteSegundos = ValueNotifier<int>(300);
   final _falas = <FalaProfessor>[];
   final _historico = <FalaProfessor>[];
   var _conversas = <ConversaProfessor>[];
@@ -1191,6 +1193,7 @@ class _TelaProfessorState extends State<TelaProfessor>
     _sessao?.encerrar();
     _camera?.dispose();
     _textoDigitado.dispose();
+    _restanteSegundos.dispose();
     super.dispose();
   }
 
@@ -1312,11 +1315,11 @@ class _TelaProfessorState extends State<TelaProfessor>
 
   void _iniciarLimite([int limiteSegundos = limiteSegundosProfessorLive]) {
     _timerLimite?.cancel();
-    _restanteSegundos = limiteSegundos.clamp(30, 300);
+    _restanteSegundos.value = limiteSegundos.clamp(30, 300);
     _timerLimite = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted || _sessao == null) return;
-      setState(() => _restanteSegundos--);
-      if (_restanteSegundos <= 0) _despedir(motivoLimite: true);
+      _restanteSegundos.value--;
+      if (_restanteSegundos.value <= 0) _despedir(motivoLimite: true);
     });
   }
 
@@ -1795,6 +1798,7 @@ class _TelaProfessorState extends State<TelaProfessor>
       Positioned.fill(
         child: Image.asset(
           _hero,
+          cacheWidth: 1080,
           fit: BoxFit.cover,
           alignment: Alignment.center,
           opacity: const AlwaysStoppedAnimation(.45),
@@ -2234,6 +2238,7 @@ class _TelaProfessorState extends State<TelaProfessor>
         const ColoredBox(color: Color(0xFF080808)),
         Image.asset(
           _hero,
+          cacheWidth: 1080,
           fit: BoxFit.cover,
           opacity: const AlwaysStoppedAnimation(.15),
           color: Colors.white.withValues(alpha: .25),
@@ -2511,12 +2516,15 @@ class _TelaProfessorState extends State<TelaProfessor>
                   decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: .15),
                       borderRadius: BorderRadius.circular(999)),
-                  child: Text(
-                      '${_restanteSegundos ~/ 60}:${(_restanteSegundos % 60).toString().padLeft(2, '0')}',
-                      style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w400,
-                          color: Colors.white)),
+                  child: ValueListenableBuilder<int>(
+                    valueListenable: _restanteSegundos,
+                    builder: (_, restante, _) => Text(
+                        '${restante ~/ 60}:${(restante % 60).toString().padLeft(2, '0')}',
+                        style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w400,
+                            color: Colors.white)),
+                  ),
                 ),
               ],
               if (_aoVivo) ...[

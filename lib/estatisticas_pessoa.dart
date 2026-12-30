@@ -16,6 +16,7 @@ import 'audiobooks_inicio.dart';
 import 'desempenho_inicio.dart';
 import 'estudos_dados.dart' show SessaoEstudoVacatio, SupabaseEstudosGateway;
 import 'paginacao_postgrest.dart';
+import 'velocidade_percebida_estudos.dart' show EsqueletoListaEstudos;
 
 const _principal = Color(0xFFE61942);
 const _fundo = Color(0xFF181819);
@@ -209,14 +210,31 @@ class _TelaEstatisticasPessoaState extends State<TelaEstatisticasPessoa> {
   }
 
   Future<_Dados> _carregar() async {
-    final sessoes = widget.sessoesInjetadas ??
-        await SupabaseEstudosGateway().sessoes();
+    // Cinco cargas independentes em paralelo: em fila, a tela
+    // esperava a soma de todas as idas ao servidor.
+    final resultados = await Future.wait<Object?>([
+      widget.sessoesInjetadas != null
+          ? Future.value(widget.sessoesInjetadas)
+          : SupabaseEstudosGateway().sessoes(),
+      widget.perfilInjetado != null
+          ? Future.value(widget.perfilInjetado)
+          : _perfil(),
+      widget.funcoesInjetadas != null
+          ? Future.value(widget.funcoesInjetadas)
+          : _funcoes(),
+      widget.audiobooksInjetados != null
+          ? Future.value(widget.audiobooksInjetados)
+          : _audiobooks(),
+      widget.livrosInjetados != null
+          ? Future.value(widget.livrosInjetados)
+          : _livros(),
+    ]);
     return _Dados(
-      perfil: widget.perfilInjetado ?? await _perfil(),
-      sessoes: sessoes,
-      funcoes: widget.funcoesInjetadas ?? await _funcoes(),
-      audiobooks: widget.audiobooksInjetados ?? await _audiobooks(),
-      livros: widget.livrosInjetados ?? await _livros(),
+      perfil: resultados[1] as PerfilEstatistica,
+      sessoes: resultados[0] as List<SessaoEstudoVacatio>,
+      funcoes: resultados[2] as List<({String nome, int usos})>,
+      audiobooks: resultados[3] as List<AudiobookEstatistica>,
+      livros: resultados[4] as List<LivroEstatistica>,
     );
   }
 
@@ -273,21 +291,41 @@ class _TelaEstatisticasPessoaState extends State<TelaEstatisticasPessoa> {
     final uid = db?.auth.currentUser?.id;
     if (db == null || uid == null) return const [];
     try {
-      final linhas = await paginarPostgrest(
-        (inicio, fim) => db
+      // Distinct andando pela chave, uma linha por funcao, e
+      // count exato por chave: nao baixa todo o historico de
+      // uso so para contar no aparelho.
+      final chaves = <String>[];
+      String? ultima;
+      for (var volta = 0; volta < 200; volta++) {
+        var consulta = db
             .from('feature_usage')
-            .select('id,feature_key')
+            .select('feature_key')
             .eq('user_id', uid)
-            .like('feature_key', 'uso_%')
-            .order('id', ascending: true)
-            .range(inicio, fim),
-      );
+            .like('feature_key', 'uso_%');
+        if (ultima != null) consulta = consulta.gt('feature_key', ultima);
+        final linhas = await consulta
+            .order('feature_key', ascending: true)
+            .limit(1);
+        if (linhas.isEmpty) break;
+        ultima = '${(linhas.first as Map)['feature_key'] ?? ''}';
+        if (ultima.isEmpty) break;
+        chaves.add(ultima);
+      }
       final mapa = <String, int>{};
-      for (final linha in linhas as List) {
-        final chave =
-            '${(linha as Map)['feature_key'] ?? ''}'.replaceFirst('uso_', '');
-        if (chave.isEmpty) continue;
-        mapa[chave] = (mapa[chave] ?? 0) + 1;
+      for (var i = 0; i < chaves.length; i += 12) {
+        final lote = chaves.skip(i).take(12).toList();
+        final totais = await Future.wait([
+          for (final chaveCompleta in lote)
+            db
+                .from('feature_usage')
+                .count(CountOption.exact)
+                .eq('user_id', uid)
+                .eq('feature_key', chaveCompleta),
+        ]);
+        for (var j = 0; j < lote.length; j++) {
+          final chave = lote[j].replaceFirst('uso_', '');
+          if (chave.isNotEmpty && totais[j] > 0) mapa[chave] = totais[j];
+        }
       }
       final lista = [
         for (final e in mapa.entries)
@@ -304,12 +342,26 @@ class _TelaEstatisticasPessoaState extends State<TelaEstatisticasPessoa> {
     final uid = db?.auth.currentUser?.id;
     if (db == null || uid == null) return const [];
     try {
-      final linhas = await db
-          .from('biblioteca_leitura_progresso')
-          .select('*')
-          .eq('user_id', uid)
-          .order('updated_at', ascending: false)
-          .limit(50);
+      // Select leve nomeado, reserva integral so se alguma
+      // coluna nao existir neste banco.
+      dynamic linhas;
+      try {
+        linhas = await db
+            .from('biblioteca_leitura_progresso')
+            .select(
+              'titulo,livro_key,livro_id,percentual,pagina_atual,total_paginas,updated_at',
+            )
+            .eq('user_id', uid)
+            .order('updated_at', ascending: false)
+            .limit(50);
+      } catch (_) {
+        linhas = await db
+            .from('biblioteca_leitura_progresso')
+            .select('*')
+            .eq('user_id', uid)
+            .order('updated_at', ascending: false)
+            .limit(50);
+      }
       final livros = <LivroEstatistica>[];
       for (final linha in linhas as List) {
         final m = Map<String, dynamic>.from(linha as Map);
@@ -404,8 +456,10 @@ class _TelaEstatisticasPessoaState extends State<TelaEstatisticasPessoa> {
         future: _futuro,
         builder: (context, snap) {
           if (snap.connectionState != ConnectionState.done) {
-            return const Center(
-                child: CircularProgressIndicator(color: _principal));
+            return const Padding(
+              padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: EsqueletoListaEstudos(linhas: 5),
+            );
           }
           final dados = snap.data ??
               const _Dados(
@@ -453,14 +507,19 @@ class _TelaEstatisticasPessoaState extends State<TelaEstatisticasPessoa> {
     ];
     final segunda = DateTime(agora.year, agora.month, agora.day)
         .subtract(Duration(days: agora.weekday - 1));
-    final semana = [
-      for (var i = 0; i < 7; i++)
-        sessoes
-            .where((s) =>
-                DateTime(s.createdAt.year, s.createdAt.month, s.createdAt.day) ==
-                segunda.add(Duration(days: i)))
-            .fold(0, (soma, s) => soma + math.max(1, s.total)),
-    ];
+    // Uma passagem so: antes eram 7 varreduras das sessoes,
+    // uma por dia da semana, a cada quadro.
+    final semana = List<int>.filled(7, 0);
+    for (final sessao in sessoes) {
+      final dia = DateTime(
+        sessao.createdAt.year,
+        sessao.createdAt.month,
+        sessao.createdAt.day,
+      ).difference(segunda).inDays;
+      if (dia >= 0 && dia < 7) {
+        semana[dia] += math.max(1, sessao.total);
+      }
+    }
     final maxSemana = math.max(1, semana.reduce(math.max));
     const rotulosSemana = ['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB', 'DOM'];
     final recentes = [...sessoes]
@@ -1087,7 +1146,9 @@ class _TelaEstatisticasPessoaState extends State<TelaEstatisticasPessoa> {
                       radius: 38,
                       backgroundColor: _principal,
                       foregroundImage:
-                          foto.isEmpty ? null : NetworkImage(foto),
+                          foto.isEmpty
+                              ? null
+                              : ResizeImage(NetworkImage(foto), width: 228),
                       onForegroundImageError:
                           foto.isEmpty ? null : (_, __) {},
                       child: Text(

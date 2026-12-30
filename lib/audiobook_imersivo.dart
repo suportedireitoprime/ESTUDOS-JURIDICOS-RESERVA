@@ -852,10 +852,20 @@ class _TelaAudiobookExploradoresCavernasState
     if (mounted) setState(() => _carregandoProgresso = false);
   }
 
+  String? _assinaturaTelaCache;
+
   void _aoMudarPlayer() {
     if (!mounted) return;
     unawaited(_salvarProgresso());
-    setState(() {});
+    // Freio: redesenha por segundo, faixa ou estado, nao a
+    // cada aviso de posicao.
+    final assinatura =
+        '${_player.faixaAtual?.id}|${_player.posicao.inSeconds}|'
+        '${_player.tocando}|${_player.carregando}';
+    if (assinatura != _assinaturaTelaCache) {
+      _assinaturaTelaCache = assinatura;
+      setState(() {});
+    }
     final indice = _indiceAtual;
     if (indice != _ultimoCapituloMenu) {
       _ultimoCapituloMenu = indice;
@@ -935,16 +945,19 @@ class _TelaAudiobookExploradoresCavernasState
     }
   }
 
+  static final _totalSegundosLivro = capitulosAudiobookExploradoresCavernas
+      .fold<int>(0, (soma, c) => soma + c.duracaoEstimada.inSeconds);
+  static final _segundosAntesCapitulo = <int>[
+    for (var i = 0; i < capitulosAudiobookExploradoresCavernas.length; i++)
+      capitulosAudiobookExploradoresCavernas
+          .take(i)
+          .fold<int>(0, (soma, c) => soma + c.duracaoEstimada.inSeconds),
+  ];
+
   double get _progressoLivro {
-    final total = capitulosAudiobookExploradoresCavernas.fold<int>(
-        0, (soma, c) => soma + c.duracaoEstimada.inSeconds);
+    final total = _totalSegundosLivro;
     if (total <= 0) return 0;
-    var ouvido = 0;
-    for (var i = 0; i < _indiceAtual; i++) {
-      ouvido += capitulosAudiobookExploradoresCavernas[i]
-          .duracaoEstimada
-          .inSeconds;
-    }
+    var ouvido = _segundosAntesCapitulo[_indiceAtual];
     final posicao = _tocandoEsteLivro ? _player.posicao : _posicaoSalva;
     ouvido += math.min(
         posicao.inSeconds, _capitulo.duracaoEstimada.inSeconds);

@@ -437,9 +437,9 @@ List<ItemAudiobookDelitosPenas> get capitulosAudiobookDelitosPenas =>
 
 /// Item pelo id do catalogo, para a tela imersiva reconhecer a
 /// faixa que ja esta tocando ao reabrir pelo miniplayer.
-ItemAudiobookDelitosPenas? itemAudiobookDelitosPenasPorId(String id) {
-  for (final item in itensAudiobookDelitosPenas) {
-    if (item.id == id) return item;
-  }
-  return null;
-}
+final _itensDelitosPenasPorId = <String, ItemAudiobookDelitosPenas>{
+  for (final item in itensAudiobookDelitosPenas) item.id: item,
+};
+
+ItemAudiobookDelitosPenas? itemAudiobookDelitosPenasPorId(String id) =>
+    _itensDelitosPenasPorId[id];

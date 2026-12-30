@@ -1381,6 +1381,55 @@ class _FolhaPlayerGlobalVacatioState extends State<FolhaPlayerGlobalVacatio> {
     _segundos.value = _player.posicao.inMilliseconds / 1000;
   }
 
+  // Conteudo abaixo do painel guardado por faixa: o aviso de
+  // posicao redesenha so o painel, transcricao acompanha pelo
+  // _segundos e Cornell e fila nao remontam a cada tick.
+  Widget? _conteudoFaixaCache;
+  String? _conteudoFaixaChaveCache;
+
+  Widget _conteudoAbaixoPainel(BuildContext context, FaixaPlayerGlobal faixa) {
+    final chave =
+        '${faixa.id}|${faixa.transcricao.length}|${faixa.cornell.length}|'
+        '${faixa.estudo?.ideiaCentral.length}|${faixa.resumo?.length}|'
+        '${_player.fila.length}|${_player.indiceAtual}|$_transcricaoLigada';
+    final pronto = _conteudoFaixaCache;
+    if (pronto != null && _conteudoFaixaChaveCache == chave) return pronto;
+    final conteudo = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+          child: SecaoTranscricaoPlayerEstudos(
+            key: ValueKey('transcricao-${faixa.id}'),
+            segundos: _segundos,
+            cor: faixa.cor,
+            frases: faixa.transcricao,
+            tabelas: faixa.tabelasTranscricao,
+            texto: faixa.transcricaoTexto,
+            fonteTitulo: faixa.fonteTitulo,
+            fonteTexto: faixa.fonteTexto,
+            fonteDescricao: faixa.fonteDescricao,
+            fonteEhArtigo: faixa.fonteEhArtigo,
+            estudo: faixa.estudo,
+            questaoVisual: faixa.questaoVisual,
+            aoBuscarSegundos: (segundos) => _player.buscarPara(
+              Duration(milliseconds: (segundos * 1000).round()),
+            ),
+            transcricaoLigada: _transcricaoLigada,
+            aoMudarTranscricao: (v) =>
+                setState(() => _transcricaoLigada = v),
+          ),
+        ),
+        if (_player.fila.length > 1 && faixa.mostrarFila) _fila(faixa),
+        if (faixa.cornell.isNotEmpty) _cornell(faixa),
+        const SizedBox(height: 32),
+      ],
+    );
+    _conteudoFaixaCache = conteudo;
+    _conteudoFaixaChaveCache = chave;
+    return conteudo;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -1431,32 +1480,7 @@ class _FolhaPlayerGlobalVacatioState extends State<FolhaPlayerGlobalVacatio> {
             padding: EdgeInsets.zero,
             children: [
               _painel(context, faixa),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-                child: SecaoTranscricaoPlayerEstudos(
-                  key: ValueKey('transcricao-${faixa.id}'),
-                  segundos: _segundos,
-                  cor: faixa.cor,
-                  frases: faixa.transcricao,
-                  tabelas: faixa.tabelasTranscricao,
-                  texto: faixa.transcricaoTexto,
-                  fonteTitulo: faixa.fonteTitulo,
-                  fonteTexto: faixa.fonteTexto,
-                  fonteDescricao: faixa.fonteDescricao,
-                  fonteEhArtigo: faixa.fonteEhArtigo,
-                  estudo: faixa.estudo,
-                  questaoVisual: faixa.questaoVisual,
-                  aoBuscarSegundos: (segundos) => _player.buscarPara(
-                    Duration(milliseconds: (segundos * 1000).round()),
-                  ),
-                  transcricaoLigada: _transcricaoLigada,
-                  aoMudarTranscricao: (v) =>
-                      setState(() => _transcricaoLigada = v),
-                ),
-              ),
-              if (_player.fila.length > 1 && faixa.mostrarFila) _fila(faixa),
-              if (faixa.cornell.isNotEmpty) _cornell(faixa),
-              const SizedBox(height: 32),
+              _conteudoAbaixoPainel(context, faixa),
             ],
           );
         },

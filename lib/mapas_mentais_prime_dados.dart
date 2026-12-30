@@ -351,6 +351,7 @@ class VisualMapaPrime {
     required this.conteudo,
     this.fonte = '',
     this.views = 0,
+    this.prontoSemConteudo = false,
   });
 
   final String id;
@@ -363,6 +364,10 @@ class VisualMapaPrime {
   final String fonte;
   final int views;
 
+  /// Indice leve da abertura: o visual existe no banco, mas o
+  /// conteudo so baixa quando a pessoa abre este item.
+  final bool prontoSemConteudo;
+
   VisualMapaPrime copiarConteudo(Map<String, dynamic> novoConteudo) =>
       VisualMapaPrime(
         id: id,
@@ -374,6 +379,7 @@ class VisualMapaPrime {
         conteudo: novoConteudo,
         fonte: fonte,
         views: views,
+        prontoSemConteudo: prontoSemConteudo && novoConteudo.isEmpty,
       );
 
   factory VisualMapaPrime.deJson(Map<String, dynamic> json) {
@@ -403,6 +409,7 @@ class VisualMapaPrime {
           ? _txt(conteudo['fonte'])
           : _txt(json['fonte']),
       views: inteiroCatalogoPrime(json['views']),
+      prontoSemConteudo: json['pronto_sem_conteudo'] == true,
     );
   }
 }
@@ -1277,7 +1284,10 @@ Future<String> carregarTextoArtigoMapaPrime(String artigoId) async {
 /// artigo_numero e formato, e as coordenadas e a midia podem
 /// vir em colunas proprias, imagem_url e audio_url no R2.
 /// Sem chave ou sem conteudo a linha nao vira mapa.
-Map<String, dynamic>? normalizarLinhaMapaConteudo(Map<String, dynamic> linha) {
+Map<String, dynamic>? normalizarLinhaMapaConteudo(
+  Map<String, dynamic> linha, {
+  bool exigirConteudo = true,
+}) {
   var conteudo = linha['conteudo'];
   if (conteudo is String && conteudo.isNotEmpty) {
     try {
@@ -1312,7 +1322,9 @@ Map<String, dynamic>? normalizarLinhaMapaConteudo(Map<String, dynamic> linha) {
       itemKey = 'lei:$slug#art-${slugCatalogoPrime(numero)}';
     }
   }
-  if (itemKey.isEmpty || mapaConteudo.isEmpty) return null;
+  if (itemKey.isEmpty || (exigirConteudo && mapaConteudo.isEmpty)) {
+    return null;
+  }
   return <String, dynamic>{
     'id': _txt(linha['id']),
     'tipo': _txt(linha['tipo']).isNotEmpty
@@ -1329,8 +1341,22 @@ Map<String, dynamic>? normalizarLinhaMapaConteudo(Map<String, dynamic> linha) {
     'conteudo': mapaConteudo,
     'fonte': _txt(linha['fonte']),
     'views': linha['views'] ?? 0,
+    'pronto_sem_conteudo': !exigirConteudo && mapaConteudo.isEmpty,
   };
 }
+
+/// Indice leve de mapas_conteudo: chave e formato de cada
+/// visual pronto, sem baixar o conteudo dos mais de 11 mil.
+/// O conteudo vem so do item aberto, em
+/// carregarConteudoVisualMapaPrime.
+List<VisualMapaPrime> indiceDeLinhasMapaConteudo(
+  Iterable<Map<String, dynamic>> linhas,
+) => [
+  for (final linha in linhas)
+    if (normalizarLinhaMapaConteudo(linha, exigirConteudo: false)
+        case final normalizada?)
+      VisualMapaPrime.deJson(normalizada),
+].where((v) => v.itemKey.isNotEmpty).toList();
 
 List<VisualMapaPrime> visuaisDeLinhasMapaConteudo(
   Iterable<Map<String, dynamic>> linhas,
@@ -1340,20 +1366,21 @@ List<VisualMapaPrime> visuaisDeLinhasMapaConteudo(
       VisualMapaPrime.deJson(normalizada),
 ].where((v) => v.itemKey.isNotEmpty && v.conteudo.isNotEmpty).toList();
 
-/// Mapas prontos em visuais_juridicos, paginado, segunda
-/// fonte depois de mapas_conteudo. Sem banco volta vazio.
+/// Indice leve dos prontos em visuais_juridicos, segunda
+/// fonte depois de mapas_conteudo: chave, formato e titulo,
+/// sem o conteudo. A tela so precisa saber o que esta pronto
+/// para mostrar Ver; o conteudo baixa ao abrir o item.
+/// Sem banco volta vazio.
 Future<List<VisualMapaPrime>> carregarProntosMapaPrime() async {
   final db = _dbMapas;
   if (db == null) return const [];
   try {
     final todas = <Map<String, dynamic>>[];
-    // Paginado de 1000 em 1000 ate acabar, sem teto silencioso
-    // de 20.000 que escondia mapa pronto do acervo maior.
     while (true) {
       final linhas = await db
           .from('visuais_juridicos')
           .select(
-            'id, tipo, categoria, item_key, item_label, titulo, conteudo, fonte, views, created_at',
+            'id, tipo, categoria, item_key, item_label, titulo, fonte, views, created_at',
           )
           .order('created_at', ascending: false)
           .range(todas.length, todas.length + 999)
@@ -1363,12 +1390,10 @@ Future<List<VisualMapaPrime>> carregarProntosMapaPrime() async {
       todas.addAll(lote);
       if (lote.length < 1000) break;
     }
-    return await aprofundarVisuaisMapaPrimeEmLotes(
-      todas
-          .map(VisualMapaPrime.deJson)
-          .where((v) => v.itemKey.isNotEmpty && v.conteudo.isNotEmpty)
-          .toList(),
-    );
+    return [
+      for (final linha in todas)
+        VisualMapaPrime.deJson({...linha, 'pronto_sem_conteudo': true}),
+    ].where((v) => v.itemKey.isNotEmpty).toList();
   } catch (erro, stack) {
     registrarErroEstudos(erro, stack, 'visuais_juridicos_mapas');
     return const [];

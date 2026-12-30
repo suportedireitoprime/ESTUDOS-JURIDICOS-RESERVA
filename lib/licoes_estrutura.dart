@@ -13,12 +13,13 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
+
 import 'motion_estudo_estudos.dart';
+
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'artigo_praticar_cp.dart'
-    show TelaLicaoCpPlayer, TelaLicoesCpTrilha;
+import 'artigo_praticar_cp.dart' show TelaLicaoCpPlayer, TelaLicoesCpTrilha;
 import 'conteudo_remoto.dart' show buscarArtigosLeiRemota;
 import 'design_vacatio.dart'
     show
@@ -32,6 +33,7 @@ import 'transicoes_pagina.dart' show RotaPaginaEstudos;
 import 'registro_erros.dart' show registrarErroEstudos;
 import 'praticar_padrao_estudos.dart';
 import 'tema_estudos.dart';
+import 'velocidade_percebida_estudos.dart' show EsqueletoListaEstudos;
 
 const etapasLicaoEstudos = <(String, String, IconData)>[
   ('texto', 'Texto', Icons.menu_book_outlined),
@@ -472,6 +474,17 @@ String categoriaTrilhaLicoes(TrilhaLicoes t) {
 }
 
 class _ServicoLicoes {
+  // Cache com prazo e voo unico: reabrir a mesma lei ou o
+  // mesmo titulo volta na hora, sem baixar de novo. Vencido
+  // revalida na proxima abertura.
+  static const _validadeCache = Duration(minutes: 10);
+  static final _cacheCapitulos =
+      <String, (DateTime, List<CapituloTrilhaLicoes>)>{};
+  static final _cacheItens = <String, (DateTime, List<LicaoCatalogo>)>{};
+  static final _emVooCapitulos =
+      <String, Future<List<CapituloTrilhaLicoes>>>{};
+  static final _emVooItens = <String, Future<List<LicaoCatalogo>>>{};
+
   SupabaseClient? get db {
     try {
       return Supabase.instance.client;
@@ -540,6 +553,10 @@ class _ServicoLicoes {
       );
       itens.addAll([for (final r in linhas) LicaoCatalogo.fromJson(r)]);
       if (linhas.length < 1000) break;
+      // Busca nao pagina a lei inteira atras de trecho comum:
+      // 300 resultados ja enchem a lista, refinar o termo acha
+      // o resto. Sem busca, a trilha inteira continua vindo.
+      if (termo.isNotEmpty && itens.length >= 300) break;
       inicio += 1000;
     }
     return itens;
@@ -548,15 +565,37 @@ class _ServicoLicoes {
   /// Capitulos da trilha pelo resumo do servidor, regra 576:
   /// uma consulta leve com faixa, contagem e progresso por
   /// capitulo, sem baixar os 2.083 artigos do Codigo Civil.
-  Future<List<CapituloTrilhaLicoes>> capitulosTrilha(String trilhaSlug) async {
-    final banco = db;
-    if (banco == null) return const [];
-    final linhas = _linhas(
-      await banco
-          .rpc('licoes_capitulos_resumo', params: {'p_trilha_slug': trilhaSlug})
-          .timeout(const Duration(seconds: 15)),
-    );
-    return [for (final r in linhas) CapituloTrilhaLicoes.fromJson(r)];
+  Future<List<CapituloTrilhaLicoes>> capitulosTrilha(
+    String trilhaSlug,
+  ) async {
+    final emCache = _cacheCapitulos[trilhaSlug];
+    if (emCache != null &&
+        DateTime.now().difference(emCache.$1) < _validadeCache) {
+      return emCache.$2;
+    }
+    return _emVooCapitulos.putIfAbsent(trilhaSlug, () async {
+      try {
+        final banco = db;
+        if (banco == null) return const <CapituloTrilhaLicoes>[];
+        final linhas = _linhas(
+          await banco
+              .rpc(
+                'licoes_capitulos_resumo',
+                params: {'p_trilha_slug': trilhaSlug},
+              )
+              .timeout(const Duration(seconds: 15)),
+        );
+        final capitulos = [
+          for (final r in linhas) CapituloTrilhaLicoes.fromJson(r),
+        ];
+        if (capitulos.isNotEmpty) {
+          _cacheCapitulos[trilhaSlug] = (DateTime.now(), capitulos);
+        }
+        return capitulos;
+      } finally {
+        _emVooCapitulos.remove(trilhaSlug);
+      }
+    });
   }
 
   /// Artigos de um capitulo so, paginado de 200 em 200 ate
@@ -565,29 +604,45 @@ class _ServicoLicoes {
     String trilhaSlug,
     String capituloChave,
   ) async {
-    final banco = db;
-    if (banco == null) return const [];
-    final itens = <LicaoCatalogo>[];
-    var deslocamento = 0;
-    while (true) {
-      final linhas = _linhas(
-        await banco
-            .rpc(
-              'licoes_itens_capitulo',
-              params: {
-                'p_trilha_slug': trilhaSlug,
-                'p_capitulo_chave': capituloChave,
-                'p_limite': 200,
-                'p_deslocamento': deslocamento,
-              },
-            )
-            .timeout(const Duration(seconds: 15)),
-      );
-      itens.addAll([for (final r in linhas) LicaoCatalogo.fromJson(r)]);
-      if (linhas.length < 200) break;
-      deslocamento += 200;
+    final chave = '$trilhaSlug|$capituloChave';
+    final emCache = _cacheItens[chave];
+    if (emCache != null &&
+        DateTime.now().difference(emCache.$1) < _validadeCache) {
+      return emCache.$2;
     }
-    return ordenarItensTrilhaLicoes(itens);
+    return _emVooItens.putIfAbsent(chave, () async {
+      try {
+        final banco = db;
+        if (banco == null) return const <LicaoCatalogo>[];
+        final itens = <LicaoCatalogo>[];
+        var deslocamento = 0;
+        while (true) {
+          final linhas = _linhas(
+            await banco
+                .rpc(
+                  'licoes_itens_capitulo',
+                  params: {
+                    'p_trilha_slug': trilhaSlug,
+                    'p_capitulo_chave': capituloChave,
+                    'p_limite': 200,
+                    'p_deslocamento': deslocamento,
+                  },
+                )
+                .timeout(const Duration(seconds: 15)),
+          );
+          itens.addAll([for (final r in linhas) LicaoCatalogo.fromJson(r)]);
+          if (linhas.length < 200) break;
+          deslocamento += 200;
+        }
+        final prontos = ordenarItensTrilhaLicoes(itens);
+        if (prontos.isNotEmpty) {
+          _cacheItens[chave] = (DateTime.now(), prontos);
+        }
+        return prontos;
+      } finally {
+        _emVooItens.remove(chave);
+      }
+    });
   }
 
   /// Uma licao do catalogo pela chave, para o atalho tocavel
@@ -942,9 +997,32 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
     });
   }
 
-  int _concluidasTrilha(String slug) => _progresso.values
-      .where((p) => p.concluida && p.chave.startsWith(_prefixoChave(slug)))
-      .length;
+  // Indice memoizado por identidade do progresso: cada card
+  // varria o progresso inteiro com startsWith, 180 trilhas
+  // vezes milhares de licoes a cada quadro e tecla.
+  Map<String, ProgressoLicao>? _progressoMemoFonte;
+  Map<String, int> _concluidasPorTrilhaMemo = const {};
+  List<ProgressoLicao>? _recentesMemo;
+
+  void _invalidarMemoProgresso() {
+    if (identical(_progressoMemoFonte, _progresso)) return;
+    _progressoMemoFonte = _progresso;
+    final mapa = <String, int>{};
+    for (final p in _progresso.values) {
+      if (!p.concluida) continue;
+      final corte = p.chave.lastIndexOf(':');
+      if (corte <= 0) continue;
+      final trilha = p.chave.substring(0, corte);
+      mapa[trilha] = (mapa[trilha] ?? 0) + 1;
+    }
+    _concluidasPorTrilhaMemo = mapa;
+    _recentesMemo = null;
+  }
+
+  int _concluidasTrilha(String slug) {
+    _invalidarMemoProgresso();
+    return _concluidasPorTrilhaMemo[slug] ?? 0;
+  }
 
   String _prefixoChave(String trilhaSlug) {
     // lei:cp -> lei:cp: ; sumula:STF -> sumula:STF:
@@ -952,6 +1030,9 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
   }
 
   List<ProgressoLicao> get _recentes {
+    _invalidarMemoProgresso();
+    final pronta = _recentesMemo;
+    if (pronta != null) return pronta;
     final lista =
         _progresso.values
             .where((p) => p.ultimoAcesso != null || p.aberturas > 0)
@@ -961,7 +1042,7 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
               a.ultimoAcesso ?? DateTime(2000),
             ),
           );
-    return lista;
+    return _recentesMemo = lista;
   }
 
   String _nomeChave(String chave) {
@@ -1094,38 +1175,86 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
     final slugBruto = (licao.leiSlug ?? '').trim();
     final slug = slugBruto == 'cf' ? 'cf88' : slugBruto;
     var texto = '';
-    if (slug.isNotEmpty) {
+    var numeroLicao = (licao.artigoNumero ?? '').trim();
+    var rotuloLicao = '';
+    if (licao.tipo == 'sumula') {
+      // Sumula publicada abre pelo enunciado real da tabela
+      // sumulas, tribunal, tipo e numero vindos da chave do
+      // catalogo, sumula:STF:vinculante:1 e afins. Antes so o
+      // subtitulo curto entrava e quase nenhuma sumula abria.
+      final partesChave = licao.chave.split(':');
+      if (partesChave.length >= 4) {
+        final tribunal = partesChave[1].trim();
+        final tipoSumula = partesChave[2].trim();
+        final numeroSumula = partesChave[3].replaceAll(RegExp(r'[^0-9]'), '');
+        numeroLicao = numeroSumula;
+        rotuloLicao = tipoSumula == 'vinculante'
+            ? 'Súmula Vinculante $numeroSumula'
+            : tipoSumula == 'proposta_vinculante'
+            ? 'Súmula Vinculante $numeroSumula'
+            : 'Súmula $numeroSumula';
+        try {
+          final banco = _servico.db;
+          if (banco != null && numeroSumula.isNotEmpty) {
+            final linhas = _linhas(
+              await banco
+                  .from('sumulas')
+                  .select('enunciado')
+                  .eq('tribunal', tribunal)
+                  .eq('tipo', tipoSumula)
+                  .or(
+                    'numero.eq.$numeroSumula,numero_proposta.eq.$numeroSumula',
+                  )
+                  .limit(1)
+                  .timeout(const Duration(seconds: 12)),
+            );
+            if (linhas.isNotEmpty) {
+              texto = _s(linhas.first['enunciado']);
+            }
+          }
+        } catch (erro, stack) {
+          registrarErroEstudos(erro, stack, 'licoes_texto_sumula');
+        }
+      }
+    } else if (slug.isNotEmpty) {
       try {
         final linhas = await buscarArtigosLeiRemota(
           slug: slug,
           nome: licao.trilhaNome,
         );
-        String normalizarNumero(String valor) => valor
-            .trim()
-            .toLowerCase()
-            .replaceAll(RegExp(r'[^a-z0-9-]'), '');
+        String normalizarNumero(String valor) =>
+            valor.trim().toLowerCase().replaceAll(RegExp(r'[^a-z0-9-]'), '');
         final numero = normalizarNumero(licao.artigoNumero ?? '');
         for (final linha in linhas) {
           final n = normalizarNumero('${linha['numero'] ?? ''}');
           if (n == numero && numero.isNotEmpty) {
-            texto = '${linha['texto'] ?? ''}'.trim();
-            break;
+            final candidato = '${linha['texto'] ?? ''}'.trim();
+            // Numero repetido real na mesma lei: vale o texto
+            // oficial mais completo, nunca a primeira linha
+            // vazia ou cortada com o mesmo numero.
+            if (candidato.length > texto.length) texto = candidato;
           }
         }
       } catch (erro, stack) {
         registrarErroEstudos(erro, stack, 'licoes_texto_artigo');
       }
     }
-    if (texto.length < 80 && licao.subtitulo.trim().length >= 80) {
-      texto = licao.subtitulo.trim();
+    final subtitulo = licao.subtitulo.trim();
+    final letrasSubtitulo = RegExp(r'[A-Za-zÀ-ÖØ-öø-ÿ]')
+        .allMatches(subtitulo)
+        .length;
+    if (texto.length < 80 && subtitulo.length >= 80 && letrasSubtitulo >= 50) {
+      // Subtitulo de pontinhos de truncamento nao e texto.
+      texto = subtitulo;
     }
     if (!mounted) return;
     final montada = licaoLeiSecaInterativa(
       chave: licao.chave,
       leiNome: nomeCompletoLeiEstudos(licao.trilhaSlug, licao.trilhaNome),
-      numero: (licao.artigoNumero ?? '').trim(),
+      numero: numeroLicao,
       titulo: licao.titulo,
       texto: texto,
+      rotuloBase: rotuloLicao,
     );
     if (montada == null) {
       await showDialog<void>(
@@ -1155,10 +1284,8 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
     }
     final pontuacao = await Navigator.of(context).push<int>(
       MaterialPageRoute(
-        builder: (_) => TelaLicaoCpPlayer(
-          artigo: montada,
-          rotuloVoltar: 'Voltar à lista',
-        ),
+        builder: (_) =>
+            TelaLicaoCpPlayer(artigo: montada, rotuloVoltar: 'Voltar à lista'),
       ),
     );
     if (!mounted || pontuacao == null) return;
@@ -1166,9 +1293,7 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
     // licao feita de verdade, sem Marcar feita manual.
     final atual = _progresso[licao.chave] ?? ProgressoLicao(chave: licao.chave);
     final novo = atual.copyWith(
-      etapasFeitas: {
-        for (final etapa in etapasLicaoEstudos) etapa.$1,
-      },
+      etapasFeitas: {for (final etapa in etapasLicaoEstudos) etapa.$1},
       ultimoAcesso: DateTime.now(),
     );
     await _atualizarProgresso(novo);
@@ -1289,12 +1414,16 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
     final erroCapitulo = <String>{};
     var resultadosBusca = const <LicaoCatalogo>[];
     var termoBuscado = '';
+    var limiteItens = 60;
     Timer? debounceBusca;
     await Navigator.of(context).push(
       RotaPaginaEstudos<void>(
         builder: (contextoPagina) => StatefulBuilder(
           builder: (contexto, setPagina) {
-            Future<void> carregarItens(CapituloTrilhaLicoes cap) async {
+            Future<void> carregarItens(
+              CapituloTrilhaLicoes cap, {
+              bool silencioso = false,
+            }) async {
               if (itensPorCapitulo.containsKey(cap.chave) ||
                   carregandoCapitulo.contains(cap.chave)) {
                 return;
@@ -1302,14 +1431,28 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
               carregandoCapitulo.add(cap.chave);
               erroCapitulo.remove(cap.chave);
               try {
-                itensPorCapitulo[cap.chave] =
-                    await _servico.itensCapitulo(trilha.slug, cap.chave);
+                itensPorCapitulo[cap.chave] = await _servico.itensCapitulo(
+                  trilha.slug,
+                  cap.chave,
+                );
+                // Aquecido so do provavel proximo passo: o
+                // titulo seguinte, em silencio, sem redesenhar.
+                final indice = capitulos.indexWhere(
+                  (c) => c.chave == cap.chave,
+                );
+                if (!silencioso &&
+                    indice >= 0 &&
+                    indice + 1 < capitulos.length) {
+                  unawaited(
+                    carregarItens(capitulos[indice + 1], silencioso: true),
+                  );
+                }
               } catch (erro, stack) {
                 registrarErroEstudos(erro, stack, 'licoes_itens_capitulo');
-                erroCapitulo.add(cap.chave);
+                if (!silencioso) erroCapitulo.add(cap.chave);
               }
               carregandoCapitulo.remove(cap.chave);
-              if (contexto.mounted) setPagina(() {});
+              if (!silencioso && contexto.mounted) setPagina(() {});
             }
 
             Future<void> carregar() async {
@@ -1448,7 +1591,10 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
                             ),
                           ),
                           onChanged: (v) {
-                            setPagina(() => busca = v);
+                            setPagina(() {
+                              busca = v;
+                              limiteItens = 60;
+                            });
                             debounceBusca?.cancel();
                             final t = v.trim();
                             if (t.length < 2) return;
@@ -1465,8 +1611,9 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
                                     return;
                                   }
                                   setPagina(() {
-                                    resultadosBusca =
-                                        ordenarItensTrilhaLicoes(achados);
+                                    resultadosBusca = ordenarItensTrilhaLicoes(
+                                      achados,
+                                    );
                                     termoBuscado = t.toLowerCase();
                                   });
                                 } catch (erro, stack) {
@@ -1482,24 +1629,7 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
                         ),
                         const SizedBox(height: 20),
                         if (estado == 'carregando')
-                          const Padding(
-                            padding: EdgeInsets.all(32),
-                            child: Column(
-                              children: [
-                                CircularProgressIndicator(
-                                  color: corLicoesClaraEstudos,
-                                ),
-                                SizedBox(height: 14),
-                                Text(
-                                  'Carregando títulos da lei',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    color: Color(0xFFB8BCC6),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          )
+                          const EsqueletoListaEstudos(linhas: 5)
                         else if (estado == 'erro')
                           Padding(
                             padding: const EdgeInsets.all(24),
@@ -1508,9 +1638,7 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
                                 const Text(
                                   'Não foi possível carregar os títulos agora.',
                                   textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    color: Color(0xFFB8BCC6),
-                                  ),
+                                  style: TextStyle(color: Color(0xFFB8BCC6)),
                                 ),
                                 const SizedBox(height: 12),
                                 FilledButton(
@@ -1543,16 +1671,15 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
                             itens: [
                               for (final cap in visiveis)
                                 ItemTituloAudioEstudos(
-                                  chave: Key(
-                                    'licoes-titulo-${cap.chave}',
-                                  ),
+                                  chave: Key('licoes-titulo-${cap.chave}'),
                                   nome: rotuloTitulo(cap),
                                   faixa: cap.faixaArtigos,
                                   ativo: cap.chave == selecionado,
                                   onTap: () {
-                                    setPagina(
-                                      () => selecionado = cap.chave,
-                                    );
+                                    setPagina(() {
+                                      selecionado = cap.chave;
+                                      limiteItens = 60;
+                                    });
                                     unawaited(carregarItens(cap));
                                   },
                                 ),
@@ -1581,25 +1708,9 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
                               ),
                             ),
                             const SizedBox(height: 14),
-                            if (carregandoCapitulo.contains(capAtual.chave))
-                              const Padding(
-                                padding: EdgeInsets.all(28),
-                                child: Column(
-                                  children: [
-                                    CircularProgressIndicator(
-                                      color: corLicoesClaraEstudos,
-                                    ),
-                                    SizedBox(height: 14),
-                                    Text(
-                                      'Carregando artigos do título',
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                        color: Color(0xFFB8BCC6),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              )
+                            if (carregandoCapitulo.contains(capAtual.chave) &&
+                                itensVisiveis.isEmpty)
+                              const EsqueletoListaEstudos(linhas: 5)
                             else if (erroCapitulo.contains(capAtual.chave))
                               Padding(
                                 padding: const EdgeInsets.all(24),
@@ -1614,9 +1725,7 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
                                     ),
                                     const SizedBox(height: 12),
                                     FilledButton(
-                                      key: const Key(
-                                        'licoes-capitulo-tentar',
-                                      ),
+                                      key: const Key('licoes-capitulo-tentar'),
                                       onPressed: () =>
                                           unawaited(carregarItens(capAtual)),
                                       child: const Text('Tentar de novo'),
@@ -1630,21 +1739,21 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
                                 child: Text(
                                   'Nenhum artigo aqui com essa busca.',
                                   textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    color: Color(0xFFB8BCC6),
-                                  ),
+                                  style: TextStyle(color: Color(0xFFB8BCC6)),
                                 ),
                               )
-                            else
+                            else ...[
+                              // Lista preguiçosa aos poucos: titulo
+                              // grande nao monta centenas de cards
+                              // de uma vez na abertura.
                               for (
                                 var i = 0;
-                                i < itensVisiveis.length;
+                                i < itensVisiveis.length && i < limiteItens;
                                 i++
                               )
                                 _CartaoArtigoTrilhaLicoes(
                                   licao: itensVisiveis[i],
-                                  progresso:
-                                      _progresso[itensVisiveis[i].chave],
+                                  progresso: _progresso[itensVisiveis[i].chave],
                                   esquerda: i.isEven,
                                   trancado: false,
                                   onTap: () async {
@@ -1654,6 +1763,21 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
                                     }
                                   },
                                 ),
+                              if (itensVisiveis.length > limiteItens)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 8),
+                                  child: OutlinedButton(
+                                    key: const Key(
+                                      'licoes-artigos-mostrar-mais',
+                                    ),
+                                    onPressed: () =>
+                                        setPagina(() => limiteItens += 100),
+                                    child: Text(
+                                      'Mostrar mais artigos (${itensVisiveis.length - limiteItens} restantes)',
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ],
                         ],
                       ],
@@ -2087,17 +2211,21 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
                   // Motion studio: sequencia real, nivel pelas
                   // licoes concluidas e carimbos das etapas de hoje.
                   Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        ChamaSequenciaMotion(
-                            acesa: sequencia > 0,
-                            quantidade: sequencia,
-                            tamanho: 92),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(children: [
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ChamaSequenciaMotion(
+                        acesa: sequencia > 0,
+                        quantidade: sequencia,
+                        tamanho: 92,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          children: [
                             BarraNivelMotion(
-                                pontos: concluidas, pontosPorNivel: 25),
+                              pontos: concluidas,
+                              pontosPorNivel: 25,
+                            ),
                             const SizedBox(height: 12),
                             CartaoCarimbosMotion(
                               espacos: 10,
@@ -2108,9 +2236,11 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
                               corLinha: Colors.white24,
                               rotuloSemantico: 'Etapas de hoje',
                             ),
-                          ]),
+                          ],
                         ),
-                      ]),
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: respiroBlocoPraticarEstudos),
                   _CartaoDesafioDiarioLicoes(
                     etapasHoje: _etapasHoje,
@@ -2580,7 +2710,7 @@ class _CartaoDesafioDiarioLicoes extends StatelessWidget {
     return CarrosselDesafioDiarioEstudos(
       cor: corLicoesEstudos,
       hoje: hoje,
-      alturaBase: 318,
+      alturaBase: 238,
       decorationVizinho: fundoBrilhoLicoes(raio: 20),
       child: Container(
         key: const Key('licoes-desafio-diario'),
@@ -2593,9 +2723,7 @@ class _CartaoDesafioDiarioLicoes extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox(
-                    width: 76,
-                    child: Column(
+                  Column(
                     children: [
                       Text(
                         '${hoje.day}',
@@ -2615,16 +2743,12 @@ class _CartaoDesafioDiarioLicoes extends StatelessWidget {
                           fontWeight: FontWeight.w400,
                         ),
                       ),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
+                      Text(
                         semanasLicoes[hoje.weekday - 1],
-                        maxLines: 1,
                         style: const TextStyle(
                           color: Color(0xFFB8BCC6),
                           fontSize: 10.5,
                           fontWeight: FontWeight.w400,
-                        ),
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -2639,21 +2763,16 @@ class _CartaoDesafioDiarioLicoes extends StatelessWidget {
                               : const Color(0xFF7C2D12),
                           borderRadius: BorderRadius.circular(999),
                         ),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
+                        child: Text(
                           completo ? 'Feito' : 'Pendente',
-                          maxLines: 1,
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 11,
                             fontWeight: FontWeight.w400,
                           ),
-                          ),
                         ),
                       ),
                     ],
-                    ),
                   ),
                   SizedBox(width: compacto ? 9 : 13),
                   Expanded(
@@ -2671,8 +2790,6 @@ class _CartaoDesafioDiarioLicoes extends StatelessWidget {
                             const Expanded(
                               child: Text(
                                 'Desafio diário',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontSize: 15.5,
@@ -2688,8 +2805,6 @@ class _CartaoDesafioDiarioLicoes extends StatelessWidget {
                           completo
                               ? 'Meta de hoje cumprida. Sequência de $sequencia ${sequencia == 1 ? 'dia' : 'dias'}.'
                               : 'Meta de hoje: fazer $meta etapas de uma lição. Você fez $feitas de $meta.',
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: Color(0xFFD6DAE6),
                             fontSize: 13.5,
@@ -2730,9 +2845,7 @@ class _CartaoDesafioDiarioLicoes extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 4),
-                            Flexible(
-                              flex: 2,
-                              child: Semantics(
+                            Semantics(
                               label: 'Ver todos os desafios',
                               button: true,
                               child: TextButton(
@@ -2747,11 +2860,7 @@ class _CartaoDesafioDiarioLicoes extends StatelessWidget {
                                   tapTargetSize:
                                       MaterialTapTargetSize.shrinkWrap,
                                 ),
-                                child: const FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text('Ver todos', maxLines: 1),
-                                ),
-                              ),
+                                child: const Text('Ver todos'),
                               ),
                             ),
                           ],
@@ -2895,31 +3004,26 @@ class _TelaDesafiosLicoes extends StatelessWidget {
                       ? Border.all(color: corLicoesClaraEstudos, width: 2)
                       : null,
                 ),
-                // Celula de 44px com dia e pontos: encolhe em
-                // vez de estourar na vertical.
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      '$dia',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
+                    if (a != null)
                       Text(
-                        '$dia',
+                        '${a.pontos} pts',
                         style: const TextStyle(
-                          color: Colors.white,
+                          color: Color(0xFFD6DAE6),
+                          fontSize: 9,
                           fontWeight: FontWeight.w400,
                         ),
                       ),
-                      if (a != null)
-                        Text(
-                          '${a.pontos} pts',
-                          style: const TextStyle(
-                            color: Color(0xFFD6DAE6),
-                            fontSize: 9,
-                            fontWeight: FontWeight.w400,
-                          ),
-                        ),
-                    ],
-                  ),
+                  ],
                 ),
               );
             },

@@ -12,7 +12,6 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'audiobook_imersivo.dart';
@@ -98,14 +97,19 @@ Future<List<LivroBiblioteca>> _livrosDaColecaoSemTrava(ColecaoBiblioteca c,
     {int? limite}) async {
   final memoria = BibliotecaCache.colecoes[c.id];
   if (memoria != null && memoria.isNotEmpty) {
-    unawaited(livrosDaColecaoRedeBiblioteca(c, limite: limite)
-        .catchError((_) => <LivroBiblioteca>[]));
+    // Revalida em segundo plano so com o prazo vencido.
+    if (!BibliotecaCache.colecaoFresca(c.id)) {
+      unawaited(livrosDaColecaoRedeBiblioteca(c)
+          .catchError((_) => <LivroBiblioteca>[]));
+    }
     return limite == null ? memoria : memoria.take(limite).toList();
   }
   final persistida = await BibliotecaCache.colecaoPersistida(c.id);
   if (persistida != null) {
-    unawaited(livrosDaColecaoRedeBiblioteca(c, limite: limite)
-        .catchError((_) => <LivroBiblioteca>[]));
+    if (!BibliotecaCache.colecaoFresca(c.id)) {
+      unawaited(livrosDaColecaoRedeBiblioteca(c)
+          .catchError((_) => <LivroBiblioteca>[]));
+    }
     return limite == null ? persistida : persistida.take(limite).toList();
   }
   try {
@@ -400,7 +404,6 @@ class TelaBiblioteca extends StatefulWidget {
 }
 
 class _TelaBibliotecaState extends State<TelaBiblioteca> {
-  static const _kCache = 'biblioteca_home_cache_v3';
   DadosBiblioteca? _dados = BibliotecaCache.home;
   bool _erro = false;
 
@@ -415,13 +418,14 @@ class _TelaBibliotecaState extends State<TelaBiblioteca> {
   /// base sem spinner e sem apagar o que ja esta na tela.
   Future<void> _abrirInstantaneo() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_kCache);
-      if (raw != null && raw.isNotEmpty && mounted) {
-        setState(() => _dados =
-            DadosBiblioteca.fromJson(jsonDecode(raw) as Map<String, dynamic>));
+      final guardado = await BibliotecaCache.homePersistida();
+      if (guardado != null && mounted && _dados == null) {
+        setState(() => _dados = guardado);
       }
     } catch (erro, stack) { registrarErroEstudos(erro, stack, 'biblioteca'); }
+    // Cache fresco abre e fica, sem baixar colecoes e contagens
+    // de novo a cada entrada na aba.
+    if (_dados != null && BibliotecaCache.homeFresca) return;
     try {
       final dados = await _carregar();
       BibliotecaCache.guardarHome(dados);
@@ -2654,6 +2658,9 @@ class _TelaBuscaBiblioteca extends StatefulWidget {
 class _TelaBuscaBibliotecaState extends State<_TelaBuscaBiblioteca> {
   String _termo = '';
   String _modo = 'todos';
+  Timer? _esperaBusca;
+  List<LivroBiblioteca>? _indiceBase;
+  List<(LivroBiblioteca, String)> _indice = const [];
   // Controller preguicoso da busca padrao, igual aos campos
   // novos de tela que pode ja estar aberta no preview.
   TextEditingController? _buscaCtrlCache;
@@ -2662,6 +2669,7 @@ class _TelaBuscaBibliotecaState extends State<_TelaBuscaBiblioteca> {
 
   @override
   void dispose() {
+    _esperaBusca?.cancel();
     _buscaCtrlCache?.dispose();
     super.dispose();
   }
@@ -2752,7 +2760,12 @@ class _TelaBuscaBibliotecaState extends State<_TelaBuscaBiblioteca> {
               dica: 'Digite título, autor ou área jurídica…',
               cor: _principal,
               chaveCampo: const Key('biblioteca-busca-campo'),
-              onChanged: (v) => setState(() => _termo = v),
+              onChanged: (v) {
+                _esperaBusca?.cancel();
+                _esperaBusca = Timer(const Duration(milliseconds: 180), () {
+                  if (mounted) setState(() => _termo = v);
+                });
+              },
             ),
           ),
           Expanded(
@@ -2766,15 +2779,25 @@ class _TelaBuscaBibliotecaState extends State<_TelaBuscaBiblioteca> {
                 );
               }
               final termo = _semAcento(_termo.trim());
-              final base = (snap.data ?? [])
-                  .where((l) => _modo == 'todos' || l.colecaoId == _modo);
+              // Alvo normalizado uma vez por catalogo carregado,
+              // nao a cada tecla sobre todos os livros.
+              final dados = snap.data ?? const <LivroBiblioteca>[];
+              if (!identical(_indiceBase, dados)) {
+                _indiceBase = dados;
+                _indice = [
+                  for (final l in dados)
+                    (l, _semAcento('${l.titulo} ${l.autor} ${l.area}')),
+                ];
+              }
+              final base = _indice
+                  .where((item) =>
+                      _modo == 'todos' || item.$1.colecaoId == _modo);
               final livros = (termo.length < 2
-                      ? base.take(40)
+                      ? base.take(40).map((item) => item.$1)
                       : base
-                          .where((l) =>
-                              _semAcento('${l.titulo} ${l.autor} ${l.area}')
-                                  .contains(termo))
-                          .take(80))
+                          .where((item) => item.$2.contains(termo))
+                          .take(80)
+                          .map((item) => item.$1))
                   .toList();
               if (livros.isEmpty) {
                 return const Center(

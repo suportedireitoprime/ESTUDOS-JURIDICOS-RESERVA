@@ -233,9 +233,20 @@ class _TelaPilulasState extends State<TelaPilulas> {
             ),
           ),
         if (_carregando)
-          const Padding(
-            padding: EdgeInsets.all(32),
-            child: Center(child: CircularProgressIndicator()),
+          // Esqueleto imediato do catalogo, sem spinner solto.
+          Column(
+            key: const Key('vade-esqueleto-catalogo'),
+            children: [
+              for (var i = 0; i < 5; i++)
+                Container(
+                  height: 76,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF2E3036),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+            ],
           )
         else if (_lei == null) ...[
           const TituloSecaoVacatio('Explorar Catálogo'),
@@ -1442,11 +1453,25 @@ class _TelaArtigoAbertoState extends State<TelaArtigoAberto> {
         widget.lei.sigla.toLowerCase(),
         widget.lei.tabela.toLowerCase().replaceAll(RegExp(r'_.*$'), ''),
       }..remove('');
+      // So o artigo aberto: antes desciam 60 linhas com o JSON de
+      // timings inteiro da lei e o filtro era no aparelho.
+      final baseNumero = _artigo.numero
+          .replaceAll(RegExp(r'^Art\.?\s*', caseSensitive: false), '')
+          .trim();
+      final variantesNumero = <String>{
+        _artigo.numero,
+        baseNumero,
+        baseNumero.replaceAll('.', ''),
+        'Art. $baseNumero',
+        'Art.$baseNumero',
+        '$baseNumeroº',
+      }..remove('');
       final linhas = await Supabase.instance.client
           .from('narracoes_artigos')
           .select('word_timings, artigo_numero, tabela_nome')
           .inFilter('tabela_nome', candidatos.toList())
-          .limit(60);
+          .inFilter('artigo_numero', variantesNumero.toList())
+          .limit(8);
       String chave(String numero) =>
           numero.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
       for (final linha in linhas as List) {
@@ -2173,32 +2198,34 @@ class _TelaArtigoAbertoState extends State<TelaArtigoAberto> {
                 ]),
                 const SizedBox(height: 16),
                 _funcao(Icons.quiz_outlined, 'Questões',
-                    'Treine com questões deste tema', corPrincipal, () {
+                    'Só questões deste artigo', corPrincipal, () {
                   Navigator.pop(context);
                   Navigator.push(
                       this.context,
                       MaterialPageRoute(
-                          builder: (_) => const TelaQuestoes(praticar: true)));
+                          builder: (_) => TelaPraticarArtigo(
+                              lei: widget.lei, artigo: _artigo, modo: 0)));
                 }),
                 const SizedBox(height: 10),
                 _funcao(Icons.style_outlined, 'Flashcards',
-                    'Memorize com revisão rápida', const Color(0xFF38BDF8), () {
+                    'Só cards deste artigo', const Color(0xFF38BDF8), () {
                   Navigator.pop(context);
                   Navigator.push(
                       this.context,
                       MaterialPageRoute(
-                          builder: (_) => const TelaFlashcards()));
+                          builder: (_) => TelaPraticarArtigo(
+                              lei: widget.lei, artigo: _artigo, modo: 1)));
                 }),
                 const SizedBox(height: 10),
                 _funcao(Icons.school_outlined, 'Lições',
-                    'Estude a aula guiada do artigo', const Color(0xFF10B981),
+                    'Aula guiada só deste artigo', const Color(0xFF10B981),
                     () {
                   Navigator.pop(context);
                   Navigator.push(
                       this.context,
                       MaterialPageRoute(
-                          builder: (_) => TelaAulaArtigo(
-                              lei: widget.lei, artigo: _artigo)));
+                          builder: (_) => TelaPraticarArtigo(
+                              lei: widget.lei, artigo: _artigo, modo: 2)));
                 }),
               ],
             ),

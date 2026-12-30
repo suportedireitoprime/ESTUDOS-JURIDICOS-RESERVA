@@ -260,8 +260,11 @@ const atuacoesVacatio = <AtuacaoVacatio>[
   AtuacaoVacatio('advogado', 'Advogado(a)', Icons.work_outline),
 ];
 
-/// Ofertas unicas: Mensal, Anual e Vitalicio. Anual em 1 vez recorrente,
-/// parcelado vale 1 ano sem renovacao. Anual e vitalicio parcelam 1 a 12.
+/// Ofertas publicas unicas: Mensal, Anual e Vitalicio. Anual em
+/// 1 vez e recorrente, equivalente a R$ 8,33/mes, e parcelado no
+/// cartao vale 1 ano sem renovacao automatica. Vitalicio e
+/// pagamento unico, sem renovacao. Anual e vitalicio parcelam de
+/// 1 a 12 no checkout, igual ao servidor.
 class PlanoOfertaVacatio {
   const PlanoOfertaVacatio({
     required this.id,
@@ -1035,6 +1038,7 @@ class SupabaseContaGateway implements ContaGateway {
     }
     Future<int> contar(String tabela) async {
       try {
+        // user_activity_log nao tem id, chave e user_id.
         final resposta = await db
             .from(tabela)
             .select('user_id')
@@ -2547,13 +2551,9 @@ class _TelaPlanosVacatioState extends State<TelaPlanosVacatio> {
                     Icon(Icons.star, size: 16, color: corPrincipalConta),
                     Icon(Icons.star, size: 16, color: corPrincipalConta),
                     SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
+                    Text(
                       '4.9 · Nota máxima na Play Store',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: corMutedTextoConta, fontSize: 12),
-                      ),
                     ),
                   ],
                 ),
@@ -2565,9 +2565,8 @@ class _TelaPlanosVacatioState extends State<TelaPlanosVacatio> {
                   )
                 else
                   // Cards iguais ao real: fileira com espiada do proximo.
-                  // 472 da 180 mais 42 do selo 660, senao estoura 38px.
                   SizedBox(
-                    height: 514 *
+                    height: 364 *
                         MediaQuery.textScalerOf(context)
                             .scale(1)
                             .clamp(1.0, 1.6),
@@ -2613,17 +2612,13 @@ class _TelaPlanosVacatioState extends State<TelaPlanosVacatio> {
                               size: 16,
                             ),
                             SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
+                            Text(
                               'TUDO QUE VOCÊ DESBLOQUEIA',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontFamily: 'PlusJakartaSans',
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
                                 letterSpacing: 0.6,
-                              ),
                               ),
                             ),
                           ],
@@ -2683,17 +2678,13 @@ class _TelaPlanosVacatioState extends State<TelaPlanosVacatio> {
                                 size: 16,
                               ),
                               SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
+                              Text(
                                 'PERGUNTAS FREQUENTES',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontFamily: 'PlusJakartaSans',
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
                                   letterSpacing: 0.6,
-                                ),
                                 ),
                               ),
                             ],
@@ -2813,9 +2804,12 @@ class _CartaoPlanoVacatio extends StatelessWidget {
                     ),
                 ],
               ),
-              // Regra 660: anual ja escolhido, selo de mais escolhido.
-              if (plano.id == 'anual')
-                const Padding(padding: EdgeInsets.only(top: 8), child: SeloPadraoEstudos()),
+              // Regra 660, efeito do padrao: anual ja vem
+              // escolhido e ganha o selo de mais escolhido.
+              if (plano.id == 'anual') ...[
+                const SizedBox(height: 8),
+                const SeloPadraoEstudos(),
+              ],
               const SizedBox(height: 12),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
@@ -3774,11 +3768,9 @@ class _TelaMinhaAssinaturaVacatioState
                         ),
                         LinhaReciboMotion(
                           rotulo: concedido ? 'Cobrança' : 'Próxima cobrança',
-                          // So o preco: o valor do recibo nao
-                          // encolhe nem quebra, e preco com data
-                          // longa estourava a linha. A data ja
-                          // esta na linha Renovacao abaixo.
-                          valor: concedido ? 'Não se aplica' : _preco,
+                          valor: concedido
+                              ? 'Não se aplica'
+                              : '$_preco em ${_dataLonga(_assinatura.expiraEm)}',
                         ),
                         LinhaReciboMotion(
                           rotulo: 'Início',

@@ -666,7 +666,9 @@ class _TelaCheckoutVacatioState extends State<TelaCheckoutVacatio>
   Timer? _timerCopiado;
   bool _conferindoPix = false;
   bool _conferenciaFinalPix = false;
-  Duration? _restantePix;
+  // Contagem do Pix fora do setState da tela toda: so o texto
+  // e a barra do prazo redesenham a cada segundo.
+  final _restantePix = ValueNotifier<Duration?>(null);
   Uint8List? _qrBytes;
   int _abaCheckout = 0;
   final _camposTocados = <TextEditingController>{};
@@ -762,6 +764,7 @@ class _TelaCheckoutVacatioState extends State<TelaCheckoutVacatio>
     _controladorAbas
       ..removeListener(_ouvirAbaCheckout)
       ..dispose();
+    _restantePix.dispose();
     super.dispose();
   }
 
@@ -894,7 +897,7 @@ class _TelaCheckoutVacatioState extends State<TelaCheckoutVacatio>
   void _iniciarContagemEPollingPix(ResultadoPixVacatio pix) {
     _pararTimersPix();
     _conferenciaFinalPix = false;
-    _restantePix = pix.restanteEm(_agora());
+    _restantePix.value = pix.restanteEm(_agora());
     // Um timer so: contagem de 1 em 1 segundo e conferencia
     // do Pix a cada 5 batidas, sem timer permanente duplicado.
     var batidas = 0;
@@ -904,11 +907,11 @@ class _TelaCheckoutVacatioState extends State<TelaCheckoutVacatio>
       final restante = pix.restanteEm(_agora());
       if (restante == null) return;
       if (restante <= Duration.zero) {
-        setState(() => _restantePix = Duration.zero);
+        _restantePix.value = Duration.zero;
         _expirarPix();
         return;
       }
-      setState(() => _restantePix = restante);
+      _restantePix.value = restante;
       if (batidas % 5 != 0 || _conferindoPix) return;
       if (pix.expiradoEm(_agora())) {
         _expirarPix();
@@ -941,7 +944,7 @@ class _TelaCheckoutVacatioState extends State<TelaCheckoutVacatio>
         _pix = null;
         _qrBytes = null;
         _pixExpirado = false;
-        _restantePix = null;
+        _restantePix.value = null;
       }
       final pixBruto = await _gateway.gerarPix(
         planoId: widget.plano.id,
@@ -965,7 +968,7 @@ class _TelaCheckoutVacatioState extends State<TelaCheckoutVacatio>
         _qrBytes = qr;
         _pixConfirmado = false;
         _pixExpirado = pix.expiradoEm(_agora());
-        _restantePix = pix.restanteEm(_agora());
+        _restantePix.value = pix.restanteEm(_agora());
       });
       if (!_pixExpirado) _iniciarContagemEPollingPix(pix);
     } catch (e) {
@@ -1469,26 +1472,36 @@ class _TelaCheckoutVacatioState extends State<TelaCheckoutVacatio>
             ],
           ),
           const SizedBox(height: 16),
-          Center(
-            child: Text(
-              'Pague em até 10 minutos. Tempo restante: '
-              '${formatarRestantePixVacatio(_restantePix ?? pix.restanteEm(_agora()) ?? prazoPixVacatio)}',
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w400),
-            ),
-          ),
-          const SizedBox(height: 8),
-          // Regra 660, espera com prazo: barra do tempo que
-          // falta, junto da contagem, nunca espera sem prazo.
-          LinearProgressIndicator(
-            borderRadius: BorderRadius.circular(99),
-            value: ((_restantePix ?? pix.restanteEm(_agora()) ?? prazoPixVacatio)
-                    .inSeconds /
-                prazoPixVacatio.inSeconds)
-                .clamp(0.0, 1.0),
-            minHeight: 6,
-            color: corPrincipalConta,
-            backgroundColor: corBordaConta,
+          ValueListenableBuilder<Duration?>(
+            valueListenable: _restantePix,
+            builder: (_, restantePix, _) {
+              final restante =
+                  restantePix ?? pix.restanteEm(_agora()) ?? prazoPixVacatio;
+              return Column(
+                children: [
+                  Center(
+                    child: Text(
+                      'Pague em até 10 minutos. Tempo restante: '
+                      '${formatarRestantePixVacatio(restante)}',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                          fontSize: 16, fontWeight: FontWeight.w400),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  // Regra 660, espera com prazo: barra do tempo que
+                  // falta, junto da contagem, nunca espera sem prazo.
+                  LinearProgressIndicator(
+                    value: (restante.inSeconds / prazoPixVacatio.inSeconds)
+                        .clamp(0.0, 1.0),
+                    minHeight: 6,
+                    borderRadius: BorderRadius.circular(99),
+                    color: corPrincipalConta,
+                    backgroundColor: corBordaConta,
+                  ),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 8),
           const Row(

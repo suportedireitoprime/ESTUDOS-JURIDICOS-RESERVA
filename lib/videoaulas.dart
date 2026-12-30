@@ -83,7 +83,8 @@ class _TelaVideoaulasState extends State<TelaVideoaulas> {
     super.dispose();
   }
 
-  void _definirAulas(List<AulaVideo> aulas, {bool atualizarTela = true}) {
+  void _definirAulas(List<AulaVideo> aulas,
+      {bool atualizarTela = true, bool doBanco = false}) {
     final ordenadas = [...aulas]
       ..sort((a, b) {
         final c = a.catalogo.compareTo(b.catalogo);
@@ -104,7 +105,10 @@ class _TelaVideoaulasState extends State<TelaVideoaulas> {
     _porCatalogo = porCatalogo;
     _porArea = porArea;
     _cacheAulas = ordenadas;
-    _cacheEm = DateTime.now();
+    // So o catalogo do banco carimba o prazo de 10 minutos. A
+    // reserva embutida carimbava tambem e a proxima abertura
+    // pulava o banco achando o cache fresco.
+    if (doBanco) _cacheEm = DateTime.now();
     if (atualizarTela && mounted) setState(() {});
   }
 
@@ -250,7 +254,7 @@ class _TelaVideoaulasState extends State<TelaVideoaulas> {
     }
     if (!mounted) return;
     if (banco > 0) {
-      _definirAulas(mapa.values.toList(), atualizarTela: false);
+      _definirAulas(mapa.values.toList(), atualizarTela: false, doBanco: true);
       _fonte = 'banco Supabase Estudos';
     }
     setState(() => _carregando = false);

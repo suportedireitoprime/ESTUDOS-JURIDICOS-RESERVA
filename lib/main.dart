@@ -2473,16 +2473,54 @@ final catalogoInicial = <Lei>[
 /// o Supabase atualiza em segundo plano para a proxima
 /// abertura. Midia pesada continua fora, no R2.
 class LeisRemotas {
-  static final _cache = <String, Future<List<Artigo>>>{};
+  // Cache da lei aberta com prazo: antes a primeira leitura
+  // ficava a sessao inteira sem revalidar e lei corrigida no
+  // banco so aparecia fechando o aplicativo.
+  static final _cache = <String, (DateTime, Future<List<Artigo>>)>{
+  };
+  static const _prazoCache = Duration(minutes: 30);
 
   static Future<List<Artigo>> carregar(Lei lei) {
-    return _cache.putIfAbsent(lei.id, () async {
+    final guardado = _cache.remove(lei.id);
+    if (guardado != null) {
+      _cache[lei.id] = guardado;
+      if (DateTime.now().difference(guardado.$1) >= _prazoCache) {
+        // Previa imediata do ja visto e revalidacao em segundo
+        // plano para a proxima abertura, sem segurar o toque.
+        unawaited(() async {
+          final artigos = await _ler(lei);
+          if (artigos.isNotEmpty) {
+            _cache[lei.id] = (DateTime.now(), Future.value(artigos));
+          }
+        }());
+      }
+      return guardado.$2;
+    }
+    final futuro = () async {
       final artigos = await _ler(lei);
       // Falha nao fica presa: sem rede na primeira tentativa,
       // a proxima abertura tenta de novo.
       if (artigos.isEmpty) _cache.remove(lei.id);
       return artigos;
-    });
+    }();
+    _cache[lei.id] = (DateTime.now(), futuro);
+    return futuro;
+  }
+
+  /// Leis ja abertas nesta sessao, sem baixar nada. Reserva da
+  /// busca sem rede: procura so no que ja esta na memoria, nunca
+  /// baixa o catalogo inteiro para buscar.
+  static Future<Map<String, List<Artigo>>> carregadasEmMemoria() async {
+    final saida = <String, List<Artigo>>{};
+    for (final entrada in _cache.entries.toList()) {
+      try {
+        final artigos = await entrada.value.$2;
+        if (artigos.isNotEmpty) saida[entrada.key] = artigos;
+      } catch (_) {
+        // Lei que falhou nao entra na reserva.
+      }
+    }
+    return saida;
   }
 
   static Future<List<Artigo>> _ler(Lei lei) async {
@@ -2586,27 +2624,6 @@ class LeisRemotas {
     return artigos;
   }
 
-  /// Todas as leis para a busca global, em lotes curtos com
-  /// respiro. Lei que nao baixou e nao esta em cache fica
-  /// fora desta busca, sem fingir que foi procurada nela.
-  /// Depois da primeira vez, o cache local segura tudo.
-  static Future<Map<String, List<Artigo>>> carregarTodas() async {
-    final entradas = <String, List<Artigo>>{};
-    const tamanhoLote = 6;
-    for (var i = 0; i < catalogoInicial.length; i += tamanhoLote) {
-      final lote = catalogoInicial.skip(i).take(tamanhoLote);
-      final resultados = await Future.wait([
-        for (final lei in lote) carregar(lei),
-      ]);
-      var j = 0;
-      for (final lei in lote) {
-        final artigos = resultados[j++];
-        if (artigos.isNotEmpty) entradas[lei.id] = artigos;
-      }
-      await Future<void>.delayed(Duration.zero);
-    }
-    return entradas;
-  }
 }
 
 /// Nome antigo mantido para quem ja chamava, agora a fonte e

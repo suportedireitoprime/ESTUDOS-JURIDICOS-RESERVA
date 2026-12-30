@@ -413,7 +413,11 @@ class FontePessoalSupabase implements FontePessoalVacatio {
     final db = _db;
     if (db == null) return const [];
     final dados =
-        await db.from('avisos').select('*').order('avisar_em', ascending: true);
+        await db
+            .from('avisos')
+            .select('id, titulo, mensagem, avisar_em, recorrencia, ativo')
+            .order('avisar_em', ascending: true)
+            .limit(200);
     return [
       for (final linha in dados as List)
         AvisoVacatio.deMapa(Map<String, dynamic>.from(linha as Map)),
@@ -1273,9 +1277,7 @@ class _TelaMeusAvisosVacatioState extends State<TelaMeusAvisosVacatio> {
                         padding: const EdgeInsets.only(top: 2),
                         child: Text(aviso.mensagem,
                             style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w400,
-                                color: corMutedTexto)),
+                                fontSize: 12, color: corMutedTexto)),
                       ),
                     const SizedBox(height: 6),
                     Row(children: [

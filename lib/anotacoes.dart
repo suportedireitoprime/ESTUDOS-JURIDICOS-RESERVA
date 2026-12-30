@@ -119,16 +119,28 @@ class FonteAnotacoesSupabase implements FonteAnotacoesVacatio {
   Future<List<AnotacaoContaVacatio>> listar() async {
     final uid = _userId;
     if (uid == null) return const [];
-    final dados = await _db
-        .from('artigos_anotacoes')
-        .select('id, tabela_codigo, numero_artigo, artigo_id, anotacao, updated_at')
-        .eq('user_id', uid)
-        .order('updated_at', ascending: false);
-    return [
-      for (final linha in dados as List)
-        AnotacaoContaVacatio.deMapa(
-            Map<String, dynamic>.from(linha as Map)),
-    ];
+    // Paginado: sem range, o teto do PostgREST cortava a
+    // lista de anotacoes em silencio.
+    final anotacoes = <AnotacaoContaVacatio>[];
+    const passo = 400;
+    for (var inicio = 0; ; inicio += passo) {
+      final dados = await _db
+          .from('artigos_anotacoes')
+          .select(
+              'id, tabela_codigo, numero_artigo, artigo_id, anotacao, updated_at')
+          .eq('user_id', uid)
+          .order('updated_at', ascending: false)
+          .order('id', ascending: false)
+          .range(inicio, inicio + passo - 1);
+      final lote = dados as List;
+      anotacoes.addAll([
+        for (final linha in lote)
+          AnotacaoContaVacatio.deMapa(
+              Map<String, dynamic>.from(linha as Map)),
+      ]);
+      if (lote.length < passo) break;
+    }
+    return anotacoes;
   }
 
   @override
@@ -363,20 +375,13 @@ class _TelaAnotacoesVacatioState extends State<TelaAnotacoesVacatio> {
                 color: _ambar, size: 20),
           ),
           const SizedBox(width: 12),
-          Expanded(
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('Minhas anotações',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
             Text('${_itens.length} ${_itens.length == 1 ? 'item' : 'itens'}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style:
                     const TextStyle(fontSize: 12, color: corMutedTexto)),
-              ])),
+          ]),
         ]),
       ),
       floatingActionButton: FloatingActionButton(

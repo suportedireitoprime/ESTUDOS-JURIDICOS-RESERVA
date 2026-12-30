@@ -8,6 +8,12 @@
 // palavra, tudo montado do texto oficial do artigo vindo de
 // vade_mecum_artigos, sem inventar conteudo juridico novo.
 // Piloto CP 1 a 5 continua com os exercicios curados dele.
+// Publicacao das Licoes, ordem de Wesley em 2026-12-29:
+// nota editorial entre parenteses sai da frase sem derrubar
+// o artigo inteiro, artigo revogado, vetado ou com vigencia
+// encerrada monta licao honesta sobre o status dele, sem
+// fingir regra vigente, e sumula curta monta pelo enunciado
+// real dela. Sem texto nenhum, continua devolvendo null.
 import 'dart:math';
 
 import 'artigo_praticar_cp.dart'
@@ -78,35 +84,107 @@ const _reserva = <String>[
   'liminar',
 ];
 
-String _limpar(String texto) =>
-    texto.replaceAll(RegExp(r'\s+'), ' ').trim();
+String _limpar(String texto) => texto.replaceAll(RegExp(r'\s+'), ' ').trim();
 
 /// Frases do artigo na ordem, sem cabecalho Art. repetido e
-/// sem nota editorial entre parenteses no fim.
+/// sem nota editorial entre parenteses. A nota sai da frase,
+/// a frase da lei fica: antes, qualquer frase com nota de
+/// incluido ou redacao caia inteira e artigo longo com inciso
+/// nao montava licao. Artigo so revogado, vetado ou com
+/// vigencia encerrada vira frase honesta de status, tirada do
+/// proprio texto oficial, nunca regra vigente inventada.
 List<String> frasesArtigoLeiSeca(String texto) {
-  var t = _limpar(texto);
-  t = t.replaceFirst(
+  var corpo = _limpar(texto);
+  corpo = corpo.replaceFirst(
     RegExp(r'^Art\.?\s*\d+[ºo°.]?\s*[-–.]?\s*', caseSensitive: false),
     '',
   );
-  final partes = <String>[];
-  for (final bruto in t
-      .replaceAllMapped(RegExp(r'([.;])\s+'), (m) => '${m.group(1)}\n')
-      .split('\n')) {
-    final frase = bruto.trim();
-    if (frase.length < 25) continue;
-    if (RegExp(r'\(.*(redação|incluído|revogado|vigência)', caseSensitive: false)
-        .hasMatch(frase)) {
-      continue;
-    }
-    partes.add(frase);
+  final baixo = corpo.toLowerCase();
+  var limpo = corpo;
+  final notaEditorial = RegExp(
+    r'\([^)]*(redação|incluíd|vigência|acrescentad|alterad|renumerad|produção de efeito|vide)[^)]*\)',
+    caseSensitive: false,
+  );
+  for (var i = 0; i < 3; i++) {
+    final novo = limpo.replaceAll(notaEditorial, ' ');
+    if (novo == limpo) break;
+    limpo = novo;
   }
-  return partes;
+  final semStatus = _limpar(
+    limpo
+        .replaceAll(
+          RegExp(r'\(?\s*(revogad\w*|vetado)\b[^)]*\)?', caseSensitive: false),
+          ' ',
+        )
+        .replaceAll(
+          RegExp(
+            r'§\s*\d+[ºo°]?|parágrafo único|\b[IVX]+\s*[–-]|\b[a-z]\)|\b\d{2,}\b',
+            caseSensitive: false,
+          ),
+          ' ',
+        )
+        .replaceAll(RegExp(r'[^A-Za-zÀ-ÖØ-öø-ÿ ]'), ' '),
+  );
+  final soStatus =
+      (baixo.contains('revogad') ||
+          baixo.contains('vetado') ||
+          baixo.contains('vigência encerrada')) &&
+      semStatus.length < 25;
+  if (soStatus) {
+    if (baixo.contains('revogad')) {
+      final pela = RegExp(
+        r'revogad\w*\s+pela\s+([^)]+)',
+        caseSensitive: false,
+      ).firstMatch(corpo);
+      final origem = pela == null ? '' : ' pela ${pela.group(1)!.trim()}';
+      return [
+        'O texto oficial marca o artigo como revogado$origem, '
+            'sem regra vigente neste artigo',
+      ];
+    }
+    if (baixo.contains('vetado')) {
+      return const [
+        'O texto oficial marca o artigo como vetado, '
+            'sem regra vigente neste artigo',
+      ];
+    }
+    return const [
+      'O texto oficial marca a vigência encerrada neste artigo, '
+          'sem regra vigente neste artigo',
+    ];
+  }
+  List<String> cortar(int minimo) {
+    final partes = <String>[];
+    for (final bruto
+        in _limpar(limpo)
+            .replaceAllMapped(RegExp(r'([.;])\s+'), (m) => '${m.group(1)}\n')
+            .split('\n')) {
+      var frase = bruto.trim().replaceAll(RegExp(r'^[.; ]+|[.; ]+$'), '');
+      frase = _limpar(
+        frase.replaceAll(
+          RegExp(
+            r'\([^)]*(redação|incluíd|revogad|vigência|acrescentad|alterad|renumerad|vetado|vide)[^)]*\)',
+            caseSensitive: false,
+          ),
+          ' ',
+        ),
+      );
+      if (frase.length >= minimo) partes.add(frase);
+    }
+    return partes;
+  }
+
+  final partes = cortar(25);
+  // Sumula e artigo curtos de verdade: frase curta real vale,
+  // melhor que aviso de sem texto com o texto na mao.
+  return partes.isNotEmpty ? partes : cortar(15);
 }
 
-List<String> _palavras(String texto) => RegExp(
-  r'[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ-]{3,}',
-).allMatches(texto).map((m) => m.group(0)!).toList();
+List<String> _palavras(String texto) =>
+    RegExp(r'[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ-]{3,}')
+        .allMatches(texto)
+        .map((m) => m.group(0)!)
+        .toList();
 
 /// Palavras chave do artigo, mais longas e fora das paradas,
 /// na ordem em que aparecem, sem repetir.
@@ -120,17 +198,46 @@ List<String> termosChaveArtigoLeiSeca(String texto) {
     termos.add(palavra);
   }
   termos.sort((a, b) => b.length.compareTo(a.length));
+  if (termos.length >= 3) return termos;
+  // Texto curto, sumula de uma frase so: palavra de 4 letras
+  // fora das paradas completa os termos, sem inventar termo.
+  vistos.addAll(termos.map((t) => t.toLowerCase()));
+  for (final palavra in _palavras(texto)) {
+    final chave = palavra.toLowerCase();
+    if (_paradas.contains(chave) || palavra.length < 4) continue;
+    if (!vistos.add(chave)) continue;
+    termos.add(palavra);
+  }
+  termos.sort((a, b) => b.length.compareTo(a.length));
   return termos;
 }
 
 String _semAcento(String valor) {
   const mapa = {
-    'á': 'A', 'à': 'A', 'â': 'A', 'ã': 'A', 'ä': 'A',
-    'é': 'E', 'è': 'E', 'ê': 'E', 'ë': 'E',
-    'í': 'I', 'ì': 'I', 'î': 'I', 'ï': 'I',
-    'ó': 'O', 'ò': 'O', 'ô': 'O', 'õ': 'O', 'ö': 'O',
-    'ú': 'U', 'ù': 'U', 'û': 'U', 'ü': 'U',
-    'ç': 'C', 'ñ': 'N',
+    'á': 'A',
+    'à': 'A',
+    'â': 'A',
+    'ã': 'A',
+    'ä': 'A',
+    'é': 'E',
+    'è': 'E',
+    'ê': 'E',
+    'ë': 'E',
+    'í': 'I',
+    'ì': 'I',
+    'î': 'I',
+    'ï': 'I',
+    'ó': 'O',
+    'ò': 'O',
+    'ô': 'O',
+    'õ': 'O',
+    'ö': 'O',
+    'ú': 'U',
+    'ù': 'U',
+    'û': 'U',
+    'ü': 'U',
+    'ç': 'C',
+    'ñ': 'N',
   };
   return valor
       .toUpperCase()
@@ -157,15 +264,26 @@ ArtigoPraticarCp? licaoLeiSecaInterativa({
   required String numero,
   required String titulo,
   required String texto,
+
+  /// Rotulo da licao quando nao e artigo, por exemplo
+  /// Sumula 1 ou Sumula Vinculante 1. Vazio mantem Art. numero.
+  String rotuloBase = '',
 }) {
   final frases = frasesArtigoLeiSeca(texto);
-  final termos = termosChaveArtigoLeiSeca(texto);
-  if (frases.isEmpty || termos.length < 3) return null;
+  // Termos do texto inteiro mais as frases montadas: sumula
+  // curta cortada no art. nao perde o termo principal.
+  final termos = termosChaveArtigoLeiSeca('$texto ${frases.join(' ')}');
+  if (frases.isEmpty || termos.length < 2) return null;
   final numeroInt =
       int.tryParse(RegExp(r'^\d+').firstMatch(numero)?.group(0) ?? '') ?? 0;
   final aleatorio = Random(chave.hashCode);
   final exercicios = <ExercicioLicaoCp>[];
-  final rotulo = numeroInt > 0 ? 'Art. $numero' : titulo;
+  final rotulo = rotuloBase.trim().isNotEmpty
+      ? rotuloBase.trim()
+      : numeroInt > 0
+      ? 'Art. $numero'
+      : titulo;
+  final ehSumula = rotulo.toLowerCase().startsWith('súmula');
 
   // 1 e 2, preencher lacunas com termo do proprio artigo.
   var lacunas = 0;
@@ -182,7 +300,9 @@ ArtigoPraticarCp? licaoLeiSecaInterativa({
             !frase.toLowerCase().contains(t.toLowerCase()))
           t,
       for (final t in _reserva)
-        if (!texto.toLowerCase().contains(t.toLowerCase())) t,
+        if (!texto.toLowerCase().contains(t.toLowerCase()) &&
+            !frases.join(' ').toLowerCase().contains(t.toLowerCase()))
+          t,
     ].take(3).toList();
     if (erradas.length < 3) continue;
     final enunciado = frase.replaceFirst(
@@ -236,10 +356,14 @@ ArtigoPraticarCp? licaoLeiSecaInterativa({
   // 4, classificar termo que esta e que nao esta no artigo.
   final presentes = termos.take(2).toList();
   final ausentes = _reserva
-      .where((t) => !texto.toLowerCase().contains(t.toLowerCase()))
+      .where(
+        (t) =>
+            !texto.toLowerCase().contains(t.toLowerCase()) &&
+            !frases.join(' ').toLowerCase().contains(t.toLowerCase()),
+      )
       .take(2)
       .toList();
-  if (presentes.length == 2 && ausentes.length == 2) {
+  if (presentes.isNotEmpty && ausentes.length == 2) {
     final itens = _embaralhar([...presentes, ...ausentes], aleatorio);
     exercicios.add(
       ExercicioLicaoCp({
@@ -248,13 +372,15 @@ ArtigoPraticarCp? licaoLeiSecaInterativa({
         'enunciado': 'Classifique cada termo pelo texto do $rotulo.',
         'explicacao':
             'Termo presente aparece no texto do $rotulo de $leiNome. Termo ausente nao aparece neste artigo.',
-        'categorias': const ['Está no artigo', 'Não está no artigo'],
+        'categorias': ehSumula
+            ? const ['Está na súmula', 'Não está na súmula']
+            : const ['Está no artigo', 'Não está no artigo'],
         'itens': itens,
         'respostas': [
           for (final item in itens)
             presentes.contains(item)
-                ? 'Está no artigo'
-                : 'Não está no artigo',
+                ? (ehSumula ? 'Está na súmula' : 'Está no artigo')
+                : (ehSumula ? 'Não está na súmula' : 'Não está no artigo'),
         ],
       }),
     );
@@ -270,8 +396,7 @@ ArtigoPraticarCp? licaoLeiSecaInterativa({
       ExercicioLicaoCp({
         'tipo': 'organizar',
         'parte': 'Lei Seca, ordem do artigo',
-        'enunciado':
-            'Organize os trechos na ordem em que aparecem no $rotulo.',
+        'enunciado': 'Organize os trechos na ordem em que aparecem no $rotulo.',
         'explicacao':
             'A ordem e a do texto oficial do $rotulo de $leiNome, do comeco para o fim.',
         'itens': partes,
@@ -291,15 +416,17 @@ ArtigoPraticarCp? licaoLeiSecaInterativa({
     exercicios.add(
       ExercicioLicaoCp({
         'tipo': 'qual_artigo',
-        'parte': 'Lei Seca, qual artigo',
+        'parte': ehSumula ? 'Lei Seca, qual súmula' : 'Lei Seca, qual artigo',
         'enunciado':
-            'Qual artigo de $leiNome traz este trecho? "${frases.first.length > 140 ? '${frases.first.substring(0, 137)}...' : frases.first}"',
+            'Qual ${ehSumula ? 'súmula' : 'artigo'} de $leiNome traz este trecho? "${frases.first.length > 140 ? '${frases.first.substring(0, 137)}...' : frases.first}"',
         'explicacao': 'O trecho e do $rotulo de $leiNome.',
-        'opcoes': _embaralhar(
-          [for (final n in vizinhos) 'Art. $n'],
-          aleatorio,
-        ),
-        'resposta': 'Art. $numeroInt',
+        'opcoes': _embaralhar([
+          for (final n in vizinhos)
+            ehSumula ? rotulo.replaceFirst(RegExp(r'\d+.*$'), '$n') : 'Art. $n',
+        ], aleatorio),
+        'resposta': ehSumula
+            ? rotulo.replaceFirst(RegExp(r'\d+.*$'), '$numeroInt')
+            : 'Art. $numeroInt',
       }),
     );
   }
@@ -323,8 +450,7 @@ ArtigoPraticarCp? licaoLeiSecaInterativa({
         'explicacao':
             'Os termos do caca palavra sairam do texto do $rotulo de $leiNome.',
         'grade': [
-          for (final palavra in palavrasCaca)
-            palavra.padRight(largura, 'X'),
+          for (final palavra in palavrasCaca) palavra.padRight(largura, 'X'),
         ],
         'palavras': palavrasCaca,
       }),

@@ -141,6 +141,7 @@ Future<DadosApresentacao?> carregarApresentacaoSupabase(String id) async {
         .select('id, texto, created_at')
         .eq('apresentacao_id', id)
         .order('created_at', ascending: false)
+        .limit(100)
         .timeout(const Duration(seconds: 12));
     comentarios = (rows as List)
         .cast<Map<String, dynamic>>()
@@ -262,7 +263,14 @@ class _TelaApresentacaoState extends State<TelaApresentacaoLivro> {
       }
     });
     _player.positionStream.listen((posicao) {
-      if (mounted) setState(() => _posicao = posicao);
+      // Freio: redesenha no maximo a cada 250 ms de posicao,
+      // nao a cada aviso do player.
+      if (!mounted) return;
+      if ((posicao - _posicao).abs() < const Duration(milliseconds: 250) &&
+          posicao != Duration.zero) {
+        return;
+      }
+      setState(() => _posicao = posicao);
     });
     _abrir();
   }
@@ -290,14 +298,10 @@ class _TelaApresentacaoState extends State<TelaApresentacaoLivro> {
         _comentarios = dados?.comentarios ?? const [];
       });
       if (dados != null && dados.slides.isNotEmpty) {
-        // Pre-carrega imagens e mede duracoes, igual ao real.
-        for (final slide in dados.slides) {
-          final url = slide.imagemUrl;
-          if (url != null && mounted) {
-            precacheImage(NetworkImage(url), context).catchError((_) {});
-          }
-        }
-        unawaited(_medirDuracoes(dados.slides));
+        // So o provavel aquece: slide atual e proximo, imagem
+        // no tamanho da tela e duracao medida sob demanda.
+        _aquecerSlides(0);
+        unawaited(_medirDuracoesAte(1));
         unawaited(_prepararSlide(0));
       }
     } catch (_) {
@@ -305,11 +309,33 @@ class _TelaApresentacaoState extends State<TelaApresentacaoLivro> {
     }
   }
 
-  Future<void> _medirDuracoes(List<SlideApresentacao> slides) async {
+  void _aquecerSlides(int indice) {
+    if (!mounted) return;
+    for (final i in [indice, indice + 1]) {
+      if (i < 0 || i >= _slides.length) continue;
+      final url = _slides[i].imagemUrl;
+      if (url != null) {
+        precacheImage(
+          ResizeImage(NetworkImage(url), width: 1280),
+          context,
+        ).catchError((_) {});
+      }
+    }
+  }
+
+  bool _medindoDuracoes = false;
+
+  /// Mede so ate o slide provavel, atual mais proximo. Medir
+  /// o audio de todos os slides na abertura disputava rede
+  /// com o primeiro slide.
+  Future<void> _medirDuracoesAte(int indice) async {
+    if (_medindoDuracoes) return;
+    _medindoDuracoes = true;
     final medidor = AudioPlayer();
-    final duracoes = <Duration>[];
     try {
-      for (final slide in slides) {
+      final alvo = indice.clamp(0, _slides.length - 1);
+      while (_duracoes.length <= alvo) {
+        final slide = _slides[_duracoes.length];
         var duracao = Duration.zero;
         final url = slide.audioUrl;
         if (url != null) {
@@ -323,10 +349,11 @@ class _TelaApresentacaoState extends State<TelaApresentacaoLivro> {
             registrarErroEstudos(erro, stack, 'internas_normas');
           }
         }
-        duracoes.add(duracao);
-        if (mounted) setState(() => _duracoes = List.of(duracoes));
+        if (!mounted) return;
+        setState(() => _duracoes = [..._duracoes, duracao]);
       }
     } finally {
+      _medindoDuracoes = false;
       await medidor.dispose();
     }
   }
@@ -369,6 +396,8 @@ class _TelaApresentacaoState extends State<TelaApresentacaoLivro> {
       _idx = novo;
       _posicao = Duration.zero;
     });
+    _aquecerSlides(novo);
+    unawaited(_medirDuracoesAte(novo + 1));
     unawaited(_tocarSlide(novo, autoplay: estavaTocando));
   }
 
@@ -382,6 +411,8 @@ class _TelaApresentacaoState extends State<TelaApresentacaoLivro> {
       _idx = proximo;
       _posicao = Duration.zero;
     });
+    _aquecerSlides(proximo);
+    unawaited(_medirDuracoesAte(proximo + 1));
     unawaited(_tocarSlide(proximo, autoplay: true));
   }
 
@@ -1328,6 +1359,7 @@ class _TelaOutrasNormasState extends State<TelaOutrasNormas> {
                         'assets/images/brasao-republica.webp',
                         width: 40,
                         height: 40,
+                        cacheWidth: 120,
                         errorBuilder: (_, __, ___) =>
                             const SizedBox(width: 40, height: 40),
                       ),
@@ -1480,6 +1512,7 @@ class _TelaOutrasNormasState extends State<TelaOutrasNormas> {
                               'assets/images/brasao-republica.webp',
                               width: 36,
                               height: 36,
+                              cacheWidth: 108,
                               errorBuilder: (_, __, ___) =>
                                   const SizedBox(width: 36, height: 36),
                             ),

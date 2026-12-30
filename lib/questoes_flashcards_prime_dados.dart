@@ -206,17 +206,9 @@ Map<String, dynamic> contagensFiltroQuestoesPrime(
         disciplinasLower.contains(l.disciplinaLower);
     final okMateria =
         materiasLower.isEmpty || materiasLower.contains(l.materiaLower);
-    // Assunto da gaveta e o principal: casa exato, como prefixo
-    // do subtema detalhado ou pelo tema_central, igual ao
-    // comentario da funcao. Exato so zerava a contagem combinada.
     final okAssunto =
         assuntosLower.isEmpty ||
-        assuntosLower.any(
-          (a) =>
-              l.assuntoLower == a ||
-              l.assuntoLower.startsWith('$a >') ||
-              l.temaLower == a,
-        );
+        assuntosLower.any((a) => l.assuntoLower == a);
     final okBanca = bancasLower.isEmpty || bancasLower.contains(l.bancaLower);
     final okAno = anosSet.isEmpty || anosSet.contains(l.ano);
     if (okSegmento && okDisciplina && okMateria && okAssunto && okBanca && okAno) {
@@ -555,6 +547,25 @@ bool _textoLeiCombinaPrime(String texto, String? leiSlug, String? leiNome) {
       .hasMatch(t);
 }
 
+/// Regra 672: rotulo exato do artigo com letra, 3º-C nunca mistura
+/// com o art. 3 nem com o 3-A. Normaliza ordinal, espaco e caixa.
+String normalizarRotuloArtigoPrime(String? valor) => _s(valor)
+    .toLowerCase()
+    .replaceAll('art.', '')
+    .replaceAll('artigo', '')
+    .replaceAll('º', '')
+    .replaceAll('°', '')
+    .replaceAll(RegExp(r'\s+'), '')
+    .replaceAll(RegExp(r'\.$'), '');
+
+bool rotuloArtigoCombinaPrime(String? gravado, String? rotulo) {
+  if (rotulo == null || rotulo.trim().isEmpty) return true;
+  final alvo = normalizarRotuloArtigoPrime(rotulo);
+  final atual = normalizarRotuloArtigoPrime(gravado);
+  if (atual.isEmpty) return false;
+  return atual == alvo;
+}
+
 bool _textoArtigoCombinaPrime(String texto, int artigo) {
   final t = _semAcentoArtigoPrime(texto);
   return RegExp(
@@ -570,11 +581,17 @@ bool questaoCombinaLeiArtigoPrime(
   required int artigo,
   String? leiNome,
   String? materia,
+  String? artigoRotulo,
 }) {
   if (_slugLeiCombinaPrime(q.leiSlug, leiSlug) &&
       int.tryParse(RegExp(r'^\d+').firstMatch(_s(q.artigoNumero))?.group(0) ?? '') ==
-          artigo) {
+          artigo &&
+      rotuloArtigoCombinaPrime(q.artigoNumero, artigoRotulo)) {
     return true;
+  }
+  if (artigoRotulo != null &&
+      normalizarRotuloArtigoPrime(artigoRotulo).contains('-')) {
+    return false;
   }
   final base = [q.baseLegal, q.leiNome, q.assunto, q.tema]
       .map(_s)
@@ -592,7 +609,13 @@ bool flashcardCombinaLeiArtigoPrime(
   required String leiSlug,
   required int artigo,
   String? leiNome,
+  String? artigoRotulo,
 }) {
+  if (artigoRotulo != null &&
+      normalizarRotuloArtigoPrime(artigoRotulo).contains('-') &&
+      !rotuloArtigoCombinaPrime(c.artigoNumero, artigoRotulo)) {
+    return false;
+  }
   final numero = int.tryParse(
     RegExp(r'^\d+').firstMatch(_s(c.artigoNumero))?.group(0) ?? '',
   );
@@ -625,6 +648,7 @@ class FiltroQuestoesPrime {
     this.artigoNumero,
     this.leiNome,
     this.materia,
+    this.artigoRotulo,
   });
   final String modo;
   final String? area;
@@ -643,6 +667,7 @@ class FiltroQuestoesPrime {
   final int? artigoNumero;
   final String? leiNome;
   final String? materia;
+  final String? artigoRotulo;
   bool get artigoExato => leiSlug != null && artigoNumero != null;
   bool get avancado =>
       disciplinas.isNotEmpty ||
@@ -709,6 +734,7 @@ class FiltroFlashcardsPrime {
     this.artigoNumero,
     this.leiNome,
     this.materia,
+    this.artigoRotulo,
   });
   final String modo;
   final String? segmento;
@@ -723,6 +749,7 @@ class FiltroFlashcardsPrime {
   final int? artigoNumero;
   final String? leiNome;
   final String? materia;
+  final String? artigoRotulo;
   bool get artigoExato => leiSlug != null && artigoNumero != null;
   List<String> get temasEfetivos =>
       temas.isNotEmpty ? temas : (tema == null ? const [] : [tema!]);

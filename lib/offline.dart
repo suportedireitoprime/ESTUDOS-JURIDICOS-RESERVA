@@ -1422,12 +1422,25 @@ class _TelaOfflineLeisVacatioState extends State<TelaOfflineLeisVacatio> {
       _erro = null;
     });
     try {
-      final stats = await _servico.estatisticas();
-      final baixados = await _servico.baixadosPorTabela();
-      final contagens = await _servico.fonte.contagensNarracoes();
+      // Estatisticas, baixados, contagens e sugestoes em
+      // paralelo, nao em fila atras do carregando.
+      final resultados = await Future.wait<Object?>([
+        _servico.estatisticas(),
+        _servico.baixadosPorTabela(),
+        _servico.fonte.contagensNarracoes(),
+        _servico.fonte
+            .tabelasSugeridas()
+            .catchError((Object erro, StackTrace stack) {
+          registrarErroEstudos(erro, stack, 'offline_sugestoes');
+          return <String>[];
+        }),
+      ]);
+      final stats = resultados[0] as EstatisticasOfflineVacatio;
+      final baixados = resultados[1] as Map<String, int>;
+      final contagens = resultados[2] as Map<String, int>;
       var sugestoes = <LeiOfflineVacatio>[];
       try {
-        final tabelas = await _servico.fonte.tabelasSugeridas();
+        final tabelas = resultados[3] as List<String>;
         sugestoes = [
           for (final tabela in tabelas)
             if ((contagens[tabela] ?? 0) > 0)

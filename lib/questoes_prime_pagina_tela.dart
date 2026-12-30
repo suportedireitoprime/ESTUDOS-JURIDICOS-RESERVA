@@ -80,6 +80,14 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
   final _contagensFiltroCache = <String, Map<String, dynamic>>{};
   final _contagensFiltroEmVoo = <String, Future<Map<String, dynamic>>>{};
   bool _prefetchContagensRodando = false;
+  // Listas derivadas memoizadas: busca por tecla nao pode
+  // renormalizar 141 areas, remontar decks e reordenar leis a
+  // cada quadro. Invalida quando _areas troca ou a busca muda.
+  List<Map<String, dynamic>>? _areasMemoFonte;
+  String _areasMemoBusca = '';
+  List<Map<String, dynamic>>? _areasVisiveisMemo;
+  List<Map<String, dynamic>>? _leisMemo;
+  List<Map<String, dynamic>>? _decksMemo;
 
   @override
   void initState() {
@@ -789,11 +797,12 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
       await Future<void>.delayed(const Duration(milliseconds: 700));
       // Sao 141 disciplinas no banco. Aquecer todas disparava 142
       // RPCs de varredura e disputava rede e banco com o filtro da
-      // pessoa. So o geral e as 12 materias da frente aquecem, e
-      // somente quando ainda nao ha cache desta abertura.
+      // pessoa. So o provavel proximo passo aquece: o geral e as
+      // 3 materias da frente. O resto nasce do cache do aparelho
+      // e revalida no toque, com a contagem pronta na tela.
       final materias = <String?>[
         null,
-        for (final a in _areas.take(12))
+        for (final a in _areas.take(3))
           if (_s(a['area'] ?? a['disciplina']).isNotEmpty)
             _s(a['area'] ?? a['disciplina']),
       ];
@@ -803,6 +812,8 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
         // Mesmo com cache da abertura anterior, atualiza em segundo
         // plano: a tela mostra o numero pronto na hora e o numero
         // novo entra por cima quando chega, sem apagar o antigo.
+        // atualizar true e o prazo do cache: sem ele a contagem
+        // da primeira abertura ficava para sempre.
         await _contagensFiltroQuestoes(
           const [],
           disciplinas,
@@ -810,6 +821,7 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
           const [],
           const [],
           const [],
+          atualizar: true,
         );
         await Future<void>.delayed(const Duration(milliseconds: 350));
       }
@@ -1582,7 +1594,21 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
     return mapa[n];
   }
 
+  void _invalidarMemoAreas() {
+    if (!identical(_areasMemoFonte, _areas) ||
+        _areasMemoBusca != _buscaAreas) {
+      _areasMemoFonte = _areas;
+      _areasMemoBusca = _buscaAreas;
+      _areasVisiveisMemo = null;
+      _leisMemo = null;
+      _decksMemo = null;
+    }
+  }
+
   List<Map<String, dynamic>> _leisMaisCobradasQuestoes() {
+    _invalidarMemoAreas();
+    final pronta = _leisMemo;
+    if (pronta != null) return pronta;
     final busca = _normalizarNomeArea(_buscaAreas);
     final leis =
         [
@@ -1610,15 +1636,18 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
             '',
           );
         });
-    return leis;
+    return _leisMemo = leis;
   }
 
   // Materias da busca, na ordem que ja veio do banco, maior
   // contagem primeiro. Sem alternancia abaixo da busca, regra 553.
   List<Map<String, dynamic>> _areasVisiveisQuestoes() {
+    _invalidarMemoAreas();
+    final pronta = _areasVisiveisMemo;
+    if (pronta != null) return pronta;
     final busca = _normalizarNomeArea(_buscaAreas);
-    if (busca.isEmpty) return _areas;
-    return [
+    if (busca.isEmpty) return _areasVisiveisMemo = _areas;
+    return _areasVisiveisMemo = [
       for (final a in _areas)
         if (_normalizarNomeArea(_s(a['area'] ?? a['disciplina']))
             .contains(busca))
@@ -1652,6 +1681,9 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
   }
 
   List<Map<String, dynamic>> _decksQuestoes() {
+    _invalidarMemoAreas();
+    final pronta = _decksMemo;
+    if (pronta != null) return pronta;
     bool tem(String nome, List<String> partes) =>
         partes.any(_normalizarNomeArea(nome).contains);
     bool estatuto(String n) => tem(n, [
@@ -1670,7 +1702,7 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
     // Regra 566: sem Jurisprudencia, Sumulas ja sao a
     // jurisprudencia. Predicados exclusivos por prioridade para
     // nao contar a mesma area em dois decks.
-    return [
+    return _decksMemo = [
       _deckQuestoes('Constituição', (n) => tem(n, ['constitucional'])),
       _deckQuestoes(
         'Códigos',

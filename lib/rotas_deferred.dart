@@ -54,6 +54,7 @@ import 'offline.dart' deferred as offline;
 import 'pilulas.dart' deferred as pilulas;
 import 'videoaulas.dart' deferred as videoaulas;
 import 'artigo_praticar_cp.dart' deferred as artigo_praticar_cp;
+import 'praticar_artigo.dart' deferred as praticar_artigo;
 import 'audiobook_imersivo.dart' deferred as audiobook_imersivo;
 import 'audiobooks_telas.dart' deferred as audiobooks_telas;
 import 'biblioteca.dart' deferred as biblioteca;
@@ -1668,6 +1669,30 @@ class TelaPraticarArtigoCp extends StatelessWidget {
         nome: 'Praticar o artigo',
         carregar: artigo_praticar_cp.loadLibrary,
         montar: () => artigo_praticar_cp.TelaPraticarArtigoCp(numero: numero),
+      );
+}
+
+/// Regra 672: praticar so do artigo aberto, layout proprio,
+/// sem redirecionar para Questões, Flashcards ou Lições gerais.
+class TelaPraticarArtigo extends StatelessWidget {
+  const TelaPraticarArtigo({
+    super.key,
+    required this.lei,
+    required this.artigo,
+    required this.modo,
+  });
+  final Lei lei;
+  final Artigo artigo;
+  final int modo;
+  @override
+  Widget build(BuildContext context) => _RotaDeferred(
+        nome: 'Praticar o artigo',
+        carregar: praticar_artigo.loadLibrary,
+        montar: () => praticar_artigo.TelaPraticarArtigo(
+          lei: lei,
+          artigo: artigo,
+          modo: praticar_artigo.ModoPraticarArtigo.values[modo],
+        ),
       );
 }
 

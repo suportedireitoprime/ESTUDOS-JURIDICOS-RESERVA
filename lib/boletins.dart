@@ -580,14 +580,14 @@ class _TelaBoletinsState extends State<TelaBoletins>
     }
   }
 
-  Future<void> _carregar() async {
+  Future<void> _carregar({bool forcar = false}) async {
     unawaited(
       progressoBoletinsEstudos().then((p) {
         if (mounted) setState(() => _progresso = p);
       }),
     );
     const tipoAtual = 'todos';
-    if (mounted) {
+    if (mounted && _itens.isEmpty) {
       setState(() {
         _carregando = true;
         _erroCarregar = false;
@@ -611,6 +611,19 @@ class _TelaBoletinsState extends State<TelaBoletins>
           _carregando = false;
         });
         _abrirInicialSeAchou();
+      }
+      // Snapshot com prazo de 30 minutos: retomar o aplicativo
+      // nao baixa os 90 boletins com roteiro integral de novo.
+      // Puxar para atualizar forca a revalidacao.
+      final em = prefs.getInt('${chave}_em');
+      if (!forcar &&
+          _itens.isNotEmpty &&
+          em != null &&
+          DateTime.now().difference(
+                  DateTime.fromMillisecondsSinceEpoch(em)) <
+              const Duration(minutes: 30)) {
+        if (mounted) setState(() => _carregando = false);
+        return;
       }
     } catch (erro, stack) {
       registrarErroEstudos(erro, stack, 'boletins_cache_$tipoAtual');
@@ -651,6 +664,8 @@ class _TelaBoletinsState extends State<TelaBoletins>
           chave,
           jsonEncode(itens.map((b) => b.toJson()).toList()),
         );
+        await prefs.setInt(
+            '${chave}_em', DateTime.now().millisecondsSinceEpoch);
       } else {
         await prefs.remove(chave);
       }
@@ -1624,7 +1639,7 @@ class _TelaBoletinsState extends State<TelaBoletins>
     return Container(
       color: _fundo,
       child: RefreshIndicator.adaptive(
-        onRefresh: _carregar,
+        onRefresh: () => _carregar(forcar: true),
         child: ListView(
           padding: const EdgeInsets.only(bottom: 110),
           children: [

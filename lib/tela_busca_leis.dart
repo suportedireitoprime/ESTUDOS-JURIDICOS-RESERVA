@@ -213,6 +213,21 @@ class _TelaBuscaLeisState extends State<TelaBuscaLeis> {
       .where((item) => _artigoNaCategoria(item, _categoria))
       .toList();
 
+  static Map<String, Lei>? _leiPorSlugBanco;
+
+  Lei? _leiDoSlugBanco(String slug) {
+    final mapa = _leiPorSlugBanco ??= {
+      for (final lei in catalogoInicial)
+        slugBancoLeiEstudos(lei.id, tabela: lei.tabela): lei,
+    };
+    return mapa[slug];
+  }
+
+  /// Busca de artigo no servidor pelo indice, sem baixar lei
+  /// nenhuma. Antes carregarTodas baixava o texto integral das
+  /// 168 leis e varria linha por linha a cada busca, o mesmo
+  /// erro das Pilulas da regra 673. Sem rede, a reserva procura
+  /// so nas leis ja abertas nesta sessao.
   Future<void> _buscarArtigosEmbutidos() async {
     final termo = normalizarBuscaLei(_busca);
     final token = ++_tokenBusca;
@@ -224,33 +239,31 @@ class _TelaBuscaLeisState extends State<TelaBuscaLeis> {
       return;
     }
     setState(() => _buscandoArtigos = true);
+    final numeroAlvo =
+        termo.replaceAll('art', '').replaceAll('.', '').trim();
+    bool numeroCasa(String numero) =>
+        normalizarBuscaLei(numero.replaceAll('Art.', ''))
+            .replaceAll('.', '')
+            .trim() ==
+        numeroAlvo;
     try {
-      final todas = await LeisEmbutidas.carregarTodas();
+      final achados = await buscarArtigosBuscaEstudos(
+        _modo == 'numero' ? numeroAlvo : _busca.trim(),
+        limite: _modo == 'numero' ? 300 : 80,
+      );
       if (!mounted || token != _tokenBusca) return;
-      final saida = <(Lei, Artigo)>[];
-      for (final lei in catalogoInicial) {
-        for (final a in todas[lei.id] ?? const <Artigo>[]) {
-          if (!a.numero.startsWith('Art.')) continue;
-          final numero = normalizarBuscaLei(a.numero.replaceAll('Art.', ''))
-              .replaceAll('.', '');
-          final casa = _modo == 'numero'
-              ? numero == termo.replaceAll('art', '').replaceAll('.', '').trim()
-              : normalizarBuscaLei('${a.numero} ${a.titulo} ${a.texto}')
-                  .contains(termo);
-          if (casa) saida.add((lei, a));
-        }
-      }
-      int relevancia((Lei, Artigo) item) {
-        final titulo = normalizarBuscaLei(item.$2.titulo);
-        if (titulo == termo) return 0;
-        if (titulo.contains(termo)) return 1;
-        if (normalizarBuscaLei(item.$2.texto).startsWith(termo)) return 2;
-        return 3;
-      }
-
+      final saida = <(Lei, Artigo)>[
+        for (final item in achados)
+          if (_modo != 'numero' || numeroCasa(item.numero))
+            if (_leiDoSlugBanco(item.leiSlug) case final lei?)
+              (
+                lei,
+                Artigo('Art. ${item.numero}', item.titulo, item.trecho),
+              ),
+      ];
       if (_modo == 'numero') {
-        // Ordena pelas principais leis primeiro, mantendo a ordem do catalogo
-        // como desempate estavel e preservando todos os resultados.
+        // Ordena pelas principais leis primeiro, mantendo a ordem
+        // do servidor como desempate estavel.
         final ordem = <(Lei, Artigo), int>{
           for (var i = 0; i < saida.length; i++) saida[i]: i,
         };
@@ -259,15 +272,6 @@ class _TelaBuscaLeisState extends State<TelaBuscaLeis> {
               _prioridadeLeiBuscaNumero(b.$1);
           return peso != 0 ? peso : ordem[a]! - ordem[b]!;
         });
-      } else {
-        final ordem = <(Lei, Artigo), int>{
-          for (var i = 0; i < saida.length; i++) saida[i]: i,
-        };
-        saida.sort((a, b) {
-          final peso = relevancia(a) - relevancia(b);
-          return peso != 0 ? peso : ordem[a]! - ordem[b]!;
-        });
-        if (saida.length > 80) saida.removeRange(80, saida.length);
       }
       if (mounted && token == _tokenBusca) {
         setState(() {
@@ -276,8 +280,34 @@ class _TelaBuscaLeisState extends State<TelaBuscaLeis> {
         });
       }
     } catch (_) {
-      if (mounted && token == _tokenBusca) {
-        setState(() => _buscandoArtigos = false);
+      // Sem rede ou sem indice: reserva so no ja aberto, sem
+      // baixar o catalogo inteiro para procurar.
+      try {
+        final abertas = await LeisEmbutidas.carregadasEmMemoria();
+        if (!mounted || token != _tokenBusca) return;
+        final saida = <(Lei, Artigo)>[];
+        for (final lei in catalogoInicial) {
+          for (final a in abertas[lei.id] ?? const <Artigo>[]) {
+            if (!a.numero.startsWith('Art.')) continue;
+            final casa = _modo == 'numero'
+                ? numeroCasa(a.numero)
+                : normalizarBuscaLei('${a.numero} ${a.titulo} ${a.texto}')
+                    .contains(termo);
+            if (casa) saida.add((lei, a));
+            if (saida.length >= 80 && _modo != 'numero') break;
+          }
+          if (saida.length >= 80 && _modo != 'numero') break;
+        }
+        if (mounted && token == _tokenBusca) {
+          setState(() {
+            _resultadosArtigos = saida;
+            _buscandoArtigos = false;
+          });
+        }
+      } catch (_) {
+        if (mounted && token == _tokenBusca) {
+          setState(() => _buscandoArtigos = false);
+        }
       }
     }
   }
@@ -581,8 +611,21 @@ class _TelaBuscaLeisState extends State<TelaBuscaLeis> {
 
     Widget cartaoArtigo(Lei lei, Artigo artigo) => InkWell(
           borderRadius: BorderRadius.circular(16),
-          onTap: () =>
-              abrirArtigoFolhaVacatio(context, lei, artigo, lei.artigos),
+          onTap: () async {
+            // So a lei do resultado tocado abre, nunca todas. O
+            // resultado da busca traz trecho, a folha recebe o
+            // artigo integral da lei carregada.
+            final artigos = await LeisEmbutidas.carregar(lei);
+            if (!context.mounted) return;
+            final exato = artigos
+                    .where((a) =>
+                        normalizarBuscaLei(a.numero) ==
+                        normalizarBuscaLei(artigo.numero))
+                    .firstOrNull ??
+                artigo;
+            await abrirArtigoFolhaVacatio(
+                context, lei, exato, artigos.isEmpty ? [exato] : artigos);
+          },
           child: Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
@@ -1292,6 +1335,19 @@ class _TelaBuscaLeiAbertaState extends State<TelaBuscaLeiAberta> {
   bool _numeroPesquisado = false;
   final _campo = TextEditingController();
 
+  // Indice da lei aberta montado uma vez: numero base e texto
+  // normalizado de cada artigo. Antes cada tecla e cada build
+  // normalizava o texto integral da lei inteira de novo.
+  late final List<(Artigo, String, String)> _indice = [
+    for (final a in widget.artigos)
+      if (a.numero.startsWith('Art.'))
+        (
+          a,
+          _baseNumero(a),
+          normalizarBuscaLei('${a.numero} ${a.titulo} ${a.texto}'),
+        ),
+  ];
+
   String _baseNumero(Artigo a) => a.numero
       .replaceAll('Art.', '')
       .replaceAll(RegExp(r'[^0-9]'), '')
@@ -1300,11 +1356,8 @@ class _TelaBuscaLeiAbertaState extends State<TelaBuscaLeiAberta> {
   Artigo? get _artigoExato {
     final digitos = _busca.replaceAll(RegExp(r'\D'), '');
     if (_modo != 'numero' || digitos.isEmpty) return null;
-    for (final artigo in widget.artigos) {
-      if (artigo.numero.startsWith('Art.') &&
-          _baseNumero(artigo) == digitos) {
-        return artigo;
-      }
+    for (final (artigo, base, _) in _indice) {
+      if (base == digitos) return artigo;
     }
     return null;
   }
@@ -1326,28 +1379,30 @@ class _TelaBuscaLeiAbertaState extends State<TelaBuscaLeiAberta> {
   }
 
   List<Artigo> get _resultados {
-    final reais =
-        widget.artigos.where((a) => a.numero.startsWith('Art.')).toList();
     if (_modo == 'numero') {
       final digitos = _busca.replaceAll(RegExp(r'\D'), '');
       if (digitos.isEmpty) return const [];
-      final exatos =
-          reais.where((a) => _baseNumero(a) == digitos).toList();
-      final prefixo = reais
-          .where((a) =>
-              _baseNumero(a) != digitos &&
-              _baseNumero(a).startsWith(digitos))
-          .toList();
+      final exatos = <Artigo>[];
+      final prefixo = <Artigo>[];
+      for (final (artigo, base, _) in _indice) {
+        if (base == digitos) {
+          exatos.add(artigo);
+        } else if (base.startsWith(digitos)) {
+          prefixo.add(artigo);
+        }
+      }
       return [...exatos, ...prefixo].take(24).toList();
     }
     final termo = normalizarBuscaLei(_busca);
     if (termo.length < 2) return const [];
-    return reais
-        .where((a) =>
-            normalizarBuscaLei('${a.numero} ${a.titulo} ${a.texto}')
-                .contains(termo))
-        .take(40)
-        .toList();
+    final saida = <Artigo>[];
+    for (final (artigo, _, alvo) in _indice) {
+      if (alvo.contains(termo)) {
+        saida.add(artigo);
+        if (saida.length >= 40) break;
+      }
+    }
+    return saida;
   }
 
   String get _numeroFormatado {
@@ -1802,7 +1857,7 @@ class _TelaBuscaLeiAbertaState extends State<TelaBuscaLeiAberta> {
                           subtitle: Text(
                               a.titulo.isNotEmpty
                                   ? a.titulo
-                                  : textoArtigoLimpoVacatio(a.texto),
+                                  : previaTextoArtigoVacatio(a.texto),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(

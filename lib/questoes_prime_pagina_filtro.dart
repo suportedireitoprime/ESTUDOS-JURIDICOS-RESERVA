@@ -143,10 +143,28 @@ class _FiltroQuestoesGavetaState extends State<_FiltroQuestoesGaveta> {
     _atualizarCounts();
   }
 
+  // Memoizado por identidade de _counts: converter o mapa de
+  // assuntos e reordenar opcoes a cada quadro pesava na tecla
+  // da busca da selecao.
+  Map<String, dynamic>? _countsMemoFonte;
+  final _mapaCountsMemo = <String, Map<String, int>>{};
+  final _opcoesPassoMemo = <String, List<String>>{};
+
+  void _invalidarMemoCounts() {
+    if (!identical(_countsMemoFonte, _counts)) {
+      _countsMemoFonte = _counts;
+      _mapaCountsMemo.clear();
+      _opcoesPassoMemo.clear();
+    }
+  }
+
   Map<String, int> _mapaCounts(String chave) {
-    final v = _counts[chave];
-    if (v is! Map) return const {};
-    return {for (final e in v.entries) _s(e.key): _i(e.value)};
+    _invalidarMemoCounts();
+    return _mapaCountsMemo.putIfAbsent(chave, () {
+      final v = _counts[chave];
+      if (v is! Map) return const {};
+      return {for (final e in v.entries) _s(e.key): _i(e.value)};
+    });
   }
 
   List<String> _semSentinela(List<String> valores) =>
@@ -535,6 +553,15 @@ class _FiltroQuestoesGavetaState extends State<_FiltroQuestoesGaveta> {
   }
 
   List<String> _opcoesPasso(String passo) {
+    _invalidarMemoCounts();
+    final pronta = _opcoesPassoMemo[passo];
+    if (pronta != null) return pronta;
+    final opcoes = _opcoesPassoSemMemo(passo);
+    _opcoesPassoMemo[passo] = opcoes;
+    return opcoes;
+  }
+
+  List<String> _opcoesPassoSemMemo(String passo) {
     switch (passo) {
       case 'segmento':
         return _segmentosOpcoes.map((e) => e.$2).toList();

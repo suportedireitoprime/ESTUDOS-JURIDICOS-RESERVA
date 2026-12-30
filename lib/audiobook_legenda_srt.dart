@@ -101,6 +101,17 @@ class CacheLegendaSrtAudiobook {
   static const _prazoAparelho = Duration(days: 7);
   static const _tetoAparelho = 400000;
 
+  static void _guardarMemoria(
+    String url,
+    List<TrechoLegendaAudiobook> trechos,
+  ) {
+    _memoria.remove(url);
+    _memoria[url] = trechos;
+    while (_memoria.length > 12) {
+      _memoria.remove(_memoria.keys.first);
+    }
+  }
+
   static String _chave(String url) =>
       'legenda_srt_v1_${base64Url.encode(utf8.encode(url))}';
 
@@ -143,7 +154,7 @@ class CacheLegendaSrtAudiobook {
                 _prazoAparelho.inMilliseconds) {
           final trechos = lerSrtAudiobook(guardado.substring(quebra + 1));
           if (trechos.isNotEmpty) {
-            _memoria[url] = trechos;
+            _guardarMemoria(url, trechos);
             return trechos;
           }
         }
@@ -160,7 +171,7 @@ class CacheLegendaSrtAudiobook {
     if (srt == null || srt.trim().isEmpty) return const [];
     final trechos = lerSrtAudiobook(srt);
     if (trechos.isEmpty) return const [];
-    _memoria[url] = trechos;
+    _guardarMemoria(url, trechos);
     if (prefs != null && srt.length <= _tetoAparelho) {
       try {
         await prefs.setString(

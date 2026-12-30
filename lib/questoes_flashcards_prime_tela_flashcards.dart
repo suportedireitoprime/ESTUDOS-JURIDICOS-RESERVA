@@ -77,7 +77,9 @@ class _FlashcardsPrimeState extends State<TelaFlashcardsPrime>
     duration: duracaoEntradaFlashcard,
     value: 1,
   );
-  double _arrastoX = 0;
+  // Arrasto isolado no AnimatedBuilder do cartao: mover o
+  // dedo nao redesenha a sessao inteira a cada evento.
+  final _arrastoX = ValueNotifier<double>(0);
   double _direcaoSaida = -1;
   bool _arrastandoVerso = false;
 
@@ -110,6 +112,7 @@ class _FlashcardsPrimeState extends State<TelaFlashcardsPrime>
 
   @override
   void dispose() {
+    _arrastoX.dispose();
     _controleVirada.dispose();
     _controleSaida.dispose();
     _controleEntrada.dispose();
@@ -188,7 +191,7 @@ class _FlashcardsPrimeState extends State<TelaFlashcardsPrime>
     if (_trocandoCartao || largura <= 0) return;
     if (_verso) {
       _arrastandoVerso = true;
-      setState(() => _arrastoX += d.delta.dx);
+      _arrastoX.value += d.delta.dx;
     } else {
       _controleVirada.stop();
       _controleVirada.value =
@@ -203,13 +206,13 @@ class _FlashcardsPrimeState extends State<TelaFlashcardsPrime>
     final velocidade = d.primaryVelocity ?? 0;
     if (_arrastandoVerso) {
       _arrastandoVerso = false;
-      final longe = _arrastoX.abs() > largura * .28;
+      final longe = _arrastoX.value.abs() > largura * .28;
       final rapido = velocidade.abs() > 650;
       if (longe || rapido) {
-        final paraEsquerda = longe ? _arrastoX < 0 : velocidade < 0;
+        final paraEsquerda = longe ? _arrastoX.value < 0 : velocidade < 0;
         unawaited(_responder(paraEsquerda ? 'compreendido' : 'revisar'));
       } else {
-        setState(() => _arrastoX = 0);
+        _arrastoX.value = 0;
       }
       return;
     }
@@ -348,7 +351,7 @@ class _FlashcardsPrimeState extends State<TelaFlashcardsPrime>
         }
         _idx++;
         _verso = false;
-        _arrastoX = 0;
+        _arrastoX.value = 0;
         _terminou = _idx >= _cards.length;
       });
       _controleVirada.value = 0;
@@ -729,12 +732,18 @@ class _FlashcardsPrimeState extends State<TelaFlashcardsPrime>
           child: LayoutBuilder(
             builder: (context, limites) {
               final largura = limites.maxWidth;
+              // Faces montadas uma vez por cartao, fora do
+              // AnimatedBuilder: a animacao so transforma, nao
+              // remonta texto e brilho a cada quadro.
+              final faceFrente = _faceFlashcard(c, false, extras);
+              final faceVerso = _faceFlashcard(c, true, extras);
               return AnimatedBuilder(
                 key: const Key('flashcard-troca-animada'),
                 animation: Listenable.merge([
                   _controleVirada,
                   _controleSaida,
                   _controleEntrada,
+                  _arrastoX,
                 ]),
                 builder: (context, _) {
                   final angulo = _controleVirada.value * pi;
@@ -749,7 +758,7 @@ class _FlashcardsPrimeState extends State<TelaFlashcardsPrime>
                   // Regra 610: entra flutuando do lado contrario da
                   // saida, em arco, e assenta no centro.
                   final deslocamento =
-                      _arrastoX +
+                      _arrastoX.value +
                       _direcaoSaida * largura * 1.08 * saida +
                       -_direcaoSaida * 96 * (1 - entrada);
                   final flutuacao =
@@ -775,9 +784,7 @@ class _FlashcardsPrimeState extends State<TelaFlashcardsPrime>
                                 _arrastoTermina(d, largura),
                             onHorizontalDragCancel: () {
                               _arrastandoVerso = false;
-                              if (mounted) {
-                                setState(() => _arrastoX = 0);
-                              }
+                              _arrastoX.value = 0;
                               if (!_verso && !_semAnimacao) {
                                 unawaited(
                                   _controleVirada.animateTo(
@@ -799,9 +806,9 @@ class _FlashcardsPrimeState extends State<TelaFlashcardsPrime>
                                       alignment: Alignment.center,
                                       transform: Matrix4.identity()
                                         ..rotateY(pi),
-                                      child: _faceFlashcard(c, true, extras),
+                                      child: faceVerso,
                                     )
-                                  : _faceFlashcard(c, false, extras),
+                                  : faceFrente,
                             ),
                           ),
                         ),

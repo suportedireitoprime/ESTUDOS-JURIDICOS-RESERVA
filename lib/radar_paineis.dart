@@ -55,6 +55,30 @@ class _TelaRadarDeputadosState extends State<TelaRadarDeputados> {
   bool _carregando = true;
   String _busca = '';
   String _uf = '';
+  // Lista preguicosa: 60 cartoes por vez, nao os 513 montados.
+  int _limite = 60;
+
+  String _semAcento(String texto) => texto
+      .toLowerCase()
+      .replaceAll(RegExp(r'[áàâãä]'), 'a')
+      .replaceAll(RegExp(r'[éèêë]'), 'e')
+      .replaceAll(RegExp(r'[íìîï]'), 'i')
+      .replaceAll(RegExp(r'[óòôõö]'), 'o')
+      .replaceAll(RegExp(r'[úùûü]'), 'u')
+      .replaceAll('ç', 'c');
+
+  // Filtro no aparelho sobre a lista ja carregada: antes cada
+  // tecla disparava consulta nova no servidor, sem debounce e
+  // sem token, com resposta velha podendo vencer a nova.
+  List<DeputadoRadar> get _filtrados {
+    final termo = _semAcento(_busca.trim());
+    return [
+      for (final d in _deputados)
+        if ((_uf.isEmpty || d.uf == _uf) &&
+            (termo.isEmpty || _semAcento(d.nome).contains(termo)))
+          d,
+    ];
+  }
   DeputadoRadar? _selecionado;
   DeputadoDetalheRadar? _detalhe;
   List<DespesaRadar> _despesas = const [];
@@ -69,7 +93,7 @@ class _TelaRadarDeputadosState extends State<TelaRadarDeputados> {
     setState(() => _carregando = true);
     try {
       final dados = await (widget.carregar ??
-          ((b, u) => buscarDeputadosRadar(busca: b, uf: u)))(_busca, _uf);
+          ((b, u) => buscarDeputadosRadar(busca: b, uf: u)))('', '');
       if (mounted) setState(() => _deputados = dados);
     } catch (_) {
       if (mounted) setState(() => _deputados = const []);
@@ -114,10 +138,10 @@ class _TelaRadarDeputadosState extends State<TelaRadarDeputados> {
                       child: CampoBuscaRadar(
                         hint: 'Buscar deputado...',
                         altura: 36,
-                        onChanged: (v) {
+                        onChanged: (v) => setState(() {
                           _busca = v;
-                          _carregar();
-                        },
+                          _limite = 60;
+                        }),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -148,10 +172,10 @@ class _TelaRadarDeputadosState extends State<TelaRadarDeputados> {
                           for (final uf in ufsRadar)
                             DropdownMenuItem(value: uf, child: Text(uf)),
                         ],
-                        onChanged: (v) {
+                        onChanged: (v) => setState(() {
                           _uf = v ?? '';
-                          _carregar();
-                        },
+                          _limite = 60;
+                        }),
                       ),
                     ),
                   ],
@@ -159,10 +183,10 @@ class _TelaRadarDeputadosState extends State<TelaRadarDeputados> {
                 const SizedBox(height: 16),
                 if (_carregando)
                   const CarregandoRadar()
-                else if (_deputados.isEmpty)
+                else if (_filtrados.isEmpty)
                   const VazioRadar(texto: 'Nenhum deputado encontrado.')
-                else
-                  for (final deputado in _deputados) ...[
+                else ...[
+                  for (final deputado in _filtrados.take(_limite)) ...[
                     CartaoRadar(
                       onTap: () => _selecionar(deputado),
                       padding: const EdgeInsets.all(12),
@@ -202,6 +226,23 @@ class _TelaRadarDeputadosState extends State<TelaRadarDeputados> {
                     ),
                     const SizedBox(height: 8),
                   ],
+                  if (_filtrados.length > _limite)
+                    SizedBox(
+                      height: 44,
+                      child: OutlinedButton(
+                        onPressed: () => setState(() => _limite += 60),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: corTexto,
+                          side: BorderSide(color: corBorda),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: Text(
+                            'Mostrar mais (${_limite} de ${_filtrados.length})'),
+                      ),
+                    ),
+                ],
               ],
       ),
     );

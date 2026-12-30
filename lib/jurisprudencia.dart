@@ -450,8 +450,20 @@ Future<({List<SumulaEstudos> itens, int total})> _carregarPaginaSumulas({
   return (itens: itens, total: contagem.count as int);
 }
 
+final _ramosColecaoCache = <String, List<String>>{};
+final _ramosColecaoCacheEm = <String, DateTime>{};
+
 Future<List<String>> _ramosDaColecao(_Colecao colecao) async {
   if (_semSupabase) return const [];
+  // Ramos da colecao em cache de sessao com prazo: montar o
+  // filtro varria a colecao inteira a cada abertura.
+  final emCache = _ramosColecaoCache[colecao.id];
+  final cacheEm = _ramosColecaoCacheEm[colecao.id];
+  if (emCache != null &&
+      cacheEm != null &&
+      DateTime.now().difference(cacheEm) < const Duration(minutes: 30)) {
+    return emCache;
+  }
   final db = Supabase.instance.client;
   final ramos = <String>{};
   const passo = 1000;
@@ -472,13 +484,33 @@ Future<List<String>> _ramosDaColecao(_Colecao colecao) async {
     }
     if (lote.length < passo) break;
   }
-  return ramos.toList()..sort();
+  final lista = ramos.toList()..sort();
+  _ramosColecaoCache[colecao.id] = lista;
+  _ramosColecaoCacheEm[colecao.id] = DateTime.now();
+  return lista;
 }
 
 /// Colecoes antigas de prontas, informativos e teses, paginando
 /// ate acabar em vez de cortar em 300 ou 400.
+final _colecaoCache = <String, List<_Item>>{};
+final _colecaoCacheEm = <String, DateTime>{};
+
 Future<List<_Item>> _carregarColecao(String id) async {
   if (_semSupabase) return [];
+  final emCache = _colecaoCache[id];
+  final cacheEm = _colecaoCacheEm[id];
+  if (emCache != null &&
+      cacheEm != null &&
+      DateTime.now().difference(cacheEm) < const Duration(minutes: 10)) {
+    return emCache;
+  }
+  final itens = await _carregarColecaoRede(id);
+  _colecaoCache[id] = itens;
+  _colecaoCacheEm[id] = DateTime.now();
+  return itens;
+}
+
+Future<List<_Item>> _carregarColecaoRede(String id) async {
   final db = Supabase.instance.client;
 
   Future<List<Map<String, dynamic>>> todas(
@@ -490,7 +522,7 @@ Future<List<_Item>> _carregarColecao(String id) async {
     bool ascendente = true,
   }) async {
     final linhas = <Map<String, dynamic>>[];
-    const passo = 100;
+    const passo = 400;
     for (var inicio = 0; ; inicio += passo) {
       var q = db.from(tabela).select(colunas);
       if (campoEq != null && valorEq != null) q = q.eq(campoEq, valorEq);
@@ -532,7 +564,9 @@ Future<List<_Item>> _carregarColecao(String id) async {
           : 'informativos_stj';
       final rows = await todas(
         tabela,
-        'edicao, processo, tema, ramo_direito, destaque, inteiro_teor',
+        // Sem inteiro_teor: texto integral de todos os
+        // informativos so para subtitulo da lista.
+        'edicao, processo, tema, ramo_direito, destaque',
         ordem: 'edicao',
         ascendente: false,
       );
@@ -543,7 +577,7 @@ Future<List<_Item>> _carregarColecao(String id) async {
                   ? 'Informativo ${r['edicao']}'
                   : _txt(r['tema']),
               _txt(r['destaque']).isEmpty
-                  ? _txt(r['inteiro_teor'])
+                  ? _txt(r['processo'])
                   : _txt(r['destaque']),
               'Edição ${r['edicao']} · ${_txt(r['ramo_direito'])}',
             ),

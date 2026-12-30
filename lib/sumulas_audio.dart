@@ -353,6 +353,97 @@ class _SumulaAudio {
   }
 }
 
+/// Faixa da sumula a partir do item leve ou completo.
+FaixaPlayerGlobal _faixaSumulaAudio(
+  _SumulaAudio item, {
+  required String subtitulo,
+  required Color cor,
+}) => FaixaPlayerGlobal(
+  id: 'sumula-audio-${item.chaveEstrutura}',
+  titulo: item.rotulo,
+  subtitulo: subtitulo,
+  url: item.audioUrl.isNotEmpty ? item.audioUrl : audioUrlAudioaulaSv14,
+  cor: cor,
+  icone: Icons.gavel_rounded,
+  transcricao: item.transcricao,
+  tabelasTranscricao: item.tabelasTranscricao,
+  transcricaoTexto: item.roteiro.isNotEmpty ? item.roteiro : item.enunciado,
+  fonteTitulo: 'Súmula',
+  fonteTexto: item.enunciado,
+  fonteDescricao: [
+    if (item.ramo.trim().isNotEmpty) item.ramo.trim(),
+    if (item.situacao.trim().isNotEmpty) item.situacao.trim(),
+  ].join(' · '),
+  estudo: item.estudo,
+);
+
+/// Detalhe de uma sumula so, transcricao, roteiro e estudo,
+/// buscado ao tocar. Lista e busca sao leves. Cache de
+/// memoria com teto, reabrir a mesma nao volta a rede.
+final _detalheSumulaCache = <String, _SumulaAudio>{};
+final _detalheSumulaEmVoo = <String, Future<_SumulaAudio?>>{};
+
+Future<_SumulaAudio?> buscarDetalheSumulaAudio(_SumulaAudio item) {
+  if (item.transcricao.isNotEmpty || item.estudo != null) {
+    return Future.value(item);
+  }
+  final chave = item.chaveEstrutura;
+  final pronto = _detalheSumulaCache.remove(chave);
+  if (pronto != null) {
+    _detalheSumulaCache[chave] = pronto;
+    return Future.value(pronto);
+  }
+  return _detalheSumulaEmVoo.putIfAbsent(chave, () async {
+    try {
+      var consulta = Supabase.instance.client
+          .from('sumulas')
+          .select(
+            'tribunal,tipo,numero,numero_proposta,enunciado,'
+            'situacao,ramo,audio_url,audio_duracao_segundos,peso_cobranca,audio_transcricao,audio_roteiro,audio_ideia_central,audio_resumo_cornell,audio_formula,audio_termos',
+          )
+          .eq('tribunal', item.tribunal)
+          .eq('tipo', item.tipo);
+      consulta = item.tipo == 'proposta_vinculante'
+          ? consulta.eq('numero_proposta', item.numeroProposta ?? -1)
+          : consulta.eq('numero', item.numero ?? -1);
+      final linhas = await consulta
+          .limit(1)
+          .timeout(const Duration(seconds: 12));
+      if ((linhas as List).isEmpty) return null;
+      final completo = _SumulaAudio.deMapa(
+        Map<String, dynamic>.from(linhas.first as Map),
+      );
+      _detalheSumulaCache[chave] = completo;
+      while (_detalheSumulaCache.length > 24) {
+        _detalheSumulaCache.remove(_detalheSumulaCache.keys.first);
+      }
+      return completo;
+    } catch (_) {
+      return null;
+    } finally {
+      _detalheSumulaEmVoo.remove(chave);
+    }
+  });
+}
+
+/// Play imediato com o item leve, detalhe entra na folha
+/// aberta sem reabrir nem segurar o toque.
+void aquecerDetalheSumulaAudio(
+  _SumulaAudio item, {
+  required String subtitulo,
+  required Color cor,
+}) {
+  if (item.transcricao.isNotEmpty || item.estudo != null) return;
+  unawaited(
+    buscarDetalheSumulaAudio(item).then((completo) {
+      if (completo == null) return;
+      PlayerGlobalVacatio.instancia.atualizarFaixa(
+        _faixaSumulaAudio(completo, subtitulo: subtitulo, cor: cor),
+      );
+    }),
+  );
+}
+
 /// Titulo legivel a partir da chave tribunal-tipo-numero,
 /// para Favoritos, Recentes e Em Alta da conta.
 String _tituloChaveSumula(String chave) {
@@ -526,8 +617,11 @@ class _TelaSumulasAudioEstudosState extends State<TelaSumulasAudioEstudos> {
         .clamp(0, 100);
     final anterior = _progressoEstrutura[chave];
     final concluida = (anterior?.concluida ?? false) || percentual >= 95;
-    if (anterior?.percentual != percentual ||
-        anterior?.concluida != concluida) {
+    // Regra 673: redesenha a cada 5 por cento ou conclusao,
+    // nao a cada aviso do player.
+    if (anterior == null ||
+        (percentual - anterior.percentual).abs() >= 5 ||
+        anterior.concluida != concluida) {
       if (mounted) {
         setState(
           () => _progressoEstrutura = {
@@ -606,7 +700,7 @@ class _TelaSumulasAudioEstudosState extends State<TelaSumulasAudioEstudos> {
             .from('sumulas')
             .select(
               'tribunal,tipo,numero,numero_proposta,enunciado,'
-              'situacao,ramo,audio_url,audio_duracao_segundos,peso_cobranca,audio_transcricao,audio_roteiro,audio_ideia_central,audio_resumo_cornell,audio_formula,audio_termos',
+              'situacao,ramo,audio_url,audio_duracao_segundos,peso_cobranca',
             )
             .not('audio_url', 'is', null)
             .neq('audio_url', '');
@@ -656,27 +750,17 @@ class _TelaSumulasAudioEstudosState extends State<TelaSumulasAudioEstudos> {
     }
     unawaited(
       PlayerGlobalVacatio.instancia.tocarFaixa(
-        FaixaPlayerGlobal(
-          id: 'sumula-audio-${item.chaveEstrutura}',
-          titulo: item.rotulo,
+        _faixaSumulaAudio(
+          item,
           subtitulo: 'Audioaula · Súmulas',
-          url: item.audioUrl.isNotEmpty ? item.audioUrl : audioUrlAudioaulaSv14,
           cor: const Color(0xFFE61942),
-          icone: Icons.gavel_rounded,
-          transcricao: item.transcricao,
-          tabelasTranscricao: item.tabelasTranscricao,
-          transcricaoTexto: item.roteiro.isNotEmpty
-              ? item.roteiro
-              : item.enunciado,
-          fonteTitulo: 'Súmula',
-          fonteTexto: item.enunciado,
-          fonteDescricao: [
-            if (item.ramo.trim().isNotEmpty) item.ramo.trim(),
-            if (item.situacao.trim().isNotEmpty) item.situacao.trim(),
-          ].join(' · '),
-          estudo: item.estudo,
         ),
       ),
+    );
+    aquecerDetalheSumulaAudio(
+      item,
+      subtitulo: 'Audioaula · Súmulas',
+      cor: const Color(0xFFE61942),
     );
     if (mounted) await abrirFolhaPlayerGlobal(context);
   }
@@ -1300,7 +1384,12 @@ class _TelaListaSumulasAudioState extends State<_TelaListaSumulasAudio> {
         .round()
         .clamp(0, 100);
     final anterior = _progressoEstrutura[chave];
-    if (anterior?.percentual == percentual) return;
+    // Regra 673: mesmo freio de 5 por cento na lista.
+    if (anterior != null &&
+        (percentual - anterior.percentual).abs() < 5 &&
+        percentual < 95) {
+      return;
+    }
     setState(
       () => _progressoEstrutura = {
         ..._progressoEstrutura,
@@ -1405,7 +1494,7 @@ class _TelaListaSumulasAudioState extends State<_TelaListaSumulasAudio> {
           .from('sumulas')
           .select(
             'tribunal,tipo,numero,numero_proposta,enunciado,'
-            'situacao,ramo,audio_url,audio_duracao_segundos,peso_cobranca,audio_transcricao,audio_roteiro,audio_ideia_central,audio_resumo_cornell,audio_formula,audio_termos',
+            'situacao,ramo,audio_url,audio_duracao_segundos,peso_cobranca',
           )
           .eq('tribunal', categoria.tribunal);
       q = categoria.tipos.length == 1
@@ -1471,27 +1560,17 @@ class _TelaListaSumulasAudioState extends State<_TelaListaSumulasAudio> {
     );
     unawaited(
       PlayerGlobalVacatio.instancia.tocarFaixa(
-        FaixaPlayerGlobal(
-          id: 'sumula-audio-${item.chaveEstrutura}',
-          titulo: item.rotulo,
+        _faixaSumulaAudio(
+          item,
           subtitulo: 'Audioaula · ${widget.categoria.titulo}',
-          url: item.audioUrl,
           cor: widget.categoria.cor,
-          icone: Icons.gavel_rounded,
-          transcricao: item.transcricao,
-          tabelasTranscricao: item.tabelasTranscricao,
-          transcricaoTexto: item.roteiro.isNotEmpty
-              ? item.roteiro
-              : item.enunciado,
-          fonteTitulo: 'Súmula',
-          fonteTexto: item.enunciado,
-          fonteDescricao: [
-            if (item.ramo.trim().isNotEmpty) item.ramo.trim(),
-            if (item.situacao.trim().isNotEmpty) item.situacao.trim(),
-          ].join(' · '),
-          estudo: item.estudo,
         ),
       ),
+    );
+    aquecerDetalheSumulaAudio(
+      item,
+      subtitulo: 'Audioaula · ${widget.categoria.titulo}',
+      cor: widget.categoria.cor,
     );
     if (mounted) await abrirFolhaPlayerGlobal(context);
   }

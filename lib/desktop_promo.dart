@@ -96,6 +96,7 @@ class _TelaDesktopPromoVacatioState extends State<TelaDesktopPromoVacatio> {
         children: [
           Image.asset(
             'assets/images/desktop-promo-laptop.webp',
+            cacheWidth: 900,
             fit: BoxFit.contain,
             opacity: const AlwaysStoppedAnimation(.8),
           ),
@@ -130,6 +131,7 @@ class _TelaDesktopPromoVacatioState extends State<TelaDesktopPromoVacatio> {
                   ),
                   child: Image.asset(
                     'assets/images/logo-estudos-juridicos.webp',
+                    cacheWidth: 120,
                     fit: BoxFit.contain,
                   ),
                 ),
