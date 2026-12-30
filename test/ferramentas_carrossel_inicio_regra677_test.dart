@@ -40,10 +40,14 @@ void main() {
         'Desktop',
       ],
     );
-    // Celular mantem os 8, desktop a partir de 1024 fica com 7,
-    // sem o convite Desktop, como era antes da regra 665.
-    expect(ferramentasVisiveis(390).length, 8);
+    // Regra 678: Desktop escondido tambem no celular, 7
+    // visiveis nas duas larguras, catalogo de 8 por dentro.
+    expect(ferramentasVisiveis(390).length, 7);
     expect(ferramentasVisiveis(1280).length, 7);
+    expect(
+      ferramentasVisiveis(390).map((f) => f.id),
+      isNot(contains('desktop')),
+    );
     expect(
       ferramentasVisiveis(1280).map((f) => f.id),
       isNot(contains('desktop')),

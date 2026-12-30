@@ -391,11 +391,11 @@ class _TelaBuscaGeralInicioState extends State<TelaBuscaGeralInicio> {
       ),
       (
         'Praticar',
-        'Desafios por lei e artigo',
-        'praticar desafio treino questao',
+        'Questões, flashcards, simulados e lições',
+        'praticar treino questao flashcards licoes',
         Icons.bolt_outlined,
         const Color(0xFFEAB308),
-        () => const TelaPraticarVacatio(),
+        () => const TelaPraticarOpcoesVacatio(),
       ),
       (
         'Dicionário Jurídico',
@@ -521,10 +521,11 @@ class _TelaBuscaGeralInicioState extends State<TelaBuscaGeralInicio> {
     ];
     return [
       for (final f in funcoes)
-        // Autocorrecao de 2026-12-21: no desktop a busca tambem
-        // nao oferece Versao Desktop para quem ja esta nele.
-        if ((MediaQuery.sizeOf(context).width < 1024 ||
-                f.$1 != 'Versão Desktop') &&
+        // Regra 678, ordem de Wesley em 2026-12-30: busca nao
+        // oferece Versao Desktop em largura nenhuma, mesma
+        // funcao escondida do painel e do carrossel. Entrada,
+        // tela e rota /desktop vivas por dentro.
+        if (f.$1 != 'Versão Desktop' &&
             _casa('${f.$1} ${f.$2} ${f.$3}', termo))
           _ResultadoBuscaGeral(
             grupo: 'Funções',

@@ -14,13 +14,12 @@ import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 
-import 'motion_estudo_estudos.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'artigo_praticar_cp.dart' show TelaLicaoCpPlayer, TelaLicoesCpTrilha;
-import 'conteudo_remoto.dart' show buscarArtigosLeiRemota;
+import 'conteudo_remoto.dart' show buscarTextoArtigoLeiRemota;
 import 'design_vacatio.dart'
     show
         ItemTituloAudioEstudos,
@@ -86,20 +85,27 @@ String grupoCapituloLicao(LicaoCatalogo licao) {
 /// artigo 1 ao fim, ordenado no aparelho mesmo se o banco
 /// devolver fora de ordem.
 List<LicaoCatalogo> ordenarItensTrilhaLicoes(List<LicaoCatalogo> itens) {
-  (int, String)? numero(LicaoCatalogo item) {
-    final m = RegExp(r'^(\d+)\s*[-.]?\s*([A-Za-z]*)')
-        .firstMatch((item.artigoNumero ?? '').trim());
-    if (m == null) return null;
-    return (int.parse(m.group(1)!), m.group(2)!.toUpperCase());
-  }
+  // Fluidez 2026-12-30: numero de cada artigo calculado uma
+  // vez so. Antes o comparador criava a expressao e relia o
+  // numero dos dois lados a cada comparacao da ordenacao,
+  // milhares de vezes num titulo com centenas de artigos.
+  final padrao = RegExp(r'^(\d+)\s*[-.]?\s*([A-Za-z]*)');
+  final numeros = <LicaoCatalogo, (int, String)?>{
+    for (final item in itens)
+      item: (() {
+        final m = padrao.firstMatch((item.artigoNumero ?? '').trim());
+        if (m == null) return null;
+        return (int.parse(m.group(1)!), m.group(2)!.toUpperCase());
+      })(),
+  };
 
   final ordenados = [...itens]
     ..sort((a, b) {
       // Artigo manda, nunca a ordem interna da linha: no CP o
       // artigo 361 tem ordem interna 517 e abria a trilha no
       // bloco Artigos 511 a 520 mesmo depois da regra 568.
-      final na = numero(a);
-      final nb = numero(b);
+      final na = numeros[a];
+      final nb = numeros[b];
       if (na != null && nb != null) {
         final c = na.$1.compareTo(nb.$1);
         if (c != 0) return c;
@@ -495,25 +501,44 @@ class _ServicoLicoes {
 
   String? get uid => db?.auth.currentUser?.id;
 
+  static (DateTime, List<TrilhaLicoes>)? _cacheTrilhas;
+  static Future<List<TrilhaLicoes>>? _emVooTrilhas;
+
   Future<List<TrilhaLicoes>> trilhas() async {
-    final banco = db;
-    if (banco == null) return const [];
-    final linhas = _linhas(
-      await banco
-          .rpc('licoes_trilhas_resumo')
-          .timeout(const Duration(seconds: 15)),
-    );
-    return [
-      for (final r in linhas)
-        TrilhaLicoes(
-          slug: _s(r['trilha_slug']),
-          nome: _s(r['trilha_nome']),
-          tipo: _s(r['tipo']),
-          total: _i(r['total']),
-          publicadas: _i(r['publicadas']),
-          etapasProntas: _i(r['etapas_prontas']),
-        ),
-    ];
+    final emCache = _cacheTrilhas;
+    if (emCache != null &&
+        DateTime.now().difference(emCache.$1) < _validadeCache) {
+      return emCache.$2;
+    }
+    // Voo unico igual capitulos e itens: voltar da trilha e
+    // recarregar ao mesmo tempo nao dispara a mesma consulta
+    // duas vezes.
+    return _emVooTrilhas ??= (() async {
+      try {
+        final banco = db;
+        if (banco == null) return emCache?.$2 ?? const <TrilhaLicoes>[];
+        final linhas = _linhas(
+          await banco
+              .rpc('licoes_trilhas_resumo')
+              .timeout(const Duration(seconds: 15)),
+        );
+        final trilhas = [
+          for (final r in linhas)
+            TrilhaLicoes(
+              slug: _s(r['trilha_slug']),
+              nome: _s(r['trilha_nome']),
+              tipo: _s(r['tipo']),
+              total: _i(r['total']),
+              publicadas: _i(r['publicadas']),
+              etapasProntas: _i(r['etapas_prontas']),
+            ),
+        ];
+        if (trilhas.isNotEmpty) _cacheTrilhas = (DateTime.now(), trilhas);
+        return trilhas;
+      } finally {
+        _emVooTrilhas = null;
+      }
+    })();
   }
 
   Future<List<LicaoCatalogo>> itensTrilha(
@@ -527,6 +552,10 @@ class _ServicoLicoes {
     // 2.083 licoes e so as 200 primeiras apareciam. O servidor
     // tambem corta qualquer consulta em 1000 linhas.
     final itens = <LicaoCatalogo>[];
+    // Fluidez 2026-12-30: busca usa no maximo 300 resultados,
+    // entao a pagina dela pede 300, nao 1000 linhas para
+    // descartar 700. Sem busca, pagina de 1000 como antes.
+    final tamanhoPagina = busca.trim().isEmpty ? 1000 : 300;
     var inicio = 0;
     while (true) {
       var consulta = banco
@@ -548,16 +577,16 @@ class _ServicoLicoes {
         await consulta
             .order('ordem')
             .order('chave')
-            .range(inicio, inicio + 999)
+            .range(inicio, inicio + tamanhoPagina - 1)
             .timeout(const Duration(seconds: 15)),
       );
       itens.addAll([for (final r in linhas) LicaoCatalogo.fromJson(r)]);
-      if (linhas.length < 1000) break;
+      if (linhas.length < tamanhoPagina) break;
       // Busca nao pagina a lei inteira atras de trecho comum:
       // 300 resultados ja enchem a lista, refinar o termo acha
       // o resto. Sem busca, a trilha inteira continua vindo.
       if (termo.isNotEmpty && itens.length >= 300) break;
-      inicio += 1000;
+      inicio += tamanhoPagina;
     }
     return itens;
   }
@@ -602,8 +631,9 @@ class _ServicoLicoes {
   /// acabar o capitulo, nunca a lei inteira.
   Future<List<LicaoCatalogo>> itensCapitulo(
     String trilhaSlug,
-    String capituloChave,
-  ) async {
+    String capituloChave, {
+    void Function(List<LicaoCatalogo> parcial)? aoChegarParcial,
+  }) async {
     final chave = '$trilhaSlug|$capituloChave';
     final emCache = _cacheItens[chave];
     if (emCache != null &&
@@ -633,6 +663,11 @@ class _ServicoLicoes {
           itens.addAll([for (final r in linhas) LicaoCatalogo.fromJson(r)]);
           if (linhas.length < 200) break;
           deslocamento += 200;
+          // Fluidez 2026-12-30: titulo gigante pagina de 200
+          // em 200 em fila, a primeira pagina ja aparece e o
+          // resto entra atras, sem esperar a ultima pagina
+          // para mostrar o primeiro artigo.
+          aoChegarParcial?.call(ordenarItensTrilhaLicoes([...itens]));
         }
         final prontos = ordenarItensTrilhaLicoes(itens);
         if (prontos.isNotEmpty) {
@@ -647,20 +682,41 @@ class _ServicoLicoes {
 
   /// Uma licao do catalogo pela chave, para o atalho tocavel
   /// de Favoritos, Recentes e Em Alta abrir a licao real.
+  static final _cacheItemChave = <String, (DateTime, LicaoCatalogo)>{};
+  static final _emVooItemChave = <String, Future<LicaoCatalogo?>>{};
+
   Future<LicaoCatalogo?> itemPorChave(String chave) async {
-    final banco = db;
-    if (banco == null) return null;
-    final linhas = _linhas(
-      await banco
-          .from('licoes_catalogo')
-          .select(
-            'chave,tipo,trilha_slug,trilha_nome,lei_slug,artigo_numero,titulo,subtitulo,ordem,status,etapas,capitulo,capitulo_ordem',
-          )
-          .eq('chave', chave)
-          .limit(1)
-          .timeout(const Duration(seconds: 12)),
-    );
-    return linhas.isEmpty ? null : LicaoCatalogo.fromJson(linhas.first);
+    // Fluidez 2026-12-30: Favoritos, Recentes e Em Alta so
+    // guardam a chave, tocar de novo na mesma licao nao pode
+    // pagar a consulta de novo. Cache de 10 minutos e voo
+    // unico, igual trilhas, capitulos e itens.
+    final emCache = _cacheItemChave[chave];
+    if (emCache != null &&
+        DateTime.now().difference(emCache.$1) < _validadeCache) {
+      return emCache.$2;
+    }
+    return _emVooItemChave.putIfAbsent(chave, () async {
+      try {
+        final banco = db;
+        if (banco == null) return null;
+        final linhas = _linhas(
+          await banco
+              .from('licoes_catalogo')
+              .select(
+                'chave,tipo,trilha_slug,trilha_nome,lei_slug,artigo_numero,titulo,subtitulo,ordem,status,etapas,capitulo,capitulo_ordem',
+              )
+              .eq('chave', chave)
+              .limit(1)
+              .timeout(const Duration(seconds: 12)),
+        );
+        final item =
+            linhas.isEmpty ? null : LicaoCatalogo.fromJson(linhas.first);
+        if (item != null) _cacheItemChave[chave] = (DateTime.now(), item);
+        return item;
+      } finally {
+        _emVooItemChave.remove(chave);
+      }
+    });
   }
 
   Future<List<LicaoCatalogo>> buscar(String termo) async {
@@ -856,6 +912,8 @@ class _ServicoLicoes {
 
 final _servico = _ServicoLicoes();
 
+final _corteTituloLicoes = RegExp(r'\s[-\u2013\u2014]\s');
+
 const _principais = <String>[
   'lei:cf',
   'lei:cp',
@@ -866,6 +924,247 @@ const _principais = <String>[
   'lei:ctn',
   'lei:cdc',
 ];
+
+/// Abertura da licao interativa, regra 679: esqueleto
+/// imediato com o titulo da licao enquanto o texto leve do
+/// artigo chega, player direto quando monta, aviso honesto
+/// com tentar de novo sem texto. Pontuacao do player volta
+/// para quem chamou pelo pop desta tela.
+class _AberturaLicaoInterativa extends StatefulWidget {
+  const _AberturaLicaoInterativa({
+    required this.licao,
+    required this.buscarTexto,
+  });
+  final LicaoCatalogo licao;
+  final Future<(String, String, String)> Function() buscarTexto;
+  @override
+  State<_AberturaLicaoInterativa> createState() =>
+      _AberturaLicaoInterativaState();
+}
+
+class _AberturaLicaoInterativaState extends State<_AberturaLicaoInterativa> {
+  late Future<(String, String, String)> _futuro;
+
+  @override
+  void initState() {
+    super.initState();
+    _futuro = widget.buscarTexto();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<(String, String, String)>(
+      future: _futuro,
+      builder: (context, snap) {
+        if (snap.connectionState != ConnectionState.done) {
+          return Scaffold(
+            key: const Key('licoes-abertura-esqueleto'),
+            backgroundColor: const Color(0xFF181819),
+            body: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.licao.titulo,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    const EsqueletoListaEstudos(linhas: 6),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+        final (texto, numero, rotulo) = snap.data ?? ('', '', '');
+        final montada = licaoLeiSecaInterativa(
+          chave: widget.licao.chave,
+          leiNome: nomeCompletoLeiEstudos(
+            widget.licao.trilhaSlug,
+            widget.licao.trilhaNome,
+          ),
+          numero: numero,
+          titulo: widget.licao.titulo,
+          texto: texto,
+          rotuloBase: rotulo,
+        );
+        if (montada == null) {
+          return Scaffold(
+            key: const Key('licoes-sem-texto'),
+            backgroundColor: const Color(0xFF181819),
+            body: SafeArea(
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text(
+                        'Lição ainda sem texto aqui',
+                        style: TextStyle(color: Colors.white, fontSize: 18),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        'Não consegui carregar o texto de ${widget.licao.titulo} agora para montar os exercícios da Lei Seca. Confira a conexão e tente de novo.',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Color(0xFFB8BCC6)),
+                      ),
+                      const SizedBox(height: 20),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(context),
+                            child: const Text('Voltar'),
+                          ),
+                          const SizedBox(width: 12),
+                          FilledButton(
+                            onPressed: () =>
+                                setState(() => _futuro = widget.buscarTexto()),
+                            child: const Text('Tentar de novo'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        }
+        return TelaLicaoCpPlayer(
+          artigo: montada,
+          rotuloVoltar: 'Voltar à lista',
+        );
+      },
+    );
+  }
+}
+
+/// Abertura por chave com esqueleto imediato, fluidez
+/// 2026-12-30: Favoritos, Recentes e Em Alta so guardam a
+/// chave, tocar esperava a consulta do catalogo sem nada na
+/// tela, ate 12 segundos de toque morto. Agora a rota abre
+/// no toque com o nome da licao e esqueleto, a consulta roda
+/// atras e a licao entra na mesma rota, sem pop e push.
+/// Sem licao achada, aviso honesto com tentar de novo na
+/// propria tela. Pontuacao do player volta pelo pop da rota.
+class _AberturaLicaoPorChave extends StatefulWidget {
+  const _AberturaLicaoPorChave({
+    required this.chave,
+    required this.nome,
+    required this.buscarItem,
+    required this.buscarTexto,
+    required this.aoAchar,
+  });
+  final String chave;
+  final String nome;
+  final Future<LicaoCatalogo?> Function() buscarItem;
+  final Future<(String, String, String)> Function(LicaoCatalogo) buscarTexto;
+  final void Function(LicaoCatalogo) aoAchar;
+  @override
+  State<_AberturaLicaoPorChave> createState() =>
+      _AberturaLicaoPorChaveState();
+}
+
+class _AberturaLicaoPorChaveState extends State<_AberturaLicaoPorChave> {
+  LicaoCatalogo? _licao;
+  bool _falhou = false;
+  bool _avisou = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_buscar());
+  }
+
+  Future<void> _buscar() async {
+    if (_falhou && mounted) setState(() => _falhou = false);
+    LicaoCatalogo? item;
+    try {
+      item = await widget.buscarItem();
+    } catch (erro, stack) {
+      registrarErroEstudos(erro, stack, 'licoes_abrir_por_chave');
+    }
+    if (!mounted) return;
+    if (item == null) {
+      setState(() => _falhou = true);
+      return;
+    }
+    if (!_avisou) {
+      _avisou = true;
+      widget.aoAchar(item);
+    }
+    setState(() => _licao = item);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final licao = _licao;
+    if (licao != null) {
+      final piloto = licao.artigoCpPiloto;
+      if (piloto != null) {
+        return TelaLicoesCpTrilha(artigoInicial: piloto);
+      }
+      return _AberturaLicaoInterativa(
+        licao: licao,
+        buscarTexto: () => widget.buscarTexto(licao),
+      );
+    }
+    return Scaffold(
+      key: _falhou
+          ? const Key('licoes-chave-sem-licao')
+          : const Key('licoes-abertura-chave-esqueleto'),
+      backgroundColor: const Color(0xFF181819),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                widget.nome,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w400,
+                ),
+              ),
+              const SizedBox(height: 20),
+              if (_falhou) ...[
+                Text(
+                  'Não consegui abrir ${widget.nome} agora. Confira a conexão e tente de novo.',
+                  style: const TextStyle(color: Color(0xFFB8BCC6)),
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Voltar'),
+                    ),
+                    const SizedBox(width: 12),
+                    FilledButton(
+                      onPressed: () => unawaited(_buscar()),
+                      child: const Text('Tentar de novo'),
+                    ),
+                  ],
+                ),
+              ] else
+                const EsqueletoListaEstudos(linhas: 6),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 class TelaLicoesEstrutura extends StatefulWidget {
   const TelaLicoesEstrutura({
@@ -898,12 +1197,13 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
   final _buscaCtrl = TextEditingController();
   final _rolagem = ScrollController();
   bool _mostrarTopo = false;
-  bool _mostrarTodasLeis = false;
+  int _limiteLeis = 15;
   List<TrilhaLicoes> _trilhas = const [];
   Map<String, ProgressoLicao> _progresso = const {};
   List<LicaoCatalogo> _resultados = const [];
   List<AtividadeDiaLicoes> _atividade = const [];
   Set<DateTime> get _dias => {for (final a in _atividade) a.dia};
+  // ignore: unused_element, regra 681 desafios escondidos, vivo por dentro
   Set<DateTime> get _diasDesafioFeito => {
     for (final a in _atividade)
       if (a.desafioFeito) a.dia,
@@ -913,6 +1213,8 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
   bool _erroCatalogo = false;
   bool _buscando = false;
   Timer? _debounce;
+  Timer? _salvarLocalTimer;
+  DateTime? _progressoBuscadoEm;
   String? _avisoAtlas;
 
   @override
@@ -939,23 +1241,33 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
   @override
   void dispose() {
     _debounce?.cancel();
+    if (_salvarLocalTimer?.isActive ?? false) {
+      _salvarLocalTimer?.cancel();
+      unawaited(_servico.salvarLocal(_progresso));
+    }
     _buscaCtrl.dispose();
     _rolagem.dispose();
     super.dispose();
   }
 
-  Future<void> _carregar() async {
+  Future<void> _carregar({bool forcarProgresso = false}) async {
+    // Regra 679: progressivo, nunca esperar o mais lento.
+    // Antes Future.wait segurava a tela ate trilhas,
+    // progresso paginado inteiro e 365 dias de atividade
+    // chegarem juntos. Agora cada parte aparece quando
+    // chega e o esqueleto sai com as trilhas.
+    // Fluidez 2026-12-30: trilhas primeiro, sozinhas, que e
+    // o que a pessoa ve e toca. Progresso paginado e 365
+    // dias de atividade disputavam a rede com as trilhas na
+    // abertura e voltavam a baixar inteiros a cada volta da
+    // trilha, mesmo com o progresso ja atualizado na tela.
+    // Agora progresso e atividade buscam depois das trilhas
+    // e no maximo de 30 em 30 segundos, tentar de novo forca.
     try {
-      final resultados = await Future.wait<dynamic>([
-        _servico.trilhas(),
-        _servico.progresso(),
-        _servico.atividadeDiaria(),
-      ]);
+      final trilhas = await _servico.trilhas();
       if (!mounted) return;
       setState(() {
-        _trilhas = resultados[0] as List<TrilhaLicoes>;
-        _progresso = resultados[1] as Map<String, ProgressoLicao>;
-        _atividade = resultados[2] as List<AtividadeDiaLicoes>;
+        _trilhas = trilhas;
         _carregando = false;
         _erroCatalogo = _trilhas.isEmpty;
       });
@@ -967,6 +1279,34 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
         _erroCatalogo = true;
       });
     }
+    final buscadoEm = _progressoBuscadoEm;
+    if (!forcarProgresso &&
+        buscadoEm != null &&
+        DateTime.now().difference(buscadoEm) <
+            const Duration(seconds: 30)) {
+      return;
+    }
+    _progressoBuscadoEm = DateTime.now();
+    unawaited(
+      _servico
+          .progresso()
+          .then((p) {
+            if (mounted) setState(() => _progresso = p);
+          })
+          .catchError((Object erro, StackTrace stack) {
+            registrarErroEstudos(erro, stack, 'licoes_progresso');
+          }),
+    );
+    unawaited(
+      _servico
+          .atividadeDiaria()
+          .then((a) {
+            if (mounted) setState(() => _atividade = a);
+          })
+          .catchError((Object erro, StackTrace stack) {
+            registrarErroEstudos(erro, stack, 'licoes_atividade_tela');
+          }),
+    );
   }
 
   void _buscar(String termo) {
@@ -978,7 +1318,7 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
       });
       return;
     }
-    setState(() => _buscando = true);
+    if (!_buscando) setState(() => _buscando = true);
     _debounce = Timer(const Duration(milliseconds: 350), () async {
       try {
         final achados = await _servico.buscar(termo);
@@ -1002,21 +1342,80 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
   // vezes milhares de licoes a cada quadro e tecla.
   Map<String, ProgressoLicao>? _progressoMemoFonte;
   Map<String, int> _concluidasPorTrilhaMemo = const {};
+  int _concluidasTotalMemo = 0;
   List<ProgressoLicao>? _recentesMemo;
 
   void _invalidarMemoProgresso() {
     if (identical(_progressoMemoFonte, _progresso)) return;
     _progressoMemoFonte = _progresso;
     final mapa = <String, int>{};
+    var total = 0;
     for (final p in _progresso.values) {
       if (!p.concluida) continue;
+      total++;
       final corte = p.chave.lastIndexOf(':');
       if (corte <= 0) continue;
       final trilha = p.chave.substring(0, corte);
       mapa[trilha] = (mapa[trilha] ?? 0) + 1;
     }
     _concluidasPorTrilhaMemo = mapa;
+    _concluidasTotalMemo = total;
     _recentesMemo = null;
+  }
+
+  // Categorias, mais cobradas e total memoizados por
+  // identidade das trilhas, fluidez 2026-12-30: cada build
+  // categorizava as cerca de 180 trilhas 8 vezes, com
+  // minuscula e busca de trecho em cada uma, e reordenava as
+  // mais cobradas, a cada tecla da busca e a cada volta do
+  // botao de topo. Uma passada so quando as trilhas mudam.
+  List<TrilhaLicoes>? _trilhasMemoFonte;
+  Map<String, List<TrilhaLicoes>> _categoriasMemo = const {};
+  List<TrilhaLicoes> _maisCobradasMemo = const [];
+  int _totalLicoesMemo = 0;
+  List<AtividadeDiaLicoes>? _atividadeMemoFonte;
+  int _sequenciaMemo = 0;
+  int _sequenciaMemoDia = 0;
+
+  void _memoTrilhas() {
+    if (identical(_trilhasMemoFonte, _trilhas)) return;
+    _trilhasMemoFonte = _trilhas;
+    final categorias = <String, List<TrilhaLicoes>>{};
+    final maisCobradas = <TrilhaLicoes>[];
+    var total = 0;
+    for (final t in _trilhas) {
+      total += t.total;
+      final categoria = categoriaTrilhaLicoes(t);
+      categorias.putIfAbsent(categoria, () => []).add(t);
+      // Constituicoes antigas fora da lista principal, regra
+      // 580, busca do catalogo ainda acha. Leis mais cobradas,
+      // regra 571, ordem do ranking compartilhado.
+      if (!t.ehSumula && categoria != 'leis') maisCobradas.add(t);
+    }
+    categorias['codigos']?.sort((a, b) {
+      final ia = _principais.indexOf(a.slug);
+      final ib = _principais.indexOf(b.slug);
+      return (ia < 0 ? 99 : ia).compareTo(ib < 0 ? 99 : ib);
+    });
+    maisCobradas.sort(
+      (a, b) =>
+          compararLeisMaisCobradasEstudos(a.slug, a.nome, b.slug, b.nome),
+    );
+    _categoriasMemo = categorias;
+    _maisCobradasMemo = maisCobradas;
+    _totalLicoesMemo = total;
+  }
+
+  int get _sequencia {
+    final hoje = _hoje;
+    final dia = hoje.year * 10000 + hoje.month * 100 + hoje.day;
+    if (!identical(_atividadeMemoFonte, _atividade) ||
+        _sequenciaMemoDia != dia) {
+      _atividadeMemoFonte = _atividade;
+      _sequenciaMemoDia = dia;
+      _sequenciaMemo = sequenciaDiasLicoes(_dias, hoje);
+    }
+    return _sequenciaMemo;
   }
 
   int _concluidasTrilha(String slug) {
@@ -1056,20 +1455,71 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
     return chave;
   }
 
-  Future<void> _atualizarProgresso(ProgressoLicao p) async {
-    setState(() => _progresso = {..._progresso, p.chave: p});
-    await _servico.salvarLocal(_progresso);
+  Future<void> _atualizarProgresso(
+    ProgressoLicao p, {
+    bool redesenhar = true,
+  }) async {
+    // Fluidez 2026-12-30: abertura nao redesenha a tela
+    // inteira atras da transicao, aberturas e ultimo acesso
+    // nao mudam contagem visivel. Salvar local coalescido:
+    // codificar o mapa inteiro de progresso a cada toque
+    // disputava o quadro da abertura, agora uma gravacao so
+    // 600 ms depois da ultima mudanca, remoto ja disparado.
+    _progresso = {..._progresso, p.chave: p};
+    if (redesenhar && mounted) setState(() {});
+    _salvarLocalTimer?.cancel();
+    _salvarLocalTimer = Timer(const Duration(milliseconds: 600), () {
+      unawaited(_servico.salvarLocal(_progresso));
+    });
   }
 
-  Future<void> _abrirLicao(LicaoCatalogo licao) async {
+  void _registrarAberturaLicao(LicaoCatalogo licao) {
     final atual = _progresso[licao.chave] ?? ProgressoLicao(chave: licao.chave);
-    await _atualizarProgresso(
-      atual.copyWith(
-        aberturas: atual.aberturas + 1,
-        ultimoAcesso: DateTime.now(),
+    unawaited(
+      _atualizarProgresso(
+        atual.copyWith(
+          aberturas: atual.aberturas + 1,
+          ultimoAcesso: DateTime.now(),
+        ),
+        redesenhar: false,
       ),
     );
     unawaited(_servico.registrarAbertura(licao.chave));
+  }
+
+  void _registrarConclusaoLicao(LicaoCatalogo licao) {
+    final atual = _progresso[licao.chave] ?? ProgressoLicao(chave: licao.chave);
+    final novo = atual.copyWith(
+      etapasFeitas: {for (final etapa in etapasLicaoEstudos) etapa.$1},
+      ultimoAcesso: DateTime.now(),
+    );
+    unawaited(_atualizarProgresso(novo));
+    for (final etapa in etapasLicaoEstudos) {
+      unawaited(_servico.registrarEtapa(licao.chave, etapa.$1));
+    }
+  }
+
+  /// Aquece so o texto da licao provavel seguinte, em
+  /// silencio, cache por artigo da regra 679. Sumula tem
+  /// consulta propria e nao aquece por aqui.
+  void _aquecerTextoLicao(LicaoCatalogo? licao) {
+    if (licao == null || licao.tipo == 'sumula') return;
+    final slug = (licao.leiSlug ?? '').trim();
+    if (slug.isEmpty) return;
+    unawaited(
+      buscarTextoArtigoLeiRemota(
+        slug: slug == 'cf' ? 'cf88' : slug,
+        numero: licao.artigoNumero ?? '',
+        nome: licao.trilhaNome,
+      ).then((_) {}, onError: (Object _) {}),
+    );
+  }
+
+  Future<void> _abrirLicao(LicaoCatalogo licao) async {
+    // Regra 679: toque reage na hora, salvar progresso local
+    // nao segura a abertura. Antes o await codificava o mapa
+    // inteiro de progresso antes de navegar.
+    _registrarAberturaLicao(licao);
     if (!mounted) return;
     final piloto = licao.artigoCpPiloto;
     if (piloto != null) {
@@ -1093,40 +1543,29 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
   /// definicao, preview nao compilava. Sem licao achada, aviso
   /// honesto com tentar de novo, nunca toque morto.
   Future<void> _abrirLicaoPorChave(String chave) async {
-    LicaoCatalogo? licao;
-    try {
-      licao = await _servico.itemPorChave(chave);
-    } catch (erro, stack) {
-      registrarErroEstudos(erro, stack, 'licoes_abrir_por_chave');
-    }
-    if (!mounted) return;
-    if (licao == null) {
-      await showDialog<void>(
-        context: context,
-        builder: (c) => AlertDialog(
-          key: const Key('licoes-chave-sem-licao'),
-          title: const Text('Lição não carregou'),
-          content: Text(
-            'Não consegui abrir ${_nomeChave(chave)} agora. Confira a conexão e tente de novo.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(c),
-              child: const Text('Voltar'),
-            ),
-            FilledButton(
-              onPressed: () {
-                Navigator.pop(c);
-                unawaited(_abrirLicaoPorChave(chave));
-              },
-              child: const Text('Tentar de novo'),
-            ),
-          ],
+    // Fluidez 2026-12-30: esqueleto imediato no toque, a
+    // consulta da chave roda atras dele na mesma rota.
+    LicaoCatalogo? achada;
+    final pontuacao = await Navigator.of(context).push<int>(
+      RotaPaginaEstudos<int>(
+        builder: (_) => _AberturaLicaoPorChave(
+          chave: chave,
+          nome: _nomeChave(chave),
+          buscarItem: () => _servico.itemPorChave(chave),
+          buscarTexto: _buscarTextoLicao,
+          aoAchar: (licao) {
+            achada = licao;
+            _registrarAberturaLicao(licao);
+          },
         ),
-      );
+      ),
+    );
+    if (!mounted || achada == null) return;
+    if (achada!.artigoCpPiloto != null) {
+      unawaited(_carregar());
       return;
     }
-    await _abrirLicao(licao);
+    if (pontuacao != null) _registrarConclusaoLicao(achada!);
   }
 
   /// Atlas, regra 588 com correcao 651: tocar num no do globo
@@ -1172,25 +1611,39 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
   /// a 5. Sem texto carregado, aviso honesto com tentar de
   /// novo, nunca lista de etapas com Marcar feita.
   Future<void> _abrirLicaoInterativa(LicaoCatalogo licao) async {
+    // Regra 679: esqueleto imediato no toque e consulta leve
+    // so do artigo tocado. Antes nada aparecia ate a lei
+    // inteira baixar paginada de 400 em 400 com texto e
+    // estudo de todos os artigos.
+    final pontuacao = await Navigator.of(context).push<int>(
+      RotaPaginaEstudos<int>(
+        builder: (_) => _AberturaLicaoInterativa(
+          licao: licao,
+          buscarTexto: () => _buscarTextoLicao(licao),
+        ),
+      ),
+    );
+    if (!mounted || pontuacao == null) return;
+    _registrarConclusaoLicao(licao);
+  }
+
+  Future<(String, String, String)> _buscarTextoLicao(
+    LicaoCatalogo licao,
+  ) async {
     final slugBruto = (licao.leiSlug ?? '').trim();
     final slug = slugBruto == 'cf' ? 'cf88' : slugBruto;
     var texto = '';
     var numeroLicao = (licao.artigoNumero ?? '').trim();
     var rotuloLicao = '';
     if (licao.tipo == 'sumula') {
-      // Sumula publicada abre pelo enunciado real da tabela
-      // sumulas, tribunal, tipo e numero vindos da chave do
-      // catalogo, sumula:STF:vinculante:1 e afins. Antes so o
-      // subtitulo curto entrava e quase nenhuma sumula abria.
       final partesChave = licao.chave.split(':');
       if (partesChave.length >= 4) {
         final tribunal = partesChave[1].trim();
         final tipoSumula = partesChave[2].trim();
         final numeroSumula = partesChave[3].replaceAll(RegExp(r'[^0-9]'), '');
         numeroLicao = numeroSumula;
-        rotuloLicao = tipoSumula == 'vinculante'
-            ? 'Súmula Vinculante $numeroSumula'
-            : tipoSumula == 'proposta_vinculante'
+        rotuloLicao = tipoSumula == 'vinculante' ||
+                tipoSumula == 'proposta_vinculante'
             ? 'Súmula Vinculante $numeroSumula'
             : 'Súmula $numeroSumula';
         try {
@@ -1208,98 +1661,27 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
                   .limit(1)
                   .timeout(const Duration(seconds: 12)),
             );
-            if (linhas.isNotEmpty) {
-              texto = _s(linhas.first['enunciado']);
-            }
+            if (linhas.isNotEmpty) texto = _s(linhas.first['enunciado']);
           }
         } catch (erro, stack) {
           registrarErroEstudos(erro, stack, 'licoes_texto_sumula');
         }
       }
     } else if (slug.isNotEmpty) {
-      try {
-        final linhas = await buscarArtigosLeiRemota(
-          slug: slug,
-          nome: licao.trilhaNome,
-        );
-        String normalizarNumero(String valor) =>
-            valor.trim().toLowerCase().replaceAll(RegExp(r'[^a-z0-9-]'), '');
-        final numero = normalizarNumero(licao.artigoNumero ?? '');
-        for (final linha in linhas) {
-          final n = normalizarNumero('${linha['numero'] ?? ''}');
-          if (n == numero && numero.isNotEmpty) {
-            final candidato = '${linha['texto'] ?? ''}'.trim();
-            // Numero repetido real na mesma lei: vale o texto
-            // oficial mais completo, nunca a primeira linha
-            // vazia ou cortada com o mesmo numero.
-            if (candidato.length > texto.length) texto = candidato;
-          }
-        }
-      } catch (erro, stack) {
-        registrarErroEstudos(erro, stack, 'licoes_texto_artigo');
-      }
+      texto = await buscarTextoArtigoLeiRemota(
+        slug: slug,
+        numero: licao.artigoNumero ?? '',
+        nome: licao.trilhaNome,
+      );
     }
     final subtitulo = licao.subtitulo.trim();
     final letrasSubtitulo = RegExp(r'[A-Za-zÀ-ÖØ-öø-ÿ]')
         .allMatches(subtitulo)
         .length;
     if (texto.length < 80 && subtitulo.length >= 80 && letrasSubtitulo >= 50) {
-      // Subtitulo de pontinhos de truncamento nao e texto.
       texto = subtitulo;
     }
-    if (!mounted) return;
-    final montada = licaoLeiSecaInterativa(
-      chave: licao.chave,
-      leiNome: nomeCompletoLeiEstudos(licao.trilhaSlug, licao.trilhaNome),
-      numero: numeroLicao,
-      titulo: licao.titulo,
-      texto: texto,
-      rotuloBase: rotuloLicao,
-    );
-    if (montada == null) {
-      await showDialog<void>(
-        context: context,
-        builder: (c) => AlertDialog(
-          key: const Key('licoes-sem-texto'),
-          title: const Text('Lição ainda sem texto aqui'),
-          content: Text(
-            'Não consegui carregar o texto de ${licao.titulo} agora para montar os exercícios da Lei Seca. Confira a conexão e tente de novo.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(c),
-              child: const Text('Voltar'),
-            ),
-            FilledButton(
-              onPressed: () {
-                Navigator.pop(c);
-                unawaited(_abrirLicaoInterativa(licao));
-              },
-              child: const Text('Tentar de novo'),
-            ),
-          ],
-        ),
-      );
-      return;
-    }
-    final pontuacao = await Navigator.of(context).push<int>(
-      MaterialPageRoute(
-        builder: (_) =>
-            TelaLicaoCpPlayer(artigo: montada, rotuloVoltar: 'Voltar à lista'),
-      ),
-    );
-    if (!mounted || pontuacao == null) return;
-    // Concluiu a licao interativa: progresso da conta marca a
-    // licao feita de verdade, sem Marcar feita manual.
-    final atual = _progresso[licao.chave] ?? ProgressoLicao(chave: licao.chave);
-    final novo = atual.copyWith(
-      etapasFeitas: {for (final etapa in etapasLicaoEstudos) etapa.$1},
-      ultimoAcesso: DateTime.now(),
-    );
-    await _atualizarProgresso(novo);
-    for (final etapa in etapasLicaoEstudos) {
-      unawaited(_servico.registrarEtapa(licao.chave, etapa.$1));
-    }
+    return (texto, numeroLicao, rotuloLicao);
   }
 
   Widget _deckCategoriaLicoes({
@@ -1337,6 +1719,20 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
     String chave,
     List<TrilhaLicoes> trilhas,
   ) {
+    // Fluidez 2026-12-30: ordem e nome normalizado calculados
+    // uma vez ao abrir a categoria. Antes cada tecla
+    // normalizava o nome de todas as leis, reordenava a lista
+    // inteira e a lista montava todas as linhas de uma vez,
+    // categoria grande com mais de cem leis.
+    final ordenadas = [...trilhas]
+      ..sort(
+        (a, b) =>
+            compararLeisMaisCobradasEstudos(a.slug, a.nome, b.slug, b.nome),
+      );
+    final nomesBusca = [
+      for (final t in ordenadas)
+        normalizarTextoBuscaEstudos(nomeCompletoLeiEstudos(t.slug, t.nome)),
+    ];
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => PaginaAtalhoPraticarEstudos(
@@ -1345,22 +1741,11 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
           chaveBusca: Key('licoes-escolha-$chave-busca'),
           builder: (contexto, busca, atualizar) {
             final termo = normalizarTextoBuscaEstudos(busca);
-            final visiveis =
-                [
-                  for (final t in trilhas)
-                    if (termo.isEmpty ||
-                        normalizarTextoBuscaEstudos(
-                          nomeCompletoLeiEstudos(t.slug, t.nome),
-                        ).contains(termo))
-                      t,
-                ]..sort(
-                  (a, b) => compararLeisMaisCobradasEstudos(
-                    a.slug,
-                    a.nome,
-                    b.slug,
-                    b.nome,
-                  ),
-                );
+            final visiveis = [
+              for (var i = 0; i < ordenadas.length; i++)
+                if (termo.isEmpty || nomesBusca[i].contains(termo))
+                  ordenadas[i],
+            ];
             if (visiveis.isEmpty) {
               return const Padding(
                 padding: EdgeInsets.all(16),
@@ -1369,7 +1754,7 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
                 ),
               );
             }
-            return ListView(
+            return ListView.builder(
               key: Key('licoes-escolha-$chave'),
               padding: EdgeInsets.fromLTRB(
                 margemPaginaPraticarEstudos(contexto),
@@ -1377,16 +1762,17 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
                 margemPaginaPraticarEstudos(contexto),
                 40,
               ),
-              children: [
-                for (final trilha in visiveis) ...[
-                  _LinhaTrilha(
-                    trilha: trilha,
-                    concluidas: _concluidasTrilha(trilha.slug),
-                    onTap: () => _abrirTrilha(trilha),
-                  ),
-                  const SizedBox(height: respiroItemPraticarEstudos),
-                ],
-              ],
+              itemCount: visiveis.length,
+              itemBuilder: (contexto, i) => Padding(
+                padding: const EdgeInsets.only(
+                  bottom: respiroItemPraticarEstudos,
+                ),
+                child: _LinhaTrilha(
+                  trilha: visiveis[i],
+                  concluidas: _concluidasTrilha(visiveis[i].slug),
+                  onTap: () => _abrirTrilha(visiveis[i]),
+                ),
+              ),
             );
           },
         ),
@@ -1430,11 +1816,33 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
               }
               carregandoCapitulo.add(cap.chave);
               erroCapitulo.remove(cap.chave);
+              var aqueceuPrimeira = false;
               try {
                 itensPorCapitulo[cap.chave] = await _servico.itensCapitulo(
                   trilha.slug,
                   cap.chave,
+                  // Fluidez 2026-12-30: primeira pagina do
+                  // titulo gigante aparece sem esperar as
+                  // paginas seguintes em fila.
+                  aoChegarParcial: (parcial) {
+                    itensPorCapitulo[cap.chave] = parcial;
+                    if (!aqueceuPrimeira) {
+                      aqueceuPrimeira = true;
+                      _aquecerTextoLicao(parcial.firstOrNull);
+                    }
+                    if (!silencioso && contexto.mounted) {
+                      setPagina(() {});
+                    }
+                  },
                 );
+                // Regra 679: aquece so o texto da primeira
+                // licao do titulo aberto, provavel proximo
+                // toque, em silencio e sem baixar a lei.
+                if (!aqueceuPrimeira) {
+                  _aquecerTextoLicao(
+                    itensPorCapitulo[cap.chave]?.firstOrNull,
+                  );
+                }
                 // Aquecido so do provavel proximo passo: o
                 // titulo seguinte, em silencio, sem redesenhar.
                 final indice = capitulos.indexWhere(
@@ -1519,9 +1927,18 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
                             (item.artigoNumero ?? '').toLowerCase() == termo,
                       )
                       .toList();
+            final mostrarCards = estado == 'pronto' &&
+                visiveis.isNotEmpty &&
+                capAtual != null &&
+                itensVisiveis.isNotEmpty;
+            final cardsVisiveis = !mostrarCards
+                ? 0
+                : limiteItens < itensVisiveis.length
+                ? limiteItens
+                : itensVisiveis.length;
             String rotuloTitulo(CapituloTrilhaLicoes cap) {
               final nome = cap.nome.trim();
-              final corte = nome.indexOf(RegExp(r'\s[-–—]\s'));
+              final corte = nome.indexOf(_corteTituloLicoes);
               return corte > 0 ? nome.substring(0, corte).trim() : nome;
             }
 
@@ -1532,10 +1949,21 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 900),
-                    child: ListView(
+                    // Fluidez 2026-12-30: lista preguicosa de
+                    // verdade. Antes a lista de filhos montava
+                    // os 60 cards do titulo de uma vez e a
+                    // cada tecla da busca, mesmo fora da tela.
+                    // Agora cabecalho numa faixa e cards em
+                    // SliverList.builder, so monta o visivel.
+                    child: CustomScrollView(
                       key: const Key('licoes-titulos'),
-                      padding: const EdgeInsets.fromLTRB(20, 10, 20, 48),
-                      children: [
+                      slivers: [
+                        SliverPadding(
+                          padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                          sliver: SliverToBoxAdapter(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
                         Row(
                           children: [
                             BotaoVoltarEstudos(
@@ -1711,7 +2139,8 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
                             if (carregandoCapitulo.contains(capAtual.chave) &&
                                 itensVisiveis.isEmpty)
                               const EsqueletoListaEstudos(linhas: 5)
-                            else if (erroCapitulo.contains(capAtual.chave))
+                            else if (erroCapitulo.contains(capAtual.chave) &&
+                                itensVisiveis.isEmpty)
                               Padding(
                                 padding: const EdgeInsets.all(24),
                                 child: Column(
@@ -1742,31 +2171,49 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
                                   style: TextStyle(color: Color(0xFFB8BCC6)),
                                 ),
                               )
-                            else ...[
-                              // Lista preguiçosa aos poucos: titulo
-                              // grande nao monta centenas de cards
-                              // de uma vez na abertura.
-                              for (
-                                var i = 0;
-                                i < itensVisiveis.length && i < limiteItens;
-                                i++
-                              )
-                                _CartaoArtigoTrilhaLicoes(
-                                  licao: itensVisiveis[i],
-                                  progresso: _progresso[itensVisiveis[i].chave],
-                                  esquerda: i.isEven,
-                                  trancado: false,
-                                  onTap: () async {
-                                    await _abrirLicao(itensVisiveis[i]);
-                                    if (contexto.mounted) {
-                                      setPagina(() {});
-                                    }
-                                  },
-                                ),
-                              if (itensVisiveis.length > limiteItens)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 8),
-                                  child: OutlinedButton(
+                            else
+                              const SizedBox.shrink(),
+                          ],
+                        ],
+                              ],
+                            ),
+                          ),
+                        ),
+                        if (mostrarCards)
+                          SliverPadding(
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            sliver: SliverList.builder(
+                              itemCount: cardsVisiveis,
+                              itemBuilder: (contexto, i) =>
+                                  _CartaoArtigoTrilhaLicoes(
+                                licao: itensVisiveis[i],
+                                progresso: _progresso[itensVisiveis[i].chave],
+                                esquerda: i.isEven,
+                                trancado: false,
+                                onTap: () async {
+                                  // Aquece so a proxima licao da
+                                  // lista, provavel toque ao
+                                  // voltar desta.
+                                  if (i + 1 < itensVisiveis.length) {
+                                    _aquecerTextoLicao(itensVisiveis[i + 1]);
+                                  }
+                                  await _abrirLicao(itensVisiveis[i]);
+                                  if (contexto.mounted) {
+                                    setPagina(() {});
+                                  }
+                                },
+                              ),
+                            ),
+                          ),
+                        SliverPadding(
+                          padding: const EdgeInsets.fromLTRB(20, 8, 20, 48),
+                          sliver: SliverToBoxAdapter(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                if (mostrarCards &&
+                                    itensVisiveis.length > limiteItens)
+                                  OutlinedButton(
                                     key: const Key(
                                       'licoes-artigos-mostrar-mais',
                                     ),
@@ -1776,10 +2223,26 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
                                       'Mostrar mais artigos (${itensVisiveis.length - limiteItens} restantes)',
                                     ),
                                   ),
-                                ),
-                            ],
-                          ],
-                        ],
+                                if (capAtual != null &&
+                                    erroCapitulo.contains(capAtual.chave) &&
+                                    itensVisiveis.isNotEmpty)
+                                  OutlinedButton(
+                                    key: const Key(
+                                      'licoes-capitulo-tentar-restante',
+                                    ),
+                                    onPressed: () {
+                                      final cap = capAtual!;
+                                      itensPorCapitulo.remove(cap.chave);
+                                      unawaited(carregarItens(cap));
+                                    },
+                                    child: const Text(
+                                      'Tentar carregar o restante dos artigos',
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -1828,6 +2291,7 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
     if (cf != null) await _abrirTrilha(cf);
   }
 
+  // ignore: unused_element, regra 681 desafios escondidos, vivo por dentro
   void _abrirTodosDesafios() {
     Navigator.of(context).push(
       RotaPaginaEstudos<void>(
@@ -2039,50 +2503,23 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
 
   @override
   Widget build(BuildContext context) {
-    final codigos =
-        _trilhas.where((t) => categoriaTrilhaLicoes(t) == 'codigos').toList()
-          ..sort((a, b) {
-            final ia = _principais.indexOf(a.slug);
-            final ib = _principais.indexOf(b.slug);
-            return (ia < 0 ? 99 : ia).compareTo(ib < 0 ? 99 : ib);
-          });
-    final estatutos = _trilhas
-        .where((t) => categoriaTrilhaLicoes(t) == 'estatutos')
-        .toList();
-    final sumulas = _trilhas
-        .where((t) => categoriaTrilhaLicoes(t) == 'sumulas')
-        .toList();
-    final constituicao = _trilhas
-        .where((t) => categoriaTrilhaLicoes(t) == 'constituicao')
-        .toList();
-    final penaisEspeciais = _trilhas
-        .where((t) => categoriaTrilhaLicoes(t) == 'penais-especiais')
-        .toList();
-    final leisEspeciais = _trilhas
-        .where((t) => categoriaTrilhaLicoes(t) == 'leis-especiais')
-        .toList();
-    final oab = _trilhas
-        .where((t) => categoriaTrilhaLicoes(t) == 'oab')
-        .toList();
-    // Constituicoes antigas fora da lista principal, regra 580:
-    // sem secao propria embaixo, busca do catalogo ainda acha.
-    // Leis mais cobradas, regra 571: todas as leis que a
-    // pessoa pode fazer, ordem do ranking compartilhado,
-    // constituicoes antigas fora da lista, regra 580.
-    final maisCobradas =
-        _trilhas
-            .where((t) => !t.ehSumula && categoriaTrilhaLicoes(t) != 'leis')
-            .toList()
-          ..sort(
-            (a, b) =>
-                compararLeisMaisCobradasEstudos(a.slug, a.nome, b.slug, b.nome),
-          );
-    final maisCobradasVisiveis = _mostrarTodasLeis
-        ? maisCobradas
-        : maisCobradas.take(15).toList();
-    final totalLicoes = _trilhas.fold(0, (soma, t) => soma + t.total);
-    final concluidas = _progresso.values.where((p) => p.concluida).length;
-    final sequencia = sequenciaDiasLicoes(_dias, _hoje);
+    _memoTrilhas();
+    _invalidarMemoProgresso();
+    final codigos = _categoriasMemo['codigos'] ?? const <TrilhaLicoes>[];
+    final estatutos = _categoriasMemo['estatutos'] ?? const <TrilhaLicoes>[];
+    final sumulas = _categoriasMemo['sumulas'] ?? const <TrilhaLicoes>[];
+    final constituicao =
+        _categoriasMemo['constituicao'] ?? const <TrilhaLicoes>[];
+    final penaisEspeciais =
+        _categoriasMemo['penais-especiais'] ?? const <TrilhaLicoes>[];
+    final leisEspeciais =
+        _categoriasMemo['leis-especiais'] ?? const <TrilhaLicoes>[];
+    final oab = _categoriasMemo['oab'] ?? const <TrilhaLicoes>[];
+    final maisCobradas = _maisCobradasMemo;
+    final maisCobradasVisiveis = maisCobradas.take(_limiteLeis).toList();
+    final totalLicoes = _totalLicoesMemo;
+    final concluidas = _concluidasTotalMemo;
+    final sequencia = _sequencia;
     return Scaffold(
       backgroundColor: corFundo,
       floatingActionButton: _mostrarTopo
@@ -2208,52 +2645,6 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
                         '$concluidas de $totalLicoes lições concluídas · sequência de $sequencia ${sequencia == 1 ? 'dia' : 'dias'}',
                   ),
                   const SizedBox(height: respiroBlocoPraticarEstudos),
-                  // Motion studio: sequencia real, nivel pelas
-                  // licoes concluidas e carimbos das etapas de hoje.
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ChamaSequenciaMotion(
-                        acesa: sequencia > 0,
-                        quantidade: sequencia,
-                        tamanho: 92,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          children: [
-                            BarraNivelMotion(
-                              pontos: concluidas,
-                              pontosPorNivel: 25,
-                            ),
-                            const SizedBox(height: 12),
-                            CartaoCarimbosMotion(
-                              espacos: 10,
-                              carimbados: _etapasHoje,
-                              colunas: 5,
-                              tamanhoCarimbo: 40,
-                              corCartao: const Color(0xFF232428),
-                              corLinha: Colors.white24,
-                              rotuloSemantico: 'Etapas de hoje',
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: respiroBlocoPraticarEstudos),
-                  _CartaoDesafioDiarioLicoes(
-                    etapasHoje: _etapasHoje,
-                    sequencia: sequencia,
-                    sequenciaDesafio: calcularSequenciaDesafioEstudos(
-                      _diasDesafioFeito,
-                      _hoje,
-                    ),
-                    hoje: _hoje,
-                    onContinuar: _continuarDesafio,
-                    onVerTodos: _abrirTodosDesafios,
-                  ),
-                  const SizedBox(height: respiroBlocoPraticarEstudos),
                   if (_carregando)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 28),
@@ -2267,7 +2658,7 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
                       child: FilledButton(
                         onPressed: () {
                           setState(() => _carregando = true);
-                          unawaited(_carregar());
+                          unawaited(_carregar(forcarProgresso: true));
                         },
                         child: const Text('Tentar de novo'),
                       ),
@@ -2354,13 +2745,18 @@ class _TelaLicoesEstruturaState extends State<TelaLicoesEstrutura> {
                     if (maisCobradas.length > 15)
                       OutlinedButton(
                         key: const Key('licoes-leis-mais-cobradas-todas'),
+                        // Fluidez 2026-12-30: de 45 em 45, mostrar
+                        // todas montava cerca de 180 linhas de
+                        // uma vez dentro da coluna da tela.
                         onPressed: () => setState(
-                          () => _mostrarTodasLeis = !_mostrarTodasLeis,
+                          () => _limiteLeis = _limiteLeis >= maisCobradas.length
+                              ? 15
+                              : _limiteLeis + 45,
                         ),
                         child: Text(
-                          _mostrarTodasLeis
+                          _limiteLeis >= maisCobradas.length
                               ? 'Mostrar menos'
-                              : 'Mostrar todas as ${maisCobradas.length} leis',
+                              : 'Mostrar mais leis (${maisCobradas.length - _limiteLeis} restantes)',
                         ),
                       ),
                   ],
@@ -2413,6 +2809,8 @@ class _TelaAtalhoLicoesState extends State<_TelaAtalhoLicoes> {
   late Future<(String, List<_ItemAtalhoLicoes>, String)> _futuro;
   final _buscaCtrl = TextEditingController();
   String _busca = '';
+  List<_ItemAtalhoLicoes>? _itensMemoFonte;
+  List<String> _itensBuscaMemo = const [];
 
   @override
   void initState() {
@@ -2489,153 +2887,162 @@ class _TelaAtalhoLicoesState extends State<_TelaAtalhoLicoes> {
           }
           final (descricao, itens, vazio) = dados;
           final termo = _normalizar(_busca);
+          // Fluidez 2026-12-30: texto de busca de cada item
+          // normalizado uma vez, Favoritos sem teto nao
+          // renormaliza a lista inteira a cada tecla, e a
+          // lista monta so o visivel.
+          if (!identical(_itensMemoFonte, itens)) {
+            _itensMemoFonte = itens;
+            _itensBuscaMemo = [
+              for (final item in itens)
+                _normalizar('${item.titulo} ${item.subtitulo}'),
+            ];
+          }
           final visiveis = termo.isEmpty
               ? itens
-              : itens
-                    .where(
-                      (item) =>
-                          _normalizar('${item.titulo} ${item.subtitulo}')
-                              .contains(termo),
-                    )
-                    .toList();
-          return ListView(
+              : [
+                  for (var i = 0; i < itens.length; i++)
+                    if (_itensBuscaMemo[i].contains(termo)) itens[i],
+                ];
+          return ListView.builder(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
-            children: [
-              Text(
-                descricao,
-                style: const TextStyle(
-                  color: Color(0xFFB8BCC6),
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w400,
-                  height: 1.45,
-                ),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                key: Key('licoes-atalho-busca-${widget.atalho}'),
-                controller: _buscaCtrl,
-                onChanged: (v) => setState(() => _busca = v),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w400,
-                ),
-                decoration: InputDecoration(
-                  hintText: 'Buscar em ${widget.titulo}',
-                  hintStyle: const TextStyle(color: Color(0xFF8E939F)),
-                  prefixIcon: const Icon(
-                    Icons.search,
-                    color: Color(0xFF8E939F),
-                  ),
-                  suffixIcon: _busca.isEmpty
-                      ? null
-                      : IconButton(
-                          tooltip: 'Limpar busca',
-                          onPressed: () {
-                            _buscaCtrl.clear();
-                            setState(() => _busca = '');
-                          },
-                          icon: const Icon(Icons.clear, color: Colors.white70),
+            itemCount: visiveis.isEmpty ? 2 : visiveis.length + 1,
+            itemBuilder: (context, indice) {
+              if (indice == 0) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      descricao,
+                      style: const TextStyle(
+                        color: Color(0xFFB8BCC6),
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w400,
+                        height: 1.45,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      key: Key('licoes-atalho-busca-${widget.atalho}'),
+                      controller: _buscaCtrl,
+                      onChanged: (v) => setState(() => _busca = v),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w400,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: 'Buscar em ${widget.titulo}',
+                        hintStyle: const TextStyle(color: Color(0xFF8E939F)),
+                        prefixIcon: const Icon(
+                          Icons.search,
+                          color: Color(0xFF8E939F),
                         ),
-                  filled: true,
-                  fillColor: const Color(0xFF0A0A0C),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(999),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              if (itens.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 28),
-                  child: Text(
-                    vazio,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Color(0xFFB8BCC6),
-                      fontWeight: FontWeight.w400,
-                      height: 1.45,
-                    ),
-                  ),
-                )
-              else if (visiveis.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 28),
-                  child: Text(
-                    'Nenhuma lição de ${widget.titulo} com esse nome.',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Color(0xFFB8BCC6),
-                      fontWeight: FontWeight.w400,
-                      height: 1.45,
-                    ),
-                  ),
-                )
-              else
-                for (var i = 0; i < visiveis.length; i++) ...[
-                  Material(
-                    color: corSuperficieLista,
-                    borderRadius: BorderRadius.circular(16),
-                    child: InkWell(
-                      key: Key('licoes-atalho-item-${widget.atalho}-$i'),
-                      borderRadius: BorderRadius.circular(16),
-                      onTap: visiveis[i].onTap == null
-                          ? null
-                          : () async {
-                              await visiveis[i].onTap!();
-                              if (mounted) {
-                                setState(() => _futuro = widget.carregar());
-                              }
-                            },
-                      child: Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Row(
-                          children: [
-                            Icon(
-                              visiveis[i].icone,
-                              color: corLicoesClaraEstudos,
-                              size: 26,
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    visiveis[i].titulo,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 15.5,
-                                      fontWeight: FontWeight.w400,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    visiveis[i].subtitulo,
-                                    style: const TextStyle(
-                                      color: Color(0xFFB8BCC6),
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w400,
-                                      height: 1.35,
-                                    ),
-                                  ),
-                                ],
+                        suffixIcon: _busca.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: 'Limpar busca',
+                                onPressed: () {
+                                  _buscaCtrl.clear();
+                                  setState(() => _busca = '');
+                                },
+                                icon: const Icon(
+                                  Icons.clear,
+                                  color: Colors.white70,
+                                ),
                               ),
-                            ),
-                            if (visiveis[i].onTap != null)
-                              const Icon(
-                                Icons.chevron_right,
-                                color: Color(0xFF8E939F),
-                                size: 20,
-                              ),
-                          ],
+                        filled: true,
+                        fillColor: const Color(0xFF0A0A0C),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(999),
+                          borderSide: BorderSide.none,
                         ),
                       ),
                     ),
+                    const SizedBox(height: 16),
+                  ],
+                );
+              }
+              if (visiveis.isEmpty) {
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 28),
+                  child: Text(
+                    itens.isEmpty
+                        ? vazio
+                        : 'Nenhuma lição de ${widget.titulo} com esse nome.',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Color(0xFFB8BCC6),
+                      fontWeight: FontWeight.w400,
+                      height: 1.45,
+                    ),
                   ),
-                  const SizedBox(height: 10),
-                ],
-            ],
+                );
+              }
+              final i = indice - 1;
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Material(
+                  color: corSuperficieLista,
+                  borderRadius: BorderRadius.circular(16),
+                  child: InkWell(
+                    key: Key('licoes-atalho-item-${widget.atalho}-$i'),
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: visiveis[i].onTap == null
+                        ? null
+                        : () async {
+                            await visiveis[i].onTap!();
+                            if (mounted) {
+                              setState(() => _futuro = widget.carregar());
+                            }
+                          },
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Row(
+                        children: [
+                          Icon(
+                            visiveis[i].icone,
+                            color: corLicoesClaraEstudos,
+                            size: 26,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  visiveis[i].titulo,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 15.5,
+                                    fontWeight: FontWeight.w400,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  visiveis[i].subtitulo,
+                                  style: const TextStyle(
+                                    color: Color(0xFFB8BCC6),
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w400,
+                                    height: 1.35,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (visiveis[i].onTap != null)
+                            const Icon(
+                              Icons.chevron_right,
+                              color: Color(0xFF8E939F),
+                              size: 20,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
           );
         },
       ),
@@ -2667,6 +3074,7 @@ BoxDecoration fundoBrilhoLicoes({double raio = 20}) => BoxDecoration(
   ],
 );
 
+// ignore: unused_element, regra 681 desafios escondidos, vivo por dentro
 class _CartaoDesafioDiarioLicoes extends StatelessWidget {
   const _CartaoDesafioDiarioLicoes({
     required this.etapasHoje,
@@ -2710,7 +3118,7 @@ class _CartaoDesafioDiarioLicoes extends StatelessWidget {
     return CarrosselDesafioDiarioEstudos(
       cor: corLicoesEstudos,
       hoje: hoje,
-      alturaBase: 318,
+      alturaBase: 238,
       decorationVizinho: fundoBrilhoLicoes(raio: 20),
       child: Container(
         key: const Key('licoes-desafio-diario'),
@@ -2723,9 +3131,7 @@ class _CartaoDesafioDiarioLicoes extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox(
-                    width: 76,
-                    child: Column(
+                  Column(
                     children: [
                       Text(
                         '${hoje.day}',
@@ -2745,16 +3151,12 @@ class _CartaoDesafioDiarioLicoes extends StatelessWidget {
                           fontWeight: FontWeight.w400,
                         ),
                       ),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
+                      Text(
                         semanasLicoes[hoje.weekday - 1],
-                        maxLines: 1,
                         style: const TextStyle(
                           color: Color(0xFFB8BCC6),
                           fontSize: 10.5,
                           fontWeight: FontWeight.w400,
-                        ),
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -2769,21 +3171,16 @@ class _CartaoDesafioDiarioLicoes extends StatelessWidget {
                               : const Color(0xFF7C2D12),
                           borderRadius: BorderRadius.circular(999),
                         ),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
+                        child: Text(
                           completo ? 'Feito' : 'Pendente',
-                          maxLines: 1,
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 11,
                             fontWeight: FontWeight.w400,
                           ),
-                          ),
                         ),
                       ),
                     ],
-                    ),
                   ),
                   SizedBox(width: compacto ? 9 : 13),
                   Expanded(
@@ -2801,8 +3198,6 @@ class _CartaoDesafioDiarioLicoes extends StatelessWidget {
                             const Expanded(
                               child: Text(
                                 'Desafio diário',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontSize: 15.5,
@@ -2818,8 +3213,6 @@ class _CartaoDesafioDiarioLicoes extends StatelessWidget {
                           completo
                               ? 'Meta de hoje cumprida. Sequência de $sequencia ${sequencia == 1 ? 'dia' : 'dias'}.'
                               : 'Meta de hoje: fazer $meta etapas de uma lição. Você fez $feitas de $meta.',
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: Color(0xFFD6DAE6),
                             fontSize: 13.5,
@@ -2860,9 +3253,7 @@ class _CartaoDesafioDiarioLicoes extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 4),
-                            Flexible(
-                              flex: 2,
-                              child: Semantics(
+                            Semantics(
                               label: 'Ver todos os desafios',
                               button: true,
                               child: TextButton(
@@ -2877,11 +3268,7 @@ class _CartaoDesafioDiarioLicoes extends StatelessWidget {
                                   tapTargetSize:
                                       MaterialTapTargetSize.shrinkWrap,
                                 ),
-                                child: const FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text('Ver todos', maxLines: 1),
-                                ),
-                              ),
+                                child: const Text('Ver todos'),
                               ),
                             ),
                           ],
@@ -3032,8 +3419,6 @@ class _TelaDesafiosLicoes extends StatelessWidget {
                       '$dia',
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 12,
-                        height: 1,
                         fontWeight: FontWeight.w400,
                       ),
                     ),
@@ -3591,9 +3976,6 @@ class _TelaDesempenhoLicoesState extends State<_TelaDesempenhoLicoes> {
             certo: widget.concluidas,
             erradoRotulo: 'Em andamento',
             errado: widget.emAndamento,
-            metaHojeFeito: widget.etapasHoje,
-            metaHojeTotal: 6,
-            metaHojeRotulo: 'Desafio de hoje, etapas',
           ),
         ],
       ),

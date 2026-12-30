@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('regra 552 flashcards poucos cliques sem alternancia', () {
     final fonte = File('lib/flashcards_prime_pagina.dart').readAsStringSync();
-    expect(fonte, contains("Key('flashcards-desafio-hoje')"));
+    expect(fonte, isNot(contains("Key('flashcards-desafio-hoje')"))); // regra 681
     expect(fonte, isNot(contains("Key('flashcards-continuar')")));
     expect(fonte, isNot(contains("Key('flashcards-revisao-dia')")));
     expect(fonte, contains("Key('flashcards-carrossel-decks')"));

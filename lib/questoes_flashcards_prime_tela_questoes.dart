@@ -1,4 +1,6 @@
 // Parte de questoes_flashcards_prime.dart, regra 598: arquivo gigante quebrado por
+// tela, lista, player e dados, mesma biblioteca, sem mudar
+// comportamento. Nao importar direto, importar questoes_flashcards_prime.dart.
 
 part of 'questoes_flashcards_prime.dart';
 
@@ -8,6 +10,8 @@ class TelaQuestoesPrime extends StatefulWidget {
     this.praticar = false,
     this.gateway,
     this.iniciais,
+    this.carregarIniciais,
+    this.favoritasIniciais,
     this.filtroInicial,
     this.respostasIniciais = const {},
     this.indiceInicial = 0,
@@ -19,6 +23,16 @@ class TelaQuestoesPrime extends StatefulWidget {
   final bool praticar;
   final QuestoesFlashcardsGateway? gateway;
   final List<QuestaoPrime>? iniciais;
+
+  /// Busca ja disparada por quem abriu a sessao, rodando em
+  /// paralelo com a contagem 3, 2, 1. A sessao so espera o que
+  /// faltar dela, nunca a busca inteira depois do Ja.
+  final Future<List<QuestaoPrime>> Function()? carregarIniciais;
+
+  /// Favoritas ja lidas por quem abriu: sem isto a sessao
+  /// paginava os favoritos da conta de novo e redesenhava a
+  /// questao aberta quando a resposta voltava.
+  final Set<String>? favoritasIniciais;
   final FiltroQuestoesPrime? filtroInicial;
   final Map<String, String> respostasIniciais;
   final int indiceInicial;
@@ -29,8 +43,16 @@ class TelaQuestoesPrime extends StatefulWidget {
   )?
   aoAtualizarSessao;
 
+  /// Simulado do APP.PRIME, ordem de Mason em 2026-12-19: sem painel
+  /// vermelho de inicio, cabecalho da disciplina, alternativas com
+  /// circulo de letra, responder surge no rodape com a selecao e o
+  /// comentario surge no feedback ao responder, igual ao ResolverPadrao.
   final bool modoSimulado;
 
+  /// Praticar dentro do artigo, correcao de Mason em 2026-12-20:
+  /// a pessoa ja esta no artigo, entao a sessao mostra direto o
+  /// enunciado, sem alternancia Texto e Questao, sem rodape pedindo
+  /// para escolher alternativa e com o cartao de resposta flutuante.
   final bool modoArtigo;
   final String? tituloSessao;
   @override
@@ -57,6 +79,8 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
   bool _abaTexto = false;
   String? _erro;
   DateTime _inicioQuestao = DateTime.now();
+  // Relogio isolado: o tick de 1 segundo redesenha so o texto
+  // do tempo, nunca a sessao inteira com enunciado e feedback.
   final _segundos = ValueNotifier<int>(0);
   Timer? _timer;
 
@@ -67,8 +91,15 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
   void initState() {
     super.initState();
     if (widget.filtroInicial != null) _filtro = widget.filtroInicial!;
-    _carregarFavoritos();
+    if (widget.favoritasIniciais != null) {
+      _favoritas = {...widget.favoritasIniciais!};
+    } else {
+      _carregarFavoritos();
+    }
+    // Areas so servem ao filtro inicial: sessao que ja nasceu
+    // com questoes nao baixa a lista de areas na abertura.
     if (widget.iniciais == null &&
+        widget.carregarIniciais == null &&
         widget.filtroInicial?.artigoExato != true) {
       _carregarAreas();
     }
@@ -89,6 +120,17 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
           _questoes.isNotEmpty && _mostrarTextoAssociado(_questoes[_idx]);
       _iniciou = true;
       _iniciarTimer();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _aquecerImagemProxima();
+      });
+    } else if (widget.carregarIniciais != null) {
+      // Esqueleto imediato: a busca ja roda desde o toque, em
+      // paralelo com a contagem, e aqui so entra o que faltar.
+      _carregando = true;
+      _iniciou = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _comecar(widget.filtroInicial);
+      });
     } else if (widget.filtroInicial?.artigoExato == true) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _comecar(widget.filtroInicial);
@@ -114,6 +156,8 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
     if (mounted) {
       setState(() {
         _favoritas = favoritas;
+        // Toque feito enquanto a carga inicial ainda voltava nao pode
+        // ser desfeito pela resposta antiga.
         _favoritasAlteradasNaCarga.forEach((id, ativa) {
           if (ativa) {
             _favoritas.add(id);
@@ -127,6 +171,8 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
 
   bool _areasPedidas = false;
 
+  /// Areas do filtro sob demanda, uma vez so: abrir o filtro
+  /// avancado ou voltar aos filtros e o provavel uso.
   Future<void> _carregarAreas() async {
     if (_areasPedidas) return;
     _areasPedidas = true;
@@ -147,6 +193,23 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
     });
   }
 
+  bool _iniciaisCarregadas = false;
+
+  /// So a imagem da proxima questao aquece, nunca a sessao
+  /// inteira: avancar nao pode cair no indicador da imagem.
+  void _aquecerImagemProxima() {
+    final proxima = _idx + 1;
+    if (proxima >= _questoes.length) return;
+    final url = _s(_questoes[proxima].imagemUrl);
+    if (!url.startsWith('http')) return;
+    unawaited(
+      precacheImage(
+        NetworkImage(url),
+        context,
+      ).then((_) {}, onError: (_) {}),
+    );
+  }
+
   Future<void> _comecar([FiltroQuestoesPrime? filtro]) async {
     final f = filtro ?? _filtro;
     setState(() {
@@ -156,21 +219,41 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
       _terminou = false;
     });
     try {
-      final lista = await _gateway.questoes(f);
+      // Primeira carga aproveita a busca disparada no toque.
+      // Novo bloco e tentar de novo buscam de verdade.
+      final lista = !_iniciaisCarregadas && widget.carregarIniciais != null
+          ? await widget.carregarIniciais!()
+          : await _gateway.questoes(f);
       if (!mounted) return;
+      final primeira = !_iniciaisCarregadas;
+      _iniciaisCarregadas = true;
       setState(() {
         final vistos = <String>{};
         _questoes = lista.where((q) => q.valida && vistos.add(q.id)).toList();
-        _idx = 0;
-        _selecao = null;
         _respostas.clear();
         _selecoesPendentes.clear();
         _eliminadas.clear();
+        if (primeira) {
+          _respostas.addAll({
+            for (final e in widget.respostasIniciais.entries)
+              if (_questoes.any((q) => q.id == e.key)) e.key: e.value,
+          });
+        }
+        _idx = _questoes.isEmpty
+            ? 0
+            : (primeira ? widget.indiceInicial : 0).clamp(
+                0,
+                _questoes.length - 1,
+              );
+        _selecao = _questoes.isEmpty ? null : _respostas[_questoes[_idx].id];
+        _abaTexto =
+            _questoes.isNotEmpty && _mostrarTextoAssociado(_questoes[_idx]);
         _iniciou = true;
         _carregando = false;
         _inicioQuestao = DateTime.now();
       });
       _iniciarTimer();
+      _aquecerImagemProxima();
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -242,6 +325,7 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
       _abaTexto = _mostrarTextoAssociado(_questoes[novo]);
       _inicioQuestao = DateTime.now();
     });
+    _aquecerImagemProxima();
     widget.aoAtualizarSessao?.call(
       Map<String, String>.from(_respostas),
       _idx,
@@ -729,6 +813,8 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
           '',
         )
         // Regra 562: o banco conceitual abre com a frase generica
+        // "A alternativa B esta correta." Ela nao e fundamento, o
+        // fundamento e a frase seguinte, com a base legal.
         .replaceFirst(
           RegExp(
             r'^\s*A alternativa [A-E] est[áa] (correta|certa)\.?\s*',
@@ -738,7 +824,16 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
         )
         .trim();
 
+    // Correcao de Mason em 2026-12-20: o comentario do artigo vem
+    // como "B) texto", "C) texto" e "D) texto", sem a palavra
+    // Incorreta depois da letra. O separador antigo so reconhecia a
+    // proxima letra com Incorreta, entao B engolia C e D no mesmo
+    // cartao. Agora cada letra separa, em linha propria ou na mesma
+    // linha depois de ponto, e cada alternativa ganha o seu cartao.
     // Regra 562: no banco conceitual as incorretas vem em prosa,
+    // "A letra a troca...", "Alternativa a incorreta, pois..." e
+    // "A alternativa a esta incorreta, pois...". Sem normalizar,
+    // tudo caia num bloco so sem letra. Cada marcador vira "A) ".
     incorretasBruto = incorretasBruto.replaceAllMapped(
       RegExp(
         r'(?:^|(?<=[.!?;])\s+)(?:A\s+)?(?:letra|alternativa)\s+([A-Ea-e])\b\s*(?:est[áa]\s+)?(?:incorreta|errada)?\s*(?:,?\s*(?:pois|porque)\s+|[:.,;\-]\s*)?',
@@ -807,7 +902,19 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
     return (correta: correta, incorretas: incorretas, regra: regra);
   }
 
+  // Fundamento pronto por questao: organizar o comentario roda
+  // dezenas de regex sobre o texto inteiro e o rodape redesenha
+  // a cada toque, entao so a primeira vez paga esse custo.
+  final _fundamentoCache = <String, String?>{};
+
   String? _fundamentoRapido(QuestaoPrime q) {
+    if (_fundamentoCache.containsKey(q.id)) return _fundamentoCache[q.id];
+    final valor = _calcularFundamentoRapido(q);
+    _fundamentoCache[q.id] = valor;
+    return valor;
+  }
+
+  String? _calcularFundamentoRapido(QuestaoPrime q) {
     final organizado = _organizarComentario(q);
     final correta = organizado.correta.isNotEmpty
         ? organizado.correta
@@ -2250,8 +2357,9 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
                         const SizedBox(height: 12),
                         Expanded(
                           child: _carregando
-                              ? const Center(
-                                  child: CircularProgressIndicator(),
+                              ? const Padding(
+                                  padding: EdgeInsets.only(top: 8),
+                                  child: EsqueletoListaEstudos(linhas: 5),
                                 )
                               : _erro != null
                                   ? _estado(
@@ -2265,9 +2373,12 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
                                               _filtro.artigoExato
                                                   ? '0 questões encontradas para o artigo ${_filtro.artigoNumero} de ${_filtro.leiNome ?? _filtro.leiSlug}. Nada de outro artigo entrou nesta sessão.'
                                                   : 'Nenhuma questão encontrada com esse filtro no banco novo.',
-                                              tentar: () => setState(
-                                                () => _iniciou = false,
-                                              ),
+                                              tentar: widget.carregarIniciais !=
+                                                      null
+                                                  ? () => _comecar()
+                                                  : () => setState(
+                                                      () => _iniciou = false,
+                                                    ),
                                             )
                                           : _resultado(),
                         ),

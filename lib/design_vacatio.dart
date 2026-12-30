@@ -1801,12 +1801,11 @@ class PainelHeroVacatio extends StatelessWidget {
           // livros escutando, radar de areas e questoes praticadas.
           if (!capaVadeMecum)
             (Icons.bar_chart_outlined, 'Estatística', onFavoritos),
-          // No painel do Vade o icone Desktop sai, ordem de Mason
-          // em 2026-12-19. No desktop ele tambem sai, ordem de
-          // 2026-12-21: quem ja esta no computador nao precisa
-          // do convite. Celular mantem o botao no Inicio.
-          if (!capaVadeMecum && !desktop)
-            (Icons.monitor_outlined, 'Versão para Computador', onDesktop),
+          // Regra 678, ordem de Wesley em 2026-12-30: botao
+          // Desktop fora do painel vermelho em qualquer tela,
+          // sino, estatistica e menu intactos. onDesktop segue
+          // no construtor e a rota /desktop viva por dentro,
+          // para voltar sem recriar a funcao.
         ];
     return Container(
       width: double.infinity,

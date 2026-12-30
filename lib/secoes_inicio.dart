@@ -12,7 +12,6 @@ import 'biblioteca_modelo.dart' show LivroBiblioteca;
 import 'design_vacatio.dart'
     show
         TituloSecaoVacatio,
-        corFundoBrancoEstudos,
         shadeVacatio,
         sombrasContornoTituloCardEstudos,
         voltarEstudos;
@@ -146,59 +145,257 @@ class SecoesInicioVacatio extends StatelessWidget {
     Widget secaoLicoesResumosLeiSeca() {
       final hoje = DateTime.now().weekday;
       const dias = ['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB', 'DOM'];
-      Widget cardRecorte({
+      // Regra 680, ordem de Wesley em 2026-12-30: Resumos em
+      // destaque organizado no Inicio, sem o card azul largo e
+      // vazio. Titulo proprio com subtitulo curto, card
+      // principal tocavel para o acervo completo e grade
+      // compacta dos 8 metodos canonicos, cada atalho abrindo
+      // a tela de Resumos ja no metodo tocado. Sem funcao nova
+      // e sem repetir funcao do rodape.
+      void abrirResumos([String? metodo]) => _abrir(
+            context,
+            TelaResumosJuridicos(
+              metodoInicial: metodo,
+              contagensLegislacao: contagensCatalogoVade,
+              onAbrirLegislacao: (categoria) =>
+                  abrirCategoriaLegislacaoEstudos(context, categoria),
+              onVerTodaLegislacao: () =>
+                  abrirCatalogoLegislacaoEstudos(context),
+            ),
+            chaveAudio: 'resumos',
+          );
+      const metodosResumosInicio =
+          <(String, String, String, IconData, Color)>[
+        (
+          'conceituais',
+          'inicio-resumos-metodo-conceituais',
+          'Conceitual',
+          Icons.menu_book_outlined,
+          Color(0xFF10B981)
+        ),
+        (
+          'cornell',
+          'inicio-resumos-metodo-cornell',
+          'Cornell',
+          Icons.view_column_outlined,
+          Color(0xFF2563EB)
+        ),
+        (
+          'feynman',
+          'inicio-resumos-metodo-feynman',
+          'Feynman',
+          Icons.record_voice_over_outlined,
+          Color(0xFFF59E0B)
+        ),
+        (
+          'sq3r',
+          'inicio-resumos-metodo-sq3r',
+          'SQ3R',
+          Icons.travel_explore_outlined,
+          Color(0xFF0891B2)
+        ),
+        (
+          'comparativas',
+          'inicio-resumos-metodo-comparativas',
+          'Tabelas Comparativas',
+          Icons.table_chart_outlined,
+          Color(0xFFDB2777)
+        ),
+        (
+          'fluxograma',
+          'inicio-resumos-metodo-fluxograma',
+          'Fluxograma',
+          Icons.account_tree_outlined,
+          Color(0xFF65A30D)
+        ),
+        (
+          'mapas',
+          'inicio-resumos-metodo-mapas',
+          'Mapas Mentais',
+          Icons.hub_outlined,
+          Color(0xFF8A2BE2)
+        ),
+        (
+          'palacio',
+          'inicio-resumos-metodo-palacio',
+          'Palácio da Memória',
+          Icons.castle_outlined,
+          Color(0xFF6D28D9)
+        ),
+      ];
+      Widget cardResumosPrincipal({
         required String chave,
-        required String titulo,
-        required IconData icone,
-        required Color cor,
         required VoidCallback onTap,
       }) =>
-          Expanded(
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                key: Key(chave),
-                borderRadius: BorderRadius.circular(16),
-                onTap: onTap,
-                child: Ink(
-                  height: 104,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        corFundoBrancoEstudos(shadeVacatio(cor, .22)),
-                        corFundoBrancoEstudos(cor),
-                        shadeVacatio(corFundoBrancoEstudos(cor), -.22),
-                      ],
-                      stops: const [0, .55, 1],
-                    ),
-                    borderRadius: BorderRadius.circular(16),
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              key: Key(chave),
+              borderRadius: BorderRadius.circular(20),
+              onTap: onTap,
+              child: Ink(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      shadeVacatio(const Color(0xFF2563EB), .22),
+                      const Color(0xFF2563EB),
+                      shadeVacatio(const Color(0xFF2563EB), -.22),
+                    ],
+                    stops: const [0, .55, 1],
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(icone, color: Colors.white, size: 26),
-                        const Spacer(),
-                        Text(titulo,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontFamily: 'Barlow',
-                                color: Colors.white,
-                                fontSize: 16,
-                                height: 1.05,
-                                fontWeight: FontWeight.w600,
-                                shadows: sombrasContornoTituloCardEstudos)),
-                      ],
-                    ),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white.withValues(alpha: .18),
+                        ),
+                        alignment: Alignment.center,
+                        child: const Icon(Icons.menu_book_outlined,
+                            color: Colors.white, size: 24),
+                      ),
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Abrir todos os resumos',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                    fontFamily: 'Barlow',
+                                    color: Colors.white,
+                                    fontSize: 18,
+                                    height: 1.05,
+                                    fontWeight: FontWeight.w600,
+                                    shadows:
+                                        sombrasContornoTituloCardEstudos)),
+                            SizedBox(height: 2),
+                            Text(
+                                'Veja o acervo completo ou toque em um método abaixo',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                    color: Color(0xE6FFFFFF),
+                                    fontSize: 12.5,
+                                    height: 1.2)),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Icon(Icons.chevron_right,
+                          color: Color(0xB3FFFFFF), size: 22),
+                    ],
                   ),
                 ),
               ),
             ),
           );
+      Widget atalhoMetodoResumo(
+          (String, String, String, IconData, Color) item) {
+        final (metodo, chave, rotulo, icone, cor) = item;
+        return Expanded(
+          child: Semantics(
+            button: true,
+            label: 'Abrir resumos $rotulo',
+            child: ExcludeSemantics(
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  key: Key(chave),
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () => abrirResumos(metodo),
+                  child: Ink(
+                    height: 96,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF2E3036),
+                      border:
+                          Border.all(color: const Color(0xFF444852)),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 10),
+                      // Fonte ampliada sem estourar: escala do
+                      // texto travada em 1.3, rotulo curto em
+                      // ate 2 linhas e altura com folga para
+                      // icone, respiro e as 2 linhas.
+                      child: MediaQuery.withClampedTextScaling(
+                        minScaleFactor: 1,
+                        maxScaleFactor: 1.3,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: cor.withValues(alpha: .18),
+                              ),
+                              alignment: Alignment.center,
+                              child: Icon(icone, color: cor, size: 20),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(rotulo,
+                                textAlign: TextAlign.center,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                    color: Color(0xFFFAFAFA),
+                                    fontSize: 11.5,
+                                    height: 1.1,
+                                    fontWeight: FontWeight.w600)),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+
+      // Grade compacta sem barra de rolagem visivel: 4 por
+      // linha no celular, 2 linhas, e os 8 numa linha so no
+      // desktop largo, aproveitando a largura da pagina.
+      Widget gradeMetodosResumos() {
+        final porLinha =
+            largura >= 1024 ? metodosResumosInicio.length : 4;
+        return Column(
+          children: [
+            for (var linha = 0;
+                linha < metodosResumosInicio.length;
+                linha += porLinha) ...[
+              if (linha > 0) const SizedBox(height: 8),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (var coluna = 0;
+                      coluna < porLinha &&
+                          linha + coluna < metodosResumosInicio.length;
+                      coluna++) ...[
+                    if (coluna > 0) const SizedBox(width: 8),
+                    atalhoMetodoResumo(
+                        metodosResumosInicio[linha + coluna]),
+                  ],
+                ],
+              ),
+            ],
+          ],
+        );
+      }
+
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -239,14 +436,11 @@ class SecoesInicioVacatio extends StatelessWidget {
                               style: TextStyle(
                                   color: Color(0xE6FFFFFF), fontSize: 13)),
                           const SizedBox(height: 16),
-                          // 7 dias em 320 com fonte ampliada: cada
-                          // dia ocupa 1/7 da largura e o rotulo
-                          // encolhe ate caber, sem estourar a linha.
                           Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               for (var d = 1; d <= 7; d++)
-                                Expanded(
-                                    child: Column(children: [
+                                Column(children: [
                                   Container(
                                     width: 36,
                                     height: 36,
@@ -268,16 +462,12 @@ class SecoesInicioVacatio extends StatelessWidget {
                                             : Colors.white),
                                   ),
                                   const SizedBox(height: 4),
-                                  FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Text(dias[d - 1],
-                                        maxLines: 1,
-                                        style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.w600)),
-                                  ),
-                                ])),
+                                  Text(dias[d - 1],
+                                      style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w600)),
+                                ]),
                             ],
                           ),
                           const SizedBox(height: 16),
@@ -300,29 +490,23 @@ class SecoesInicioVacatio extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  cardRecorte(
-                    chave: 'inicio-resumos',
-                    titulo: 'Resumos',
-                    icone: Icons.menu_book_outlined,
-                    cor: const Color(0xFF2563EB),
-                    onTap: () => _abrir(
-                        context,
-                        TelaResumosJuridicos(
-                          contagensLegislacao: contagensCatalogoVade,
-                          onAbrirLegislacao: (categoria) =>
-                              abrirCategoriaLegislacaoEstudos(
-                                  context, categoria),
-                          onVerTodaLegislacao: () =>
-                              abrirCatalogoLegislacaoEstudos(context),
-                        ),
-                        chaveAudio: 'resumos'),
-                  ),
-                ],
+            ]),
+          ),
+          const SizedBox(height: 24),
+          const _TituloSecaoInicio(
+            titulo: 'Resumos em destaque',
+            texto: '8 métodos para fixar o artigo',
+          ),
+          const SizedBox(height: 14),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: margem),
+            child: Column(children: [
+              cardResumosPrincipal(
+                chave: 'inicio-resumos',
+                onTap: () => abrirResumos(),
               ),
+              const SizedBox(height: 12),
+              gradeMetodosResumos(),
             ]),
           ),
         ],
@@ -671,9 +855,9 @@ class _CardInicio extends StatelessWidget {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  corFundoBrancoEstudos(shadeVacatio(cor, .22)),
-                  corFundoBrancoEstudos(cor),
-                  shadeVacatio(corFundoBrancoEstudos(cor), -.22),
+                  shadeVacatio(cor, .22),
+                  cor,
+                  shadeVacatio(cor, -.22),
                 ],
                 stops: const [0, .55, 1],
               ),

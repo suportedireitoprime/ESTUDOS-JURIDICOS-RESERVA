@@ -1,4 +1,6 @@
 // Parte de questoes_flashcards_prime.dart, regra 598: arquivo gigante quebrado por
+// tela, lista, player e dados, mesma biblioteca, sem mudar
+// comportamento. Nao importar direto, importar questoes_flashcards_prime.dart.
 
 part of 'questoes_flashcards_prime.dart';
 
@@ -15,6 +17,10 @@ class TelaFlashcardsPrime extends StatefulWidget {
   final List<FlashcardPrime>? iniciais;
   final FiltroFlashcardsPrime? filtroInicial;
 
+  /// Histórico da sessão direta, por exemplo a do artigo. Sem este
+  /// retorno, a sessão terminava e a página que abriu não sabia
+  /// quantos cards foram revisados, compreendidos ou marcados para
+  /// revisar, então a nota nunca aparecia no histórico.
   final void Function(
     int revisados,
     int compreendidos,
@@ -23,6 +29,8 @@ class TelaFlashcardsPrime extends StatefulWidget {
   )?
   aoAtualizarSessao;
 
+  /// Som do flip injetavel para teste e para quem ja tem um motor de
+  /// audio proprio. Sem callback, a sessao usa o swoosh local do app.
   final VoidCallback? onSomFlip;
   @override
   State<TelaFlashcardsPrime> createState() => _FlashcardsPrimeState();
@@ -46,11 +54,16 @@ class _FlashcardsPrimeState extends State<TelaFlashcardsPrime>
   bool _confirmandoSaida = false;
   int _totalInicialSessao = 0;
   String? _erro;
+  // Registro da resposta em fila no fundo, um de cada vez para a
+  // agenda de revisao espacada nao correr consigo mesma. A tela
+  // nunca espera a rede para mostrar o card seguinte.
+  Future<void> _filaRegistro = Future<void>.value();
   AudioPlayer? _playerFlip;
   Future<void>? _preparandoSomFlip;
   bool _somFlipPreparado = false;
 
   // Regra 550: virada fluida com controle proprio. O Tween com
+  // elasticOut de 700 ms parecia seco e depois balancava, e o
   // arrasto so ouvia a velocidade no fim, sem acompanhar o dedo.
   static const duracaoViradaFlashcard = Duration(milliseconds: 500);
   static const duracaoSaidaFlashcard = Duration(milliseconds: 260);
@@ -320,17 +333,32 @@ class _FlashcardsPrimeState extends State<TelaFlashcardsPrime>
     // rede nao segurar a animacao.
     _direcaoSaida = status == 'compreendido' ? -1 : 1;
     setState(() => _trocandoCartao = true);
+    // Antes a troca esperava o registro inteiro, drenar fila,
+    // upsert e duas metricas em fila na rede, com o card ja fora
+    // da tela e os botoes travados. Agora o registro anda em
+    // segundo plano, serializado, e a saida de 260 ms e o unico
+    // tempo entre responder e ver o card seguinte. Falha de rede
+    // cai na fila offline dentro do gateway, sem perder status.
+    final anterior = _filaRegistro;
+    _filaRegistro = () async {
+      try {
+        await anterior;
+      } catch (erro, stack) {
+        registrarErroEstudos(erro, stack, 'flashcards_registro');
+      }
+      try {
+        await _gateway.registrarFlashcard(c, status);
+      } catch (erro, stack) {
+        registrarErroEstudos(erro, stack, 'flashcards_registro');
+      }
+    }();
+    unawaited(_filaRegistro);
     try {
-      final registro = _gateway.registrarFlashcard(c, status);
       if (_semAnimacao) {
         _controleSaida.value = 1;
       } else {
         await _controleSaida.forward(from: 0);
       }
-      await registro;
-      final prefs = await SharedPreferences.getInstance();
-      final chave =
-          'flashcards_pos_${_filtro.area ?? 'geral'}_${_filtro.temasEfetivos.join('|')}';
       if (!mounted) return;
       // Progresso e card novo so depois da saida, sem piscar.
       setState(() {
@@ -353,7 +381,16 @@ class _FlashcardsPrimeState extends State<TelaFlashcardsPrime>
         _revisar,
         _terminou,
       );
-      await prefs.setInt(chave, _terminou ? 0 : _idx);
+      // Posicao salva no fundo: gravar preferencia nao segura a
+      // entrada do card seguinte nem a liberacao dos botoes.
+      final chave =
+          'flashcards_pos_${_filtro.area ?? 'geral'}_${_filtro.temasEfetivos.join('|')}';
+      final posicao = _terminou ? 0 : _idx;
+      unawaited(
+        SharedPreferences.getInstance().then(
+          (prefs) => prefs.setInt(chave, posicao),
+        ),
+      );
       if (!_terminou && mounted) _iniciarEntrada();
     } finally {
       if (mounted) setState(() => _trocandoCartao = false);

@@ -22,7 +22,7 @@ void main() {
     expect(pagina, contains("'Leis Especiais'"));
     expect(pagina, contains("'OAB'"));
     expect(pagina, contains('DeckCategoriaPraticarEstudos'));
-    expect(pagina, contains("Key('questoes-desafio-hoje')"));
+    expect(pagina, isNot(contains("Key('questoes-desafio-hoje')"))); // regra 681
     expect(pagina, isNot(contains("Key('questoes-continuar')")));
     expect(pagina, isNot(contains("Key('questoes-revisao-erros')")));
     expect(pagina, contains("'MATÉRIAS ("));

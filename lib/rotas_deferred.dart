@@ -257,6 +257,10 @@ void precarregarAbasDeferredEstudos() {
       // rota muito tocada nao pode cair no indicador deferred
       // na primeira abertura, que parecia travamento.
       pilulas.loadLibrary,
+      // Licoes tambem aquece em momento ocioso, regra 679:
+      // biblioteca estudo fria fazia o primeiro toque em
+      // Licoes cair no indicador deferred.
+      estudo.loadLibrary,
     ]) {
       try {
         await _carregarBibliotecaDeferred(carregar);

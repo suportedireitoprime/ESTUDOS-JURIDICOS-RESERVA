@@ -232,7 +232,7 @@ void main() {
     expect(grupoCapituloLicao(item(40, '')), 'Artigos 31 a 40');
   });
 
-  testWidgets('desafio diario aparece com meta honesta zero', (tester) async {
+  testWidgets('regra 681 sem desafio diario na tela', (tester) async {
     tester.view.physicalSize = const Size(390, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -255,7 +255,7 @@ void main() {
     await tester.scrollUntilVisible(find.text('Desafio diário'), 300,
         scrollable: find.byType(Scrollable).first);
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Desafio diário'), findsOneWidget);
-    expect(find.textContaining('Você fez 0 de 6'), findsOneWidget);
+    expect(find.text('Desafio diário'), findsNothing); // regra 681
+    expect(find.textContaining('Você fez 0 de 6'), findsNothing); // regra 681
   });
 }

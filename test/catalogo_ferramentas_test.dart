@@ -138,17 +138,18 @@ void main() {
     expect(chat, contains('brilhos de duvida tirada'));
   });
 
-  test('desktop nao ve convite Desktop, celular mantem', () {
-    // Ordem de Mason em 2026-12-21 pelos prints do painel
-    // vermelho e de Ferramentas no computador.
+  test('desktop escondido em qualquer largura, regra 678', () {
+    // Ordem de Wesley em 2026-12-30 pelos prints da build
+    // 185: card fora do carrossel tambem no celular, 7
+    // visiveis, catalogo de 8 vivo por dentro.
     expect(ferramentasVisiveis(1366).map((f) => f.id),
         isNot(contains('desktop')));
     expect(ferramentasVisiveis(1024), hasLength(7));
     expect(ferramentasVisiveis(412).map((f) => f.id),
-        contains('desktop'));
-    expect(ferramentasVisiveis(1023), hasLength(8));
+        isNot(contains('desktop')));
+    expect(ferramentasVisiveis(390), hasLength(7));
     final design = File('lib/design_vacatio.dart').readAsStringSync();
-    expect(design, contains('if (!capaVadeMecum && !desktop)'));
+    expect(design, isNot(contains("'Versão para Computador'")));
     final carrossel =
         File('lib/ferramentas_carrossel.dart').readAsStringSync();
     expect(carrossel, contains('ferramentasCarrosselAbertura('));

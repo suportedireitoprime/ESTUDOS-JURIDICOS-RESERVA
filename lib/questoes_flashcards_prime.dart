@@ -24,6 +24,7 @@ import 'metricas_supabase.dart';
 import 'paginacao_postgrest.dart';
 import 'transicoes_pagina.dart'
     show TransicaoConteudoResponsivaEstudos;
+import 'velocidade_percebida_estudos.dart' show EsqueletoListaEstudos;
 
 // Regra 598: arquivo gigante quebrado em partes da mesma
 // biblioteca, tela, lista, player e dados separados, sem

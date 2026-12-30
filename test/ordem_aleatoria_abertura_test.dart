@@ -32,21 +32,23 @@ void main() {
     final centros = <String>{};
     for (final semente in [1, 3, 4, 7, 10, 251]) {
       final ordem = ferramentasCarrosselAbertura(412, semente: semente);
-      expect(ordem, hasLength(8));
-      expect(ordem.map((f) => f.id).toSet(), hasLength(8));
+      // Regra 678: 7 visiveis, sem Desktop.
+      expect(ordem, hasLength(7));
+      expect(ordem.map((f) => f.id).toSet(), hasLength(7));
+      expect(ordem.map((f) => f.id), isNot(contains('desktop')));
       centros.add(ordem[0].id);
     }
     expect(centros.length, greaterThan(3));
-    // Semente fixa de teste com 8 ferramentas: Boletins no
-    // meio com zoom, indice 0 centralizado pelo padEnds,
-    // Noticias a direita e Dicionario depois dela.
+    // Semente fixa de teste com 7 ferramentas visiveis,
+    // regra 678: Noticias no meio com zoom, indice 0
+    // centralizado pelo padEnds, Boletins a direita.
     expect(
       ferramentasCarrosselAbertura(412, semente: 251)
           .take(3)
           .map((f) => f.id),
-      ['boletins', 'noticias', 'dicionario'],
+      ['noticias', 'boletins', 'tematica'],
     );
-    // Tela larga sem Desktop: 7 ferramentas, centro sorteado
+    // Tela larga igual: 7 ferramentas, centro sorteado
     // dentro das visiveis, nunca o card Desktop.
     final larga = ferramentasCarrosselAbertura(1366, semente: 251);
     expect(larga, hasLength(7));

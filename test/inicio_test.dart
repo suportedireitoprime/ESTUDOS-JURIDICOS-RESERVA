@@ -296,9 +296,9 @@ void main() {
       await tester.tap(find.text(rotulo));
     }
     expect(abertos, ['horus', 'desempenho', 'professor', 'chat-juridico']);
-    // Desktop saiu da fileira e foi para o painel, ao lado da
-    // notificacao, ordem de Wesley em 2026-12-23.
-    expect(find.byIcon(Icons.monitor_outlined), findsOneWidget);
+    // Regra 678: Desktop fora da fileira e fora do painel,
+    // ordem de Wesley em 2026-12-30, sino intacto.
+    expect(find.byIcon(Icons.monitor_outlined), findsNothing);
   });
 
   testWidgets('busca do inicio e geral, sem modo numero', (tester) async {

@@ -31,7 +31,7 @@ const secoesEstudo = <SecaoEstudo>[
   SecaoEstudo(
       'Questões', 'Prática comentada', Icons.help_outline, Color(0xFFF9A8A8)),
   SecaoEstudo(
-      'Praticar', 'Desafio com placar', Icons.bolt_outlined, Color(0xFFEAB308)),
+      'Praticar', 'Escolha e responda', Icons.bolt_outlined, Color(0xFFEAB308)),
   SecaoEstudo('Resumos', 'Resumos jurídicos por área', Icons.summarize_outlined,
       Color(0xFF2DD4BF)),
   SecaoEstudo('Chat Horus', 'Pergunte ao mentor jurídico',

@@ -655,6 +655,110 @@ Future<List<Map<String, dynamic>>> buscarNumerosArtigosLeiRemota({
   }
 }
 
+/// Texto de UM artigo, regra 679: abrir licao nao baixa a
+/// lei inteira. Antes a licao chamava buscarArtigosLeiRemota,
+/// que pagina de 400 em 400 o texto e o estudo de todos os
+/// artigos, CC com 2.083 artigos sao 6 paginas em fila so
+/// para usar 1 texto. Agora cache por artigo, consulta leve
+/// so numero e texto daquele numero, numero repetido vale o
+/// texto oficial mais completo. Cache presente volta na
+/// hora, abertura do ja visto instantanea.
+final _leiIdPorSlug = <String, String>{};
+final _textoArtigoEmVoo = <String, Future<String>>{};
+
+String normalizarNumeroArtigoEstudos(String valor) =>
+    valor.trim().toLowerCase().replaceAll(RegExp(r'[^a-z0-9-]'), '');
+
+Future<String> buscarTextoArtigoLeiRemota({
+  required String slug,
+  required String numero,
+  String nome = '',
+}) {
+  final id = slug.trim().toLowerCase();
+  final numeroNorm = normalizarNumeroArtigoEstudos(numero);
+  if (!_chaveSeguraConsulta(id) || numeroNorm.isEmpty) {
+    return Future.value('');
+  }
+  final slugBanco = slugBancoLeiEstudos(id);
+  final chaveCache = 'vade_mecum_artigo_texto_v1/$slugBanco/$numeroNorm';
+  return _textoArtigoEmVoo.putIfAbsent(chaveCache, () async {
+    try {
+      final doAparelho = await CacheConteudoRemoto.lerJsonCache(chaveCache);
+      if (doAparelho is Map &&
+          '${doAparelho['texto'] ?? ''}'.trim().isNotEmpty) {
+        return '${doAparelho['texto']}';
+      }
+      final db = clienteSupabaseConteudo();
+      if (db == null) return '';
+      var leiId = _leiIdPorSlug[slugBanco] ?? '';
+      if (leiId.isEmpty) {
+        for (final valor in {slugBanco, id}) {
+          if (!_chaveSeguraConsulta(valor)) continue;
+          try {
+            final linha = await db
+                .from('vade_mecum_leis')
+                .select('id')
+                .eq('slug', valor)
+                .limit(1)
+                .maybeSingle()
+                .timeout(const Duration(seconds: 8));
+            leiId = '${linha?['id'] ?? ''}'.trim();
+          } catch (_) {
+            leiId = '';
+          }
+          if (leiId.isNotEmpty) break;
+        }
+        if (leiId.isEmpty && nome.trim().isNotEmpty) {
+          final linha = await db
+              .from('vade_mecum_leis')
+              .select('id')
+              .ilike('nome', nome.trim())
+              .limit(1)
+              .maybeSingle()
+              .timeout(const Duration(seconds: 8));
+          leiId = '${linha?['id'] ?? ''}'.trim();
+        }
+        if (leiId.isNotEmpty) _leiIdPorSlug[slugBanco] = leiId;
+      }
+      if (leiId.isEmpty) return '';
+      final variantes = <String>{
+        numero.trim(),
+        numeroNorm,
+        numeroNorm.toUpperCase(),
+      }..removeWhere((v) => v.isEmpty || v.contains(','));
+      final filtro = variantes.map((v) => 'numero.eq.$v').join(',');
+      final linhas = await db
+          .from('vade_mecum_artigos')
+          .select('numero,texto')
+          .eq('lei_id', leiId)
+          .or(filtro)
+          .limit(10)
+          .timeout(const Duration(seconds: 12));
+      var texto = '';
+      for (final linha in linhas.cast<Map<String, dynamic>>()) {
+        if (normalizarNumeroArtigoEstudos('${linha['numero'] ?? ''}') !=
+            numeroNorm) {
+          continue;
+        }
+        final candidato = '${linha['texto'] ?? ''}'.trim();
+        if (candidato.length > texto.length) texto = candidato;
+      }
+      if (texto.isNotEmpty) {
+        await CacheConteudoRemoto.gravarJsonCache(chaveCache, {
+          'numero': numeroNorm,
+          'texto': texto,
+        });
+      }
+      return texto;
+    } catch (erro, stack) {
+      registrarErroEstudos(erro, stack, 'vade_mecum_artigo_texto');
+      return '';
+    } finally {
+      _textoArtigoEmVoo.remove(chaveCache);
+    }
+  });
+}
+
 Future<List<Map<String, dynamic>>> _atualizarArtigosLeiRemota(
   String slug, {
   String tabela = '',

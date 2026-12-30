@@ -1,6 +1,9 @@
 // Parte de questoes_prime_pagina.dart, regra 598: arquivo gigante quebrado por
-// Uma passada so no catalogo, sem piscar com prefetch e recarga.
+// tela, lista, player e dados, mesma biblioteca, sem mudar
+// comportamento. Nao importar direto, importar questoes_prime_pagina.dart.
+
 part of 'questoes_prime_pagina.dart';
+
 class TelaQuestoesPrimePagina extends StatefulWidget {
   const TelaQuestoesPrimePagina({
     super.key,
@@ -11,6 +14,9 @@ class TelaQuestoesPrimePagina extends StatefulWidget {
   final bool praticar;
   final QuestoesFlashcardsGateway? gateway;
 
+  /// Fonte das contagens da gaveta. Sem ela, vale a RPC e a agregacao
+  /// direta da tabela questoes. Existe para a trava de teste provar a
+  /// gaveta com contagem real de materia sem segmento, sem banco.
   final Future<Map<String, dynamic>> Function(
     List<String>,
     List<String>,
@@ -37,18 +43,24 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
   }
 
   int _aba = 0;
-  bool _carregando = false;
+  // A pagina abre automaticamente ja desenhada e o dado real entra por
+  // cima quando chega, sem botao de carregar e sem spinner de tela cheia.
   bool _abrindo = false;
   bool _abrindoFiltro = false;
   bool _desempenhoCarregado = false;
   int _cargaGeracao = 0;
   final _nomeCadernoCtrl = TextEditingController();
+  // Menu de alternancia das areas: grupo escolhido, busca que atravessa
+  // todos os grupos e limite de linhas montadas de uma vez, para Todas
+  // com 141 areas nao travar a abertura. Tudo local, sem rede.
   String _modoRapidoQuestoes = 'todos';
   final _buscaAreasCtrl = TextEditingController();
   String _buscaAreas = '';
   int _limiteAreas = 30;
   bool _mostrarTodasLeis = false;
   List<Map<String, dynamic>> _areas = _areasReservaQuestoes;
+  // Null ate cache real ou RPC responder: total omitido na
+  // tela, nunca reserva datada exibida como fato atual.
   int? _disponiveis;
   Map<String, dynamic> _desempenho = const {};
   List<Map<String, dynamic>> _cadernos = const [];
@@ -59,9 +71,20 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
   List<Map<String, dynamic>> _lembretesLocal = const [];
   Set<String> _favoritas = {};
   final _linhasFiltroCache = <String, Future<List<Map<String, dynamic>>>>{};
+  // Contagens do filtro prontas antes do toque: cache em memoria por
+  // combinacao, cache no aparelho da abertura anterior e prefetch em
+  // segundo plano por materia. Sem isto, o Segmento nascia sem numero
+  // e so mostrava a quantidade depois da RPC ou da agregacao terminar.
   final _contagensFiltroCache = <String, Map<String, dynamic>>{};
   final _contagensFiltroEmVoo = <String, Future<Map<String, dynamic>>>{};
+  // Combinacoes ja conferidas no banco nesta abertura: voltar
+  // ao mesmo passo da gaveta nao dispara a RPC de varredura
+  // de novo, a contagem nao muda no meio da escolha.
+  final _contagensFrescasNestaAbertura = <String>{};
   bool _prefetchContagensRodando = false;
+  // Listas derivadas memoizadas: busca por tecla nao pode
+  // renormalizar 141 areas, remontar decks e reordenar leis a
+  // cada quadro. Invalida quando _areas troca ou a busca muda.
   List<Map<String, dynamic>>? _areasMemoFonte;
   String _areasMemoBusca = '';
   List<Map<String, dynamic>>? _areasVisiveisMemo;
@@ -71,6 +94,8 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
   @override
   void initState() {
     super.initState();
+    // Abre automaticamente: primeiro quadro e transicao livres, a busca
+    // no banco comeca logo depois, em segundo plano.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _carregar();
     });
@@ -79,6 +104,9 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
   @override
   void dispose() {
     _salvarContagensTimer?.cancel();
+    if (_sessaoPendenteAtualizada != null) {
+      unawaited(_gravarHistoricoSessaoPendente());
+    }
     _nomeCadernoCtrl.dispose();
     _buscaAreasCtrl.dispose();
     super.dispose();
@@ -100,12 +128,13 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
 
   Future<void> _carregar() async {
     final geracao = ++_cargaGeracao;
-    if (mounted && !_carregando) setState(() => _carregando = true);
     try {
       final prefs = await SharedPreferences.getInstance();
       var areas = <Map<String, dynamic>>[];
       int? disponiveis = prefs.getInt('questoes_banco_total_cache_v1');
       if (disponiveis != null && disponiveis <= 0) disponiveis = null;
+      // Cache JSON das areas da abertura anterior entra antes da rede:
+      // contagens reais ja aparecem sem esperar RPC nenhuma.
       try {
         final cacheAreas = _linhas(
           jsonDecode(prefs.getString('questoes_areas_cache_v1') ?? '[]'),
@@ -120,7 +149,11 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
           });
         }
       } catch (_) {
+        // Cache quebrado nao segura a abertura; a reserva ja esta na tela.
       }
+      // Contagens de segmento da abertura anterior entram junto, antes
+      // da rede: tocar numa materia e abrir Segmento ja mostra a
+      // quantidade disponivel de cada segmento no primeiro quadro.
       try {
         final cacheContagens = jsonDecode(
           prefs.getString('questoes_filtro_contagens_cache_v3') ??
@@ -132,6 +165,8 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
             if (e.value is Map && (e.value as Map).isNotEmpty) {
               final contagem = Map<String, dynamic>.from(e.value as Map);
               final assuntosCache = contagem['assuntos'];
+              // Cache antigo podia guardar 43.996 assuntos e quase
+              // 2 MB. Ele nunca volta para a tela nem para o disco.
               if (assuntosCache is Map && assuntosCache.length > 1000) {
                 contagem['assuntos'] = <String, dynamic>{};
               }
@@ -140,6 +175,7 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
           }
         }
       } catch (_) {
+        // Cache de contagens quebrado so perde o atalho, nunca a tela.
       }
       var desempenho = <String, dynamic>{};
       var desempenhoCarregado = false;
@@ -150,6 +186,9 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
       var lembretesLocal = <Map<String, dynamic>>[];
       final db = _db;
       final uid = db?.auth.currentUser?.id;
+      // Cada busca com prazo proprio e reserva honesta: uma consulta lenta
+      // ou uma tabela ausente nao segura as outras nem a pagina, que ja
+      // abriu desenhada. Antes eram 7 esperas em fila atras de um spinner.
       Future<T> tentar<T>(Future<T> Function() busca, T reserva) async {
         try {
           return await busca().timeout(const Duration(seconds: 10));
@@ -159,24 +198,72 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
         }
       }
 
-      final favoritasFuture = tentar<Set<String>>(
-        () async => <String>{
-          ...(prefs.getStringList('questoes_favoritas_v1') ?? const []),
-          ...await lerFavoritosConta('questao'),
-        },
-        <String>{},
-      );
+      // Favoritas do aparelho valem na hora. As da conta paginam
+      // feature_usage e entram por cima quando voltam, sem
+      // segurar areas, desempenho e historico atras delas.
+      _favoritas = {
+        ...(prefs.getStringList('questoes_favoritas_v1') ?? const []),
+      };
+      unawaited(() async {
+        final daConta = await tentar<Set<String>>(
+          () => lerFavoritosConta('questao'),
+          <String>{},
+        );
+        if (!mounted || geracao != _cargaGeracao || daConta.isEmpty) return;
+        final juntas = {..._favoritas, ...daConta};
+        if (juntas.length != _favoritas.length) {
+          setState(() => _favoritas = juntas);
+        }
+      }());
+      List<Map<String, dynamic>> ordenarAreas(
+        List<Map<String, dynamic>> lista,
+      ) =>
+          lista
+              .where((a) => _s(a['area'] ?? a['disciplina']).isNotEmpty)
+              .toList()
+            ..sort((a, b) {
+              final t = _i(b['total'] ?? b['total_questoes'])
+                  .compareTo(_i(a['total'] ?? a['total_questoes']));
+              return t != 0
+                  ? t
+                  : _s(a['area'] ?? a['disciplina'])
+                        .compareTo(_s(b['area'] ?? b['disciplina']));
+            });
       if (db != null) {
-        final resultados = await Future.wait<Object?>([
-          tentar<List<Map<String, dynamic>>>(
-            () async => _linhas(
-              await db.rpc(
-                'questoes_areas',
-                params: {'_nivel': null, '_cargo_id': null},
-              ),
+        final areasFuture = tentar<List<Map<String, dynamic>>>(
+          () async => _linhas(
+            await db.rpc(
+              'questoes_areas',
+              params: {'_nivel': null, '_cargo_id': null},
             ),
-            const [],
           ),
+          const [],
+        );
+        // Areas e total do banco entram assim que a RPC delas
+        // volta. Antes esperavam a consulta mais lenta do lote,
+        // cadernos, historico e lembretes, com prazo de 10s cada.
+        unawaited(
+          areasFuture.then((lista) {
+            if (!mounted || geracao != _cargaGeracao || lista.isEmpty) {
+              return;
+            }
+            final ordenadas = ordenarAreas(lista);
+            final total = ordenadas.fold<int>(
+              0,
+              (s, a) => s + _i(a['total'] ?? a['total_questoes']),
+            );
+            if (jsonEncode(ordenadas) == jsonEncode(_areas) &&
+                (total <= 0 || total == _disponiveis)) {
+              return;
+            }
+            setState(() {
+              _areas = ordenadas;
+              if (total > 0) _disponiveis = total;
+            });
+          }),
+        );
+        final resultados = await Future.wait<Object?>([
+          areasFuture,
           uid == null
               ? Future<(Map<String, dynamic>, bool)>.value((
                   <String, dynamic>{},
@@ -219,15 +306,7 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
                   ),
                   const [],
                 ),
-          uid == null
-              ? Future<List<Map<String, dynamic>>>.value(const [])
-              : tentar<List<Map<String, dynamic>>>(() async {
-                  final lista = _linhas(
-                    await db.rpc('questoes_desafio_status'),
-                  );
-                  await _fecharDiasDesafios(lista);
-                  return lista;
-                }, const []),
+          Future<List<Map<String, dynamic>>>.value(const []), // regra 681: desafios escondidos, sem RPC
           uid == null
               ? Future<Map<String, dynamic>?>.value(null)
               : tentar<Map<String, dynamic>?>(() async {
@@ -329,20 +408,8 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
             .where((e) => e.isNotEmpty)
             .toList();
       }
-      final favoritas = await favoritasFuture;
       if (!mounted || geracao != _cargaGeracao) return;
-      final areasOrdenadas =
-          areas
-              .where((a) => _s(a['area'] ?? a['disciplina']).isNotEmpty)
-              .toList()
-            ..sort((a, b) {
-              final t = _i(b['total'] ?? b['total_questoes'])
-                  .compareTo(_i(a['total'] ?? a['total_questoes']));
-              return t != 0
-                  ? t
-                  : _s(a['area'] ?? a['disciplina'])
-                        .compareTo(_s(b['area'] ?? b['disciplina']));
-            });
+      final areasOrdenadas = ordenarAreas(areas);
       setState(() {
         _desempenhoCarregado = desempenhoCarregado;
         // Catalogo igual nao troca a lista: trocar a referencia a
@@ -357,8 +424,6 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
         _desafios = desafios;
         _lembrete = lembrete;
         _lembretesLocal = lembretesLocal;
-        _favoritas = favoritas;
-        _carregando = false;
       });
       // Prefetch das contagens por materia em segundo plano, uma de
       // cada vez com respiro entre elas: quando a pessoa tocar numa
@@ -381,12 +446,12 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
         }());
       }
     } catch (_) {
-      if (mounted && geracao == _cargaGeracao) {
-        setState(() => _carregando = false);
-      }
+      // A pagina ja abriu desenhada com cache e reserva. Falha
+      // da atualizacao em segundo plano nao apaga nada da tela.
     }
   }
 
+  // ignore: unused_element, regra 681 desafios escondidos, vivo por dentro
   Future<void> _fecharDiasDesafios(List<Map<String, dynamic>> lista) async {
     final db = _db;
     final uid = db?.auth.currentUser?.id;
@@ -440,19 +505,31 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
     final porId = <String, QuestaoPrime>{};
     for (var i = 0; i < ids.length; i += 100) {
       final lote = ids.skip(i).take(100).toList();
-      for (final tabela in const ['questoes', 'aprender_blocos']) {
-        try {
-          final rows = _linhas(
-            await db.from(tabela).select().inFilter('id', lote),
-          );
-          for (final q
-              in rows.map(QuestaoPrime.fromJson).where((q) => q.valida)) {
-            porId.putIfAbsent(q.id, () => q);
-          }
-        } catch (erro, stack) {
-          registrarErroEstudos(erro, stack, 'questoes_prime_pagina');
-        }
-      }
+      // As duas tabelas do lote em paralelo e so com as colunas
+      // da sessao, nunca a linha inteira em fila por lote.
+      await Future.wait([
+        for (final tabela in const ['questoes', 'aprender_blocos'])
+          () async {
+            try {
+              final rows = _linhas(
+                await db
+                    .from(tabela)
+                    .select(
+                      tabela == 'questoes'
+                          ? colunasQuestaoPrimeEstudos
+                          : 'id,payload,resposta_correta',
+                    )
+                    .inFilter('id', lote),
+              );
+              for (final q
+                  in rows.map(QuestaoPrime.fromJson).where((q) => q.valida)) {
+                porId.putIfAbsent(q.id, () => q);
+              }
+            } catch (erro, stack) {
+              registrarErroEstudos(erro, stack, 'questoes_prime_pagina');
+            }
+          }(),
+      ]);
     }
     return [
       for (final id in ids)
@@ -460,12 +537,55 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
     ];
   }
 
-  Future<void> _atualizarHistoricoSessao(
+  Timer? _gravarHistoricoTimer;
+  String? _sessaoPendenteId;
+  Map<String, dynamic>? _sessaoPendenteAtualizada;
+
+  /// Grava de verdade o que a sessao deixou pendente: JSON do
+  /// historico inteiro no aparelho e espelho na conta. So roda
+  /// agrupado, nunca a cada resposta ou a cada avancar.
+  Future<void> _gravarHistoricoSessaoPendente() async {
+    _gravarHistoricoTimer?.cancel();
+    _gravarHistoricoTimer = null;
+    final id = _sessaoPendenteId;
+    final atualizada = _sessaoPendenteAtualizada;
+    if (id == null || atualizada == null) return;
+    _sessaoPendenteId = null;
+    _sessaoPendenteAtualizada = null;
+    try {
+      await _salvarPrefs('APP_PRIME_SESSOES_HISTORICO', _historico);
+    } catch (erro, stack) {
+      registrarErroEstudos(erro, stack, 'questoes_prime_pagina');
+    }
+    final db = _db;
+    final uid = db?.auth.currentUser?.id;
+    if (db != null && uid != null) {
+      try {
+        await db.from('questoes_sessoes_historico').upsert({
+          'sessao_id': id,
+          'user_id': uid,
+          'data_inicio': atualizada['data_inicio'] ?? atualizada['dataInicio'],
+          'data_ultimo_acesso': atualizada['data_ultimo_acesso'],
+          'filtro_aplicado':
+              atualizada['filtroAplicado'] ?? atualizada['filtro_aplicado'],
+          'questoes': atualizada['questoes'],
+          'respostas': atualizada['respostas'],
+          'idx': atualizada['idx'],
+          'streak': atualizada['streak'] ?? 0,
+          'contexto': atualizada['contexto'] ?? 'pratica',
+        }, onConflict: 'sessao_id,user_id');
+      } catch (_) {
+        // Espelho local ja gravado; a conta sincroniza na proxima abertura.
+      }
+    }
+  }
+
+  void _atualizarHistoricoSessao(
     String id,
     Map<String, String> respostas,
     int indice,
     bool concluida,
-  ) async {
+  ) {
     final agora = DateTime.now().toIso8601String();
     var atualizada = <String, dynamic>{};
     final hist = _historico.map((s) {
@@ -489,28 +609,22 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
       return atualizada;
     }).toList();
     if (atualizada.isEmpty) return;
-    if (mounted) setState(() => _historico = hist);
-    await _salvarPrefs('APP_PRIME_SESSOES_HISTORICO', hist);
-    final db = _db;
-    final uid = db?.auth.currentUser?.id;
-    if (db != null && uid != null) {
-      try {
-        await db.from('questoes_sessoes_historico').upsert({
-          'sessao_id': id,
-          'user_id': uid,
-          'data_inicio': atualizada['data_inicio'] ?? atualizada['dataInicio'],
-          'data_ultimo_acesso': agora,
-          'filtro_aplicado':
-              atualizada['filtroAplicado'] ?? atualizada['filtro_aplicado'],
-          'questoes': atualizada['questoes'],
-          'respostas': respostas,
-          'idx': indice,
-          'streak': atualizada['streak'] ?? 0,
-          'contexto': atualizada['contexto'] ?? 'pratica',
-        }, onConflict: 'sessao_id,user_id');
-      } catch (_) {
-        // Espelho local ja gravado; a conta sincroniza na proxima abertura.
-      }
+    // Memoria na hora, sem redesenhar a pagina escondida atras
+    // da sessao. A gravacao agrupa toques seguidos: antes cada
+    // responder e cada avancar codificava o JSON das 30 sessoes
+    // com as questoes inteiras e subia a sessao toda de novo,
+    // disputando quadro com o feedback e com a proxima questao.
+    _historico = hist;
+    _sessaoPendenteId = id;
+    _sessaoPendenteAtualizada = atualizada;
+    _gravarHistoricoTimer?.cancel();
+    if (concluida) {
+      unawaited(_gravarHistoricoSessaoPendente());
+    } else {
+      _gravarHistoricoTimer = Timer(
+        const Duration(milliseconds: 700),
+        () => unawaited(_gravarHistoricoSessaoPendente()),
+      );
     }
   }
 
@@ -524,25 +638,15 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
   }) async {
     if (_abrindo) return;
     setState(() => _abrindo = true);
-    try {
-      final bruta =
-          prontas ??
-          (filtro.modo == 'favoritas'
-              ? await _favoritasQuestoes()
-              : await _gateway.questoes(filtro));
-      final vistos = <String>{};
-      final lista = bruta.where((q) => q.valida && vistos.add(q.id)).toList();
-      if (!mounted) return;
-      if (lista.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Nenhuma questão encontrada com esse filtro.'),
-          ),
-        );
-        return;
-      }
-      final id =
-          sessaoExistenteId ?? DateTime.now().millisecondsSinceEpoch.toString();
+    final id =
+        sessaoExistenteId ?? DateTime.now().millisecondsSinceEpoch.toString();
+    var rotaAberta = true;
+
+    // Sessao no historico so nasce com a lista real na mao, e o
+    // JSON inteiro com o espelho no banco salvam em segundo
+    // plano, nunca segurando a abertura nem o toque.
+    void registrarSessao(List<QuestaoPrime> lista) {
+      if (lista.isEmpty || !rotaAberta) return;
       final existente = _historico.where(
         (s) => _s(s['sessao_id'] ?? s['id']) == id,
       );
@@ -585,11 +689,7 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
         sessao,
         ..._historico.where((s) => _s(s['sessao_id'] ?? s['id']) != id),
       ].take(30).toList();
-      if (!mounted) return;
-      setState(() => _historico = hist);
-      // O JSON da sessao e o espelho no banco salvam em segundo plano.
-      // Antes a pagina da questao so abria depois de gravar o historico
-      // inteiro no aparelho e no Supabase, e o botao ficava em Carregando.
+      _historico = hist;
       unawaited(() async {
         try {
           await _salvarPrefs('APP_PRIME_SESSOES_HISTORICO', hist);
@@ -620,6 +720,36 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
           }
         }
       }());
+    }
+
+    Future<List<QuestaoPrime>> buscar() async {
+      final bruta = filtro.modo == 'favoritas'
+          ? await _favoritasQuestoes()
+          : await _gateway.questoes(filtro);
+      final vistos = <String>{};
+      final lista = bruta.where((q) => q.valida && vistos.add(q.id)).toList();
+      registrarSessao(lista);
+      return lista;
+    }
+
+    // A busca dispara no toque e roda durante a contagem 3, 2, 1.
+    // Antes o toque esperava a busca inteira na pagina, com o
+    // botao em carregando, e so depois a contagem comecava: os
+    // dois tempos somavam. Agora vale o maior dos dois.
+    Future<List<QuestaoPrime>>? primeiraBusca;
+    if (prontas == null) {
+      primeiraBusca = buscar();
+      // Se a pessoa voltar durante a contagem, o erro da busca
+      // nao fica sem dono. A sessao continua recebendo o mesmo
+      // resultado quando ela monta depois do Ja.
+      unawaited(primeiraBusca.then((_) {}, onError: (_) {}));
+    } else {
+      final vistos = <String>{};
+      registrarSessao(
+        prontas.where((q) => q.valida && vistos.add(q.id)).toList(),
+      );
+    }
+    try {
       await Navigator.of(context).push(
         MaterialPageRoute(
           builder: (_) => ContagemInicioPraticar(
@@ -628,7 +758,15 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
             filho: TelaQuestoesPrime(
               praticar: widget.praticar,
               gateway: widget.gateway,
-              iniciais: lista,
+              iniciais: prontas,
+              carregarIniciais: prontas == null
+                  ? () {
+                      final busca = primeiraBusca;
+                      primeiraBusca = null;
+                      return busca ?? buscar();
+                    }
+                  : null,
+              favoritasIniciais: _favoritas,
               filtroInicial: filtro,
               respostasIniciais: respostasIniciais,
               indiceInicial: indiceInicial,
@@ -639,14 +777,13 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
           ),
         ),
       );
+      rotaAberta = false;
+      // Grava o que a sessao deixou pendente antes de reler tudo,
+      // para a releitura nao passar por cima da ultima resposta.
+      await _gravarHistoricoSessaoPendente();
       await _carregar();
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Não carregou as questões agora. $e')),
-        );
-      }
     } finally {
+      rotaAberta = false;
       if (mounted) setState(() => _abrindo = false);
     }
   }
@@ -816,7 +953,9 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
       bancas,
     );
     final pronta = _contagensFiltroCache[chave];
-    if (!atualizar && pronta != null && pronta.isNotEmpty) {
+    if (pronta != null &&
+        pronta.isNotEmpty &&
+        (!atualizar || _contagensFrescasNestaAbertura.contains(chave))) {
       return Future.value(pronta);
     }
     final emVoo = _contagensFiltroEmVoo[chave];
@@ -833,6 +972,7 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
           _contagensFiltroEmVoo.remove(chave);
           if (data.isNotEmpty) {
             _contagensFiltroCache[chave] = data;
+            _contagensFrescasNestaAbertura.add(chave);
             if (segmentos.isEmpty &&
                 materias.isEmpty &&
                 assuntos.isEmpty &&
@@ -972,6 +1112,18 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
     final nome = _s(area['area'] ?? area['disciplina']);
     final total = _i(area['total'] ?? area['total_questoes']);
     final respondidas = _i(area['respondidas']);
+    // Provavel proximo passo aquece enquanto a escolha esta
+    // aberta: Trilhas e Filtro usam a mesma contagem da area.
+    unawaited(
+      _contagensFiltroQuestoes(
+        const [],
+        [nome],
+        const [],
+        const [],
+        const [],
+        const [],
+      ).then((_) {}, onError: (_) {}),
+    );
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -1088,6 +1240,99 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
   Future<void> _abrirTrilhaQuestao(Map<String, dynamic> area) async {
     final nome = _s(area['area'] ?? area['disciplina']);
     final totalArea = _i(area['total'] ?? area['total_questoes']);
+    // A rota abre no toque com esqueleto e as etapas entram no
+    // mesmo lugar. Antes o toque fechava a folha e nada
+    // acontecia ate a contagem voltar, ate 8s de RPC ou mais
+    // na agregacao de reserva, parecendo travamento.
+    final carregando = _etapasTrilhaQuestao(nome, totalArea);
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) =>
+            FutureBuilder<
+              (List<EtapaTrilhaPraticar>, Map<String, List<String>>)
+            >(
+              future: carregando,
+              builder: (context, snapshot) {
+                final dados = snapshot.data;
+                if (dados == null) {
+                  return Scaffold(
+                    backgroundColor: corFundo,
+                    body: SafeArea(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(8, 8, 20, 20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                IconButton(
+                                  tooltip: 'Voltar',
+                                  onPressed: () =>
+                                      Navigator.maybePop(context),
+                                  icon: const Icon(Icons.arrow_back),
+                                ),
+                                Expanded(
+                                  child: Text(
+                                    'Trilhas · $nome',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+                            const Padding(
+                              padding: EdgeInsets.only(left: 12),
+                              child: EsqueletoListaEstudos(linhas: 6),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                }
+                final (etapas, assuntosPorEtapa) = dados;
+                return TelaTrilhaPraticar(
+                  titulo: 'Trilhas · $nome',
+                  subtitulo:
+                      'Siga as etapas nesta ordem. Acertou tudo, 3 estrelas.',
+                  cor: const Color(0xFFE11D48),
+                  chaveProgresso: 'trilha_questoes_${_chaveArea(nome)}_v1',
+                  etapas: etapas,
+                  rotuloItem: 'questões',
+                  onEtapa: (etapa) async {
+                    await _praticar(
+                      FiltroQuestoesPrime(
+                        area: nome,
+                        disciplinas: [nome],
+                        assuntos: assuntosPorEtapa[etapa.id] ?? const [],
+                        quantidade: etapa.total < 20 ? etapa.total : 20,
+                      ),
+                      rotulo: 'Trilha · $nome · ${etapa.titulo}',
+                    );
+                    if (_historico.isEmpty) return null;
+                    final sessao = _historico.first;
+                    final respostas = sessao['respostas'];
+                    final feitos = respostas is Map ? respostas.length : 0;
+                    if (feitos == 0) return null;
+                    return ResultadoEtapaTrilha(
+                      feitos: feitos,
+                      acertos: _i(sessao['acertos']),
+                    );
+                  },
+                );
+              },
+            ),
+      ),
+    );
+  }
+
+  Future<(List<EtapaTrilhaPraticar>, Map<String, List<String>>)>
+  _etapasTrilhaQuestao(String nome, int totalArea) async {
     var etapas = <EtapaTrilhaPraticar>[];
     final assuntosPorEtapa = <String, List<String>>{};
     try {
@@ -1153,39 +1398,7 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
           ),
       ];
     }
-    if (!mounted) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => TelaTrilhaPraticar(
-          titulo: 'Trilhas · $nome',
-          subtitulo: 'Siga as etapas nesta ordem. Acertou tudo, 3 estrelas.',
-          cor: const Color(0xFFE11D48),
-          chaveProgresso: 'trilha_questoes_${_chaveArea(nome)}_v1',
-          etapas: etapas,
-          rotuloItem: 'questões',
-          onEtapa: (etapa) async {
-            await _praticar(
-              FiltroQuestoesPrime(
-                area: nome,
-                disciplinas: [nome],
-                assuntos: assuntosPorEtapa[etapa.id] ?? const [],
-                quantidade: etapa.total < 20 ? etapa.total : 20,
-              ),
-              rotulo: 'Trilha · $nome · ${etapa.titulo}',
-            );
-            if (_historico.isEmpty) return null;
-            final sessao = _historico.first;
-            final respostas = sessao['respostas'];
-            final feitos = respostas is Map ? respostas.length : 0;
-            if (feitos == 0) return null;
-            return ResultadoEtapaTrilha(
-              feitos: feitos,
-              acertos: _i(sessao['acertos']),
-            );
-          },
-        ),
-      ),
-    );
+    return (etapas, assuntosPorEtapa);
   }
 
   Widget _hero() {
@@ -1827,67 +2040,6 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
               chaveFiltro: const Key('questoes-filtro-rapido'),
               filtroCarregando: _abrindo,
               onFiltroRapido: _abrindo ? null : () => _filtroRapido(),
-            ),
-            const SizedBox(height: respiroBlocoPraticarEstudos),
-            // Desafio de hoje, regra 558: sem Continuar e sem
-            // Revisao de erros duplicada no topo, revisao segue
-            // no atalho abaixo.
-            Builder(
-              builder: (context) {
-                final ativo = _desafios
-                    .where(
-                      (d) =>
-                          _b(d['desbloqueado']) &&
-                          _s(d['status']) != 'concluido',
-                    )
-                    .firstOrNull;
-                final meta = ativo == null
-                    ? 20
-                    : (_i(ativo['meta_diaria']) == 0
-                          ? 20
-                          : _i(ativo['meta_diaria']));
-                final feito = ativo == null
-                    ? _i(_desempenho['hoje'])
-                    : _i(ativo['respondidas_hoje']);
-                return DesafioHojePraticarEstudos(
-                  key: const Key('questoes-desafio-hoje'),
-                  cor: corQuestoesEstudos,
-                  meta: meta,
-                  feitoHoje: feito,
-                  unidade: 'questões',
-                  sequencia: calcularSequenciaDesafioEstudos({
-                    for (final h in _historico)
-                      if (DateTime.tryParse(
-                            _s(
-                              h['dataUltimoAcesso'] ?? h['data_ultimo_acesso'],
-                            ),
-                          ) !=
-                          null)
-                        DateTime.parse(
-                          _s(h['dataUltimoAcesso'] ?? h['data_ultimo_acesso']),
-                        ),
-                    if (feito >= meta) DateTime.now(),
-                  }, DateTime.now()),
-                  carregando: _abrindo,
-                  onComecar: _abrindo
-                      ? null
-                      : () => _praticar(
-                          FiltroQuestoesPrime(
-                            area: ativo == null || _s(ativo['area']).isEmpty
-                                ? null
-                                : _s(ativo['area']),
-                            quantidade: (meta - feito).clamp(1, 50),
-                          ),
-                          rotulo: 'Desafio de hoje',
-                        ),
-                  onVerTodos: () => _paginaAtalho(
-                    'DESAFIOS',
-                    'Buscar desafio',
-                    'questoes-desafios-busca',
-                    (busca, atualizar) => _desafiosPage(),
-                  ),
-                );
-              },
             ),
             const SizedBox(height: respiroBlocoPraticarEstudos),
             Row(
@@ -2699,9 +2851,6 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
           certo: acertos,
           erradoRotulo: 'Erros',
           errado: total - acertos,
-          metaHojeFeito: _i(_desempenho['hoje']),
-          metaHojeTotal: 20,
-          metaHojeRotulo: 'Desafio de hoje',
         ),
       ],
     );

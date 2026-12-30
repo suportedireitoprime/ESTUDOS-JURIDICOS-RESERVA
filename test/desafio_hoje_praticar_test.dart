@@ -19,8 +19,8 @@ void main() {
     expect(padrao, contains('Continuar desafio'));
     expect(padrao, contains('Pendente'));
     expect(padrao, contains('pts'));
-    expect(flash, contains("Key('flashcards-desafio-hoje')"));
-    expect(questoes, contains("Key('questoes-desafio-hoje')"));
+    expect(flash, isNot(contains("Key('flashcards-desafio-hoje')"))); // regra 681
+    expect(questoes, isNot(contains("Key('questoes-desafio-hoje')"))); // regra 681
     expect(flash, isNot(contains("titulo: 'Continuar'")));
     expect(questoes, isNot(contains("titulo: 'Continuar'")));
     expect(flash, isNot(contains('flashcards-modo-')));

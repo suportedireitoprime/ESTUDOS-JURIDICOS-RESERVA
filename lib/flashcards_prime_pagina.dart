@@ -4,6 +4,7 @@
 // sem atalho proprio. Sem chave ou sem tabela, vazio honesto.
 import 'registro_erros.dart';
 import 'motion_estudo_estudos.dart';
+import 'dart:async' show unawaited;
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
@@ -415,11 +416,15 @@ class _SelecaoFiltroFlashcardsPaginaState
                           )
                         : Material(
                             color: Colors.transparent,
-                            child: ListView(
+                            // Builder: assunto pode passar de cem
+                            // opcoes e a lista antiga montava todas
+                            // de uma vez a cada tecla da busca.
+                            child: ListView.builder(
                             padding: const EdgeInsets.symmetric(horizontal: 16),
-                            children: [
-                              for (final opcao in _lista)
-                                ListTile(
+                            itemCount: _lista.length,
+                            itemBuilder: (context, indice) {
+                              final opcao = _lista[indice];
+                              return ListTile(
                                   contentPadding: EdgeInsets.zero,
                                   title: Text(opcao.rotulo,
                                       maxLines: 2,
@@ -440,8 +445,8 @@ class _SelecaoFiltroFlashcardsPaginaState
                                               fontSize: 12)),
                                   trailing: _caixa(_local.contains(opcao.valor)),
                                   onTap: () => _alternar(opcao.valor),
-                                ),
-                            ],
+                                );
+                            },
                             ),
                           ),
               ),
@@ -1261,6 +1266,11 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
                 revisados: _i((e.value as Map)['revisados']),
               ),
         };
+        // Cache da ultima leitura real ja e contagem valida na
+        // abertura: sem marcar, RPC falhando disparava a reserva
+        // de 32 count exact mesmo com cache bom na tela. A RPC
+        // que responder substitui o cache do mesmo jeito.
+        if (_resumoLeis.isNotEmpty) _resumoLeisCarregado = true;
       }
     } catch (_) {}
     if (mounted) {
@@ -1616,9 +1626,11 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
       }
     }
 
-    final decksHistorico = await Future.wait([buscarDecks(), buscarHistorico()]);
-    final decksBanco = decksHistorico[0];
-    final historicoBanco = decksHistorico[1];
+    // Dash e areas publicam ja, sem esperar decks e historico:
+    // antes a tela so atualizava depois da consulta mais lenta
+    // das duas, mesmo com o resumo pronto.
+    final decksHistoricoFuture =
+        Future.wait([buscarDecks(), buscarHistorico()]);
     if (!mounted) return;
     setState(() {
       _dash = dash;
@@ -1627,6 +1639,10 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
       _recentes = prefs.getStringList('flashcards_recentes_areas_v1') ?? const [];
       _carregando = false;
     });
+    final decksHistorico = await decksHistoricoFuture;
+    final decksBanco = decksHistorico[0];
+    final historicoBanco = decksHistorico[1];
+    if (!mounted) return;
     final trilhasLocais = await _prefsLista('flashcards_trilhas_v1');
     final decksLocais = await _prefsLista('flashcards_decks_locais_v1');
     final histLocal = await _prefsLista('APP_PRIME_FLASHCARDS_SESSOES');
@@ -1678,11 +1694,21 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
 
   Future<ResultadoEtapaTrilha?> _estudar(FiltroFlashcardsPrime filtro,
       {String? rotulo}) async {
-    final prefs = await SharedPreferences.getInstance();
+    // Toque abre a sessao na hora: recente, historico local e
+    // upsert do historico andam em segundo plano, encadeados.
+    // Antes o toque esperava preferencia e rede sem nenhum
+    // retorno na tela, parecendo botao morto.
     if (filtro.area != null) {
       final recentes = [filtro.area!, ..._recentes.where((e) => e != filtro.area)];
-      await prefs.setStringList('flashcards_recentes_areas_v1', recentes.take(12).toList());
       if (mounted) setState(() => _recentes = recentes.take(12).toList());
+      unawaited(
+        SharedPreferences.getInstance().then(
+          (prefs) => prefs.setStringList(
+            'flashcards_recentes_areas_v1',
+            recentes.take(12).toList(),
+          ),
+        ),
+      );
     }
     final id = DateTime.now().millisecondsSinceEpoch.toString();
     final sessao = {
@@ -1697,28 +1723,34 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
       'totalCards': filtro.quantidade,
     };
     final hist = [sessao, ..._historico].take(30).toList();
-    await _salvarPrefs('APP_PRIME_FLASHCARDS_SESSOES', hist);
     final db = _db;
     final uid = db?.auth.currentUser?.id;
-    if (db != null && uid != null) {
-      try {
-        await db.from('flashcards_sessoes_historico').upsert({
-          'sessao_id': id,
-          'user_id': uid,
-          'data_inicio': sessao['dataInicio'],
-          'data_ultimo_acesso': sessao['dataUltimoAcesso'],
-          'query_string': 'area=${filtro.area ?? ''}&tema=${filtro.tema ?? ''}&limite=${filtro.quantidade}',
-          'filtro_aplicado': sessao['filtroAplicado'],
-          'cards_revisados': 0,
-          'total_cards': filtro.quantidade,
-        }, onConflict: 'sessao_id,user_id');
-      } catch (erro, stack) { registrarErroEstudos(erro, stack, 'flashcards_prime_pagina'); }
-    }
     if (!mounted) return null;
     setState(() => _historico = hist);
     var revisadosSessao = 0;
     var compreendidosSessao = 0;
-    Future<void> gravacaoSessao = Future<void>.value();
+    // Gravacao inicial entra na mesma fila das atualizacoes da
+    // sessao: upsert de abertura nunca chega depois e apaga a
+    // contagem ja gravada.
+    Future<void> gravacaoSessao = () async {
+      await _salvarPrefs('APP_PRIME_FLASHCARDS_SESSOES', hist);
+      if (db != null && uid != null) {
+        try {
+          await db.from('flashcards_sessoes_historico').upsert({
+            'sessao_id': id,
+            'user_id': uid,
+            'data_inicio': sessao['dataInicio'],
+            'data_ultimo_acesso': sessao['dataUltimoAcesso'],
+            'query_string': 'area=${filtro.area ?? ''}&tema=${filtro.tema ?? ''}&limite=${filtro.quantidade}',
+            'filtro_aplicado': sessao['filtroAplicado'],
+            'cards_revisados': 0,
+            'total_cards': filtro.quantidade,
+          }, onConflict: 'sessao_id,user_id');
+        } catch (erro, stack) { registrarErroEstudos(erro, stack, 'flashcards_prime_pagina'); }
+      }
+    }();
+    unawaited(gravacaoSessao);
+    var sessaoAberta = false;
     Future<void> atualizarSessao(
       int revisados,
       int compreendidos,
@@ -1740,7 +1772,10 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
         ..._historico.where((e) => _s(e['id']) != id),
       ].take(30).toList();
       await _salvarPrefs('APP_PRIME_FLASHCARDS_SESSOES', novoHistorico);
-      if (mounted) setState(() => _historico = novoHistorico);
+      // Pagina coberta pela sessao nao redesenha a cada card
+      // respondido: guarda o historico e publica no retorno.
+      _historico = novoHistorico;
+      if (mounted && !sessaoAberta) setState(() {});
       if (db != null && uid != null) {
         try {
           await db.from('flashcards_sessoes_historico').upsert({
@@ -1760,6 +1795,7 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
       }
     }
 
+    sessaoAberta = true;
     await Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => ContagemInicioPraticar(
         titulo: 'Flashcards',
@@ -1781,8 +1817,14 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
         ),
       ),
     ));
-    await gravacaoSessao;
-    await _carregar();
+    sessaoAberta = false;
+    if (mounted) setState(() {});
+    // Voltar nao espera gravacao nem recarga inteira da pagina:
+    // contagem da sessao ja esta na memoria e a recarga atualiza
+    // a tela em segundo plano, sem segurar a trilha no retorno.
+    // Recarga depois da gravacao, ainda no fundo, para a leitura
+    // do historico nao voltar por cima da contagem da sessao.
+    unawaited(gravacaoSessao.then((_) => _carregar()));
     if (revisadosSessao <= 0) return null;
     return ResultadoEtapaTrilha(
       feitos: revisadosSessao.clamp(0, filtro.quantidade),
@@ -2188,41 +2230,18 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
     final recente = _recentes.isEmpty
         ? null
         : _areas.where((a) => a.nome == _recentes.first).firstOrNull;
-    return ListView(
+    // Materias em sliver preguiçoso: antes as 72 areas montavam
+    // de uma vez dentro da Column, na abertura e a cada tecla
+    // da busca, mesmo fora da tela. Visual igual, so monta o
+    // que aparece e o que a rolagem alcanca.
+    return CustomScrollView(
       key: const Key('flashcards-lista-principal'),
-      padding: EdgeInsets.zero,
-      children: [
-        _hero(),
-        Padding(
-          padding: EdgeInsets.fromLTRB(margemPaginaPraticarEstudos(context), 20, margemPaginaPraticarEstudos(context), 40),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            // Desafio de hoje, regra 558: sem Continuar e sem
-            // Revisao duplicada no topo, revisao segue no atalho.
-            DesafioHojePraticarEstudos(
-              key: const Key('flashcards-desafio-hoje'),
-              cor: _azul,
-              meta: 20,
-              feitoHoje: _dash.hoje,
-              unidade: 'cards',
-              sequencia: calcularSequenciaDesafioEstudos(
-                {
-                  for (final h in _historico)
-                    if (_i(h['cardsRevisados'] ?? h['cards_revisados']) > 0 &&
-                        DateTime.tryParse(_s(h['dataUltimoAcesso'] ??
-                                h['data_ultimo_acesso'])) !=
-                            null)
-                      DateTime.parse(_s(
-                          h['dataUltimoAcesso'] ?? h['data_ultimo_acesso'])),
-                  if (_dash.hoje >= 20) DateTime.now(),
-                },
-                DateTime.now(),
-              ),
-              onComecar: () => _estudar(
-                  const FiltroFlashcardsPrime(modo: 'revisar', quantidade: 20),
-                  rotulo: 'Desafio de hoje'),
-              onVerTodos: _historicoPagina,
-            ),
-            const SizedBox(height: respiroBlocoPraticarEstudos),
+      slivers: [
+        SliverToBoxAdapter(child: _hero()),
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(margemPaginaPraticarEstudos(context), 20, margemPaginaPraticarEstudos(context), 0),
+          sliver: SliverToBoxAdapter(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               _atalho('historico', 'Histórico', _historicoPagina),
               _atalho('decks', 'Decks', _decksPagina),
@@ -2421,14 +2440,24 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
               direita: 'Estudar direto no botão',
             ),
             const SizedBox(height: respiroItemPraticarEstudos),
-            if (lista.isEmpty)
-              _vazio('Nenhuma matéria encontrada para essa busca.')
-            else
-              for (final area in lista) ...[
-                _linhaArea(area),
-                const SizedBox(height: respiroItemPraticarEstudos),
-              ],
-          ]),
+            ]),
+          ),
+        ),
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(margemPaginaPraticarEstudos(context), 0, margemPaginaPraticarEstudos(context), 40),
+          sliver: lista.isEmpty
+              ? SliverToBoxAdapter(
+                  child: _vazio('Nenhuma matéria encontrada para essa busca.'),
+                )
+              : SliverList.builder(
+                  itemCount: lista.length,
+                  itemBuilder: (context, indice) => Padding(
+                    padding: const EdgeInsets.only(
+                      bottom: respiroItemPraticarEstudos,
+                    ),
+                    child: _linhaArea(lista[indice]),
+                  ),
+                ),
         ),
       ],
     );
@@ -2660,13 +2689,24 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
     _pagina(titulo, 'Buscar lei', 'flashcards-escolha-$categoria-busca', (busca, atualizar) {
       final termo = normalizarTextoBuscaEstudos(busca);
       final visiveis = [for (final lei in leis) if (termo.isEmpty || normalizarTextoBuscaEstudos(lei.$1).contains(termo)) lei];
-      return ListView(
+      // Builder: categoria pode listar dezenas de leis da RPC e
+      // a lista antiga montava todos os cards de uma vez.
+      if (visiveis.isEmpty) {
+        return ListView(
+          key: Key('flashcards-escolha-$categoria'),
+          padding: EdgeInsets.fromLTRB(margemPaginaPraticarEstudos(context), respiroBlocoPraticarEstudos, margemPaginaPraticarEstudos(context), 40),
+          children: [_vazio('Nenhuma lei com esse nome nesta categoria.')],
+        );
+      }
+      return ListView.builder(
         key: Key('flashcards-escolha-$categoria'),
         padding: EdgeInsets.fromLTRB(margemPaginaPraticarEstudos(context), respiroBlocoPraticarEstudos, margemPaginaPraticarEstudos(context), 40),
-        children: [
-          if (visiveis.isEmpty) _vazio('Nenhuma lei com esse nome nesta categoria.')
-          else for (final lei in visiveis) ...[
-            CardAreaPraticarEstudos(
+        itemCount: visiveis.length,
+        itemBuilder: (context, indice) {
+          final lei = visiveis[indice];
+          return Padding(
+            padding: const EdgeInsets.only(bottom: respiroItemPraticarEstudos),
+            child: CardAreaPraticarEstudos(
               key: Key('flashcards-escolha-lei-${normalizarTextoBuscaEstudos(lei.$1).replaceAll(' ', '-')}'),
               titulo: lei.$1, icone: Icons.menu_book_outlined,
               corIcone: _azulClaro, corFuncao: _azulClaro,
@@ -2677,9 +2717,8 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
               onTap: lei.$4 ?? () {},
               acao: lei.$4 == null ? null : BotaoAreaPraticarEstudos(rotulo: 'Trilhas', cor: _azul, onTap: lei.$4!),
             ),
-            const SizedBox(height: respiroItemPraticarEstudos),
-          ],
-        ],
+          );
+        },
       );
     });
   }
@@ -3341,31 +3380,7 @@ class _PaginaState extends State<TelaFlashcardsPrimePagina> {
               certo: _dash.compreendidos,
               erradoRotulo: 'A revisar',
               errado: _dash.revisar,
-              metaHojeFeito: _dash.hoje,
-              metaHojeTotal: 20,
-              metaHojeRotulo: 'Desafio de hoje',
             ),
-            const SizedBox(height: 16),
-            // Motion studio: sequencia real, carimbos da meta de
-            // hoje e a evolucao real de 30 dias em calor e linha.
-            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              ChamaSequenciaMotion(
-                  acesa: _dash.streak > 0,
-                  quantidade: _dash.streak,
-                  tamanho: 92),
-              const SizedBox(width: 12),
-              Expanded(
-                child: CartaoCarimbosMotion(
-                  espacos: 20,
-                  carimbados: _dash.hoje,
-                  colunas: 5,
-                  tamanhoCarimbo: 40,
-                  corCartao: const Color(0xFF232428),
-                  corLinha: Colors.white24,
-                  rotuloSemantico: 'Desafio de hoje, 20 cards',
-                ),
-              ),
-            ]),
             const SizedBox(height: 16),
             GradeCalorMotion(
               valores: [

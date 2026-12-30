@@ -1397,6 +1397,115 @@ class _TelaLicoesCpTrilhaState extends State<TelaLicoesCpTrilha> {
   }
 }
 
+// Regra 680: painel de resposta da licao sobe de baixo para
+// cima ao responder, fixo acima do botao Continuar. Layout
+// direto, certo verde e errado vermelho, sem duplicar o
+// feedback dentro da lista do exercicio.
+class _PainelRespostaLicao extends StatefulWidget {
+  const _PainelRespostaLicao({
+    required this.acertou,
+    required this.explicacao,
+    required this.aoVerArtigo,
+  });
+  final bool acertou;
+  final String explicacao;
+  final VoidCallback aoVerArtigo;
+  @override
+  State<_PainelRespostaLicao> createState() => _PainelRespostaLicaoState();
+}
+
+class _PainelRespostaLicaoState extends State<_PainelRespostaLicao> {
+  bool _subiu = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Nasce deslocado para baixo e sobe no quadro seguinte,
+    // para o AnimatedSlide ter de onde animar.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _subiu = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cor = widget.acertou
+        ? const Color(0xFF22C55E)
+        : const Color(0xFFFF3B30);
+    return AnimatedSlide(
+      offset: _subiu ? Offset.zero : const Offset(0, 0.35),
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOutCubic,
+      child: AnimatedOpacity(
+        opacity: _subiu ? 1 : 0,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOutCubic,
+        child: Container(
+          key: const Key('licao-cp-explicacao'),
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(14, 10, 8, 12),
+          decoration: BoxDecoration(
+            color: cor.withValues(alpha: .12),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: cor.withValues(alpha: .65)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    widget.acertou ? Icons.check_circle : Icons.cancel,
+                    color: cor,
+                    size: 22,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      widget.acertou ? 'Você acertou!' : 'Não foi dessa vez.',
+                      style: TextStyle(
+                        color: cor,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: widget.aoVerArtigo,
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                    ),
+                    icon: const Icon(Icons.menu_book_outlined, size: 18),
+                    label: const Text('Ver artigo'),
+                  ),
+                ],
+              ),
+              if (widget.explicacao.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 132),
+                  child: SingleChildScrollView(
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: Text(
+                        widget.explicacao,
+                        style: const TextStyle(fontSize: 14, height: 1.45),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class TelaLicaoCpPlayer extends StatefulWidget {
   const TelaLicaoCpPlayer({
     super.key,
@@ -2245,55 +2354,6 @@ class _TelaLicaoCpPlayerState extends State<TelaLicaoCpPlayer> {
                               ],
                               const SizedBox(height: 20),
                               _corpoExercicio(),
-                              if (_verificado) ...[
-                                const SizedBox(height: 16),
-                                Container(
-                                  key: const Key('licao-cp-explicacao'),
-                                  width: double.infinity,
-                                  padding: const EdgeInsets.all(16),
-                                  decoration: BoxDecoration(
-                                    color:
-                                        (_acertouAtual
-                                                ? const Color(0xFF22C55E)
-                                                : const Color(0xFFFF3B30))
-                                            .withValues(alpha: .12),
-                                    borderRadius: BorderRadius.circular(18),
-                                    border: Border.all(
-                                      color: _acertouAtual
-                                          ? const Color(0xFF22C55E)
-                                          : const Color(0xFFFF3B30),
-                                    ),
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        _acertouAtual
-                                            ? 'Você acertou!'
-                                            : 'Não foi dessa vez.',
-                                        style: const TextStyle(
-                                          fontSize: 17,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 7),
-                                      Text(
-                                        _exercicio.explicacao,
-                                        style: const TextStyle(height: 1.55),
-                                      ),
-                                      const SizedBox(height: 8),
-                                      TextButton.icon(
-                                        onPressed: _verArtigo,
-                                        icon: const Icon(
-                                          Icons.menu_book_outlined,
-                                        ),
-                                        label: const Text('Ver artigo'),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
                             ],
                           ),
                         ),
@@ -2304,6 +2364,28 @@ class _TelaLicaoCpPlayerState extends State<TelaLicaoCpPlayer> {
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
+                                // Regra 680: resposta fixa embaixo,
+                                // acima do Continuar, subindo ao
+                                // responder. O AnimatedSize abre o
+                                // espaco ancorado embaixo e o painel
+                                // desliza e aparece dentro dele.
+                                AnimatedSize(
+                                  duration: const Duration(milliseconds: 250),
+                                  curve: Curves.easeOutCubic,
+                                  alignment: Alignment.bottomCenter,
+                                  child: _verificado
+                                      ? Padding(
+                                          padding: const EdgeInsets.only(
+                                            bottom: 10,
+                                          ),
+                                          child: _PainelRespostaLicao(
+                                            acertou: _acertouAtual,
+                                            explicacao: _exercicio.explicacao,
+                                            aoVerArtigo: _verArtigo,
+                                          ),
+                                        )
+                                      : const SizedBox(width: double.infinity),
+                                ),
                                 Text(
                                   'Exercício ${_idx + 1} de $total',
                                   style: const TextStyle(

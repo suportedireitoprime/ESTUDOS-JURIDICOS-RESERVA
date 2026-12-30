@@ -255,10 +255,49 @@ List<String> _embaralhar(List<String> itens, Random aleatorio) {
   return copia;
 }
 
+/// Cache curto da licao montada, fluidez 2026-12-30: a tela
+/// de abertura e o Praticar do artigo chamam a montagem dentro
+/// do build, entao cada redesenho, teclado abrindo, girar a
+/// tela, remontava frases, termos e exercicios do artigo
+/// inteiro de novo, artigo gigante pagando a conta a cada
+/// quadro. Mesma chave e mesmo texto voltam da memoria, no
+/// maximo 6 licoes guardadas, a mais antiga sai.
+final _cacheLicaoMontada = <String, ArtigoPraticarCp?>{};
+
 /// Monta a licao interativa de um artigo qualquer a partir do
 /// texto oficial dele. Devolve null sem texto suficiente, e a
 /// tela avisa honesto em vez de fingir exercicio.
 ArtigoPraticarCp? licaoLeiSecaInterativa({
+  required String chave,
+  required String leiNome,
+  required String numero,
+  required String titulo,
+  required String texto,
+  String rotuloBase = '',
+}) {
+  final chaveCache =
+      '$chave|$leiNome|$numero|$titulo|$rotuloBase|${texto.length}|${texto.hashCode}';
+  if (_cacheLicaoMontada.containsKey(chaveCache)) {
+    final pronta = _cacheLicaoMontada.remove(chaveCache);
+    _cacheLicaoMontada[chaveCache] = pronta;
+    return pronta;
+  }
+  final montada = _montarLicaoLeiSecaInterativa(
+    chave: chave,
+    leiNome: leiNome,
+    numero: numero,
+    titulo: titulo,
+    texto: texto,
+    rotuloBase: rotuloBase,
+  );
+  _cacheLicaoMontada[chaveCache] = montada;
+  while (_cacheLicaoMontada.length > 6) {
+    _cacheLicaoMontada.remove(_cacheLicaoMontada.keys.first);
+  }
+  return montada;
+}
+
+ArtigoPraticarCp? _montarLicaoLeiSecaInterativa({
   required String chave,
   required String leiNome,
   required String numero,
@@ -272,8 +311,19 @@ ArtigoPraticarCp? licaoLeiSecaInterativa({
   final frases = frasesArtigoLeiSeca(texto);
   // Termos do texto inteiro mais as frases montadas: sumula
   // curta cortada no art. nao perde o termo principal.
-  final termos = termosChaveArtigoLeiSeca('$texto ${frases.join(' ')}');
-  if (frases.isEmpty || termos.length < 2) return null;
+  final termosTodos = termosChaveArtigoLeiSeca('$texto ${frases.join(' ')}');
+  if (frases.isEmpty || termosTodos.length < 2) return null;
+  // Fluidez 2026-12-30: os exercicios usam no maximo 7
+  // trechos, termo alem dos 60 mais longos so fazia cada
+  // busca varrer centenas de termos contra cada frase em
+  // artigo gigante. Minusculas calculadas uma vez so, antes
+  // cada contains baixava frase, texto e frases juntas de
+  // novo dentro do laco.
+  final termos = termosTodos.take(60).toList();
+  final textoBaixo = texto.toLowerCase();
+  final frasesBaixo = [for (final f in frases) f.toLowerCase()];
+  final juntoBaixo = frasesBaixo.join(' ');
+  final termosBaixo = [for (final t in termos) t.toLowerCase()];
   final numeroInt =
       int.tryParse(RegExp(r'^\d+').firstMatch(numero)?.group(0) ?? '') ?? 0;
   final aleatorio = Random(chave.hashCode);
@@ -287,21 +337,28 @@ ArtigoPraticarCp? licaoLeiSecaInterativa({
 
   // 1 e 2, preencher lacunas com termo do proprio artigo.
   var lacunas = 0;
-  for (final frase in frases) {
+  for (var fi = 0; fi < frases.length; fi++) {
     if (lacunas >= 2) break;
-    final candidatos = termos
-        .where((t) => frase.toLowerCase().contains(t.toLowerCase()))
-        .toList();
-    if (candidatos.isEmpty) continue;
-    final resposta = candidatos.first;
+    final frase = frases[fi];
+    final fraseBaixo = frasesBaixo[fi];
+    String? resposta;
+    var respostaBaixo = '';
+    for (var ti = 0; ti < termos.length; ti++) {
+      if (fraseBaixo.contains(termosBaixo[ti])) {
+        resposta = termos[ti];
+        respostaBaixo = termosBaixo[ti];
+        break;
+      }
+    }
+    if (resposta == null) continue;
     final erradas = <String>[
-      for (final t in termos)
-        if (t.toLowerCase() != resposta.toLowerCase() &&
-            !frase.toLowerCase().contains(t.toLowerCase()))
-          t,
+      for (var ti = 0; ti < termos.length; ti++)
+        if (termosBaixo[ti] != respostaBaixo &&
+            !fraseBaixo.contains(termosBaixo[ti]))
+          termos[ti],
       for (final t in _reserva)
-        if (!texto.toLowerCase().contains(t.toLowerCase()) &&
-            !frases.join(' ').toLowerCase().contains(t.toLowerCase()))
+        if (!textoBaixo.contains(t.toLowerCase()) &&
+            !juntoBaixo.contains(t.toLowerCase()))
           t,
     ].take(3).toList();
     if (erradas.length < 3) continue;
@@ -324,10 +381,12 @@ ArtigoPraticarCp? licaoLeiSecaInterativa({
 
   // 3, ligacao de termos: ligar cada termo ao trecho dele.
   final pares = <(String, String)>[];
-  for (final termo in termos) {
+  for (var ti = 0; ti < termos.length; ti++) {
     if (pares.length >= 4) break;
-    for (final frase in frases) {
-      if (!frase.toLowerCase().contains(termo.toLowerCase())) continue;
+    final termo = termos[ti];
+    for (var fi = 0; fi < frases.length; fi++) {
+      final frase = frases[fi];
+      if (!frasesBaixo[fi].contains(termosBaixo[ti])) continue;
       var trecho = frase.replaceFirst(
         RegExp(RegExp.escape(termo), caseSensitive: false),
         '______',
@@ -358,8 +417,8 @@ ArtigoPraticarCp? licaoLeiSecaInterativa({
   final ausentes = _reserva
       .where(
         (t) =>
-            !texto.toLowerCase().contains(t.toLowerCase()) &&
-            !frases.join(' ').toLowerCase().contains(t.toLowerCase()),
+            !textoBaixo.contains(t.toLowerCase()) &&
+            !juntoBaixo.contains(t.toLowerCase()),
       )
       .take(2)
       .toList();

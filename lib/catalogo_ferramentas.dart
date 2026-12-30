@@ -18,6 +18,11 @@ import 'ordem_aleatoria_abertura.dart';
 /// no celular e no desktop. Esta chave segue falsa porque
 /// menu, busca e tutorial continuam escondidos. Funcao, tela,
 /// rota /ferramentas e catalogo de 8 itens vivos por dentro.
+/// Regra 678, ordem de Wesley em 2026-12-30 pelos prints da
+/// build 185: Desktop escondido da interface, card fora do
+/// carrossel e da tela de Ferramentas em qualquer largura,
+/// 7 visiveis no celular e no desktop. Catalogo, tela, cena,
+/// destino e rota /desktop vivos por dentro para voltar.
 const ferramentasVisivelEstudos = false;
 
 class FerramentaCatalogo {
@@ -142,14 +147,14 @@ const catalogoFerramentas = <FerramentaCatalogo>[
   ),
 ];
 
-/// Convite para o computador so faz sentido fora dele, ordem
-/// de Mason em 2026-12-21: no desktop, a partir de 1024, o
-/// card Desktop some de Ferramentas. Celular e tablet abaixo
-/// de 1024 mantem as 8 ferramentas, com Desktop por ultimo.
-/// Na tela larga ficam 7, sem o convite Desktop.
+/// Regra 678: Desktop fora da interface em qualquer largura,
+/// ordem de Wesley em 2026-12-30. Antes, ordem de 2026-12-21,
+/// ele so sumia a partir de 1024 e o celular mantinha os 8.
+/// Agora ficam 7 visiveis no celular e no desktop, e o item
+/// segue no catalogo para voltar sem recriar nada.
 List<FerramentaCatalogo> ferramentasVisiveis(double largura) => [
       for (final ferramenta in catalogoFerramentas)
-        if (largura < 1024 || ferramenta.id != 'desktop') ferramenta,
+        if (ferramenta.id != 'desktop') ferramenta,
     ];
 
 /// Ordem do carrossel de Ferramentas do Inicio nesta abertura,
@@ -161,9 +166,9 @@ List<FerramentaCatalogo> ferramentasVisiveis(double largura) => [
 /// rebuild, troca de aba e voltar ao Inicio nao mudam a ordem
 /// durante o uso. A tela de Ferramentas continua na ordem do
 /// catalogo, para a pessoa achar a funcao sempre no mesmo
-/// lugar quando entra de proposito. Desktop fora da lista a
-/// partir de 1024, igual a ferramentasVisiveis, e a variante
-/// larga guarda a propria ordem da sessao.
+/// lugar quando entra de proposito. Desktop fora da lista em
+/// qualquer largura, regra 678, igual a ferramentasVisiveis,
+/// e a variante larga guarda a propria ordem da sessao.
 final _ferramentasCarrosselSessao = <bool, List<FerramentaCatalogo>>{};
 
 List<FerramentaCatalogo> ferramentasCarrosselAbertura(

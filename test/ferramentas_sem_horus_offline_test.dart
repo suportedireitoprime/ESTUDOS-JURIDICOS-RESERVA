@@ -24,8 +24,8 @@ void main() {
       'desktop',
     ]);
     expect(catalogoFerramentas, hasLength(8));
-    expect(ferramentasVisiveis(412), hasLength(8));
-    // Tela larga sem o convite Desktop: 7 visiveis.
+    // Regra 678: Desktop escondido em qualquer largura.
+    expect(ferramentasVisiveis(412), hasLength(7));
     expect(ferramentasVisiveis(1366), hasLength(7));
     final tela = File('lib/ferramentas.dart').readAsStringSync();
     expect(tela, isNot(contains("'horus':")));

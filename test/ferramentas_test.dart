@@ -41,7 +41,8 @@ Widget _tutorialSemAnimacao(Widget tela) => MaterialApp(
 );
 
 // Regra 534: Horus e Offline fora de Ferramentas, Radar
-// Juridico dentro, 8 funcoes no catalogo unico.
+// Juridico dentro. Regra 678: Desktop escondido da tela,
+// 7 visiveis, catalogo de 8 vivo por dentro.
 const _ferramentas = [
   'Dicionário Jurídico',
   'Notícias',
@@ -50,12 +51,13 @@ const _ferramentas = [
   'Temática',
   'Blog Jurídico',
   'Locais Jurídicos',
-  'Versão Desktop',
 ];
 
 const _duplicadas = [
   // Chat Juridico mora ao lado do Professor no Inicio,
   // ordem de Mason: nao repete em Ferramentas.
+  // Versao Desktop escondida na regra 678.
+  'Versão Desktop',
   'Chat Jurídico',
   'Explorar',
   'Professor',

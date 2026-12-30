@@ -2246,9 +2246,10 @@ class PainelArea extends StatelessWidget {
   final Widget? acao;
   final bool mostrarMenu;
 
-  /// Inicio sem acoes completas no painel: sino de notificacoes
-  /// e Desktop ao lado dele na capa, ordem de Wesley em
-  /// 2026-12-23, desempenho e professor ficam na fileira.
+  /// Inicio sem acoes completas no painel: so o sino de
+  /// notificacoes na capa. Desktop saiu do painel na regra
+  /// 678, ordem de Wesley em 2026-12-30, desempenho e
+  /// professor ficam na fileira.
   final bool mostrarAcoesPainel;
   @override
   Widget build(BuildContext context) {
@@ -2289,15 +2290,6 @@ class PainelArea extends StatelessWidget {
                 Icons.notifications_none,
                 'Notificações',
                 () => mostrarNotificacoesVacatio(context)
-              ),
-              (
-                Icons.monitor_outlined,
-                'Desktop',
-                () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        settings: const RouteSettings(name: '/desktop'),
-                        builder: (_) => const TelaDesktopPromoVacatio()))
               ),
             ]
           : biblioteca

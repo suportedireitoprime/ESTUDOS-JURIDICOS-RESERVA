@@ -28,7 +28,7 @@ void main() {
     expect(dia.pontos, 110);
   });
 
-  testWidgets('desafio com data, ver todos e carrosseis', (tester) async {
+  testWidgets('regra 681 sem desafio, carrosseis diretos', (tester) async {
     tester.view.physicalSize = const Size(390, 1800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -73,9 +73,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.drag(find.byType(ListView).first, const Offset(0, -650));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.byKey(const Key('licoes-desafio-data-dia')), findsOneWidget);
+    expect(find.byKey(const Key('licoes-desafio-data-dia')), findsNothing);
     expect(find.text('23'), findsWidgets);
-    expect(find.text('Pendente'), findsOneWidget);
+    expect(find.text('Pendente'), findsNothing);
     expect(find.byKey(const Key('licoes-carrossel-categorias')),
         findsOneWidget);
     expect(find.byKey(const Key('licoes-deck-codigos')), findsOneWidget);

@@ -371,8 +371,8 @@ const _funcoesBusca = <_FuncaoBusca>[
   _FuncaoBusca(
     id: 'licoes',
     titulo: 'Lições',
-    descricao: 'Trilhas de artigos, capítulos e desafios',
-    palavrasChave: 'licoes trilha artigos capitulos desafio',
+    descricao: 'Trilhas de artigos e capítulos',
+    palavrasChave: 'licoes trilha artigos capitulos',
     icone: Icons.route_outlined,
     cor: Color(0xFF22C55E),
     destino: 'Lições',

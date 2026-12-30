@@ -724,13 +724,15 @@ void main() {
     expect(blocoDescricao.top,
         greaterThan(tester.getTopLeft(find.text('Comentado')).dy));
     expect(tester.takeException(), isNull);
-    // Fora do Vade o Desktop continua no painel, como no Inicio.
+    // Regra 678: Desktop fora do painel tambem fora do Vade,
+    // como no Inicio, sino intacto.
     await tester.pumpWidget(_app(
       const PainelHeroVacatio(mostrarLogo: true),
       reduzir: true,
     ));
     await tester.pump();
-    expect(find.byIcon(Icons.monitor_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.monitor_outlined), findsNothing);
+    expect(find.byIcon(Icons.notifications_none), findsOneWidget);
     // Juridicos elegante em Cormorant Garamond, regra 440.
     final juridicos = tester.widget<Text>(
         find.byKey(const Key('marca-juridicos')));

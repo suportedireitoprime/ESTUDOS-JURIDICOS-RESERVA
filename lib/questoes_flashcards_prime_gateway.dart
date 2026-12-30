@@ -1,4 +1,6 @@
 // Parte de questoes_flashcards_prime.dart, regra 598: arquivo gigante quebrado por
+// tela, lista, player e dados, mesma biblioteca, sem mudar
+// comportamento. Nao importar direto, importar questoes_flashcards_prime.dart.
 
 part of 'questoes_flashcards_prime.dart';
 
@@ -65,6 +67,10 @@ class SupabaseQuestoesFlashcardsGateway implements QuestoesFlashcardsGateway {
     final db = _db;
     if (db == null) return const [];
     try {
+      // Reserva sem esconder area: distinct andando pela
+      // disciplina ordenada, uma linha por area com gt da
+      // anterior. Ler 1000 linhas so trazia as primeiras
+      // areas em ordem de gravacao.
       final areas = <String>{};
       String? ultima;
       for (var volta = 0; volta < 500; volta++) {
@@ -102,6 +108,8 @@ class SupabaseQuestoesFlashcardsGateway implements QuestoesFlashcardsGateway {
       q.orgao,
       q.prova,
     ].map(_s).join(' ').toLowerCase();
+    // A RPC questoes_filtrar ja filtra o segmento no banco e pode nao
+    // devolver o campo. Sem campo, nao desfazer o filtro do servidor.
     if (campo.trim().isEmpty) return true;
     return segmentos.any(
       (segmento) => segmentoQuestaoPrimeCombina(campo, segmento),
@@ -165,6 +173,9 @@ class SupabaseQuestoesFlashcardsGateway implements QuestoesFlashcardsGateway {
     );
     if (precisaRespostas && db != null && uid != null) {
       try {
+        // So as respostas das questoes da lista, filtrando no
+        // servidor em lotes de ids: baixar o historico inteiro
+        // com limit era cortado em 1000 e status sumia.
         final ids = lista.map((q) => q.id).where((id) => id.isNotEmpty).toSet().toList();
         final rows = <Map<String, dynamic>>[];
         for (var i = 0; i < ids.length; i += 200) {
@@ -184,6 +195,8 @@ class SupabaseQuestoesFlashcardsGateway implements QuestoesFlashcardsGateway {
               r['acertou'] == true || _s(r['acertou']).toLowerCase() == 'true';
         }
       } catch (_) {
+        // Sem leitura das respostas, status de resolucao nao pode ser
+        // fingido: a lista filtrada abaixo fica vazia para esses status.
       }
     }
     bool combina(QuestaoPrime q) {
@@ -219,17 +232,30 @@ class SupabaseQuestoesFlashcardsGateway implements QuestoesFlashcardsGateway {
     final porId = <String, QuestaoPrime>{};
     for (var i = 0; i < ids.length; i += 100) {
       final lote = ids.skip(i).take(100).toList();
-      for (final tabela in const ['questoes', 'aprender_blocos']) {
-        try {
-          final rows = _linhas(
-            await db.from(tabela).select().inFilter('id', lote),
-          );
-          for (final q
-              in rows.map(QuestaoPrime.fromJson).where((q) => q.valida)) {
-            porId.putIfAbsent(q.id, () => q);
-          }
-        } catch (erro, stack) { registrarErroEstudos(erro, stack, 'questoes_flashcards_prime'); }
-      }
+      // As duas tabelas do lote em paralelo e so com as colunas
+      // da sessao. Antes eram duas esperas em fila por lote,
+      // baixando a linha inteira de cada favorita.
+      await Future.wait([
+        for (final tabela in const ['questoes', 'aprender_blocos'])
+          () async {
+            try {
+              final rows = _linhas(
+                await db
+                    .from(tabela)
+                    .select(
+                      tabela == 'questoes'
+                          ? colunasQuestaoPrimeEstudos
+                          : 'id,payload,resposta_correta',
+                    )
+                    .inFilter('id', lote),
+              );
+              for (final q
+                  in rows.map(QuestaoPrime.fromJson).where((q) => q.valida)) {
+                porId.putIfAbsent(q.id, () => q);
+              }
+            } catch (erro, stack) { registrarErroEstudos(erro, stack, 'questoes_flashcards_prime'); }
+          }(),
+      ]);
     }
     return [
       for (final id in ids)
@@ -248,38 +274,51 @@ class SupabaseQuestoesFlashcardsGateway implements QuestoesFlashcardsGateway {
   }
 
   /// Atlas, regra 588: consulta só do artigo escolhido. Sem
+  /// resultado exato, volta vazio honesto, nunca questão de
+  /// outro artigo para encher a sessão.
   Future<List<QuestaoPrime>> _questoesArtigoExato(FiltroQuestoesPrime f) async {
     final db = _db;
     if (db == null) throw StateError('Chave publica nao configurada nesta build.');
     const selects = [
       'id,cargo,cargo_id,nivel,disciplina,assunto,tema_central,ano,banca,orgao,prova,texto_associado,imagem_url,enunciado,alt_a,alt_b,alt_c,alt_d,alt_e,gabarito_oficial,gabarito_comentado,comentario_ia,correct_comment,incorrect_comment,base_legal,lei_slug,artigo_numero,lei_nome',
-      'id,cargo,cargo_id,nivel,disciplina,assunto,tema_central,ano,banca,orgao,prova,texto_associado,imagem_url,enunciado,alt_a,alt_b,alt_c,alt_d,alt_e,gabarito_oficial,gabarito_comentado,comentario_ia,correct_comment,incorrect_comment,base_legal',
+      colunasQuestaoPrimeEstudos,
     ];
     Object? ultimoErro;
     var consultaOk = false;
     final porId = <String, QuestaoPrime>{};
     for (final select in selects) {
+      // Lei e artigo filtram no servidor e a leitura pagina
+      // completa: limit de 2000 era cortado em 1000 e a
+      // questao do artigo podia ficar fora da pagina.
+      // Exato primeiro: lei_slug e artigo_numero no servidor.
+      // A busca ampla por trecho em base_legal varre a tabela
+      // inteira paginando todo art. parecido, entao ela so roda
+      // como reserva quando o exato nao achou nada.
+      // Variantes do slug, cf e cf88, tambem no exato: sem isto
+      // o slug gravado na outra forma caia na varredura ampla
+      // de base_legal, a consulta mais pesada da rota.
       final consultasExatas = <Future<List<Map<String, dynamic>>> Function()>[
-        if (select == selects.first) ...[
-          () => paginarPostgrest(
-                (inicio, fim) => db
-                    .from('questoes')
-                    .select(select)
-                    .eq('lei_slug', f.leiSlug!)
-                    .eq('artigo_numero', f.artigoNumero!)
-                    .order('id', ascending: true)
-                    .range(inicio, fim),
-              ),
-          () => paginarPostgrest(
-                (inicio, fim) => db
-                    .from('questoes')
-                    .select(select)
-                    .eq('lei_slug', f.leiSlug!)
-                    .eq('artigo_numero', '${f.artigoNumero}')
-                    .order('id', ascending: true)
-                    .range(inicio, fim),
-              ),
-        ],
+        if (select == selects.first)
+          for (final slug in _variantesSlugLeiPrime(f.leiSlug!)) ...[
+            () => paginarPostgrest(
+                  (inicio, fim) => db
+                      .from('questoes')
+                      .select(select)
+                      .eq('lei_slug', slug)
+                      .eq('artigo_numero', f.artigoNumero!)
+                      .order('id', ascending: true)
+                      .range(inicio, fim),
+                ),
+            () => paginarPostgrest(
+                  (inicio, fim) => db
+                      .from('questoes')
+                      .select(select)
+                      .eq('lei_slug', slug)
+                      .eq('artigo_numero', '${f.artigoNumero}')
+                      .order('id', ascending: true)
+                      .range(inicio, fim),
+                ),
+          ],
       ];
       final consultasAmplas = <Future<List<Map<String, dynamic>>> Function()>[
         () => paginarPostgrest(
@@ -311,13 +350,23 @@ class SupabaseQuestoesFlashcardsGateway implements QuestoesFlashcardsGateway {
                     .range(inicio, fim),
               ),
       ];
+      // Para na primeira consulta que acha questao do artigo.
+      // Antes as duas formas do numero rodavam sempre, dobrando
+      // a espera da abertura, e as amplas seguintes eram
+      // subconjunto da primeira ampla, varredura repetida sem
+      // trazer linha nova. Ampla seguinte so entra se a
+      // anterior falhar de verdade.
       Future<void> rodar(
-        List<Future<List<Map<String, dynamic>>> Function()> consultas,
-      ) async {
+        List<Future<List<Map<String, dynamic>>> Function()> consultas, {
+        bool pararAoAchar = false,
+        bool pararAoResponder = false,
+      }) async {
         for (final consulta in consultas) {
+          var respondeu = false;
           try {
             final rows = await consulta();
             consultaOk = true;
+            respondeu = true;
             for (final q in rows
                 .map(QuestaoPrime.fromJson)
                 .where((q) => q.valida)
@@ -334,14 +383,18 @@ class SupabaseQuestoesFlashcardsGateway implements QuestoesFlashcardsGateway {
           } catch (e) {
             ultimoErro = e;
           }
+          if (pararAoAchar && porId.isNotEmpty) return;
+          if (pararAoResponder && respondeu) return;
         }
       }
 
-      await rodar(consultasExatas);
-      if (porId.isEmpty) await rodar(consultasAmplas);
+      await rodar(consultasExatas, pararAoAchar: true);
+      if (porId.isEmpty) {
+        await rodar(consultasAmplas, pararAoResponder: true);
+      }
       if (consultaOk) break;
     }
-    if (!consultaOk && ultimoErro != null) throw ultimoErro!;
+    if (!consultaOk && ultimoErro != null) throw ultimoErro;
     final lista = porId.values.toList();
     if (f.embaralhado) lista.shuffle(Random());
     return f.quantidadeTodas ? lista : lista.take(f.quantidade).toList();
@@ -361,6 +414,11 @@ class SupabaseQuestoesFlashcardsGateway implements QuestoesFlashcardsGateway {
     var consultaOk = false;
     final porId = <String, FlashcardPrime>{};
     for (final select in selects) {
+      // Lei e artigo filtram no servidor, paginado completo.
+      // Baixar a lei inteira com limit e filtrar o artigo no
+      // aparelho perdia card fora das primeiras 1000 linhas.
+      // Exato primeiro, igual questoes: a busca ampla em
+      // base_legal so roda se o exato nao achou card nenhum.
       final consultasExatas = <Future<List<Map<String, dynamic>>> Function()>[
         for (final slug in _variantesSlugLeiPrime(f.leiSlug!)) ...[
           () => paginarPostgrest(
@@ -413,39 +471,82 @@ class SupabaseQuestoesFlashcardsGateway implements QuestoesFlashcardsGateway {
               },
             ),
       ];
+      // Consultas exatas em paralelo: em fila eram 3 idas ao
+      // servidor, 6 na Constituicao com as duas variantes de
+      // slug, antes do primeiro card do artigo. Dedupe por id
+      // continua valendo, escrita no mapa e atomica por card.
       Future<void> rodar(
         List<Future<List<Map<String, dynamic>>> Function()> consultas,
       ) async {
-        for (final consulta in consultas) {
-          try {
-            final rows = await consulta();
-            consultaOk = true;
-            for (final c in rows
-                .map(FlashcardPrime.fromJson)
-                .where((c) => c.valido)
-                .where((c) => flashcardCombinaLeiArtigoPrime(
-                      c,
-                      leiSlug: f.leiSlug!,
-                      artigo: f.artigoNumero!,
-                      leiNome: f.leiNome,
-                      artigoRotulo: f.artigoRotulo,
-                    ))) {
-              porId[c.id] = c;
-            }
-          } catch (e) {
-            ultimoErro = e;
-          }
-        }
+        await Future.wait([
+          for (final consulta in consultas)
+            () async {
+              try {
+                final rows = await consulta();
+                consultaOk = true;
+                for (final c in rows
+                    .map(FlashcardPrime.fromJson)
+                    .where((c) => c.valido)
+                    .where((c) => flashcardCombinaLeiArtigoPrime(
+                          c,
+                          leiSlug: f.leiSlug!,
+                          artigo: f.artigoNumero!,
+                          leiNome: f.leiNome,
+                          artigoRotulo: f.artigoRotulo,
+                        ))) {
+                  porId[c.id] = c;
+                }
+              } catch (e) {
+                ultimoErro = e;
+              }
+            }(),
+        ]);
       }
 
       await rodar(consultasExatas);
       if (porId.isEmpty) await rodar(consultasAmplas);
       if (consultaOk) break;
     }
-    if (!consultaOk && ultimoErro != null) throw ultimoErro!;
+    if (!consultaOk && ultimoErro != null) throw ultimoErro;
     final lista = porId.values.toList();
     if (f.embaralhado) lista.shuffle(Random());
     return lista.take(f.quantidade).toList();
+  }
+
+  /// Filtro avancado com pool do tamanho do uso. A RPC
+  /// questoes_filtrar devolve setof questoes com limit 1000 no
+  /// servidor e todas as colunas: para uma sessao de 20, o
+  /// toque baixava ate 1000 questoes inteiras, com enunciado,
+  /// alternativas e comentarios, e usava 20. O limite e as
+  /// colunas enxutas vao na propria chamada, igual a consulta
+  /// direta de reserva. Com status, o pool segue largo porque
+  /// o status filtra no aparelho depois da RPC. Se a chamada
+  /// enxuta falhar, a reserva direta abaixo continua valendo.
+  Future<Object?> _questoesFiltrarRpc(FiltroQuestoesPrime f) async {
+    final db = _db;
+    if (db == null) {
+      throw StateError('Chave publica nao configurada nesta build.');
+    }
+    final pool = f.quantidadeTodas || f.status.isNotEmpty
+        ? 1000
+        : min(max(f.quantidade * 4, 100), 1000);
+    return db
+        .rpc(
+          'questoes_filtrar',
+          params: {
+            '_segmentos': f.segmentos.isEmpty ? null : f.segmentos,
+            '_disciplinas': f.disciplinas.isEmpty ? null : f.disciplinas,
+            '_materias': f.materias.isEmpty ? null : f.materias,
+            '_assuntos': f.assuntos.isEmpty ? null : f.assuntos,
+            '_anos': f.anos.isEmpty ? null : f.anos,
+            '_bancas': f.bancas.isEmpty ? null : f.bancas,
+          },
+        )
+        .select(
+          colunasQuestaoPrimeEstudos,
+        )
+        .limit(pool)
+        .timeout(const Duration(seconds: 15));
   }
 
   @override
@@ -463,14 +564,7 @@ class SupabaseQuestoesFlashcardsGateway implements QuestoesFlashcardsGateway {
       final data = f.modo == 'revisar'
           ? await _rpc('questoes_para_revisar', {'_limit': f.quantidade})
           : f.avancado
-          ? await _rpc('questoes_filtrar', {
-              '_segmentos': f.segmentos.isEmpty ? null : f.segmentos,
-              '_disciplinas': f.disciplinas.isEmpty ? null : f.disciplinas,
-              '_materias': f.materias.isEmpty ? null : f.materias,
-              '_assuntos': f.assuntos.isEmpty ? null : f.assuntos,
-              '_anos': f.anos.isEmpty ? null : f.anos,
-              '_bancas': f.bancas.isEmpty ? null : f.bancas,
-            })
+          ? await _questoesFiltrarRpc(f)
           : await _rpc('questoes_sortear', {
               '_nivel': null,
               '_area': f.area,
@@ -492,6 +586,14 @@ class SupabaseQuestoesFlashcardsGateway implements QuestoesFlashcardsGateway {
     final db = _db;
     if (db != null) {
       try {
+        // Sem RPC, a consulta direta precisa honrar a multi-selecao da
+        // gaveta. Disciplinas, bancas e anos vem exatos das opcoes, entao
+        // vao em inFilter. Assunto da gaveta e o principal, que pode ser
+        // trecho de assunto ou de tema_central, entao cada assunto busca
+        // por trecho nas duas colunas e o _aplicarStatus fecha o filtro
+        // local, inclusive status e segmento derivado.
+        // Teto do PostgREST: limit acima de 1000 volta cortado
+        // sem aviso, entao a reserva nunca pede mais que isso.
         final limite = min(
           f.status.isEmpty
               ? max(f.quantidade * 4, 100)
@@ -502,7 +604,7 @@ class SupabaseQuestoesFlashcardsGateway implements QuestoesFlashcardsGateway {
           dynamic q = db
               .from('questoes')
               .select(
-                'id,cargo,cargo_id,nivel,disciplina,assunto,tema_central,ano,banca,orgao,prova,texto_associado,imagem_url,enunciado,alt_a,alt_b,alt_c,alt_d,alt_e,gabarito_oficial,gabarito_comentado,comentario_ia,correct_comment,incorrect_comment,base_legal',
+                colunasQuestaoPrimeEstudos,
               );
           if (f.area != null) q = q.ilike('disciplina', '%${f.area}%');
           if (f.disciplinas.length == 1) {
@@ -553,10 +655,15 @@ class SupabaseQuestoesFlashcardsGateway implements QuestoesFlashcardsGateway {
         );
         if (lista.isNotEmpty) return lista;
       } catch (_) {
+        // aprender_blocos opcional: a tabela pode nao existir no banco
+        // novo, como no erro PGRST205 do Galaxy. Ausencia dela nunca
+        // lanca nem mascara o resultado da tabela questoes.
       }
     }
+    // Consulta direta respondeu e nao achou nada com esse filtro: vazio
+    // honesto. RPC ausente nao vira erro para a pessoa nesse caso.
     if (consultaDiretaOk) return const [];
-    if (ultimoErro != null) throw ultimoErro!;
+    if (ultimoErro != null) throw ultimoErro;
     return const [];
   }
 
@@ -565,6 +672,8 @@ class SupabaseQuestoesFlashcardsGateway implements QuestoesFlashcardsGateway {
     await enfileirarOffline(chave, {...item, '_dedupe': dedupe});
   }
 
+  /// Drena as filas offline antes de registrar o novo, para o
+  /// progresso antigo subir primeiro e nada ficar preso no aparelho.
   Future<void> _drenarFilas(SupabaseClient db, String userId) async {
     await drenarFilaOffline(
       'questoes_respostas_fila_v1',
@@ -657,6 +766,8 @@ class SupabaseQuestoesFlashcardsGateway implements QuestoesFlashcardsGateway {
   Future<List<String>> temasFlashcards(String area) async {
     try {
       final rows = _linhas(await _rpc('flashcards_temas', {'_area': area}));
+      // Preserva a ordem cronologica/curricular devolvida pela fonte.
+      // Ordenar por nome quebrava a progressao das Trilhas.
       final temas = rows
           .map((r) => _s(r['tema']))
           .where((e) => e.isNotEmpty)
@@ -664,9 +775,15 @@ class SupabaseQuestoesFlashcardsGateway implements QuestoesFlashcardsGateway {
           .toList();
       if (temas.isNotEmpty) return temas;
     } catch (erro, stack) { registrarErroEstudos(erro, stack, 'questoes_flashcards_prime'); }
+    // RPC flashcards_temas ainda pode nao existir no Supabase Estudos.
+    // Reserva real direto de flashcards_cards, sem assunto inventado.
     final db = _db;
     if (db == null) return const [];
     try {
+      // Distinct andando pelo tema ordenado, uma linha por
+      // tema: paginar todos os cards da area so para listar
+      // tema baixava dezenas de milhares de linhas repetidas.
+      // A ordem final e a da trilha, _ordenarTemasTrilha.
       final temas = <String>[];
       String? ultimo;
       for (var volta = 0; volta < 2000; volta++) {
@@ -703,9 +820,13 @@ class SupabaseQuestoesFlashcardsGateway implements QuestoesFlashcardsGateway {
           .toList();
       if (temas.isNotEmpty) return temas;
     } catch (erro, stack) { registrarErroEstudos(erro, stack, 'questoes_flashcards_prime'); }
+    // Reserva paginada de 1000 em 1000 filtrando lei_slug, nunca
+    // uma leitura unica cortada pelo PostgREST.
     final db = _db;
     if (db == null) return const [];
     try {
+      // Distinct andando pelo tema, igual temasFlashcards:
+      // uma linha por tema, nunca todos os cards da lei.
       final temas = <String>[];
       String? ultimo;
       for (var volta = 0; volta < 2000; volta++) {
@@ -754,7 +875,12 @@ class SupabaseQuestoesFlashcardsGateway implements QuestoesFlashcardsGateway {
     }
     final db = _db;
     if (db == null) return const {};
+    // Sem area a reserva varria o catalogo inteiro e ainda
+    // parava no teto de 10.000 contando errado. Contagem
+    // geral e da RPC; reserva so da area escolhida.
     if (area == null) return const {};
+    // Reserva paginada por area. Direito Penal, a maior, tem 5.917
+    // cards conferidos em 2026-12-24, seis paginas de 1.000 no maximo.
     final linhas = <Map<String, dynamic>>[];
     try {
       for (var inicio = 0; inicio < 10000; inicio += 1000) {
@@ -850,6 +976,8 @@ class SupabaseQuestoesFlashcardsGateway implements QuestoesFlashcardsGateway {
     }
 
     // Regra 663: sessao da lei vai direto na tabela filtrando
+    // lei_slug, a RPC de sessao nao conhece lei e misturaria a
+    // materia inteira na trilha da lei.
     try {
       if (f.leiSlug != null) throw StateError('sessao por lei direta');
       final data = await _rpc('flashcards_sessao', {
@@ -871,6 +999,12 @@ class SupabaseQuestoesFlashcardsGateway implements QuestoesFlashcardsGateway {
     }
     final db = _db;
     if (db != null) {
+      // Causa do erro da rota em 2026-12-19: a RPC flashcards_sessao
+      // ainda nao existe no Supabase Estudos (404) e a tabela
+      // flashcards_cards ainda nao tem a coluna tipo (migration 001
+      // nao aplicada), entao a consulta direta com tipo voltava 400 e
+      // nenhum card aparecia. Tentar do select completo para o minimo,
+      // sem depender de coluna que o banco ainda nao tem.
       String escaparIlike(String v) =>
           v.replaceAll(r'\', r'\\').replaceAll('%', r'\%').replaceAll('_', r'\_');
       const selects = [
@@ -900,7 +1034,24 @@ class SupabaseQuestoesFlashcardsGateway implements QuestoesFlashcardsGateway {
           } else if (f.segmento == 'materias') {
             q = q.isFilter('lei_slug', null);
           }
-          final rows = _linhas(await q.limit(min(max(f.quantidade * 10, 500), 1000)));
+          // Filtro ja vai no servidor, lei, area, tema, assunto e
+          // segmento: baixar 500 cards inteiros para mostrar 20
+          // pesava a abertura da trilha da lei, que sempre cai
+          // aqui. Margem de 3 vezes basta para embaralhar e
+          // descartar invalido. Pool grande so quando o corte e
+          // no aparelho, modo por status ou tipo.
+          final corteNoAparelho =
+              f.tipos.isNotEmpty ||
+              const {
+                'revisar',
+                'compreendidos',
+                'novos',
+                'novo',
+              }.contains(f.modo);
+          final limite = corteNoAparelho
+              ? min(max(f.quantidade * 10, 500), 1000)
+              : min(max(f.quantidade * 3, f.quantidade), 1000);
+          final rows = _linhas(await q.limit(limite));
           consultaDiretaOk = true;
           var lista = rows
               .map(FlashcardPrime.fromJson)
@@ -936,11 +1087,12 @@ class SupabaseQuestoesFlashcardsGateway implements QuestoesFlashcardsGateway {
         if (f.embaralhado) lista.shuffle(Random());
         if (lista.isNotEmpty) return lista.take(f.quantidade).toList();
       } catch (_) {
+        // aprender_blocos opcional: ausencia da tabela nunca lanca nem
         // mascara o resultado de flashcards_cards.
       }
     }
     if (consultaDiretaOk) return const [];
-    if (ultimoErro != null) throw ultimoErro!;
+    if (ultimoErro != null) throw ultimoErro;
     return const [];
   }
 
@@ -1063,14 +1215,18 @@ class SupabaseQuestoesFlashcardsGateway implements QuestoesFlashcardsGateway {
             .from('flashcards_progresso')
             .upsert(item, onConflict: 'user_id,card_id');
       }
-      await registrarSessaoEstudo(
-        mode: 'flashcards',
-        total: 1,
-        correct: status == 'compreendido' ? 1 : 0,
-        tabelaNome: c.area ?? '',
-        artigoNumero: c.id,
-      );
-      await registrarUsoFuncao('flashcards', referencia: c.id);
+      // Metricas juntas, nao em fila: sao independentes e cada
+      // ida ao servidor somava no registro da resposta.
+      await Future.wait([
+        registrarSessaoEstudo(
+          mode: 'flashcards',
+          total: 1,
+          correct: status == 'compreendido' ? 1 : 0,
+          tabelaNome: c.area ?? '',
+          artigoNumero: c.id,
+        ),
+        registrarUsoFuncao('flashcards', referencia: c.id),
+      ]);
     } catch (_) {
       await _fila(
           'flashcards_progresso_fila_v1', item, 'flashcard:${c.id}');
