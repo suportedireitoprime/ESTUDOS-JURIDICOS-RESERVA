@@ -1,12 +1,9 @@
 // Parte de resumos.dart, regra 598: arquivo gigante quebrado por
-// tela, lista, player e dados, mesma biblioteca, sem mudar
-// comportamento. Nao importar direto, importar resumos.dart.
 
 part of 'resumos.dart';
 
 const corPainelResumos = Color(0xFF10B981);
 
-/// Capa e cor proprias de cada metodo do carrossel Resumos,
 /// correcao de Mason em 2026-12-23 pelo print do Cornell: o
 /// painel usava a capa verde generica de Resumos e o titulo
 /// verde, enquanto o card do Cornell no Inicio e azul. Cada

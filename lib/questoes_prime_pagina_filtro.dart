@@ -1,21 +1,7 @@
 // Parte de questoes_prime_pagina.dart, regra 598: arquivo gigante quebrado por
-// tela, lista, player e dados, mesma biblioteca, sem mudar
-// comportamento. Nao importar direto, importar questoes_prime_pagina.dart.
 
 part of 'questoes_prime_pagina.dart';
 
-// Gaveta de filtros igual ao APP.PRIME: direita para esquerda, tela
-// completa no celular e painel lateral largo no desktop. Passos:
-// Segmento, Disciplinas, Assuntos, Status, Banca, Ano e Quantidade,
-// com Ordem, Limpar, fechar e Aplicar filtros com total. Quando a
-// pessoa entra pela propria materia, Disciplinas nao aparece: a materia
-// ja esta escolhida e fixada por dentro, entao sao 7 passos visiveis,
-// renumerados, sem pedir de novo o que ela acabou de tocar. Assuntos
-// Todos, Status Nao resolvi, Quantidade 20 e Ordem Embaralhado ja vem
-// marcados: correcao de Mason em 2026-12-21, escolher o segmento
-// nao preenche os passos de baixo, a pessoa escolhe um de cada vez.
-// Conceituais nao pede
-// Banca nem Ano: esses passos somem da gaveta e nao vao na consulta.
 class _FiltroQuestoesGaveta extends StatefulWidget {
   const _FiltroQuestoesGaveta({
     required this.areas,
@@ -29,7 +15,6 @@ class _FiltroQuestoesGaveta extends StatefulWidget {
   final FiltroQuestoesPrime? inicial;
   final Map<String, dynamic> contagensIniciais;
   final List<Map<String, dynamic>> areas;
-  // Null sem contagem real ainda, numero omitido.
   final int? totalBanco;
   final Future<Map<String, dynamic>> Function(
     List<String>,
@@ -93,8 +78,6 @@ class _FiltroQuestoesGavetaState extends State<_FiltroQuestoesGaveta> {
   bool _countsErro = false;
   String _countsChave = '';
   int _countsGeracao = 0;
-  // Selecao em andamento por passo: quando a contagem nova chega e a
-  // tela de selecao remonta, o que a pessoa ja tocou nao se perde.
   final _selecaoEmAndamento = <String, List<String>>{};
 
   bool get _conceituais =>
@@ -104,16 +87,12 @@ class _FiltroQuestoesGavetaState extends State<_FiltroQuestoesGaveta> {
   void initState() {
     super.initState();
     final i = widget.inicial;
-    // Segmento comeca desmarcado. So vem marcado se um filtro ja
-    // escolhido for reaberto, e mesmo assim so um segmento.
     _segmentos = i == null || i.segmentos.isEmpty ? [] : [i.segmentos.first];
     _disciplinas = widget.areaFixa != null
         ? [widget.areaFixa!]
         : (i?.disciplinas.isNotEmpty ?? false)
         ? [i!.disciplinas.first]
         : [];
-    // Filtro antigo guardava a materia dentro de assuntos. Reabrir
-    // migra para o passo Materia e pede o assunto detalhado de novo.
     _materias = (i?.materias.isNotEmpty ?? false)
         ? [i!.materias.first]
         : (i != null && i.assuntos.length == 1)
@@ -136,16 +115,11 @@ class _FiltroQuestoesGavetaState extends State<_FiltroQuestoesGaveta> {
     _embaralhado = i?.embaralhado ?? true;
     _ordemEscolhida = true;
     _anoEscolhido = _anos.isNotEmpty;
-    // Quantidade de cada segmento ja no primeiro quadro, vinda do
-    // cache aquecido. A busca nova so atualiza por cima.
     _counts = widget.contagensIniciais;
     _countsCarregados = _counts.isNotEmpty;
     _atualizarCounts();
   }
 
-  // Memoizado por identidade de _counts: converter o mapa de
-  // assuntos e reordenar opcoes a cada quadro pesava na tecla
-  // da busca da selecao.
   Map<String, dynamic>? _countsMemoFonte;
   final _mapaCountsMemo = <String, Map<String, int>>{};
   final _opcoesPassoMemo = <String, List<String>>{};
@@ -206,8 +180,6 @@ class _FiltroQuestoesGavetaState extends State<_FiltroQuestoesGaveta> {
     }
     if (!mounted || geracao != _countsGeracao) return;
     setState(() {
-      // Contagem real vem da RPC. Busca vazia ou falhada nunca apaga
-      // a contagem pronta, mas Assuntos nao usa lista velha de outra
       // combinacao: a chave abaixo separa pronto, carregando e erro.
       if (data.isNotEmpty) {
         _counts = data;

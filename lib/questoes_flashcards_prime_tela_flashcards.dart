@@ -1,6 +1,4 @@
 // Parte de questoes_flashcards_prime.dart, regra 598: arquivo gigante quebrado por
-// tela, lista, player e dados, mesma biblioteca, sem mudar
-// comportamento. Nao importar direto, importar questoes_flashcards_prime.dart.
 
 part of 'questoes_flashcards_prime.dart';
 
@@ -17,10 +15,6 @@ class TelaFlashcardsPrime extends StatefulWidget {
   final List<FlashcardPrime>? iniciais;
   final FiltroFlashcardsPrime? filtroInicial;
 
-  /// Histórico da sessão direta, por exemplo a do artigo. Sem este
-  /// retorno, a sessão terminava e a página que abriu não sabia
-  /// quantos cards foram revisados, compreendidos ou marcados para
-  /// revisar, então a nota nunca aparecia no histórico.
   final void Function(
     int revisados,
     int compreendidos,
@@ -29,8 +23,6 @@ class TelaFlashcardsPrime extends StatefulWidget {
   )?
   aoAtualizarSessao;
 
-  /// Som do flip injetavel para teste e para quem ja tem um motor de
-  /// audio proprio. Sem callback, a sessao usa o swoosh local do app.
   final VoidCallback? onSomFlip;
   @override
   State<TelaFlashcardsPrime> createState() => _FlashcardsPrimeState();
@@ -59,7 +51,6 @@ class _FlashcardsPrimeState extends State<TelaFlashcardsPrime>
   bool _somFlipPreparado = false;
 
   // Regra 550: virada fluida com controle proprio. O Tween com
-  // elasticOut de 700 ms parecia seco e depois balancava, e o
   // arrasto so ouvia a velocidade no fim, sem acompanhar o dedo.
   static const duracaoViradaFlashcard = Duration(milliseconds: 500);
   static const duracaoSaidaFlashcard = Duration(milliseconds: 260);

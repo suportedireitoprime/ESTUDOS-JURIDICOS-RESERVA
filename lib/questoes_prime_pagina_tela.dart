@@ -1,6 +1,4 @@
 // Parte de questoes_prime_pagina.dart, regra 598: arquivo gigante quebrado por
-// tela, lista, player e dados, mesma biblioteca, sem mudar
-// comportamento. Nao importar direto, importar questoes_prime_pagina.dart.
 
 part of 'questoes_prime_pagina.dart';
 
@@ -14,9 +12,6 @@ class TelaQuestoesPrimePagina extends StatefulWidget {
   final bool praticar;
   final QuestoesFlashcardsGateway? gateway;
 
-  /// Fonte das contagens da gaveta. Sem ela, vale a RPC e a agregacao
-  /// direta da tabela questoes. Existe para a trava de teste provar a
-  /// gaveta com contagem real de materia sem segmento, sem banco.
   final Future<Map<String, dynamic>> Function(
     List<String>,
     List<String>,
@@ -43,26 +38,18 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
   }
 
   int _aba = 0;
-  // So marca atualizacao em segundo plano. Nunca segura a primeira tela:
-  // a pagina abre automaticamente ja desenhada e o dado real entra por
-  // cima quando chega, sem botao de carregar e sem spinner de tela cheia.
   bool _carregando = false;
   bool _abrindo = false;
   bool _abrindoFiltro = false;
   bool _desempenhoCarregado = false;
   int _cargaGeracao = 0;
   final _nomeCadernoCtrl = TextEditingController();
-  // Menu de alternancia das areas: grupo escolhido, busca que atravessa
-  // todos os grupos e limite de linhas montadas de uma vez, para Todas
-  // com 141 areas nao travar a abertura. Tudo local, sem rede.
   String _modoRapidoQuestoes = 'todos';
   final _buscaAreasCtrl = TextEditingController();
   String _buscaAreas = '';
   int _limiteAreas = 30;
   bool _mostrarTodasLeis = false;
   List<Map<String, dynamic>> _areas = _areasReservaQuestoes;
-  // Null ate cache real ou RPC responder: total omitido na
-  // tela, nunca reserva datada exibida como fato atual.
   int? _disponiveis;
   Map<String, dynamic> _desempenho = const {};
   List<Map<String, dynamic>> _cadernos = const [];
@@ -73,16 +60,9 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
   List<Map<String, dynamic>> _lembretesLocal = const [];
   Set<String> _favoritas = {};
   final _linhasFiltroCache = <String, Future<List<Map<String, dynamic>>>>{};
-  // Contagens do filtro prontas antes do toque: cache em memoria por
-  // combinacao, cache no aparelho da abertura anterior e prefetch em
-  // segundo plano por materia. Sem isto, o Segmento nascia sem numero
-  // e so mostrava a quantidade depois da RPC ou da agregacao terminar.
   final _contagensFiltroCache = <String, Map<String, dynamic>>{};
   final _contagensFiltroEmVoo = <String, Future<Map<String, dynamic>>>{};
   bool _prefetchContagensRodando = false;
-  // Listas derivadas memoizadas: busca por tecla nao pode
-  // renormalizar 141 areas, remontar decks e reordenar leis a
-  // cada quadro. Invalida quando _areas troca ou a busca muda.
   List<Map<String, dynamic>>? _areasMemoFonte;
   String _areasMemoBusca = '';
   List<Map<String, dynamic>>? _areasVisiveisMemo;
@@ -92,8 +72,6 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
   @override
   void initState() {
     super.initState();
-    // Abre automaticamente: primeiro quadro e transicao livres, a busca
-    // no banco comeca logo depois, em segundo plano.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _carregar();
     });
@@ -129,8 +107,6 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
       var areas = <Map<String, dynamic>>[];
       int? disponiveis = prefs.getInt('questoes_banco_total_cache_v1');
       if (disponiveis != null && disponiveis <= 0) disponiveis = null;
-      // Cache JSON das areas da abertura anterior entra antes da rede:
-      // contagens reais ja aparecem sem esperar RPC nenhuma.
       try {
         final cacheAreas = _linhas(
           jsonDecode(prefs.getString('questoes_areas_cache_v1') ?? '[]'),
@@ -145,11 +121,7 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
           });
         }
       } catch (_) {
-        // Cache quebrado nao segura a abertura; a reserva ja esta na tela.
       }
-      // Contagens de segmento da abertura anterior entram junto, antes
-      // da rede: tocar numa materia e abrir Segmento ja mostra a
-      // quantidade disponivel de cada segmento no primeiro quadro.
       try {
         final cacheContagens = jsonDecode(
           prefs.getString('questoes_filtro_contagens_cache_v3') ??
@@ -161,8 +133,6 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
             if (e.value is Map && (e.value as Map).isNotEmpty) {
               final contagem = Map<String, dynamic>.from(e.value as Map);
               final assuntosCache = contagem['assuntos'];
-              // Cache antigo podia guardar 43.996 assuntos e quase
-              // 2 MB. Ele nunca volta para a tela nem para o disco.
               if (assuntosCache is Map && assuntosCache.length > 1000) {
                 contagem['assuntos'] = <String, dynamic>{};
               }
@@ -171,7 +141,6 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
           }
         }
       } catch (_) {
-        // Cache de contagens quebrado so perde o atalho, nunca a tela.
       }
       var desempenho = <String, dynamic>{};
       var desempenhoCarregado = false;
@@ -182,9 +151,6 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
       var lembretesLocal = <Map<String, dynamic>>[];
       final db = _db;
       final uid = db?.auth.currentUser?.id;
-      // Cada busca com prazo proprio e reserva honesta: uma consulta lenta
-      // ou uma tabela ausente nao segura as outras nem a pagina, que ja
-      // abriu desenhada. Antes eram 7 esperas em fila atras de um spinner.
       Future<T> tentar<T>(Future<T> Function() busca, T reserva) async {
         try {
           return await busca().timeout(const Duration(seconds: 10));

@@ -1,14 +1,7 @@
 // Parte de questoes_flashcards_prime.dart, regra 598: arquivo gigante quebrado por
-// tela, lista, player e dados, mesma biblioteca, sem mudar
-// comportamento. Nao importar direto, importar questoes_flashcards_prime.dart.
-
 part of 'questoes_flashcards_prime.dart';
-
 const corFundoPraticarCinza = Color(0xFF181819);
 const corCartaoFlashcardRoxo = Color(0xFFC7B3FF);
-
-/// Cor viva de cada area no flashcard. Ambiental e verde, ordem de
-/// Mason em 2026-12-21, nunca azul nem roxo generico para tudo.
 Color corAreaFlashcard(String? area) {
   final a = (area ?? '').toLowerCase();
   if (a.contains('ambient')) return const Color(0xFF22C55E);
@@ -31,7 +24,6 @@ Color corAreaFlashcard(String? area) {
   if (a.contains('humanos')) return const Color(0xFF14B8A6);
   return corCartaoFlashcardRoxo;
 }
-
 String _s(Object? v) => v?.toString().trim() ?? '';
 int? _i(Object? v) => v is num ? v.toInt() : int.tryParse(_s(v));
 List<Map<String, dynamic>> _linhas(Object? v) => v is List
@@ -44,10 +36,7 @@ List<String> _lista(Object? v) => v is List
           .map((e) => e.trim())
           .where((e) => e.isNotEmpty)
           .toList();
-
-/// Segmento derivado de cargo, nivel, orgao e prova. Nao existe coluna
 /// segmento confiavel na tabela questoes, entao a mesma regra vale na
-/// consulta direta, nas contagens de reserva e na RPC da migration 003.
 bool segmentoQuestaoPrimeCombina(String campo, String segmento) {
   final texto = campo.toLowerCase();
   bool contem(List<String> termos) => termos.any(texto.contains);
@@ -64,14 +53,6 @@ bool segmentoQuestaoPrimeCombina(String campo, String segmento) {
     _ => texto.contains(segmento.toLowerCase()),
   };
 }
-
-/// Contagens da gaveta de filtros a partir de linhas reais da tabela
-/// questoes, no mesmo formato da RPC questoes_filtro_counts: total,
-/// segmentos, disciplinas, assuntos, bancas e anos. Cada dimensao conta
-/// aplicando os outros filtros e ignorando o proprio, para a pessoa
-/// conseguir trocar a selecao sem a opcao sumir. Assunto selecionado e o
-/// principal da gaveta, por isso casa por trecho em assunto ou
-/// tema_central. Disciplina e banca casam exatas, ano casa exato.
 class _LinhaContagemQuestoes {
   const _LinhaContagemQuestoes({
     required this.disciplina,
@@ -100,21 +81,14 @@ class _LinhaContagemQuestoes {
   final String campoLower;
   final int segmentosMask;
 }
-
 const _segmentosContagemQuestoes = <String>[
   'conceituais',
   'concursos',
   'policiais',
   'oab',
 ];
-
-/// Linhas normalizadas uma vez por lista: sem isto, cada contagem
-/// remontava texto de segmento, minusculas e comparacoes para as
-/// 18.815 questoes em varias passadas, e o prefetch por materia
-/// repetia isso 23 vezes na thread da tela, piscando o catalogo.
 final _linhasContagemQuestoesCache =
     Expando<List<_LinhaContagemQuestoes>>('linhasContagemQuestoes');
-
 Map<String, dynamic> contagensFiltroQuestoesPrime(
   List<Map<String, dynamic>> linhas, {
   List<String> segmentos = const [],
@@ -194,8 +168,6 @@ Map<String, dynamic> contagensFiltroQuestoesPrime(
   final assuntosMapa = <String, int>{};
   final bancasMapa = <String, int>{};
   final anosMapa = <String, int>{};
-  // Uma passada so: cada dimensao conta aplicando os outros filtros
-  // e ignorando o proprio, igual ao formato da RPC.
   for (final l in normalizadas) {
     final okSegmento =
         segmentos.isEmpty ||
@@ -206,9 +178,6 @@ Map<String, dynamic> contagensFiltroQuestoesPrime(
         disciplinasLower.contains(l.disciplinaLower);
     final okMateria =
         materiasLower.isEmpty || materiasLower.contains(l.materiaLower);
-    // Assunto da gaveta e o principal: casa exato, como prefixo
-    // do subtema detalhado ou pelo tema_central. Exato so
-    // zerava a contagem combinada.
     final okAssunto =
         assuntosLower.isEmpty ||
         assuntosLower.any(
@@ -262,7 +231,6 @@ Map<String, dynamic> contagensFiltroQuestoesPrime(
     'anos': anosMapa,
   };
 }
-
 class QuestaoPrime {
   const QuestaoPrime({
     required this.id,
@@ -312,7 +280,6 @@ class QuestaoPrime {
   final String? segmento;
   final String? cargo;
   final String origem;
-
   factory QuestaoPrime.fromJson(Map<String, dynamic> r) {
     final payload = r['payload'] is Map
         ? Map<String, dynamic>.from(r['payload'] as Map)
@@ -556,7 +523,6 @@ bool _textoLeiCombinaPrime(String texto, String? leiSlug, String? leiNome) {
 }
 
 /// Regra 672: rotulo exato do artigo com letra, 3º-C nunca mistura
-/// com o art. 3 nem com o 3-A. Normaliza ordinal, espaco e caixa.
 String normalizarRotuloArtigoPrime(String? valor) => _s(valor)
     .toLowerCase()
     .replaceAll('art.', '')
@@ -582,7 +548,6 @@ bool _textoArtigoCombinaPrime(String texto, int artigo) {
 }
 
 /// Trava do Atlas, regra 588: artigo 5 nunca casa com artigo 50,
-/// e a lei precisa casar por slug, nome ou alias conhecido.
 bool questaoCombinaLeiArtigoPrime(
   QuestaoPrime q, {
   required String leiSlug,

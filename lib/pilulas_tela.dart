@@ -1,15 +1,7 @@
 // Parte de pilulas.dart, regra 598: arquivo gigante quebrado por
-// tela, lista, player e dados, mesma biblioteca, sem mudar
-// comportamento. Nao importar direto, importar pilulas.dart.
 
 part of 'pilulas.dart';
 
-/// Tela Pílulas nova, rota /pilulas do Vacatio real.
-///
-/// Sem [leiInicialId] abre na lista de leis. Tocar uma pílula pronta
-/// toca a fila da lei no player global e abre a folha completa com a
-/// tabela Cornell. Fechar a folha mantém o áudio no miniplayer cápsula
-/// no rodapé desta tela.
 class TelaPilulasVacatio extends StatefulWidget {
   const TelaPilulasVacatio({
     super.key,
@@ -28,9 +20,6 @@ class TelaPilulasVacatio extends StatefulWidget {
 
 class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
   // Cache de memoria dos artigos por lei, regra 642: reabrir
-  // a lei na mesma sessao lista na hora, sem esperar rede nem
-  // disco. Preenchido na abertura, na previa das pilulas
-  // prontas e no pre-carregamento em segundo plano.
   static final _cacheArtigosLei = <String, List<ArtigoPilulas>>{};
   static final _cacheArtigosLeiEm = <String, DateTime>{};
 
@@ -38,10 +27,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
   final _buscaCtrl = TextEditingController();
   final _buscaFoco = FocusNode();
   // Regra 643: busca da Constituicao sem painel com foco
-  // proprio. Reusar o mesmo FocusNode em dois layouts
-  // diferentes ao trocar de lei fazia o campo focado mudar
-  // de lugar na arvore e estourava a assercao de ancestor
-  // do framework no preview.
   final _buscaFocoSemPainel = FocusNode();
   late final PilulasPessoaisVacatio _pessoais =
       widget.pessoais ?? PilulasPessoaisVacatio();
@@ -54,8 +39,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
   bool _carregandoArtigos = false;
   List<PilulaSnapshotVacatio> _favoritos = const [];
   List<PilulaSnapshotVacatio> _recentes = const [];
-  // Progresso da estrutura na conta, funcao pilulas, chave
-  // leiId:numero, a mesma do favorito e da faixa do player.
   // Campos novos preguiçosos, regra 432.
   Map<String, ProgressoEstruturaEstudos>? _progressoEstruturaCache;
   Map<String, ProgressoEstruturaEstudos> get _progressoEstrutura =>
@@ -82,21 +65,12 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
   void initState() {
     super.initState();
     // Regra 607: a capsula propria do rodape esconde a global
-    // so enquanto Pilulas e a rota atual descoberta, pelo
-    // OcultarMiniplayerEnquantoRotaAtualEstudos no build.
     _player.addListener(_aoMudarPlayerPilulas);
     _ouvindoPlayerCache = true;
     _carregarPessoais();
     unawaited(_carregarProgressoEstrutura());
     // Regra 673: sem pre-carregar artigos de todas as leis.
-    // Baixar texto integral de 168 leis em segundo plano
-    // saturava rede e processador e travava o toque de
-    // abrir a lei. So a lei aberta carrega, e leve.
     // Regra 663: catalogo completo das pilulas contadas no banco,
-    // leis, texto na tabela pilulas_catalogo e audio no R2,
-    // aquecido em segundo plano. A previa local dos artigos
-    // 1 a 10 abre na hora e a lista completa troca quando o
-    // catalogo chega, sem spinner.
     unawaited(
       carregarCatalogoPilulasTodas().then((_) {
         if (mounted) setState(() {});
@@ -141,9 +115,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     });
   }
 
-  /// Progresso da conta, funcao pilulas. Favorito que so
-  /// existia no aparelho sobe para a estrutura e favorito da
-  /// conta volta para a lista pessoal, sem apagar nenhum lado.
   Future<void> _carregarProgressoEstrutura() async {
     final progresso = await ServicoEstruturaProgressoEstudos.ler('pilulas');
     if (!mounted) return;
@@ -161,9 +132,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     }
   }
 
-  /// Posicao real do player global vira percentual na conta,
-  /// concluida aos 95 por cento, sem apagar conclusao anterior
-  /// quando a pessoa ouve de novo do inicio.
   void _aoMudarPlayerPilulas() {
     final faixa = _player.faixaAtual;
     if (faixa == null) return;
@@ -182,9 +150,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     final anterior = _progressoEstrutura[faixa.id];
     final concluida = (anterior?.concluida ?? false) || percentual >= 95;
     // Regra 673: player avisa muitas vezes por segundo e
-    // cada aviso reconstruia metas, titulos e 60 linhas.
-    // Tela redesenha a cada 5 por cento ou na conclusao,
-    // miniplayer segue suave por conta propria.
     final mudouNaTela =
         anterior == null ||
         (percentual - anterior.percentual).abs() >= 5 ||
@@ -207,9 +172,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     _salvarPosicaoPilula();
   }
 
-  /// Catalogo leve nao traz resumo nem Cornell: o detalhe do
-  /// artigo que esta tocando desce sozinho e entra na folha
-  /// aberta, e o proximo da fila aquece junto, so o provavel.
   final _detalhePilulaPedido = <String>{};
 
   void _aquecerDetalhePilulaAtual() {
@@ -353,8 +315,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
       icone: iconesLeiPilulas[lei.id] ?? Icons.headphones,
       rotuloArtigo: pilula.artigo,
       // Regra 632: folha da pilula mostra so aquele artigo e
-      // a tabela Cornell dele, sem listar os outros artigos.
-      // A fila continua tocando em proxima e anterior.
       mostrarFila: false,
       minimalista: true,
       cornell: pilula.cornell,
@@ -375,7 +335,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     await _alternarFavorita(_snapshotDe(lei, pilula, lei.cor));
   }
 
-  /// Toca a pílula com a fila inteira da lei e abre a folha completa.
   Future<void> _tocarPilula(
     LeiPilulas lei,
     AreaPilulas area,
@@ -393,9 +352,7 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     }
     final fila = pilulasDaLei(lei.id);
     final indice = fila.indexWhere((p) => p.idArtigo == pilula.idArtigo);
-    // Recente e carga do audio em paralelo com a subida da
     // folha, regra 484: esperar os dois antes de abrir era a
-    // engasgada do toque.
     unawaited(
       _pessoais.registrarRecente(_snapshotDe(lei, pilula, lei.cor)).then((
         recentes,
@@ -473,15 +430,10 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
       );
       return;
     }
-    // Sem áudio confirmado não se inventa URL: abre a lei da pílula.
     await _abrirLei(lei);
   }
 
   /// Previa instantanea da lei, regra 642: as pilulas prontas
-  /// ja estao no catalogo local, entao a lista aparece no
-  /// primeiro quadro sem spinner. A lista completa de
-  /// artigos troca a previa quando chega do cache ou da rede,
-  /// sem apagar o que a pessoa ja esta vendo.
   List<ArtigoPilulas> _previaArtigosLei(LeiPilulas lei) {
     final area = areaDaLeiPilulas(lei.id);
     if (area == null) return const [];
@@ -502,9 +454,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
   Future<void> _abrirLei(LeiPilulas lei) async {
     _buscaFoco.unfocus();
     _buscaFocoSemPainel.unfocus();
-    // Lei fora do mapa reserva: a tela abre no toque com a
-    // previa e a ligacao confere em segundo plano, sem segurar
-    // a abertura na rede. Chegou a area, a lista troca sozinha.
     if (areaDaLeiPilulas(lei.id) == null) {
       unawaited(
         atualizarLigacaoLeiAreaPilulas().then((_) {
@@ -522,8 +471,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     }
     final area = areaDaLeiPilulas(lei.id);
     // Regra 654: garante o catalogo completo desta lei, sem
-    // segurar a abertura. Chegou, a tela redesenha com todas
-    // as pilulas ligadas ao audio do R2.
     if (area != null && !catalogoPilulasCarregado(area.id)) {
       unawaited(
         carregarCatalogoPilulasArea(area.id).then((_) {
@@ -549,8 +496,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     });
     if (area == null) return;
     if (emMemoria != null) {
-      // Reabertura instantanea da memoria, revalidando em
-      // segundo plano depois do prazo, sem apagar a lista.
       final em = _cacheArtigosLeiEm[lei.id];
       if (em == null ||
           DateTime.now().difference(em) >= validadeCatalogoPilulasArea) {
@@ -587,14 +532,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     });
   }
 
-  /// Artigos da lei no Supabase, em ordem, sem repetir
-  /// número. Na CLT o decreto de aprovação repete os artigos
-  /// 1 e 2 antes do Título I, vale a ocorrência já dentro de
-  /// um título. Nos demais casos de número repetido, como o
-  /// 8-A do ECA gravado como 8, vale a primeira ocorrência,
-  /// que é o artigo do número. Sem rede e sem cache a lista
-  /// volta vazia e a tela mostra o estado de carregamento
-  /// encerrado sem artigo inventado.
   Future<List<ArtigoPilulas>> _carregarArtigos(String leiId) async {
     try {
       final linhas = await buscarNumerosArtigosLeiRemota(slug: leiId);
@@ -653,8 +590,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     setState(() {
       _busca = valor;
       _limite = 60;
-      // Na área em breve não há artigo para filtrar: a busca volta para
-      // a lista de leis já filtrada, igual ao real.
       if (_lei != null && _area == null && valor.trim().isNotEmpty) {
         _lei = null;
       }
@@ -733,8 +668,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
                 top: false,
                 child: MiniplayerGlobalVacatio(
                   player: _player,
-                  // Capsula propria de Pilulas: ignora a ocultacao que
-                  // esconde a global duplicada do overlay.
                   ignorarOcultacaoGlobal: true,
                   ehFavorita: _ehFavoritaFaixa,
                   aoAlternarFavorito: _alternarFavoritoFaixa,
@@ -747,20 +680,11 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     );
   }
 
-  /// Painel padrao do Aprenda em audio, igual Aulas Interativas,
-  /// Lei Seca e Sumulas: capa roxa com bordas arredondadas, busca
-  /// encaixada atras do painel e atalhos so icone e texto. Na lei
-  /// aberta o mesmo painel muda titulo, cor e busca para os
-  /// artigos dela, e o voltar retorna para a lista de leis.
   Widget _painelEBusca(BuildContext context, double margem) {
     final lei = _lei;
     final area = _area;
     final cor = lei?.cor ?? const Color(0xFF8A2BE2);
     // Regra 636, correcao de Wesley: Constituicao piloto SEM
-    // painel. Nada de painel verde no topo, a tela comeca ja
-    // no progresso de metas e nos titulos, com a animacao
-    // verde subindo dentro do card do titulo selecionado.
-    // Aqui so voltar, nome da lei e busca encaixada no layout.
     if (lei != null && lei.id == 'cf88' && area != null) {
       final topo = MediaQuery.paddingOf(context).top;
       return Center(
@@ -824,8 +748,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
           ? '${lei.descricao} · Pílulas em áudio, um artigo por vez'
           : 'Um artigo por vez, em áudio curto, para entender hoje e lembrar amanhã.',
       // Regra 635: Constituicao piloto sem capa, painel limpo
-      // verde sem imagem. Outras leis seguem com a capa do Vade
-      // ate Wesley aprovar o piloto.
       semCapa: false,
       imagem: lei == null
           ? 'assets/images/pilulas-painel.webp'
@@ -843,8 +765,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
       onBuscaChanged: _aoBuscar,
       onVoltar: _voltar,
       // Padrao unico de audio, regra nova de 2026-12-24 a
-      // partir das proprias Pilulas: Em Alta, Favoritos,
-      // Recentes e Desempenho nesta ordem, so na home.
       acoes: lei != null
           ? const []
           : acoesPadraoAudioEstudos(
@@ -856,9 +776,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     );
   }
 
-  /// Resolve a chave leiId:numero do Em Alta e do progresso
-  /// para a pilula pronta conhecida. Chave desconhecida volta
-  /// nula e nao vira item inventado.
   (LeiPilulas, AreaPilulas, PilulaDisponivel)? _pilulaPorChave(String chave) {
     final partes = chave.split(':');
     if (partes.length != 2) return null;
@@ -870,17 +787,10 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     return (lei, area, pilula);
   }
 
-  /// Atalhos do painel abrindo tela nova dedicada, igual
-  /// Lei Seca: Em Alta com as pilulas mais ouvidas tocaveis,
-  /// Favoritos e Recentes reais do aparelho e Desempenho com a
-  /// contagem real do catalogo e das pilulas prontas.
   Future<void> _abrirAtalho(String chave) async {
     const cor = Color(0xFF8A2BE2);
     switch (chave) {
       case 'alta':
-        // Em Alta real da conta de todos os alunos, agregado
-        // por chave. Sem abertura registrada, estado honesto,
-        // nunca lista fixa fingindo ranking.
         final alta = await ServicoEstruturaProgressoEstudos.emAlta('pilulas');
         if (!mounted) return;
         await _abrirTelaAtalhoAprendaAudio(
@@ -1026,8 +936,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     }
   }
 
-  /// Lista de leis de uma categoria do Explorar Catalogo, ou de
-  /// todas no Ver todos. Tocar na lei volta e abre os artigos
   /// dela, com audio real onde a pilula ja existe.
   void _abrirListaLeis(String titulo, List<LeiPilulas> leis) {
     Navigator.of(context).push(

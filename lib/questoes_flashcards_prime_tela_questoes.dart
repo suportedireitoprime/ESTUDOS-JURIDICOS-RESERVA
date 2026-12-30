@@ -1,6 +1,4 @@
 // Parte de questoes_flashcards_prime.dart, regra 598: arquivo gigante quebrado por
-// tela, lista, player e dados, mesma biblioteca, sem mudar
-// comportamento. Nao importar direto, importar questoes_flashcards_prime.dart.
 
 part of 'questoes_flashcards_prime.dart';
 
@@ -31,16 +29,8 @@ class TelaQuestoesPrime extends StatefulWidget {
   )?
   aoAtualizarSessao;
 
-  /// Simulado do APP.PRIME, ordem de Mason em 2026-12-19: sem painel
-  /// vermelho de inicio, cabecalho da disciplina, alternativas com
-  /// circulo de letra, responder surge no rodape com a selecao e o
-  /// comentario surge no feedback ao responder, igual ao ResolverPadrao.
   final bool modoSimulado;
 
-  /// Praticar dentro do artigo, correcao de Mason em 2026-12-20:
-  /// a pessoa ja esta no artigo, entao a sessao mostra direto o
-  /// enunciado, sem alternancia Texto e Questao, sem rodape pedindo
-  /// para escolher alternativa e com o cartao de resposta flutuante.
   final bool modoArtigo;
   final String? tituloSessao;
   @override
@@ -67,8 +57,6 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
   bool _abaTexto = false;
   String? _erro;
   DateTime _inicioQuestao = DateTime.now();
-  // Relogio isolado: o tick de 1 segundo redesenha so o texto
-  // do tempo, nunca a sessao inteira com enunciado e feedback.
   final _segundos = ValueNotifier<int>(0);
   Timer? _timer;
 
@@ -80,8 +68,6 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
     super.initState();
     if (widget.filtroInicial != null) _filtro = widget.filtroInicial!;
     _carregarFavoritos();
-    // Areas so servem ao filtro inicial: sessao que ja nasceu
-    // com questoes nao baixa a lista de areas na abertura.
     if (widget.iniciais == null &&
         widget.filtroInicial?.artigoExato != true) {
       _carregarAreas();
@@ -128,8 +114,6 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
     if (mounted) {
       setState(() {
         _favoritas = favoritas;
-        // Toque feito enquanto a carga inicial ainda voltava nao pode
-        // ser desfeito pela resposta antiga.
         _favoritasAlteradasNaCarga.forEach((id, ativa) {
           if (ativa) {
             _favoritas.add(id);
@@ -143,8 +127,6 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
 
   bool _areasPedidas = false;
 
-  /// Areas do filtro sob demanda, uma vez so: abrir o filtro
-  /// avancado ou voltar aos filtros e o provavel uso.
   Future<void> _carregarAreas() async {
     if (_areasPedidas) return;
     _areasPedidas = true;
@@ -747,8 +729,6 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
           '',
         )
         // Regra 562: o banco conceitual abre com a frase generica
-        // "A alternativa B esta correta." Ela nao e fundamento, o
-        // fundamento e a frase seguinte, com a base legal.
         .replaceFirst(
           RegExp(
             r'^\s*A alternativa [A-E] est[áa] (correta|certa)\.?\s*',
@@ -758,16 +738,7 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
         )
         .trim();
 
-    // Correcao de Mason em 2026-12-20: o comentario do artigo vem
-    // como "B) texto", "C) texto" e "D) texto", sem a palavra
-    // Incorreta depois da letra. O separador antigo so reconhecia a
-    // proxima letra com Incorreta, entao B engolia C e D no mesmo
-    // cartao. Agora cada letra separa, em linha propria ou na mesma
-    // linha depois de ponto, e cada alternativa ganha o seu cartao.
     // Regra 562: no banco conceitual as incorretas vem em prosa,
-    // "A letra a troca...", "Alternativa a incorreta, pois..." e
-    // "A alternativa a esta incorreta, pois...". Sem normalizar,
-    // tudo caia num bloco so sem letra. Cada marcador vira "A) ".
     incorretasBruto = incorretasBruto.replaceAllMapped(
       RegExp(
         r'(?:^|(?<=[.!?;])\s+)(?:A\s+)?(?:letra|alternativa)\s+([A-Ea-e])\b\s*(?:est[áa]\s+)?(?:incorreta|errada)?\s*(?:,?\s*(?:pois|porque)\s+|[:.,;\-]\s*)?',

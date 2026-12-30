@@ -1,6 +1,4 @@
 // Parte de pilulas.dart, regra 598: arquivo gigante quebrado por
-// tela, lista, player e dados, mesma biblioteca, sem mudar
-// comportamento. Nao importar direto, importar pilulas.dart.
 
 part of 'pilulas.dart';
 
@@ -9,13 +7,8 @@ const _faixa = Color(0xFF141416);
 const _vermelho = Color(0xFFE61942);
 const _ambar = Color(0xFFFDE68A);
 
-/// Base pública das pílulas no bucket aplicativo-midias.
 const baseR2Pilulas = r2PilulasCompartilhado;
 
-/// Slug de cada lei no R2, reserva datada de 2026-12-29 das
-/// 10 leis principais. A linha do catalogo no banco traz
-/// slug_r2 proprio e vence esta reserva quando carrega, entao
-/// lei nova com pilula nao depende de mapa embutido.
 const slugsR2PilulasReserva = <String, String>{
   'cp': 'codigo-penal',
   'cc': 'codigo-civil',
@@ -29,11 +22,6 @@ const slugsR2PilulasReserva = <String, String>{
   'eca': 'eca',
 };
 
-/// URL padrão do áudio de um artigo. Null quando a lei não tem slug no
-/// R2. Ter URL não quer dizer pílula pronta: quem decide disponibilidade
-/// é [pilulasDisponiveis], o resto aparece em breve, sem tocar 404.
-/// Slugs aprendidos das linhas de pilulas_catalogo, coluna
-/// slug_r2, por lei. Vazio ate o catalogo carregar.
 final slugsR2PilulasDoBanco = <String, String>{};
 
 String? urlAudioPilula(String leiId, int numero) {
@@ -42,7 +30,6 @@ String? urlAudioPilula(String leiId, int numero) {
   return '$baseR2Pilulas/$slug/artigo-$numero.mp3';
 }
 
-/// Lei do catálogo embutido, mesmo dado do LEIS_CATALOG real.
 class LeiPilulas {
   const LeiPilulas({
     required this.id,
@@ -62,7 +49,6 @@ class LeiPilulas {
   final List<String> tags;
 }
 
-/// Título de uma lei na área de pílulas, com a faixa de artigos.
 class TituloPilulas {
   const TituloPilulas({
     required this.id,
@@ -80,7 +66,6 @@ class TituloPilulas {
   final int fim;
 }
 
-/// Área de pílulas, com cor própria e títulos, de data/pilulas.ts.
 class AreaPilulas {
   const AreaPilulas({
     required this.id,
@@ -96,10 +81,6 @@ class AreaPilulas {
   final List<TituloPilulas> titulos;
 }
 
-/// Pílula com áudio confirmado no R2, com Cornell e resumo.
-/// Artigo com letra guarda o identificador inteiro em
-/// [artigoId], como 121-A, e [numero] fica só com a parte
-/// numérica para faixa de título e ordenação.
 class PilulaDisponivel {
   const PilulaDisponivel({
     required this.areaId,
@@ -121,8 +102,6 @@ class PilulaDisponivel {
   final String resumo;
   final String artigoId;
 
-  /// Lei dona da pilula, coluna lei_id de pilulas_catalogo.
-  /// Vazio na previa local dos artigos 1 a 10, que e por area.
   final String leiId;
 
   String get idArtigo => artigoId.isEmpty ? '$numero' : artigoId;
@@ -133,10 +112,6 @@ class PilulaDisponivel {
 }
 
 /// Regra 663, 2026-12-29: total de pilulas contado no banco
-/// pela RPC pilulas_resumo_areas, nunca mapa fixo velho. O mapa
-/// abaixo e so reserva da ultima contagem conferida no banco
-/// naquela data, 20.451 pilulas em 43 areas, e a leitura real
-/// substitui total e mapa sem mudar o visual aprovado.
 const totalPilulasReservaCatalogo = 20451;
 const totalPilulasReservaPorArea = <String, int>{
   'civil': 2592,
@@ -186,8 +161,6 @@ const totalPilulasReservaPorArea = <String, int>{
 int totalPilulasProntasCatalogo = totalPilulasReservaCatalogo;
 Map<String, int> totalPilulasCatalogoPorArea = {...totalPilulasReservaPorArea};
 
-/// Atualiza total e mapa pela RPC de contagem. Sem RPC, conta
-/// exato no servidor. Falhando tudo, reserva conferida fica.
 Future<void> atualizarTotaisPilulasCatalogo() async {
   try {
     final cliente = Supabase.instance.client;
@@ -217,15 +190,9 @@ Future<void> atualizarTotaisPilulasCatalogo() async {
         .count(CountOption.exact);
     if (total > 0) totalPilulasProntasCatalogo = total;
   } catch (_) {
-    // Reserva conferida segue valendo sem rede.
   }
 }
 
-/// Ligacao lei e area, reserva datada de 2026-12-29 com as
-/// 12 leis de titulos proprios. A RPC pilulas_lei_area_resumo
-/// substitui e completa este mapa com todas as leis que tem
-/// pilula no banco, entao lei fora da reserva nao abre mais
-/// Pilulas em breve tendo catalogo cheio.
 const leiAreaPilulasReserva = <String, String>{
   'cp': 'penal',
   'cc': 'civil',
@@ -241,17 +208,10 @@ const leiAreaPilulasReserva = <String, String>{
   'lei-meio-ambiente': 'ambiental',
 };
 
-/// Ligacao viva lei e area. Nasce da reserva datada e a RPC
-/// pilulas_lei_area_resumo completa com o banco inteiro.
 Map<String, String> leiAreaPilulas = {...leiAreaPilulasReserva};
 
-/// Total de pilulas prontas por lei, da mesma RPC. Lei sem
-/// entrada e total ainda nao contado, nunca zero afirmado.
 Map<String, int> totalPilulasPorLei = {};
 
-/// Atualiza ligacao lei e area e total por lei pela RPC
-/// pilulas_lei_area_resumo. RPC sem resposta mantem a reserva
-/// datada e o comportamento atual, sem zero falso.
 Future<void> atualizarLigacaoLeiAreaPilulas() async {
   final resumo = await carregarResumoPilulasLeiArea();
   if (resumo.areaPorLei.isEmpty) return;
@@ -259,10 +219,6 @@ Future<void> atualizarLigacaoLeiAreaPilulas() async {
   totalPilulasPorLei = resumo.totalPorLei;
 }
 
-/// Area da lei para abrir a tela. Area com titulos proprios
-/// usa o desenho aprovado. Area que so existe no banco ganha
-/// area montada do dado real, um titulo unico com todas as
-/// pilulas da lei, em vez de cair em Pilulas em breve.
 AreaPilulas? areaDaLeiPilulas(String leiId) {
   final areaId = leiAreaPilulas[leiId];
   if (areaId == null) return null;
@@ -299,9 +255,7 @@ AreaPilulas? areaDaLeiPilulas(String leiId) {
   );
 }
 
-/// Catálogo completo carregado do banco, por área. Antes de
 /// carregar, vale a prévia local das 100 pílulas, regra 642,
-/// para a lista abrir no primeiro quadro sem spinner.
 final _catalogoPilulasCarregado = <String, List<PilulaDisponivel>>{};
 final _catalogoPilulasCarregando = <String, Future<List<PilulaDisponivel>>>{};
 final _indicePilulasLei = <String, Map<String, PilulaDisponivel>>{};
@@ -309,13 +263,8 @@ final _indicePilulasArea = <String, Map<String, PilulaDisponivel>>{};
 final _listaPilulasLei = <String, List<PilulaDisponivel>>{};
 final _catalogoPilulasCarregadoEm = <String, DateTime>{};
 
-/// Prazo do catalogo em memoria: reabrir a area depois dele
-/// mostra a previa em memoria e revalida em segundo plano,
-/// nunca congela o catalogo da sessao inteira.
 const validadeCatalogoPilulasArea = Duration(minutes: 10);
 
-/// Registra o catálogo de uma área já resolvido, do banco ou
-/// do cache do aparelho, em ordem de artigo.
 void registrarCatalogoPilulasCarregado(
   String areaId,
   List<PilulaDisponivel> pilulas,
@@ -327,7 +276,6 @@ void registrarCatalogoPilulasCarregado(
       return porNumero != 0 ? porNumero : a.idArtigo.compareTo(b.idArtigo);
     });
   // Regra 673: catalogo novo invalida indice da lei, busca
-  // por artigo vira direta sem varrer a area a cada linha.
   _indicePilulasLei.clear();
   _indicePilulasArea.remove(areaId);
   _listaPilulasLei.clear();
@@ -337,9 +285,6 @@ void registrarCatalogoPilulasCarregado(
 bool catalogoPilulasCarregado(String areaId) =>
     _catalogoPilulasCarregado.containsKey(areaId);
 
-/// Pílulas prontas de uma área, em ordem de artigo: é a fila
-/// da lei. Com o catálogo carregado são todas as da lei, sem
-/// ele a prévia local dos artigos 1 a 10.
 List<PilulaDisponivel> pilulasDaArea(String areaId) {
   final carregadas = _catalogoPilulasCarregado[areaId];
   if (carregadas != null) return carregadas;
@@ -347,8 +292,6 @@ List<PilulaDisponivel> pilulasDaArea(String areaId) {
     ..sort((a, b) => a.numero.compareTo(b.numero));
 }
 
-/// Identificador canônico do artigo: 1º vira 1, 121 A e
-/// 121a viram 121-A, milhar sem ponto.
 String normalizarArtigoPilulas(String bruto) {
   final limpo = bruto.trim().toUpperCase().replaceAll('º', '');
   final casamento = RegExp(r'^(\d[\d.]*)\s*-?\s*([A-Z]+)?$').firstMatch(limpo);
@@ -358,10 +301,6 @@ String normalizarArtigoPilulas(String bruto) {
   return letra.isEmpty ? '$numero' : '$numero-$letra';
 }
 
-/// Pilulas prontas de uma lei, filtradas pela lei dona no
-/// catalogo carregado. Area mistura leis, Penal tem CP e leis
-/// penais, entao abrir a lei nao pode listar pilula de outra.
-/// Sem catalogo carregado, previa local da area da lei.
 List<PilulaDisponivel> pilulasDaLei(String leiId) {
   final pronta = _listaPilulasLei[leiId];
   if (pronta != null) return pronta;
@@ -374,8 +313,6 @@ List<PilulaDisponivel> pilulasDaLei(String leiId) {
     if (filtradas.isNotEmpty) {
       daLei = filtradas;
     } else if (carregadas.every((p) => p.leiId.isEmpty)) {
-      // Catalogo antigo em cache sem lei_id: vale a area
-      // inteira so quando nenhuma linha sabe a lei dona.
       daLei = carregadas;
     } else {
       daLei = const [];
@@ -383,8 +320,6 @@ List<PilulaDisponivel> pilulasDaLei(String leiId) {
   } else {
     daLei = pilulasDaArea(areaId);
   }
-  // So guarda em cache com catalogo carregado, previa local
-  // nao pode congelar a lista antes do banco chegar.
   if (carregadas != null) _listaPilulasLei[leiId] = daLei;
   return daLei;
 }
@@ -397,8 +332,6 @@ PilulaDisponivel? pilulaDisponivelArtigoDaLei(String leiId, String artigo) {
   );
   final achada = indice[alvo];
   if (achada != null) return achada;
-  // Indice montado sobre previa local: refaz uma vez com a
-  // lista atual antes de responder que nao tem.
   final atual = pilulasDaLei(leiId);
   if (atual.length != indice.length) {
     _indicePilulasLei[leiId] = {for (final p in atual) p.idArtigo: p};
@@ -409,8 +342,6 @@ PilulaDisponivel? pilulaDisponivelArtigoDaLei(String leiId, String artigo) {
 
 PilulaDisponivel? pilulaDisponivelArtigoDe(String areaId, String artigo) {
   final alvo = normalizarArtigoPilulas(artigo);
-  // Indice direto por area: a linha da lista chamava varredura
-  // linear da area inteira a cada redesenho.
   final indice = _indicePilulasArea.putIfAbsent(
     areaId,
     () => {for (final p in pilulasDaArea(areaId)) p.idArtigo: p},
@@ -438,10 +369,6 @@ final _previasPilulasPorAreaArtigo = <String, PilulaDisponivel>{
   for (final p in pilulasDisponiveis) '${p.areaId}|${p.idArtigo}': p,
 };
 
-/// Linha da tabela pilulas_catalogo virando pílula tocável,
-/// com o link do áudio no R2 gravado na linha. Artigo dos
-/// 1 a 10 com texto local mais completo usa o local, sem
-/// perder o identificador com letra quando houver.
 PilulaDisponivel pilulaDisponivelDeLinhaCatalogo(Map<String, dynamic> linha) {
   final areaId = '${linha['area_id'] ?? ''}';
   final leiId = '${linha['lei_id'] ?? ''}'.trim().toLowerCase();
@@ -453,8 +380,6 @@ PilulaDisponivel pilulaDisponivelDeLinhaCatalogo(Map<String, dynamic> linha) {
     leiAreaPilulas.putIfAbsent(leiId, () => areaId);
   }
   final artigoId = normalizarArtigoPilulas('${linha['artigo'] ?? ''}');
-  // Indice direto das previas locais: converter o catalogo da
-  // area varria as 100 previas por linha, milhares de vezes.
   final local = _previasPilulasPorAreaArtigo['$areaId|$artigoId'];
   if (local != null) {
     return PilulaDisponivel(
@@ -493,7 +418,6 @@ PilulaDisponivel pilulaDisponivelDeLinhaCatalogo(Map<String, dynamic> linha) {
   );
 }
 
-/// Busca o catalogo da area na rede paginando de 1000 em 1000
 /// e grava o cache. Regra 663.
 Future<void> _buscarCatalogoPilulasAreaRede(
   String areaId,
@@ -504,9 +428,6 @@ Future<void> _buscarCatalogoPilulasAreaRede(
   for (var inicio = 0; ; inicio += 1000) {
     final pagina = await cliente
         .from('pilulas_catalogo')
-        // Lista leve: resumo e Cornell de milhares de linhas
-        // nao descem para listar. O detalhe de um artigo so
-        // desce ao tocar, em buscarDetalhePilula.
         .select(
           'lei_id, area_id, slug_r2, artigo, numero, titulo, '
           'duracao_segundos, audio_url, ordem',
@@ -533,12 +454,7 @@ Future<void> _buscarCatalogoPilulasAreaRede(
 
 final _catalogoPilulasRevalidando = <String>{};
 
-/// Carrega o catálogo completo de uma área da tabela
 /// pilulas_catalogo, com cache no aparelho. Regra 663: cache
-/// abre na hora e revalida na rede em segundo plano, nunca
-/// congela o catalogo velho. Sem rede e sem cache, volta a
-/// prévia local das 100, sem inventar áudio. Pedidos iguais
-/// ao mesmo tempo dividem o mesmo carregamento.
 Future<List<PilulaDisponivel>> carregarCatalogoPilulasArea(String areaId) {
   final carregadas = _catalogoPilulasCarregado[areaId];
   if (carregadas != null) {
@@ -584,9 +500,6 @@ Future<List<PilulaDisponivel>> carregarCatalogoPilulasArea(String areaId) {
       }
       await _buscarCatalogoPilulasAreaRede(areaId, chaveCache);
     } catch (_) {
-      // Sem Supabase, sem rede ou tabela ainda não migrada:
-      // a prévia local segue valendo e a próxima abertura
-      // tenta de novo, sem erro na cara da pessoa.
     } finally {
       _catalogoPilulasCarregando.remove(areaId);
     }
@@ -594,9 +507,6 @@ Future<List<PilulaDisponivel>> carregarCatalogoPilulasArea(String areaId) {
   });
 }
 
-/// Detalhe de uma pilula, resumo e Cornell, buscado so do
-/// artigo tocado e do proximo provavel da fila. Cache de
-/// memoria com teto, reabrir o mesmo artigo nao volta a rede.
 final _detalhePilulasCache =
     <String, ({String resumo, List<ParCornellVacatio> cornell})>{};
 final _detalhePilulasEmVoo =
@@ -658,8 +568,6 @@ buscarDetalhePilula({
   });
 }
 
-/// Atualiza os totais reais e aquece o catálogo das areas com
-/// lei linkada em segundo plano, uma por vez, para entrar na
 /// lei já com todas as pílulas ligadas. Regra 663.
 Future<void> carregarCatalogoPilulasTodas() async {
   await Future.wait([
@@ -667,13 +575,8 @@ Future<void> carregarCatalogoPilulasTodas() async {
     atualizarLigacaoLeiAreaPilulas(),
   ]);
   // Regra 673: nao aquece area nenhuma na abertura. Baixar
-  // catalogo de todas as areas com resumo e Cornell travava
-  // o toque de abrir a lei. Area carrega ao abrir a lei,
-  // com previa local e esqueleto imediatos.
 }
 
-/// Busca sem acento e sem pontuação, para 11.343 casar com 11343,
-/// igual ao normalizarBusca do real.
 String normalizarBuscaPilulas(String texto) {
   const mapa = {
     'á': 'a',
@@ -776,7 +679,6 @@ const _leisEspeciaisIds = {
 };
 
 /// Categoria do Explorar Catálogo, regra única de categoriaCatalogo do
-/// leisCatalog.ts real. Cada lei cai em exatamente uma categoria.
 String categoriaCatalogoPilulas(LeiPilulas lei) {
   // Regra 465: so a CF tem audio, ela fica em Codigos.
   if (lei.id == 'cf88') return 'codigos';
@@ -811,14 +713,12 @@ List<LeiPilulas> leisDaCategoriaPilulas(String categoria) {
   return lista;
 }
 
-/// Categoria da tela, na ordem e no formato do CATEGORIAS real.
 class CategoriaPilulas {
   const CategoriaPilulas(this.id, this.rotulo, this.icone, this.formato);
   final String id;
   final String rotulo;
   final IconData icone;
 
-  /// quadrado, retangulo ou lista, como no real.
   final String formato;
 }
 
@@ -860,7 +760,6 @@ const categoriasPilulas = <CategoriaPilulas>[
   CategoriaPilulas('oab', 'OAB', Icons.balance, 'lista'),
 ];
 
-/// Cor de cada categoria no Explorar Catálogo, mesma paleta do início.
 const corCategoriaPilulas = <String, Color>{
   'codigos': Color(0xFF2563EB),
   'estatutos': Color(0xFFD97706),
@@ -874,10 +773,6 @@ const corCategoriaPilulas = <String, Color>{
   'oab': Color(0xFFDB2777),
 };
 
-/// Categorias do Explorar Catalogo das Pilulas, mesma ordem do
-/// Vade Mecum e da Lei Seca, sem Sumulas, que nao e categoria de
-/// leis, e com Medidas Provisorias, que existe no catalogo das
-/// Pilulas. Contagem real vem de leisDaCategoriaPilulas.
 const itensCatalogoPilulas = <ItemCatalogoVacatio>[
   ItemCatalogoVacatio('Códigos', Icons.menu_book, Color(0xFF2563EB)),
   ItemCatalogoVacatio('Estatutos', Icons.receipt_long, Color(0xFFD97706)),
@@ -891,7 +786,6 @@ const itensCatalogoPilulas = <ItemCatalogoVacatio>[
   ItemCatalogoVacatio('Medidas Provisórias', Icons.schedule, Color(0xFF7C3AED)),
 ];
 
-/// Rotulo do catalogo para o id da categoria das Pilulas.
 const categoriaPilulasPorRotulo = <String, String>{
   'Códigos': 'codigos',
   'Estatutos': 'estatutos',
@@ -905,7 +799,6 @@ const categoriaPilulasPorRotulo = <String, String>{
   'Medidas Provisórias': 'medidas-provisorias',
 };
 
-/// Só os códigos principais em destaque colorido, do real.
 const codigosPrincipaisPilulas = [
   'cf88',
   'cp',
@@ -918,7 +811,6 @@ const codigosPrincipaisPilulas = [
   'ctb',
 ];
 
-/// Rótulo curto embaixo do bloco de sigla, igual ao Dia a Dia do Vade Mecum.
 const rotuloCodigoPilulas = <String, String>{
   'cf88': 'Constituição',
   'cp': 'Penal',
@@ -940,7 +832,6 @@ const rotuloCodigoPilulas = <String, String>{
   'ctel': 'Telecomunicações',
 };
 
-/// Item do carrossel Em Alta, do EM_ALTA real.
 class ItemEmAltaPilulas {
   const ItemEmAltaPilulas({
     required this.leiId,
@@ -962,10 +853,6 @@ class ItemEmAltaPilulas {
   final bool disponivel;
 }
 
-/// Candidatos do Em Alta, lei e artigo curados. Disponivel e
-/// detalhe nao sao texto fixo: derivam do catalogo e da RPC,
-/// porque CC 186, CF 5, CDC 6 e CLT 3 ja tem pilula pronta e
-/// o Em breve fixo antigo mentia com a area cheia.
 const _candidatosEmAltaPilulas = <ItemEmAltaPilulas>[
   ItemEmAltaPilulas(
     leiId: 'cp',
@@ -1015,10 +902,6 @@ const _candidatosEmAltaPilulas = <ItemEmAltaPilulas>[
   ),
 ];
 
-/// Em Alta com disponibilidade derivada do dado real: pilula
-/// no catalogo carregado, total da lei na RPC maior que zero
-/// ou area com total contado maior que zero. Sem dado nenhum,
-/// detalhe sem Em breve afirmado, so o nome da lei.
 List<ItemEmAltaPilulas> get emAltaPilulas => [
   for (final item in _candidatosEmAltaPilulas)
     () {
@@ -1058,8 +941,6 @@ Color _corDeHex(Object? valor) {
   return Color(0xFF000000 | numero);
 }
 
-/// Retrato de uma pílula guardada, mesmo formato do PilulaSnapshot real
-/// e das tabelas pilulas_favoritos e pilulas_recentes do Supabase.
 class PilulaSnapshotVacatio {
   const PilulaSnapshotVacatio({
     required this.pilulaId,
@@ -1084,7 +965,6 @@ class PilulaSnapshotVacatio {
   final String? duracao;
   final String? audioUrl;
 
-  /// criado_em no favorito, ultimo_acesso_em no recente.
   final DateTime? momento;
 
   PilulaSnapshotVacatio comMomento(DateTime valor) => PilulaSnapshotVacatio(
@@ -1142,15 +1022,9 @@ class PilulaSnapshotVacatio {
   }
 }
 
-/// Favoritos e recentes de Pílulas, por pessoa, do pilulasPessoais.ts
-/// real: espelho local sempre, para funcionar sem login e offline, e
-/// Supabase quando logado, nas tabelas pilulas_favoritos e
-/// pilulas_recentes. Qualquer erro de rede ou tabela ausente é engolido
-/// e vale o aparelho, a sincronização tenta de novo depois.
 class PilulasPessoaisVacatio {
   PilulasPessoaisVacatio({this.sincronizar = true});
 
-  /// Desligar em teste ou prévia sem conta. No aplicativo fica ligado.
   final bool sincronizar;
 
   static const chaveFavoritos = 'pilulas_favoritos_v1';
@@ -1187,7 +1061,6 @@ class PilulasPessoaisVacatio {
         ]),
       );
     } catch (_) {
-      // Aparelho sem espaço, a tela segue com o estado em memória.
     }
   }
 
@@ -1205,9 +1078,6 @@ class PilulasPessoaisVacatio {
     }
   }
 
-  /// Carrega favoritos e recentes. Sem login, devolve o aparelho.
-  /// Logado, sobe o que estava no aparelho, busca a conta e junta os
-  /// dois lados sem perder item de nenhum.
   Future<
     ({
       List<PilulaSnapshotVacatio> favoritos,
@@ -1226,8 +1096,6 @@ class PilulasPessoaisVacatio {
       return (favoritos: favLocal, recentes: recLocal);
     }
     try {
-      // Exclusao registrada apaga na conta antes de qualquer subida,
-      // para o favorito apagado sem rede nao ressuscitar.
       for (final id in excluidos) {
         await cliente
             .from('pilulas_favoritos')
@@ -1314,7 +1182,6 @@ class PilulasPessoaisVacatio {
     );
   }
 
-  /// Alterna o favorito. Retorna true se ficou favoritada.
   Future<bool> alternarFavorita(PilulaSnapshotVacatio snapshot) async {
     final local = await lerFavoritosLocais();
     final existe = local.any((f) => f.pilulaId == snapshot.pilulaId);
@@ -1352,13 +1219,11 @@ class PilulasPessoaisVacatio {
               );
         }
       } catch (_) {
-        // Fica no aparelho e sobe na próxima sincronização.
       }
     }
     return !existe;
   }
 
-  /// Registra a pílula como ouvida agora, mais nova primeiro, sem
   /// duplicar, no máximo [limiteRecentes].
   Future<List<PilulaSnapshotVacatio>> registrarRecente(
     PilulaSnapshotVacatio snapshot,
