@@ -86,7 +86,7 @@ void main() {
       'lib/mapas_mentais_prime_visualizador.dart': 1220,
       'lib/mapas_mentais_prime_folha_pdf.dart': 943,
       'lib/mapas_mentais_prime_diagrama.dart': 446,
-      'lib/pilulas.dart': 75,
+      'lib/pilulas.dart': 76, // regra 664
       'lib/pilulas_dados.dart': 988,
       'lib/pilulas_catalogo_leis.dart': 1882,
       'lib/pilulas_areas.dart': 1035,
