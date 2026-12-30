@@ -15,7 +15,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'audiobooks_inicio.dart';
 import 'desempenho_inicio.dart';
 import 'estudos_dados.dart' show SessaoEstudoVacatio, SupabaseEstudosGateway;
-import 'paginacao_postgrest.dart';
 import 'velocidade_percebida_estudos.dart' show EsqueletoListaEstudos;
 
 const _principal = Color(0xFFE61942);

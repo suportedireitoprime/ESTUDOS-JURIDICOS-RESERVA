@@ -18,6 +18,14 @@ import 'velocidade_percebida_estudos.dart' show EsqueletoListaEstudos;
 
 enum ModoPraticarArtigo { questoes, flashcards, licoes }
 
+// Titulo da tela e titulo do resumo no mesmo estilo, regra 603:
+// negrito so em titulo ou destaque pontual.
+const _estiloTituloPraticarArtigo = TextStyle(
+  color: Colors.white,
+  fontSize: 20,
+  fontWeight: FontWeight.w800,
+);
+
 class TelaPraticarArtigo extends StatefulWidget {
   const TelaPraticarArtigo({
     super.key,
@@ -183,25 +191,23 @@ class _TelaPraticarArtigoState extends State<TelaPraticarArtigo> {
   }
 
   Widget _cabecalho() => Padding(
-    padding: const EdgeInsets.fromLTRB(8, 8, 16, 4),
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
     child: Row(
       children: [
-        IconButton(
+        // Voltar padrao do aplicativo, mesmo circulo e alvo
+        // de toque das outras telas, regra do cabecalho.
+        BotaoVoltarEstudos(
           tooltip: 'Voltar ao artigo',
           onPressed: () => Navigator.maybePop(context),
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
         ),
+        const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 _titulo,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                ),
+                style: _estiloTituloPraticarArtigo,
               ),
               Text(
                 '$_rotulo · ${widget.lei.nome}',
@@ -267,11 +273,7 @@ class _TelaPraticarArtigoState extends State<TelaPraticarArtigo> {
           const SizedBox(height: 12),
           Text(
             'Você fez $_total de $_total',
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 20,
-              fontWeight: FontWeight.w800,
-            ),
+            style: _estiloTituloPraticarArtigo,
           ),
           const SizedBox(height: 6),
           Text(
@@ -347,7 +349,7 @@ class _TelaPraticarArtigoState extends State<TelaPraticarArtigo> {
                     '${letra.toUpperCase()}) ',
                     style: const TextStyle(
                       color: Colors.white,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w400,
                     ),
                   ),
                   Expanded(

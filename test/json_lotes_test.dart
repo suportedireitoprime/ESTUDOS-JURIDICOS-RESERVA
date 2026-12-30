@@ -37,7 +37,13 @@ void main() {
     ].map((a) => File(a).readAsStringSync()).join('\n');
     expect(mapas, contains('_prontosRemotosMapaEmCache'));
     expect(mapas, contains('buscarMapasConteudo'));
-    expect(mapas, contains('aprofundarVisuaisMapaPrimeEmLotes'));
+    // Regra 675: catalogo nao aprofunda todos os visuais ao
+    // abrir, aprofunda so o item aberto. A versao em lotes
+    // segue definida em dados para quem carrega acervo inteiro.
+    expect(mapas, contains('aprofundarVisuaisMapaPrime('));
+    final dadosMapas =
+        File('lib/mapas_mentais_prime_dados.dart').readAsStringSync();
+    expect(dadosMapas, contains('aprofundarVisuaisMapaPrimeEmLotes'));
     final audio = File('lib/audioaulas.dart').readAsStringSync();
     expect(audio, contains('catalogo.ndjson'));
     expect(audio, contains('decodificarObjetosEmLotes'));

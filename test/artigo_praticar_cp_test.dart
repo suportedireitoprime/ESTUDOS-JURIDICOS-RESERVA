@@ -163,7 +163,14 @@ void main() {
     final praticar = main.substring(inicio, fim);
     expect(praticar, contains('TelaPraticarArtigoCp(numero: numeroCp)'));
     expect(praticar, contains('numeroCp >= 1 && numeroCp <= 5'));
-    expect(praticar, contains('const TelaFlashcards()'));
+    // Regra 672: fora do piloto CP, Questoes, Flashcards e
+    // Licoes abrem no layout proprio do artigo, modos 0, 1 e 2,
+    // nunca na funcao geral.
+    expect(praticar, contains('TelaPraticarArtigo('));
+    expect(praticar, contains('modo: 0'));
+    expect(praticar, contains('modo: 1'));
+    expect(praticar, contains('modo: 2'));
+    expect(praticar, isNot(contains('const TelaFlashcards()')));
     expect(praticar, isNot(contains('TelaPraticarOpcoesVacatio')));
 
     final migration = File(

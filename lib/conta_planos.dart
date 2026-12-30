@@ -2551,10 +2551,7 @@ class _TelaPlanosVacatioState extends State<TelaPlanosVacatio> {
                     Icon(Icons.star, size: 16, color: corPrincipalConta),
                     Icon(Icons.star, size: 16, color: corPrincipalConta),
                     SizedBox(width: 8),
-                    Text(
-                      '4.9 · Nota máxima na Play Store',
-                      style: TextStyle(color: corMutedTextoConta, fontSize: 12),
-                    ),
+                    Flexible(child: Text('4.9 · Nota máxima na Play Store', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: corMutedTextoConta, fontSize: 12))),
                   ],
                 ),
                 const SizedBox(height: 28),
@@ -2564,9 +2561,9 @@ class _TelaPlanosVacatioState extends State<TelaPlanosVacatio> {
                     child: LinearProgressIndicator(color: corPrincipalConta),
                   )
                 else
-                  // Cards iguais ao real: fileira com espiada do proximo.
+                  // Cards iguais ao real, 514 com selo 660.
                   SizedBox(
-                    height: 364 *
+                    height: 514 *
                         MediaQuery.textScalerOf(context)
                             .scale(1)
                             .clamp(1.0, 1.6),
@@ -2612,15 +2609,7 @@ class _TelaPlanosVacatioState extends State<TelaPlanosVacatio> {
                               size: 16,
                             ),
                             SizedBox(width: 8),
-                            Text(
-                              'TUDO QUE VOCÊ DESBLOQUEIA',
-                              style: TextStyle(
-                                fontFamily: 'PlusJakartaSans',
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: 0.6,
-                              ),
-                            ),
+                            Expanded(child: Text('TUDO QUE VOCÊ DESBLOQUEIA', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: 'PlusJakartaSans', fontSize: 14, fontWeight: FontWeight.w600, letterSpacing: 0.6))),
                           ],
                         ),
                         const SizedBox(height: 16),
@@ -2678,13 +2667,17 @@ class _TelaPlanosVacatioState extends State<TelaPlanosVacatio> {
                                 size: 16,
                               ),
                               SizedBox(width: 8),
-                              Text(
-                                'PERGUNTAS FREQUENTES',
-                                style: TextStyle(
-                                  fontFamily: 'PlusJakartaSans',
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: 0.6,
+                              Expanded(
+                                child: Text(
+                                  'PERGUNTAS FREQUENTES',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontFamily: 'PlusJakartaSans',
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: 0.6,
+                                  ),
                                 ),
                               ),
                             ],
@@ -3768,9 +3761,11 @@ class _TelaMinhaAssinaturaVacatioState
                         ),
                         LinhaReciboMotion(
                           rotulo: concedido ? 'Cobrança' : 'Próxima cobrança',
-                          valor: concedido
-                              ? 'Não se aplica'
-                              : '$_preco em ${_dataLonga(_assinatura.expiraEm)}',
+                          // So o preco: o valor do recibo nao
+                          // encolhe nem quebra, e preco com data
+                          // longa estourava a linha. A data ja
+                          // esta na linha Renovacao abaixo.
+                          valor: concedido ? 'Não se aplica' : _preco,
                         ),
                         LinhaReciboMotion(
                           rotulo: 'Início',

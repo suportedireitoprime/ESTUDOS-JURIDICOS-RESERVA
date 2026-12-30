@@ -637,9 +637,16 @@ class _TelaDesempenhoInicioState extends State<TelaDesempenhoInicio> {
                 child: Text(rotulo,
                     style: const TextStyle(
                         color: Colors.white, fontWeight: FontWeight.w400))),
-            Text(detalhe,
-                style:
-                    const TextStyle(color: _mutedDesempenho, fontSize: 12)),
+            // Detalhe encolhe com reticencias: sem Flexible a
+            // linha estourava a direita em tela estreita.
+            Flexible(
+              child: Text(detalhe,
+                  textAlign: TextAlign.right,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      color: _mutedDesempenho, fontSize: 12)),
+            ),
           ]),
           const SizedBox(height: 7),
           LinearProgressIndicator(

@@ -1,7 +1,7 @@
 // Trava regra 576: trilha grande mostra primeiro os
 // capitulos reais com faixa de artigos, contagem e progresso,
 // tocar abre folha de 90% com os artigos do capitulo, consulta
-// leve sem baixar a lei inteira e carregando honesto.
+// leve sem baixar a lei inteira e esqueleto honesto, regra 675.
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -48,7 +48,7 @@ void main() {
     expect(grupos.last.indices.length, 2);
   });
 
-  test('regra 576 consulta leve, folha 90 e carregando honesto', () {
+  test('regra 576 consulta leve, folha 90 e esqueleto honesto', () {
     final licoes = File('lib/licoes_estrutura.dart').readAsStringSync();
     final trilha = File('lib/trilha_praticar.dart').readAsStringSync();
     final sql = File('docs/sql/licoes_capitulos_2026_12_23.sql')
@@ -58,8 +58,9 @@ void main() {
       'licoes_itens_capitulo',
       'licoes-titulos',
       'licoes-titulo-',
-      'Carregando títulos da lei',
-      'Carregando artigos do título',
+      // Regra 675: previa em esqueleto imediato no lugar do
+      // texto de carregando, nos titulos e nos artigos.
+      'EsqueletoListaEstudos(linhas: 5)',
       'TitulosCapitulosAudioEstudos',
       'Buscar título, capítulo ou artigo',
     ]) {

@@ -1434,34 +1434,45 @@ class _TelaLoginState extends State<TelaLogin> {
             children: [
               Padding(
                 padding: EdgeInsets.only(top: math.max(topo + 40, 56)),
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    _BrasaoVacatio(),
-                    SizedBox(width: 10),
-                    Text(
-                      'ESTUDOS JURÍDICOS',
-                      style: TextStyle(
-                        fontFamily: 'PlayfairDisplay',
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 2.4,
-                        color: Colors.white,
+                // Encolhe em tela estreita ou fonte ampliada,
+                // sem estourar a direita.
+                child: const FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _BrasaoVacatio(),
+                      SizedBox(width: 10),
+                      Text(
+                        'ESTUDOS JURÍDICOS',
+                        style: TextStyle(
+                          fontFamily: 'PlayfairDisplay',
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 2.4,
+                          color: Colors.white,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-              const Spacer(),
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  24,
-                  0,
-                  24,
-                  math.max(baixo + 24, 32),
-                ),
-                child: Center(
-                  child: ConstrainedBox(
+              // Bloco de baixo rola em tela baixa ou fonte
+              // ampliada, ancorado embaixo, sem estourar.
+              Expanded(
+                child: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: SingleChildScrollView(
+                    reverse: true,
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        24,
+                        12,
+                        24,
+                        math.max(baixo + 24, 32),
+                      ),
+                      child: Center(
+                        child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 400),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1529,10 +1540,13 @@ class _TelaLoginState extends State<TelaLogin> {
                             ),
                           ),
                         ),
-                      ],
+                        ],
+                        ),
+                      ),
                     ),
                   ),
                 ),
+              ),
               ),
             ],
           ),

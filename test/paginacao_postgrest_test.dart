@@ -60,7 +60,17 @@ void main() {
               reason: '$arquivo voltou a limit($teto)');
         }
         // Biblioteca pagina pelo modelo, sem consulta direta.
-        if (arquivo != 'lib/biblioteca.dart') {
+        // Estatisticas, regra 675: nao baixa o historico inteiro
+        // para contar no aparelho. Anda pelas chaves distintas
+        // com limit(1) e count exato por chave, sem corte em
+        // 1000 e sem lista cortada em silencio.
+        if (arquivo == 'lib/estatisticas_pessoa.dart') {
+          expect(fonte, contains(".gt('feature_key', ultima)"),
+              reason: 'estatisticas anda pelas chaves distintas');
+          expect(fonte, contains('.limit(1)'));
+          expect(fonte, contains('.count(CountOption.exact)'),
+              reason: 'total por funcao vem de count exato');
+        } else if (arquivo != 'lib/biblioteca.dart') {
           expect(fonte, contains('paginarPostgrest'),
               reason: '$arquivo sem paginacao completa');
         }

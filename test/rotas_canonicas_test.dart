@@ -73,8 +73,11 @@ void main() {
     }
     expect(repeat, lessThanOrEqualTo(31));
     expect(shrinkWrap, lessThanOrEqualTo(45));
-    // Base nova das regras 658 a 661, sumulas audio e parcelamento.
-    expect(vacatio, lessThanOrEqualTo(4256));
+    // Base nova das regras 672 a 675: Praticar do artigo,
+    // Pilulas sem travar, Chat rapido e cache funcao por
+    // funcao reusam nomes Vacatio ja existentes da fundacao,
+    // contagem real 4274. Daqui o teto volta a so cair.
+    expect(vacatio, lessThanOrEqualTo(4274));
     // Regra 598: gigantes quebrados em partes da mesma biblioteca,
     // teto do principal e de cada parte so cai.
     final gigantes = <String, int>{

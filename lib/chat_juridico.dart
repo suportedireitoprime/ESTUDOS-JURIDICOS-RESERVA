@@ -792,7 +792,7 @@ String _novoId() =>
 /// ajudar. Antes o prompt pedia ate 7 blocos e a resposta vinha com
 /// 522 a 856 palavras, demorando para gerar e para ler.
 String _instrucaoSistemaChatJuridico(bool analiseTempoReal) =>
-    'Você é um assistente jurídico especializado em Direito Brasileiro. Responda direto, sem preâmbulo, em português do Brasil com acentuação completa.\n'
+    'Você é um assistente jurídico especializado em Direito Brasileiro. Responda direto, sem preâmbulo, em português do Brasil com acentuação completa e correta em todas as palavras, por exemplo subtração, violência, ameaça, código, número, disponível e é. Nunca responda sem acentos, mesmo se a pergunta ou o histórico vierem sem acentos.\n'
     '- Comece por ## Resposta direta, com 1 a 3 frases que já resolvam a pergunta.\n'
     '- Alvo de 250 a 350 palavras no total. Pergunta simples pode ser menor. Só passe disso se a pergunta pedir detalhe ou houver vários requisitos indispensáveis.\n'
     '- Depois, ## Fundamento legal, citando artigo e lei com exatidão, sem inventar julgado, súmula ou fonte.\n'
@@ -1345,7 +1345,9 @@ class _MarkdownState extends State<MarkdownSimplesVacatio> {
                     nomeBloco,
                     base.copyWith(
                         fontSize: nivel == 1 ? tamanhoCorpo + 3 : tamanhoCorpo + 1,
-                        fontWeight: FontWeight.w400))),
+                        // Titulo e destaque real: negrito so aqui e
+                        // no destaque, corpo segue peso normal.
+                        fontWeight: FontWeight.w800))),
           ]),
         ));
         i++;

@@ -27,7 +27,11 @@ void main() {
     expect(pagina, contains('filtro-questoes-assuntos-retry'));
     expect(pagina, contains('Carregando assuntos desta matéria'));
     expect(pagina, contains('questoes_filtro_contagens_cache_v3'));
-    expect(pagina, contains('_areas.take(12)'));
+    // Regra 675: so o provavel proximo passo aquece, o geral e
+    // as 3 materias da frente. Aquecer 12 disparava varredura
+    // disputando rede e banco com o filtro da pessoa.
+    expect(pagina, contains('_areas.take(3)'));
+    expect(pagina, isNot(contains('_areas.take(12)')));
     expect(pagina, contains("inFilter('disciplina', disciplinas)"));
     expect(pagina, contains('const teto = 6000'));
     expect(pagina, isNot(contains('const teto = 40000')));

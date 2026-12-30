@@ -153,8 +153,10 @@ void main() {
     await tester.pump();
     await tester.tap(find.byKey(const Key('chat-juridico-enviar')));
     await tester.pump();
-    // Indicador motion repete o rotulo na animacao de digitacao.
-    expect(find.textContaining('Consultando e fundamentando'), findsWidgets);
+    // Regra 674: espera honesta, etapa real sem ciclar por
+    // relogio. O rotulo antigo Consultando e fundamentando
+    // saiu junto com as etapas inventadas.
+    expect(find.textContaining('Preparando a resposta'), findsWidgets);
     travaResposta.complete();
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump();
