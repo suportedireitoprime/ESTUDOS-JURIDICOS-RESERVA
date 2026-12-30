@@ -870,9 +870,9 @@ class _CardInicio extends StatelessWidget {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  shadeVacatio(cor, .22),
-                  cor,
-                  shadeVacatio(cor, -.22),
+                  corFundoBrancoEstudos(shadeVacatio(cor, .22)),
+                  corFundoBrancoEstudos(cor),
+                  shadeVacatio(corFundoBrancoEstudos(cor), -.22),
                 ],
                 stops: const [0, .55, 1],
               ),
