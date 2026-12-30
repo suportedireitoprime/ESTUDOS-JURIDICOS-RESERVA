@@ -1,14 +1,4 @@
-// Parte de mapas_mentais_prime.dart, regra 598: arquivo gigante quebrado por
-// tela, lista, player e dados, mesma biblioteca, sem mudar
-// comportamento. Nao importar direto, importar mapas_mentais_prime.dart.
-
 part of 'mapas_mentais_prime.dart';
-
-/// Funcoes dos atalhos com tabela propria no Supabase Estudos,
-/// migration 011: mapas_favoritos e mapas_recentes do dono,
-/// mapas_sugeridos e mapas_sobre de catalogo. Cada tabela e lida
-/// separada: se uma ainda nao foi aplicada na VPS, as outras e a
-/// reserva local continuam valendo, sem fingir que subiu.
 class ItemSobreMapaPrime {
   const ItemSobreMapaPrime({
     required this.titulo,
@@ -17,14 +7,12 @@ class ItemSobreMapaPrime {
     required this.cor,
     required this.icone,
   });
-
   final String titulo;
   final String descricao;
   final String quandoUsar;
   final String cor;
   final String icone;
 }
-
 class FuncoesMapasPrime {
   const FuncoesMapasPrime({
     this.favoritos = const [],
@@ -33,18 +21,15 @@ class FuncoesMapasPrime {
     this.sugeridos = const [],
     this.sobre = const [],
   });
-
   final List<String> favoritos;
   final List<String> recentes;
   final Map<String, Map<String, dynamic>> metadados;
   final List<String> sugeridos;
   final List<ItemSobreMapaPrime> sobre;
 }
-
 Map<String, dynamic> _metaMapaPrime(Object? valor) => valor is Map
     ? valor.map((chave, v) => MapEntry(chave.toString(), v))
     : <String, dynamic>{};
-
 Future<FuncoesMapasPrime> carregarFuncoesMapasPrime() async {
   final db = _dbMapas;
   if (db == null) return const FuncoesMapasPrime();
@@ -54,7 +39,6 @@ Future<FuncoesMapasPrime> carregarFuncoesMapasPrime() async {
   var sugeridos = <String>[];
   var sobre = <ItemSobreMapaPrime>[];
   final metadados = <String, Map<String, dynamic>>{};
-
   Future<void> lerDoDono(String tabela, String ordem, bool ehFavorito) async {
     if (user == null) return;
     try {
@@ -79,10 +63,8 @@ Future<FuncoesMapasPrime> carregarFuncoesMapasPrime() async {
         recentes = chaves;
       }
     } catch (_) {
-      // Tabela ainda nao aplicada ou sem rede: vale a reserva local.
     }
   }
-
   await Future.wait([
     lerDoDono('mapas_favoritos', 'updated_at', true),
     lerDoDono('mapas_recentes', 'aberto_em', false),
@@ -140,7 +122,6 @@ Future<FuncoesMapasPrime> carregarFuncoesMapasPrime() async {
     sobre: sobre,
   );
 }
-
 Future<void> gravarFavoritoMapaPrime(
   String chave,
   Map<String, dynamic> metadados,
@@ -169,10 +150,8 @@ Future<void> gravarFavoritoMapaPrime(
           .timeout(const Duration(seconds: 8));
     }
   } catch (_) {
-    // Sem tabela ou sem rede, o espelho local e a fila generica seguram.
   }
 }
-
 Future<void> registrarRecenteMapaPrime(
   String chave,
   Map<String, dynamic> metadados,
@@ -192,17 +171,6 @@ Future<void> registrarRecenteMapaPrime(
         .timeout(const Duration(seconds: 8));
   } catch (_) {}
 }
-
-/// Mapas mentais prontos fora da build, regra de Mason em
-/// 2026-12-21: texto e coordenadas em mapas_conteudo no
-/// Supabase, imagem e audio no R2 com cache local, build so
-/// com o que a pessoa ve na hora e toda hora. Os pilotos
-/// JSON e NDJSON de assets/mapas sairam do pacote, originais
-/// guardados no disco para a subida. Entram antes dos prontos
-/// de visuais_juridicos, que vencem na mesma chave. Sem
-/// tabela aplicada, sem rede ou sem linha, volta vazio e a
-/// tela mostra Gerar ou aviso honesto, nunca mapa inventado
-/// nem pronto fingido.
 Future<List<VisualMapaPrime>>? _prontosRemotosMapaEmCache;
 DateTime? _carimboProntosRemotosMapa;
 const _ttlProntosRemotosMapa = Duration(minutes: 30);
@@ -215,8 +183,6 @@ Future<List<VisualMapaPrime>> carregarProntosRemotosMapaPrime() {
         carimbo == null ||
         DateTime.now().difference(carimbo) > _ttlProntosRemotosMapa;
     if (vencido) {
-      // Cache vencido volta na hora e revalida em segundo
-      // plano, mapa novo entra na proxima abertura.
       _prontosRemotosMapaEmCache = null;
       unawaited(
         carregarProntosRemotosMapaPrime()
@@ -232,10 +198,6 @@ Future<List<VisualMapaPrime>> carregarProntosRemotosMapaPrime() {
   }
   return _prontosRemotosMapaEmCache ??= () async {
     try {
-      // Indice leve paginado, sem conteudo: abrir Mapas nao
-      // baixa mais o texto dos mais de 11 mil visuais nem
-      // aprofunda milhares de mapas na entrada. O conteudo
-      // vem so do item aberto.
       final prontos = indiceDeLinhasMapaConteudo(
         await _indiceLeveMapasConteudo(),
       );
@@ -246,18 +208,12 @@ Future<List<VisualMapaPrime>> carregarProntosRemotosMapaPrime() {
       }
       return prontos;
     } catch (_) {
-      // Falha nao fica presa no cache: a proxima abertura
-      // tenta de novo.
       _prontosRemotosMapaEmCache = null;
       rethrow;
     }
   }();
 }
 
-/// Linhas leves de mapas_conteudo, tentando os desenhos
-/// conhecidos da tabela do mais completo ao minimo. Falha de
-/// coluna cai para o desenho seguinte; sem nenhum, vazio e a
-/// tela mostra Gerar, nunca pronto fingido.
 Future<List<Map<String, dynamic>>> _indiceLeveMapasConteudo() async {
   final db = _dbMapas;
   if (db == null) return const [];
@@ -291,9 +247,6 @@ Future<List<Map<String, dynamic>>> _indiceLeveMapasConteudo() async {
   return const [];
 }
 
-/// Conteudo so do item aberto: busca os formatos irmaos da
-/// mesma chave nas duas fontes e aprofunda so este item.
-/// Visual que ja tem conteudo volta direto, sem rede.
 Future<List<VisualMapaPrime>> carregarConteudoVisualMapaPrime(
   VisualMapaPrime visual,
 ) async {
@@ -326,15 +279,9 @@ Future<List<VisualMapaPrime>> carregarConteudoVisualMapaPrime(
   return aprofundarVisuaisMapaPrime(doItem);
 }
 
-/// Nome antigo mantido para quem ja chamava, agora a fonte e
-/// mapas_conteudo e nao piloto empacotado.
 Future<List<VisualMapaPrime>> carregarProntosPilotoMapaPrime() =>
     carregarProntosRemotosMapaPrime();
 
-/// Quantidade de mapas mentais disponiveis para a capa, ordem
-/// de Mason em 2026-12-19: conta um mapa principal por item,
-/// pela chave distinta, sem multiplicar pelos outros formatos
-/// e sem repetir o mesmo mapa vindo do piloto e do banco.
 int contarMapasMentaisDisponiveisMapaPrime(Iterable<VisualMapaPrime> visuais) =>
     visuais
         .where(
@@ -347,13 +294,6 @@ int contarMapasMentaisDisponiveisMapaPrime(Iterable<VisualMapaPrime> visuais) =>
         .toSet()
         .length;
 
-/// Reaproveitamento no Vade Mecum, ordem de Mason em
-/// 2026-12-19: o mapa ja gerado do artigo aparece em Funcoes
-/// do artigo no Vade Mecum e abre direto so o Mapa Mental
-/// principal, sem folha de escolha de formato e sem gerar de
-/// novo. A chave e a mesma da lista de artigos dos Mapas,
-/// lei:<id>#art-<numero>, entao o que foi feito nos Mapas e o
-/// mesmo que abre no Vade Mecum.
 String chaveMapaArtigoLeiPrime({
   required String leiId,
   required String numeroArtigo,
@@ -367,12 +307,6 @@ final _cacheMapaPrincipalArtigoPrime = <String, Future<VisualMapaPrime?>>{};
 final _carimboMapaPrincipalArtigoPrime = <String, DateTime>{};
 const _ttlMapaPrincipalArtigoPrime = Duration(minutes: 30);
 
-/// Mapa so do artigo pedido, direto de mapas_conteudo pela
-/// chave, com cache local no aparelho. Abrir o Mapa Mental
-/// de um artigo nao baixa o acervo inteiro. Sem linha em
-/// mapas_conteudo cai para visuais_juridicos na mesma chave.
-/// Sem rede e sem cache devolve vazio e quem chamou avisa,
-/// nunca mapa de outro artigo.
 Future<List<VisualMapaPrime>> _mapasDoArtigoRemoto({
   required String leiId,
   required String chave,
@@ -382,8 +316,6 @@ Future<List<VisualMapaPrime>> _mapasDoArtigoRemoto({
   );
   if (doAparelho is List && doAparelho.isNotEmpty) {
     if (await CacheConteudoRemoto.jsonCacheVencido('mapas_conteudo/$chave')) {
-      // Cache vencido volta na hora e revalida em segundo
-      // plano, mapa corrigido entra na proxima abertura.
       unawaited(
         buscarMapasConteudo(itemKey: chave, limite: 50)
             .then((linhas) async {
@@ -451,10 +383,6 @@ Future<VisualMapaPrime?> _carregarMapaPrincipalArtigoPrimeSemCache({
   return null;
 }
 
-/// So o Mapa Mental principal do artigo, ja aprofundado com
-/// os formatos irmaos do mesmo item, de mapas_conteudo ou
-/// visuais_juridicos com cache local. Null quando ainda nao
-/// existe mapa pronto para o artigo.
 Future<VisualMapaPrime?> carregarMapaPrincipalArtigoPrime({
   required String leiId,
   required String numeroArtigo,
@@ -470,8 +398,6 @@ Future<VisualMapaPrime?> carregarMapaPrincipalArtigoPrime({
         carimbo == null ||
         DateTime.now().difference(carimbo) > _ttlMapaPrincipalArtigoPrime;
     if (vencido) {
-      // Vencido volta na hora e revalida em segundo plano,
-      // substituindo o cache para a proxima abertura.
       _cacheMapaPrincipalArtigoPrime.remove(chave);
       unawaited(
         carregarMapaPrincipalArtigoPrime(
@@ -492,8 +418,6 @@ Future<VisualMapaPrime?> carregarMapaPrincipalArtigoPrime({
       if (visual != null) {
         _carimboMapaPrincipalArtigoPrime[chave] = DateTime.now();
       } else {
-        // Sem mapa ainda nao fica preso no cache da sessao:
-        // mapa gerado depois aparece na proxima abertura.
         _cacheMapaPrincipalArtigoPrime.remove(chave);
       }
       return visual;
@@ -504,9 +428,6 @@ Future<VisualMapaPrime?> carregarMapaPrincipalArtigoPrime({
   });
 }
 
-/// Abre direto o Mapa Mental principal do artigo, sem escolha
-/// de formato. False quando nao ha mapa pronto, para quem
-/// chamou avisar sem fingir que abriu.
 Future<bool> abrirMapaMentalArtigoPrime(
   BuildContext context, {
   required String leiId,

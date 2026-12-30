@@ -165,6 +165,8 @@ void main() {
     expect(recebidas, ['O que é habeas corpus?']);
     expect(find.textContaining('protege a liberdade', findRichText: true),
         findsOneWidget);
+    await tester.drag(find.byType(ListView).last, const Offset(0, -400));
+    await tester.pump();
     expect(find.text('Fontes usadas (1)'), findsOneWidget);
 
     final prefs = await SharedPreferences.getInstance();
