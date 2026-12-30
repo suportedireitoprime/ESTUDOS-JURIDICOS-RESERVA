@@ -363,7 +363,7 @@ class SupabaseQuestoesFlashcardsGateway implements QuestoesFlashcardsGateway {
       if (porId.isEmpty) await rodar(consultasAmplas);
       if (consultaOk) break;
     }
-    if (!consultaOk && ultimoErro != null) throw ultimoErro;
+    if (!consultaOk && ultimoErro != null) throw ultimoErro!;
     final lista = porId.values.toList();
     if (f.embaralhado) lista.shuffle(Random());
     return f.quantidadeTodas ? lista : lista.take(f.quantidade).toList();
@@ -469,7 +469,7 @@ class SupabaseQuestoesFlashcardsGateway implements QuestoesFlashcardsGateway {
       if (porId.isEmpty) await rodar(consultasAmplas);
       if (consultaOk) break;
     }
-    if (!consultaOk && ultimoErro != null) throw ultimoErro;
+    if (!consultaOk && ultimoErro != null) throw ultimoErro!;
     final lista = porId.values.toList();
     if (f.embaralhado) lista.shuffle(Random());
     return lista.take(f.quantidade).toList();
@@ -596,7 +596,7 @@ class SupabaseQuestoesFlashcardsGateway implements QuestoesFlashcardsGateway {
     // Consulta direta respondeu e nao achou nada com esse filtro: vazio
     // honesto. RPC ausente nao vira erro para a pessoa nesse caso.
     if (consultaDiretaOk) return const [];
-    if (ultimoErro != null) throw ultimoErro;
+    if (ultimoErro != null) throw ultimoErro!;
     return const [];
   }
 
@@ -1008,7 +1008,7 @@ class SupabaseQuestoesFlashcardsGateway implements QuestoesFlashcardsGateway {
       }
     }
     if (consultaDiretaOk) return const [];
-    if (ultimoErro != null) throw ultimoErro;
+    if (ultimoErro != null) throw ultimoErro!;
     return const [];
   }
 

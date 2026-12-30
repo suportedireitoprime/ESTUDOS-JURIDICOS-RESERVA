@@ -2017,7 +2017,7 @@ class _DetalheFilmeState extends State<_DetalheFilme> {
           .maybeSingle()
           .timeout(const Duration(seconds: 12));
       if (linha == null) return;
-      final completa = ObraFilme.deMapa(linha);
+      final completa = ObraFilme.fromJson(linha);
       _detalhesCache[completa.id] = completa;
       while (_detalhesCache.length > 24) {
         _detalhesCache.remove(_detalhesCache.keys.first);
