@@ -1,4 +1,5 @@
 // Parte de questoes_flashcards_prime.dart, regra 598: arquivo gigante quebrado por
+// aprender_blocos opcional, multi-selecao direta.
 part of 'questoes_flashcards_prime.dart';
 const corFundoPraticarCinza = Color(0xFF181819);
 const corCartaoFlashcardRoxo = Color(0xFFC7B3FF);
@@ -399,7 +400,6 @@ class QuestaoPrime {
       alternativas.length >= 2 &&
       gabarito.isNotEmpty;
 }
-
 class FlashcardPrime {
   const FlashcardPrime({
     required this.id,
@@ -435,7 +435,6 @@ class FlashcardPrime {
   final String? parteArtigo;
   final String? status;
   final String? tipo;
-
   factory FlashcardPrime.fromJson(Map<String, dynamic> r) {
     final p = r['payload'] is Map
         ? Map<String, dynamic>.from(r['payload'] as Map)

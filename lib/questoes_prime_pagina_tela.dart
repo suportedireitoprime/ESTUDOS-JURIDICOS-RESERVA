@@ -1,7 +1,6 @@
 // Parte de questoes_prime_pagina.dart, regra 598: arquivo gigante quebrado por
-
+// Uma passada so no catalogo, sem piscar com prefetch e recarga.
 part of 'questoes_prime_pagina.dart';
-
 class TelaQuestoesPrimePagina extends StatefulWidget {
   const TelaQuestoesPrimePagina({
     super.key,

@@ -165,10 +165,14 @@ void main() {
     expect(recebidas, ['O que é habeas corpus?']);
     expect(find.textContaining('protege a liberdade', findRichText: true),
         findsOneWidget);
-    for (var i = 0; i < 20; i++) {
+    for (var i = 0; i < 30; i++) {
       await tester.pump(const Duration(milliseconds: 200));
     }
-    await tester.drag(find.byType(ListView).last, const Offset(0, -600));
+    await tester.scrollUntilVisible(
+      find.text('Fontes usadas (1)'),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.pump();
     expect(find.text('Fontes usadas (1)'), findsOneWidget);
 
