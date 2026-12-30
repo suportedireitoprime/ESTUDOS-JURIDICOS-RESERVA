@@ -1,6 +1,4 @@
 // Parte de mapas_mentais_prime.dart, regra 598: arquivo gigante quebrado por
-// tela, lista, player e dados, mesma biblioteca, sem mudar
-// comportamento. Nao importar direto, importar mapas_mentais_prime.dart.
 
 part of 'mapas_mentais_prime.dart';
 
@@ -45,13 +43,8 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
   int _limite = 30;
   int _limiteArtigosMapa = 60;
 
-  /// Alternancia da lista de artigos da lei, ordem de Mason em
-  /// 2026-12-19: todos, capitulos separados pelo capitulo da
-  /// lei e favoritos da pessoa nesta lei, logo depois da busca.
   String _abaArtigosLei = 'todos';
 
-  // Progresso da estrutura, campo preguicoso para tela ja
-  // aberta no preview nao quebrar no hot reload.
   Map<String, ProgressoEstruturaEstudos>? _progressoEstruturaCache;
   Map<String, ProgressoEstruturaEstudos> get _progressoEstrutura =>
       _progressoEstruturaCache ??= const {};
@@ -67,9 +60,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
   bool _carregando = true;
   bool _carregandoDetalhe = false;
 
-  // Geracao do detalhe aberto, correcao de Wesley em 2026-12-24:
-  // voltar durante a carga invalida a resposta atrasada, que nao
-  // pode remontar detalhe nem segurar a tela no carregando.
   int _geracaoDetalhe = 0;
   bool _gerando = false;
   bool? _podeGerar;
@@ -142,11 +132,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
   List<ItemMapaPrime> get _todosItens => [..._materias, ..._leis, ..._sumulas];
 
   Future<void> _carregar() async {
-    // Prefs em paralelo, sem segurar o catalogo. Catalogo e
-    // leis pintam assim que chegam; o indice leve de prontos
-    // atualiza os selos depois, sem travar a abertura. Nada
-    // de pre-carregar artigos do Codigo Penal inteiro: so a
-    // lei que a pessoa abrir, com cache do ja visto.
     unawaited(_carregarPrefs());
     unawaited(_carregarPermissao());
     unawaited(_carregarIndiceProntos());
@@ -189,8 +174,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       ]);
       if (!mounted) return;
       final todos = [...partes[0], ...partes[1]];
-      // Aprofunda so quem ja veio com conteudo, por exemplo
-      // injetado; indice leve aprofunda ao abrir o item.
       final comConteudo = [
         for (final visual in todos)
           if (visual.conteudo.isNotEmpty) visual,
@@ -246,7 +229,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
   }
 
   Future<void> _carregarPrefs() async {
-    // Leituras independentes em paralelo.
     final leituras = await Future.wait<Object?>([
       _lerChaves('vj:favoritos'),
       _lerChaves('vj:recentes'),
@@ -421,8 +403,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       _abaArtigosLei = 'todos';
       _temas = const [];
       _subtemas = const [];
-      // Lei ja aberta nesta sessao volta do cache na hora, sem
-      // spinner, correcao de Mason em 2026-12-19.
       _artigos = item.categoria == 'materias'
           ? const []
           : artigosMapaPrimeEmCache(item) ?? const [];
@@ -435,10 +415,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
           item.area.isEmpty ? item.label : item.area,
         );
         var area = areaCatalogoPrime(_catalogo, nomeArea);
-        // Clicar na lista reserva enquanto o catalogo ainda
-        // carrega nao pode abrir vazio, correcao de Wesley em
-        // 2026-12-24 no mapa de Teoria Geral do Direito: espera
-        // o mesmo futuro do catalogo e resolve a area real.
         if (area == null && _catalogo.isEmpty) {
           try {
             final catalogo =
@@ -451,7 +427,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
               area = areaCatalogoPrime(_catalogo, nomeArea);
             }
           } catch (_) {
-            // Sem catalogo, a consulta do banco abaixo decide.
           }
         }
         var temas = area?.temas ?? const <TemaCatalogoPrime>[];
@@ -541,10 +516,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
   }
 
   void _voltar() {
-    // Voltar invalida qualquer carga de detalhe em andamento e
-    // limpa o carregando, correcao de Wesley em 2026-12-24:
-    // sair da materia vazia nao pode travar a tela nem deixar a
-    // resposta atrasada remontar o detalhe por cima do catalogo.
     _geracaoDetalhe++;
     if (_tema != null) {
       setState(() {
@@ -595,8 +566,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
         : kind == 'tema'
         ? '${item.label} · ${temaPai.isEmpty ? sub : '$temaPai · $sub'}'
         : '${item.label} · Art. ${sub.replaceFirst(RegExp(r'^art\.?\s*', caseSensitive: false), '')}';
-    // Formatos ja prontos, do banco ou do piloto embutido: a pessoa
-    // escolhe o formato e abre direto, sem botao Gerar e sem Premium.
     final prontosTipos = <String>{
       for (final formato in formatosMapaPrime.keys)
         if (_prontos.containsKey('$chave|$formato')) formato,
@@ -688,8 +657,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
     String tema = '',
     String subtema = '',
   }) async {
-    // Indice leve: conteudo so deste item, com os irmaos,
-    // guardado de volta para reabrir na hora.
     if (visual.conteudo.isEmpty) {
       setState(() => _gerando = true);
       try {
@@ -759,9 +726,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
         child: Container(
           margin: const EdgeInsets.symmetric(horizontal: 8),
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-          // Paleta escura normal do aplicativo na escolha.
-          // Branco so dentro do formato aberto, ordem de
-          // Mason em 2026-12-19.
           decoration: const BoxDecoration(
             color: _card,
             borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -782,8 +746,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                // Titulo so, sem rota nem caminho embaixo,
-                // ordem de Mason em 2026-12-19.
                 Row(
                   children: [
                     const Expanded(
@@ -804,10 +766,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
                   ],
                 ),
                 const SizedBox(height: 14),
-                // Mapa Mental e o formato principal e prioritario,
-                // ordem de Mason em 2026-12-19: card grande em
-                // destaque no topo e os outros tres tipos menores
-                // embaixo, nunca os quatro do mesmo tamanho.
                 _cardEscolhaFormato(
                   contexto,
                   principal,
@@ -848,7 +806,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
     BuildContext contexto,
     MapEntry<String, (String, String, Color, IconData)> entrada, {
     required bool principal,
-    // Opcional com padrao para a folha ja aberta no preview nao
     // quebrar no hot reload quando a assinatura muda, regra 57.
     bool pronto = false,
     int ordem = 0,
@@ -870,10 +827,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
         size: principal ? 32 : 23,
       ),
     );
-    // Sem selo PRINCIPAL, correcao de Mason em 2026-12-19: o
-    // destaque do card ja mostra a prioridade e o selo roubava
-    // a largura do titulo, cortando Mapa Mental com reticencias.
-    // Nome inteiro sempre, encolhendo so em tela muito estreita.
     final textos = Column(
       mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -893,11 +846,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
           ),
         ),
         SizedBox(height: principal ? 5 : 4),
-        // Outros formatos mais altos para a descricao completa
-        // original caber inteira, correcao de Mason em
-        // 2026-12-19: nunca encurtar o texto nem encolher a
-        // fonte para caber em uma linha. A descricao quebra
-        // naturalmente, sem reticencias, e o card cresce.
         if (principal)
           Text(
             entrada.value.$2,
@@ -933,22 +881,7 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
         borderRadius: raio,
         onTap: () => Navigator.pop(contexto, entrada.key),
         child: Container(
-          // Altura minima, nunca fixa, correcao do print de
-          // Mason em 2026-12-19: o principal estourava 1,2
-          // pixel com 148 fixos, porque icone, titulo,
-          // descricao em duas linhas, respiro e Acessar somam
-          // mais que o miolo de 116. Com minHeight o card
-          // cresce na altura natural e fonte ampliada nunca
-          // volta a estourar. Outros formatos mais altos, 96
-          // de minimo, para a descricao completa original
-          // aparecer inteira quebrando em linhas, sem texto
-          // encurtado e sem fonte encolhida.
           constraints: BoxConstraints(minHeight: principal ? 148 : 96),
-          // Sem respiro no Container: no principal a animacao de
-          // termos juridicos subindo ocupa o card inteiro atras
-          // do conteudo, recortada no raio do card, e o respiro
-          // vai no Padding de dentro. Nos outros formatos o
-          // respiro continua o mesmo de sempre.
           padding: EdgeInsets.zero,
           decoration: BoxDecoration(
             borderRadius: raio,
@@ -974,17 +907,11 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
                   ]
                 : null,
           ),
-          // No principal o Acessar desce para baixo a direita,
-          // para nome e descricao caberem inteiros na linha de
-          // cima. Nos outros tres ele fica a direita do texto.
           child: principal
               ? ClipRRect(
                   borderRadius: raio,
                   child: Stack(
                     children: [
-                      // Termos juridicos subindo atras do conteudo,
-                      // ordem de Mason em 2026-12-19, so no card
-                      // grande roxo do Mapa Mental.
                       const Positioned.fill(
                         key: Key('mapas-termos-juridicos-subindo'),
                         child: _TermosJuridicosSubindo(),
@@ -1095,8 +1022,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
 
   @override
   Widget build(BuildContext context) {
-    // Voltar do sistema segue a mesma escada do botao da tela,
-    // tema, item, filtro e so depois sai, correcao de Wesley em
     // 2026-12-24: sem isso o voltar do Android fechava a rota
     // com carga de detalhe pendente e a tela parecia travada.
     return PopScope(
