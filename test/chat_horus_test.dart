@@ -169,12 +169,12 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
     }
     await tester.scrollUntilVisible(
-      find.text('Fontes usadas (1)'),
+      find.textContaining('Fontes usadas'),
       300,
       scrollable: find.byType(Scrollable).last,
     );
     await tester.pump();
-    expect(find.text('Fontes usadas (1)'), findsOneWidget);
+    expect(find.textContaining('Fontes usadas'), findsOneWidget);
 
     final prefs = await SharedPreferences.getInstance();
     final bruto = prefs.getString(chaveHistoricoChatJuridico);

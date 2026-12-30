@@ -253,6 +253,10 @@ void precarregarAbasDeferredEstudos() {
       questoes_pagina.loadLibrary,
       flashcards_pagina.loadLibrary,
       simulados_pagina.loadLibrary,
+      // Pilulas tambem aquece em momento ocioso, regra 676:
+      // rota muito tocada nao pode cair no indicador deferred
+      // na primeira abertura, que parecia travamento.
+      pilulas.loadLibrary,
     ]) {
       try {
         await _carregarBibliotecaDeferred(carregar);

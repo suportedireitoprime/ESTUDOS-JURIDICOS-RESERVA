@@ -24,4 +24,10 @@ void main() {
     expect(tela, contains('mudouNaTela'));
     expect(sumulas, contains('Regra 673'));
   });
+
+  test('rota aquece antes do toque, regra 676', () {
+    final rotas = File('lib/rotas_deferred.dart').readAsStringSync();
+    expect(rotas, contains('pilulas.loadLibrary'));
+    expect(rotas, contains('regra 676'));
+  });
 }

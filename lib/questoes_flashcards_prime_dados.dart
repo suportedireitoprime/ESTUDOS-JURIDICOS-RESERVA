@@ -1,4 +1,5 @@
 // Parte de questoes_flashcards_prime.dart, regra 598: arquivo gigante quebrado por
+// Uma passada so nas linhas normalizadas em cache.
 // aprender_blocos opcional, multi-selecao direta.
 part of 'questoes_flashcards_prime.dart';
 const corFundoPraticarCinza = Color(0xFF181819);
@@ -445,7 +446,6 @@ class FlashcardPrime {
       );
       return v.isEmpty ? null : v;
     }
-
     return FlashcardPrime(
       id: _s(r['id']),
       pergunta: _s(r['pergunta'] ?? p['pergunta'] ?? p['frente']),
@@ -468,7 +468,6 @@ class FlashcardPrime {
   bool get valido =>
       id.isNotEmpty && pergunta.isNotEmpty && resposta.isNotEmpty;
 }
-
 
 String _semAcentoArtigoPrime(String valor) => valor
     .toLowerCase()
