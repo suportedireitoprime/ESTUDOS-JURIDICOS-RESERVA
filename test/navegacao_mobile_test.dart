@@ -613,8 +613,13 @@ void main() {
         scrollable: find.byType(Scrollable).first);
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('APRENDA EM ÁUDIO'), findsOneWidget);
-    expect(find.text('FERRAMENTAS'), findsNothing); // regra 665
-    expect(find.byType(FerramentasVacatio), findsNothing);
+    // Regra 677: carrossel de Ferramentas de volta ao Inicio,
+    // depois de Aprenda em audio e antes de Audiobooks.
+    await tester.scrollUntilVisible(find.text('FERRAMENTAS'), 300,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('FERRAMENTAS'), findsOneWidget);
+    expect(find.byType(FerramentasVacatio), findsOneWidget);
     final rotulosFerramentas =
         catalogoFerramentas.map((f) => f.labelCurto).toList();
     expect(rotulosFerramentas, contains('Dicionário'));

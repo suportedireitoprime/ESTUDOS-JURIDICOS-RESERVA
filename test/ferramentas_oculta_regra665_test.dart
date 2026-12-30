@@ -10,8 +10,11 @@ void main() {
     String ler(String p) => File(p).readAsStringSync();
     expect(ler('lib/desktop_vacatio.dart'),
         isNot(contains("'Ferramentas', Icons.build_outlined")));
+    // Regra 677: so o carrossel do Inicio voltou, o resto da
+    // regra 665 segue escondido. Trava completa em
+    // test/ferramentas_carrossel_inicio_regra677_test.dart.
     expect(ler('lib/main.dart'),
-        isNot(contains('child: const FerramentasVacatio()')));
+        contains('child: const FerramentasVacatio()'));
     expect(ler('lib/busca_universal.dart'),
         isNot(contains("titulo: 'Ferramentas'")));
     expect(ler('lib/busca_geral_inicio.dart'),

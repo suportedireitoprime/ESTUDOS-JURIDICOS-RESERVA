@@ -3391,8 +3391,19 @@ class TelaLeis extends StatelessWidget {
                 indent: margemSeguranca,
                 endIndent: margemSeguranca),
             const SizedBox(height: 24),
-            // Regra 665: secao Ferramentas fora do Inicio.
-            const SizedBox(height: 10),
+            // Regra 677, ordem de Wesley em 2026-12-30: o
+            // carrossel de Ferramentas volta ao Inicio como era
+            // antes da regra 665, entre Aprenda em audio e
+            // Audiobooks, no celular e no desktop. Menu desktop,
+            // buscas e tutoriais seguem sem Ferramentas pela
+            // regra 665, so o carrossel do Inicio voltou.
+            Padding(
+              padding: EdgeInsets.only(
+                  left: desktop ? 32 - 3.8 : 0,
+                  right: desktop ? 32 : 0),
+              child: const FerramentasVacatio(),
+            ),
+            const SizedBox(height: 34),
             secoesInicio('restante'),
           ],
           // Areas do Direito fica so no Vade Mecum, onde vivem as

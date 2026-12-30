@@ -11,10 +11,13 @@ import 'ordem_aleatoria_abertura.dart';
 /// dos do carrossel, para esta fatia nao mudar o visual aprovado.
 /// Unificar cor e icone numa forma so e decisao visual de Mason.
 /// Regra 665, ordem de Wesley em 2026-12-29: Ferramentas
-/// escondida da interface ate ele editar e melhorar a area.
-/// Funcao, tela, rota e catalogo continuam vivos por dentro.
-/// Para voltar, trocar para true e restaurar as entradas
-/// removidas nos pontos marcados com regra 665.
+/// escondida do menu desktop, das buscas, de Todas as funcoes
+/// e dos tutoriais ate ele editar e melhorar a area.
+/// Regra 677, ordem de Wesley em 2026-12-30: so o carrossel
+/// de Ferramentas do Inicio voltou, como era antes da 665,
+/// no celular e no desktop. Esta chave segue falsa porque
+/// menu, busca e tutorial continuam escondidos. Funcao, tela,
+/// rota /ferramentas e catalogo de 8 itens vivos por dentro.
 const ferramentasVisivelEstudos = false;
 
 class FerramentaCatalogo {

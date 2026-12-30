@@ -472,7 +472,7 @@ void main() {
     expect(audiobooks, contains('audiobooks-zoom-central-'));
     expect(audiobooks, contains('_offsetCentrado'));
     final main = File('lib/main.dart').readAsStringSync();
-    expect(main, isNot(contains('child: const FerramentasVacatio()'))); // regra 665
+    expect(main, contains('child: const FerramentasVacatio()')); // regra 677, carrossel de volta ao Inicio
     expect(ferramentas, contains('left: desktop ? 3.8 : 16'));
     expect(secoes, contains('boxCard.maxWidth * .44'));
     // Aprenda: descricao na largura toda embaixo do titulo.

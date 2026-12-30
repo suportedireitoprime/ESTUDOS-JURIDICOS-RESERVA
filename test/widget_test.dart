@@ -979,9 +979,8 @@ void main() {
         find.descendant(
             of: find.byType(TelaVadeMecum), matching: find.text('FERRAMENTAS')),
         findsNothing);
-    // Regra 665: Ferramentas escondida do Inicio.
-    expect(find.text('FERRAMENTAS'), findsNothing);
-    expect(find.byType(FerramentasVacatio), findsNothing);
+    // Regra 677: o carrossel mora no Inicio, nunca repetido
+    // no Vade Mecum, conferencia descendente logo acima.
     await tester.pump();
     await tester.tap(find.byKey(const Key('rodape-vade mecum')));
     await tester.pump();
