@@ -1,6 +1,4 @@
 // Parte de mapas_mentais_prime.dart, regra 598: arquivo gigante quebrado por
-// tela, lista, player e dados, mesma biblioteca, sem mudar
-// comportamento. Nao importar direto, importar mapas_mentais_prime.dart.
 
 part of 'mapas_mentais_prime.dart';
 
@@ -11,28 +9,13 @@ const _muted = Color(0xFF9E9E9E);
 const _roxo = Color(0xFFA855F7);
 const _roxoClaro = Color(0xFFC084FC);
 
-/// Mapas Mentais na estrutura generica, metodo Mapas dos
-/// Resumos: concluido, favorito e abertura por chave do mapa,
-/// mesma chave ja usada em favoritos e recentes.
 const funcaoEstruturaMapas = 'resumo_mapas';
 
 String _txt(Object? valor) => valor?.toString().trim() ?? '';
 
-/// Cartao de infografico com destaque zero nao entra, erro de
-/// Mason em 2026-12-19 no Art. 12 do CP: o lote gerava cartao
-/// Paragrafos 0 e Incisos 0, zero gigante sem sentido para quem
-/// estuda. Contagem que nao existe nao vira cartao, nem vindo
-/// do banco antigo. O que existe continua com o numero real.
 bool cartaoInfograficoZeroMapaPrime(Map<String, dynamic> cartao) =>
     RegExp(r'^0(\s|$)').hasMatch(_txt(cartao['destaque']));
 
-/// Palavra-chave grande do ramo sem repetir o titulo, ordem de
-/// Mason em 2026-12-19 nos itens 5 e 1 e correcao do print do
-/// Art. 5 do CP no mesmo dia: a pilula dizia Nao confunda e o
-/// azul grande repetia NAO CONFUNDA. A fonte unica e
-/// palavraChaveRamoMapa em lib/mapa_palavra_chave.dart, usada
-/// igual na tela, no diagrama, no aprofundamento e no PDF.
-/// Vazia significa nao mostrar a linha repetida.
 String palavraChaveRamoMapaPrime(Map<String, dynamic> ramo) =>
     palavraChaveRamoMapa(ramo);
 
@@ -83,18 +66,6 @@ String resumoRamoMapaPrime(Map<String, dynamic> ramo) {
   return frase.endsWith('.') ? frase : '$frase.';
 }
 
-/// Convite animado do ramo compacto, ordem de Mason em
-/// 2026-12-19 a partir do print do Estatuto da Pessoa Idosa:
-/// onde esta escrito Toque para o detalhe, um dedo tocando
-/// com onda chamando atencao para a pessoa saber que e
-/// clicavel. O dedo aperta e duas ondas azuis se abrem em
-/// volta dele, escalonadas pela ordem do ramo para nao
-/// pulsar tudo junto. Sao quatro ondas e para, sem animacao
-/// infinita gastando bateria fora da tela nem travando teste
-/// que espera a tela assentar. Com reducao de movimento fica
-/// pose estatica, dedo e circulo parados. Decorativo fora da
-/// semantica, porque o ramo ja se anuncia como botao com a
-/// dica de abrir o detalhe.
 class ToqueDetalheAnimadoMapaPrime extends StatefulWidget {
   const ToqueDetalheAnimadoMapaPrime({
     super.key,
@@ -301,7 +272,6 @@ class ArtigoMapaPrime {
   final String epigrafe;
   final int ordem;
 
-  /// Caminho estrutural da lei ate o artigo, por exemplo
   /// Titulo I, Da Advocacia, depois Capitulo I, Da Atividade de
   /// Advocacia, separado por setinha. Nasce dos titulos
   /// estruturais da base embutida ou do banco, ordem de Mason em

@@ -3032,6 +3032,8 @@ class _TelaDesafiosLicoes extends StatelessWidget {
                       '$dia',
                       style: const TextStyle(
                         color: Colors.white,
+                        fontSize: 12,
+                        height: 1,
                         fontWeight: FontWeight.w400,
                       ),
                     ),

@@ -55,6 +55,7 @@ void main() {
     expect(resumos, contains('catalogo_reserva.ndjson'));
     final main = File('lib/main.dart').readAsStringSync();
     expect(main, contains('buscarArtigosLeiRemota'));
-    expect(main, contains('tamanhoLote = 6'));
+    final remoto = File('lib/conteudo_remoto.dart').readAsStringSync();
+    expect(remoto, contains('.range(inicio, inicio + tamanhoPagina - 1)'));
   });
 }

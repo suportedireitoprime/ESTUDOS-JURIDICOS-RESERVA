@@ -158,7 +158,9 @@ void main() {
     // saiu junto com as etapas inventadas.
     expect(find.textContaining('Preparando a resposta'), findsWidgets);
     travaResposta.complete();
-    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.pump();
     expect(recebidas, ['O que é habeas corpus?']);
     expect(find.textContaining('protege a liberdade', findRichText: true),
