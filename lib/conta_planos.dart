@@ -1035,7 +1035,6 @@ class SupabaseContaGateway implements ContaGateway {
     }
     Future<int> contar(String tabela) async {
       try {
-        // user_activity_log nao tem id, chave e user_id.
         final resposta = await db
             .from(tabela)
             .select('user_id')
