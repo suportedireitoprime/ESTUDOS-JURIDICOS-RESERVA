@@ -713,7 +713,7 @@ Future<void> salvarProgressoLocalPraticar(
 }
 
 /// Porta de dados do Praticar. A implementacao real e o
-/// SupabasePraticarGateway, mesmo Supabase do Vacatio.
+/// SupabasePraticarGateway, mesmo Supabase dos Estudos.
 abstract class PraticarGateway {
   Future<List<LeiPraticarVacatio>> leis();
   Future<LeiPraticarVacatio?> leiPorSlugOuId(String slug);

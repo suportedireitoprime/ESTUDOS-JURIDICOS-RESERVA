@@ -221,7 +221,7 @@ NoMapaMentalVacatio montarMapaMentalArtigoVacatio({
 }
 
 /// Porta de dados dos Estudos. A implementacao real e o
-/// SupabaseEstudosGateway, mesmo Supabase do Vacatio.
+/// SupabaseEstudosGateway, mesmo Supabase dos Estudos.
 abstract class EstudosGateway {
   Future<List<SessaoEstudoVacatio>> sessoes();
   Future<List<EstatisticaLeiEstudoVacatio>> estatisticasLeis();

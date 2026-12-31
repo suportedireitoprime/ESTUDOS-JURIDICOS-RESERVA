@@ -1,4 +1,4 @@
-// Conta, Planos, Minha Assinatura e Configuracoes convertidos do Vacatio
+// Conta, Planos, Minha Assinatura e Configuracoes convertidos da origem
 // real (Perfil.tsx, Assinatura.tsx, PlanosAtivos.tsx,
 // MinhaAssinaturaView.tsx, CancelarAssinaturaSheet.tsx e
 // componentes/perfil), mesmo Supabase da VPS. O checkout fica em
@@ -215,7 +215,6 @@ class PerfilVacatio {
     this.planoPerfil,
     this.planoInteresse,
   });
-
   final String id;
   final String email;
   final String nome;
@@ -246,7 +245,6 @@ class PerfilVacatio {
         _ => 'E-mail e senha',
       };
 }
-
 /// Opcoes de atuacao iguais ao AtuacaoCard.tsx real.
 class AtuacaoVacatio {
   const AtuacaoVacatio(this.id, this.rotulo, this.icone);
@@ -254,7 +252,6 @@ class AtuacaoVacatio {
   final String rotulo;
   final IconData icone;
 }
-
 const atuacoesVacatio = <AtuacaoVacatio>[
   AtuacaoVacatio('faculdade', 'Estudante de Direito', Icons.school_outlined),
   AtuacaoVacatio('oab', 'Rumo à OAB', Icons.balance_outlined),
@@ -285,7 +282,6 @@ class PlanoOfertaVacatio {
     this.basePlanId = '',
     this.offerId,
   });
-
   final String id;
   final String nome;
   final String? preco;
@@ -303,7 +299,6 @@ class PlanoOfertaVacatio {
 
   bool get temTeste => testeDias > 0;
 }
-
 const _destaquesPlano = <String>[
   'Acesso total ao Vade Mecum',
   'Acesso ao desktop',
@@ -455,14 +450,12 @@ String formatarDataConta(DateTime? data) {
   String dois(int v) => v.toString().padLeft(2, '0');
   return '${dois(d.day)}/${dois(d.month)}/${d.year}';
 }
-
 String formatarDataHoraConta(DateTime? data) {
   if (data == null) return 'Não informado';
   final d = data.toLocal();
   String dois(int v) => v.toString().padLeft(2, '0');
   return '${formatarDataConta(d)} às ${dois(d.hour)}:${dois(d.minute)}';
 }
-
 /// Linha do historico igual ao MinhaAssinaturaView real.
 class HistoricoAssinaturaVacatio {
   const HistoricoAssinaturaVacatio({
@@ -471,7 +464,6 @@ class HistoricoAssinaturaVacatio {
     this.expiraEm,
     this.criadoEm,
   });
-
   final String? plano;
   final String? status;
   final DateTime? expiraEm;
@@ -484,7 +476,6 @@ class HistoricoAssinaturaVacatio {
     if (p.contains('vital')) return 'Premium Vitalício';
     return plano == null ? 'Premium' : 'Premium ($plano)';
   }
-
   String get statusRotulo => switch (status) {
         'SUBSCRIPTION_STATE_ACTIVE' || 'active' || 'ACTIVE' => 'Ativa',
         'SUBSCRIPTION_STATE_IN_GRACE_PERIOD' || 'in_grace' => 'Em graça',
@@ -502,7 +493,6 @@ class HistoricoAssinaturaVacatio {
       status == 'active' ||
       status == 'ACTIVE';
 }
-
 /// Contagens da jornada iguais ao CancelarAssinaturaSheet real.
 class EstatisticasCancelamentoVacatio {
   const EstatisticasCancelamentoVacatio({
@@ -513,7 +503,6 @@ class EstatisticasCancelamentoVacatio {
     this.grifos = 0,
     this.favoritos = 0,
   });
-
   final int diasAtivo;
   final int artigosLidos;
   final int funcoesUsadas;
@@ -522,7 +511,6 @@ class EstatisticasCancelamentoVacatio {
   final int favoritos;
 
 }
-
 /// Porta de dados da conta. A implementacao real e o SupabaseContaGateway.
 /// Testes e a integracao podem injetar outra implementacao.
 abstract class ContaGateway {
@@ -1149,7 +1137,7 @@ class SupabaseContaGateway implements ContaGateway {
     if (db == null || _usuario == null) {
       throw StateError('Entre na conta primeiro.');
     }
-    // Funcao real do Vacatio, a mesma do ExcluirContaButton.tsx, com o
+    // Funcao real da origem, a mesma do ExcluirContaButton.tsx, com o
     // token da sessao no cabecalho igual ao real.
     final token = db.auth.currentSession?.accessToken;
     final resposta = await db.functions.invoke(
@@ -1433,10 +1421,7 @@ class _TelaPerfilVacatioState extends State<TelaPerfilVacatio> {
       _erro = null;
     });
     try {
-      final (perfil, assinatura) = await (() async {
-        final perfil = await _gateway.perfil();
-        return (perfil, await _gateway.assinatura(perfil));
-      })().comPrazoHonesto();
+      final (perfil, assinatura) = await (() async { final p = await _gateway.perfil(); return (p, await _gateway.assinatura(p)); })().comPrazoHonesto();
       if (!mounted) return;
       setState(() {
         _perfil = perfil;
@@ -2326,10 +2311,7 @@ class _TelaPlanosVacatioState extends State<TelaPlanosVacatio> {
 
   Future<void> _carregar() async {
     try {
-      final (perfil, assinatura) = await (() async {
-        final perfil = await _gateway.perfil();
-        return (perfil, await _gateway.assinatura(perfil));
-      })().comPrazoHonesto();
+      final (perfil, assinatura) = await (() async { final p = await _gateway.perfil(); return (p, await _gateway.assinatura(p)); })().comPrazoHonesto();
       if (!mounted) return;
       setState(() {
         _perfil = perfil;
@@ -2579,24 +2561,10 @@ class _TelaPlanosVacatioState extends State<TelaPlanosVacatio> {
                   )
                 else ...[
                   if (_erroCarregar) ...[
-                    Padding(
-                      padding:
-                          const EdgeInsets.symmetric(horizontal: margemConta),
-                      child: Row(
-                        children: [
-                          const Expanded(
-                            child: Text(
-                              'Não consegui ler sua conta agora. Os preços abaixo são os oficiais, mas assinar precisa da conta lida.',
-                              style: TextStyle(color: corMutedTextoConta),
-                            ),
-                          ),
-                          TextButton(
-                            onPressed: _carregar,
-                            child: const Text('Tentar de novo'),
-                          ),
-                        ],
-                      ),
-                    ),
+                    Padding(padding: const EdgeInsets.symmetric(horizontal: margemConta), child: Row(children: [
+                      const Expanded(child: Text('Não consegui ler sua conta agora. Os preços abaixo são os oficiais, mas assinar precisa da conta lida.', style: TextStyle(color: corMutedTextoConta))),
+                      TextButton(onPressed: _carregar, child: const Text('Tentar de novo')),
+                    ])),
                     const SizedBox(height: 12),
                   ],
                   // Cards iguais ao real, 514 com selo 660.
@@ -3090,8 +3058,7 @@ class _TelaMinhaAssinaturaVacatioState
     if (_historico != null || _carregandoHistorico) return;
     setState(() => _carregandoHistorico = true);
     try {
-      final historico =
-          await widget.gateway.historicoAssinatura().comPrazoHonesto();
+      final historico = await widget.gateway.historicoAssinatura().comPrazoHonesto();
       if (!mounted) return;
       setState(() => _historico = historico);
     } catch (_) {
@@ -4678,25 +4645,12 @@ class _TelaSegurancaVacatioState extends State<_TelaSegurancaVacatio> {
   }
 
   Future<void> _carregar() async {
-    setState(() {
-      _carregando = true;
-      _erro = false;
-    });
+    setState(() { _carregando = true; _erro = false; });
     try {
       final perfil = await widget.gateway.perfil().comPrazoHonesto();
-      if (mounted) {
-        setState(() {
-          _perfil = perfil;
-          _carregando = false;
-        });
-      }
+      if (mounted) setState(() { _perfil = perfil; _carregando = false; });
     } catch (_) {
-      if (mounted) {
-        setState(() {
-          _carregando = false;
-          _erro = true;
-        });
-      }
+      if (mounted) setState(() { _carregando = false; _erro = true; });
     }
   }
 
@@ -4719,11 +4673,7 @@ class _TelaSegurancaVacatioState extends State<_TelaSegurancaVacatio> {
                     child: CircularProgressIndicator(color: corPrincipalConta),
                   )
                 : _erro
-                    ? ErroCarregamentoHonestoEstudos(
-                        mensagem:
-                            'Não consegui ler a sessão agora. Confira a conexão.',
-                        aoTentarDeNovo: _carregar,
-                      )
+                    ? ErroCarregamentoHonestoEstudos(mensagem: 'Não consegui ler a sessão agora. Confira a conexão.', aoTentarDeNovo: _carregar)
                     : ListView(
                     padding: const EdgeInsets.fromLTRB(
                       margemConta,

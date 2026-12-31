@@ -1131,59 +1131,18 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
             ),
           ),
           if (_carregando || (_erroCatalogo != null && itens.isEmpty) || itens.isEmpty)
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(margem, 0, margem, 48),
-              sliver: SliverToBoxAdapter(child: conteudo(gradeOuEstado())),
-            )
+            SliverPadding(padding: EdgeInsets.fromLTRB(margem, 0, margem, 48), sliver: SliverToBoxAdapter(child: conteudo(gradeOuEstado())))
           else ...[
-            // Grade preguicosa de verdade: antes GridView com
-            // shrinkWrap dentro de caixa montava todos os itens
-            // visiveis de uma vez, crescendo sem teto no
-            // carregar mais.
+            // Grade preguicosa de verdade, regra 694: SliverGrid monta so o perto da tela.
             SliverPadding(
               padding: EdgeInsets.fromLTRB(margem, 0, margem, 0),
               sliver: SliverGrid.builder(
                 itemCount: itens.take(_limite).length,
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: (MediaQuery.sizeOf(context).width -
-                              margem * 2) >=
-                          1200
-                      ? 6
-                      : (MediaQuery.sizeOf(context).width - margem * 2) >= 960
-                          ? 5
-                          : (MediaQuery.sizeOf(context).width - margem * 2) >=
-                                  720
-                              ? 4
-                              : (MediaQuery.sizeOf(context).width -
-                                          margem * 2) >=
-                                      520
-                                  ? 3
-                                  : 2,
-                  crossAxisSpacing: 11,
-                  mainAxisSpacing: 11,
-                  mainAxisExtent: 132,
-                ),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: (MediaQuery.sizeOf(context).width - margem * 2) >= 1200 ? 6 : (MediaQuery.sizeOf(context).width - margem * 2) >= 960 ? 5 : (MediaQuery.sizeOf(context).width - margem * 2) >= 720 ? 4 : (MediaQuery.sizeOf(context).width - margem * 2) >= 520 ? 3 : 2, crossAxisSpacing: 11, mainAxisSpacing: 11, mainAxisExtent: 132),
                 itemBuilder: (_, i) => _cartaoPasta(itens[i], i),
               ),
             ),
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(margem, 16, margem, 48),
-              sliver: SliverToBoxAdapter(
-                child: itens.length > _limite
-                    ? OutlinedButton(
-                        onPressed: () => setState(() => _limite += 30),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.white,
-                          side: const BorderSide(color: _borda),
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                        ),
-                        child: Text(
-                          'Carregar mais itens (${itens.length - _limite} restantes)...',
-                        ),
-                      )
-                    : const SizedBox.shrink(),
-              ),
-            ),
+            SliverPadding(padding: EdgeInsets.fromLTRB(margem, 16, margem, 48), sliver: SliverToBoxAdapter(child: itens.length > _limite ? OutlinedButton(onPressed: () => setState(() => _limite += 30), style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: _borda), padding: const EdgeInsets.symmetric(vertical: 14)), child: Text('Carregar mais itens (${itens.length - _limite} restantes)...')) : const SizedBox.shrink())),
           ],
         ]
         else ...[
@@ -2670,14 +2629,7 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
   Widget _listaFiltro(String filtro, BuildContext contextoTela) {
     if (filtro == 'sugeridos') {
       if (_sugeridosBanco.isNotEmpty) {
-        return ListView.builder(
-          padding: const EdgeInsets.fromLTRB(16, 18, 16, 40),
-          itemCount: _sugeridosBanco.length,
-          itemBuilder: (_, i) => Padding(
-            padding: const EdgeInsets.only(bottom: 9),
-            child: _cartaoChave(_sugeridosBanco[i], contextoTela),
-          ),
-        );
+        return ListView.builder(padding: const EdgeInsets.fromLTRB(16, 18, 16, 40), itemCount: _sugeridosBanco.length, itemBuilder: (_, i) => Padding(padding: const EdgeInsets.only(bottom: 9), child: _cartaoChave(_sugeridosBanco[i], contextoTela)));
       }
       final itens = sugeridosMapaPrime(
         _itensCategoria(_categoria),
@@ -2702,16 +2654,8 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
         ),
       );
     }
-    // Favoritos e recentes podem passar de centenas: lista
-    // preguicosa em vez de Column com todos os cartoes.
-    return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 18, 16, 40),
-      itemCount: chaves.length,
-      itemBuilder: (_, i) => Padding(
-        padding: const EdgeInsets.only(bottom: 9),
-        child: _cartaoChave(chaves[i], contextoTela),
-      ),
-    );
+    // Favoritos e recentes: lista preguicosa, regra 694.
+    return ListView.builder(padding: const EdgeInsets.fromLTRB(16, 18, 16, 40), itemCount: chaves.length, itemBuilder: (_, i) => Padding(padding: const EdgeInsets.only(bottom: 9), child: _cartaoChave(chaves[i], contextoTela)));
   }
 
   Widget _cartaoChave(String chave, BuildContext contextoTela) {
