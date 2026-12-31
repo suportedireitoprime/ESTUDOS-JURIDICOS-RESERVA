@@ -66,7 +66,7 @@ class TelaAudioaulasMenu extends StatelessWidget {
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 19,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w400,
                 ),
               ),
               const SizedBox(height: 6),
@@ -192,7 +192,7 @@ class TelaAudioaulasMenu extends StatelessWidget {
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 28,
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w400,
                         ),
                       ),
                     ),
@@ -237,21 +237,27 @@ class TelaAudioaulasMenu extends StatelessWidget {
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 18,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w400,
                 ),
               ),
               const SizedBox(height: 12),
               LayoutBuilder(
                 builder: (context, caixa) {
                   final colunas = caixa.maxWidth >= 760 ? 5 : 2;
-                  return GridView.count(
-                    crossAxisCount: colunas,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 10,
-                    crossAxisSpacing: 10,
-                    childAspectRatio: colunas == 5 ? 1.35 : 1.7,
-                    children: funcoes,
+                  final larguraItem =
+                      (caixa.maxWidth - 10 * (colunas - 1)) / colunas;
+                  final alturaItem = larguraItem / (colunas == 5 ? 1.35 : 1.7);
+                  return Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: [
+                      for (final funcao in funcoes)
+                        SizedBox(
+                          width: larguraItem,
+                          height: alturaItem,
+                          child: funcao,
+                        ),
+                    ],
                   );
                 },
               ),
@@ -335,7 +341,7 @@ class _CardGrandeAudioaulas extends StatelessWidget {
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 26,
-                              fontWeight: FontWeight.w900,
+                              fontWeight: FontWeight.w400,
                             ),
                           ),
                         ),
@@ -349,7 +355,7 @@ class _CardGrandeAudioaulas extends StatelessWidget {
                         style: TextStyle(
                           color: cor,
                           fontSize: 14,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w400,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -424,7 +430,7 @@ class _FuncaoMenuAudioaulas extends StatelessWidget {
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 15,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w400,
                       ),
                     ),
                   ),
@@ -480,7 +486,7 @@ class _OpcaoLadoAudioaulas extends StatelessWidget {
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 17,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w400,
                       ),
                     ),
                     const SizedBox(height: 2),

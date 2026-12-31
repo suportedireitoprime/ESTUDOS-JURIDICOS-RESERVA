@@ -1491,14 +1491,12 @@ Future<void> tocarArtigoLeiSeca(
   final player = PlayerGlobalVacatio.instancia;
   // Continuar ouvindo, regra 702: retoma do segundo salvo
   // em lei_seca_audio_progresso, sem recomecar do zero.
-  unawaited(
-    player.tocarFila(
+  unawaited(player.tocarFila(
       [_faixaArtigoLeiSeca(lei, artigo)],
       posicaoInicial: Duration(
         milliseconds: (posicaoInicialSegundos * 1000).round(),
       ),
-    ),
-  );
+    ));
   // Lista leve nao traz transcricao nem estudo: buscar so do
   // artigo clicado e entrar na folha aberta, sem reabrir.
   if (artigo.transcricao.isEmpty && artigo.estudo == null) {

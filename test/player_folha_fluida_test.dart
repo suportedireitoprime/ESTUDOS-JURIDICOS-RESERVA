@@ -110,7 +110,7 @@ void main() {
   test('toque nao espera rede nem carga antes de abrir a folha', () {
     final leiSeca = File('lib/lei_seca_audio.dart').readAsStringSync();
     expect(leiSeca, contains('unawaited(registrarPlayLeiSecaConta'));
-    expect(leiSeca, contains('unawaited(player.tocarFaixa'));
+    expect(leiSeca, contains('unawaited(player.tocarFila'));
     expect(leiSeca, contains('buscarEstudoArtigoLeiSeca'));
     expect(leiSeca, contains('buscarArtigosLeiSecaLeve'));
     expect(leiSeca, isNot(contains('filaArtigos')));

@@ -76,7 +76,7 @@ const tamanhoChunkAudioaulas = 20;
 
 /// Normaliza busca igual ao normalizar do audioaulasHelper.ts real:
 /// minusculas, sem acento, espacos aparados.
-String normalizarAudioVacatio(String texto) {
+String normalizarAudio(String texto) {
   const mapa = {
     'á': 'a',
     'à': 'a',
@@ -320,7 +320,7 @@ const catalogoAreasAudioaulas = <AreaAudioaulasVacatio>[
 /// Capa da area, mesma ordem de prioridade do CAPAS_MAPPING real,
 /// mais especifico primeiro.
 String capaDaAreaAudioaulas(String area) {
-  final a = normalizarAudioVacatio(area);
+  final a = normalizarAudio(area);
   String capa(String nome) =>
       catalogoAreasAudioaulas.firstWhere((e) => e.nome == nome).capa;
   if (a.contains('processual penal') || a.contains('processo penal')) {
@@ -366,9 +366,9 @@ String capaDaAreaAudioaulas(String area) {
 /// Nome canonico da area no catalogo de 27, com as equivalencias do
 /// useAudioaulas real, Filosofia do Direito cai em Teoria e Filosofia.
 String areaCanonicaAudioaulas(String area) {
-  final a = normalizarAudioVacatio(area);
+  final a = normalizarAudio(area);
   for (final item in catalogoAreasAudioaulas) {
-    if (normalizarAudioVacatio(item.nome) == a) return item.nome;
+    if (normalizarAudio(item.nome) == a) return item.nome;
   }
   if (a.contains('filosofia')) return 'Teoria e Filosofia do Direito';
   if (a.contains('processual civil') || a.contains('processo civil')) {
@@ -470,13 +470,13 @@ class CatalogoAudioaulasVacatio {
 
   /// Busca em titulo, descricao, tema e area, igual ao real.
   List<AulaAudioVacatio> buscar(String busca) {
-    final q = normalizarAudioVacatio(busca);
+    final q = normalizarAudio(busca);
     if (q.isEmpty) return const [];
     final termos = q.split(RegExp(r'\s+'));
     // Indice normalizado uma vez, nao a cada tecla sobre 2.234 aulas.
     final indice = _cache.indiceBusca ??= [
       for (final a in aulas)
-        normalizarAudioVacatio(
+        normalizarAudio(
             '${a.titulo} ${a.descricao} ${a.tema} ${a.area} ${a.tag}'),
     ];
     return [
@@ -628,7 +628,7 @@ class AudioaulasLocalVacatio {
     final limpo = termo.trim();
     if (limpo.length < 2) return;
     buscasRecentes.removeWhere(
-        (b) => normalizarAudioVacatio(b) == normalizarAudioVacatio(limpo));
+        (b) => normalizarAudio(b) == normalizarAudio(limpo));
     buscasRecentes.insert(0, limpo);
     if (buscasRecentes.length > 8) {
       buscasRecentes.removeRange(8, buscasRecentes.length);
@@ -1958,9 +1958,9 @@ class _TelaAudioaulasAcervoState extends State<TelaAudioaulasAcervo> {
             ? continuar
             : continuar
                 .where(
-                  (aula) => normalizarAudioVacatio(
+                  (aula) => normalizarAudio(
                     '${aula.titulo} ${aula.area} ${aula.tema}',
-                  ).contains(normalizarAudioVacatio(termo)),
+                  ).contains(normalizarAudio(termo)),
                 )
                 .toList();
         if (lista.isEmpty) {
@@ -2020,10 +2020,10 @@ class _TelaAudioaulasAcervoState extends State<TelaAudioaulasAcervo> {
         if (termo.isEmpty) {
           return _explorar(catalogo, filtro: 'mais_ouvidas');
         }
-        final alvo = normalizarAudioVacatio(termo);
+        final alvo = normalizarAudio(termo);
         final resultados = _emAltaReal
             .where(
-              (aula) => normalizarAudioVacatio(
+              (aula) => normalizarAudio(
                 '${aula.titulo} ${aula.area} ${aula.tema}',
               ).contains(alvo),
             )
@@ -2062,10 +2062,10 @@ class _TelaAudioaulasAcervoState extends State<TelaAudioaulasAcervo> {
       slivers: (termo) {
         final baixadas = _porChaves(_local.baixadas);
         if (termo.isNotEmpty) {
-          final alvo = normalizarAudioVacatio(termo);
+          final alvo = normalizarAudio(termo);
           final filtradas = baixadas
               .where(
-                (aula) => normalizarAudioVacatio(
+                (aula) => normalizarAudio(
                   '${aula.titulo} ${aula.area} ${aula.tema}',
                 ).contains(alvo),
               )
@@ -2440,12 +2440,12 @@ class _TelaAudioaulasAcervoState extends State<TelaAudioaulasAcervo> {
 
   List<Widget> _playlists(CatalogoAudioaulasVacatio catalogo,
       {String termo = '', bool telaDedicada = false}) {
-    final alvo = normalizarAudioVacatio(termo.trim());
+    final alvo = normalizarAudio(termo.trim());
     final areas = catalogo.areas
         .where((a) => a.total > 0)
         .where((a) =>
             alvo.isEmpty ||
-            normalizarAudioVacatio('${a.nome} ${a.descricao}')
+            normalizarAudio('${a.nome} ${a.descricao}')
                 .contains(alvo))
         .toList();
     return [
@@ -2667,8 +2667,8 @@ class _TelaAudioaulasAcervoState extends State<TelaAudioaulasAcervo> {
       };
     }).toList();
     if (_ordenacaoBusca == 'titulo') {
-      resultados.sort((a, b) => normalizarAudioVacatio(a.titulo)
-          .compareTo(normalizarAudioVacatio(b.titulo)));
+      resultados.sort((a, b) => normalizarAudio(a.titulo)
+          .compareTo(normalizarAudio(b.titulo)));
     } else if (_ordenacaoBusca == 'area') {
       resultados.sort((a, b) =>
           '${a.area} ${a.tema} ${a.sequencia.toString().padLeft(6, '0')}'
