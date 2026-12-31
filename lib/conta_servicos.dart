@@ -42,6 +42,21 @@ class LembreteService {
         ),
       );
       await _criarCanaisAndroid();
+      // Regra 700: clique em notificacao local com o
+      // aplicativo fechado nao passa pelo callback, o plugin
+      // guarda nos detalhes de abertura. Sem ler aqui, livro
+      // e audiobook so abriam o aplicativo sem destino.
+      try {
+        final abertura =
+            await _plugin.getNotificationAppLaunchDetails();
+        final resposta = abertura?.notificationResponse;
+        if ((abertura?.didNotificationLaunchApp ?? false) &&
+            resposta != null) {
+          tratarRespostaNotificacao(resposta);
+        }
+      } catch (_) {
+        // Sem detalhe de abertura, o toque normal segue.
+      }
     }();
   }
 
@@ -121,6 +136,21 @@ class LembreteService {
   /// lembrete ou push de primeiro plano.
   static void Function(String caminho)? aoTocarCaminho;
 
+  /// Clique local que chegou antes de a navegacao registrar,
+  /// regra 700: guardado e entregue no registro, nunca
+  /// descartado em silencio.
+  static String? _caminhoPendente;
+
+  static void registrarAoTocarCaminho(
+      void Function(String caminho) aoTocar) {
+    aoTocarCaminho = aoTocar;
+    final pendente = _caminhoPendente;
+    if (pendente != null) {
+      _caminhoPendente = null;
+      scheduleMicrotask(() => aoTocar(pendente));
+    }
+  }
+
   static void tratarRespostaNotificacao(NotificationResponse resposta) {
     if (resposta.actionId == 'cancelar_download') {
       final id = resposta.payload ?? '';
@@ -128,7 +158,13 @@ class LembreteService {
       return;
     }
     final caminho = resposta.payload ?? '';
-    if (caminho.startsWith('/')) aoTocarCaminho?.call(caminho);
+    if (!caminho.startsWith('/')) return;
+    final aoTocar = aoTocarCaminho;
+    if (aoTocar != null) {
+      aoTocar(caminho);
+    } else {
+      _caminhoPendente = caminho;
+    }
   }
 
   static int _idNotificacaoDownload(String id) =>

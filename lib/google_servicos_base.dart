@@ -323,9 +323,9 @@ class ServicosGoogleEstudos {
       // Canais na abertura e navegacao do toque registradas no
       // servico unico, preparo de 2026-12-24: inicializacao do
       // lembrete depois desta nao apaga mais o toque do push.
-      LembreteService.aoTocarCaminho = (caminho) {
+      LembreteService.registrarAoTocarCaminho((caminho) {
         _navegador?.currentState?.pushNamed(caminho);
-      };
+      });
       await LembreteService.garantirCanais();
       await _notificacoes.initialize(
         settings: const InitializationSettings(

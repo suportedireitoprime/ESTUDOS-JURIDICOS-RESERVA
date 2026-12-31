@@ -251,6 +251,7 @@ Deno.serve(async (req) => {
                 priority: "high",
                 notification: {
                     channel_id: "estudos_juridicos_push",
+                      click_action: "FLUTTER_NOTIFICATION_CLICK",
                     icon: "ic_notificacao_balanca",
                     color: "#DC2626",
                   },

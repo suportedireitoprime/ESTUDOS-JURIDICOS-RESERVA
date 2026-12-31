@@ -111,6 +111,15 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Clique no push com o aplicativo fechado ou em
+                 segundo plano, regra 700: sem este filtro e sem
+                 o click_action no envio, o Android so abria o
+                 aplicativo e o deep_link nunca chegava ao
+                 onMessageOpenedApp nem ao getInitialMessage. -->
+            <intent-filter>
+                <action android:name="FLUTTER_NOTIFICATION_CLICK"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
             <!-- Retorno do login OAuth do Supabase, mesmo provedor Google
                  do Vacatio real. O supabase_flutter recebe pelo app_links,
                  por isso o deep linking do Flutter fica desligado. -->
