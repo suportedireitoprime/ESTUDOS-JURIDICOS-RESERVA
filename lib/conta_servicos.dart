@@ -87,6 +87,13 @@ class LembreteService {
         importance: Importance.high,
       ),
       AndroidNotificationChannel(
+        'continuar_leitura',
+        'Continuar lendo e ouvindo',
+        description:
+            'Livro e audiobook em andamento, com a barra de porcentagem',
+        importance: Importance.defaultImportance,
+      ),
+      AndroidNotificationChannel(
         'downloads_offline',
         'Downloads Offline',
         description: 'Progresso dos downloads para usar sem internet',
@@ -201,6 +208,61 @@ class LembreteService {
         ),
       ),
     );
+  }
+
+
+  /// Notificacao local com barra de porcentagem, regra 699:
+  /// livro e audiobook em andamento no horario do cronograma
+  /// da pessoa, agendada no aparelho sem depender do
+  /// servidor na hora de disparar. Android mostra a barra
+  /// com showProgress e a porcentagem lida ou ouvida parada
+  /// no lugar, sem ongoing, a pessoa descarta quando
+  /// quiser. iOS nao tem barra de progresso em notificacao
+  /// local, limite do sistema: a porcentagem vai no texto e
+  /// no subtitulo. Clique abre o caminho interno do payload.
+  static Future<void> agendarProgressoLocal({
+    required int id,
+    required String titulo,
+    required String corpo,
+    required int percentual,
+    required DateTime quando,
+    required String caminho,
+  }) async {
+    if (kIsWeb) return;
+    await _iniciar();
+    final pct = percentual.clamp(0, 100);
+    await _plugin.zonedSchedule(
+      id: id,
+      title: titulo,
+      body: corpo,
+      scheduledDate: tz.TZDateTime.from(quando, tz.local),
+      payload: caminho,
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          'continuar_leitura',
+          'Continuar lendo e ouvindo',
+          channelDescription:
+              'Livro e audiobook em andamento, com a barra de porcentagem',
+          importance: Importance.defaultImportance,
+          priority: Priority.defaultPriority,
+          icon: '@drawable/ic_notificacao_balanca',
+          color: Color(0xFFDC2626),
+          showProgress: true,
+          maxProgress: 100,
+          progress: pct,
+          indeterminate: false,
+          onlyAlertOnce: true,
+        ),
+        iOS: DarwinNotificationDetails(subtitle: '$pct por cento'),
+      ),
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+    );
+  }
+
+  static Future<void> cancelarProgressoLocal(int id) async {
+    if (kIsWeb) return;
+    await _iniciar();
+    await _plugin.cancel(id: id);
   }
 
   static Future<bool> pedirPermissao() async {
