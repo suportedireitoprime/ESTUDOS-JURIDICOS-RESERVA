@@ -40,6 +40,7 @@ import 'main.dart'
         contagensCatalogoVade;
 import 'rolagem_fluida.dart'
     show CarrosselAutomaticoInicioEstudos, CarrosselInicioEstudos;
+import 'triagem_resumo_inicio.dart';
 
 typedef AbrirDestinoInicio = void Function(BuildContext context);
 
@@ -438,10 +439,21 @@ class SecoesInicioVacatio extends StatelessWidget {
                                   fontSize: 22,
                                   fontWeight: FontWeight.w600)),
                           const SizedBox(height: 4),
-                          const Text(
-                              'Blocos curtos de lições, um pouco todo dia',
-                              style: TextStyle(
-                                  color: Color(0xE6FFFFFF), fontSize: 13)),
+                          // Triagem com uso nomeado, regra 684:
+                          // rotina e dificuldade respondidas
+                          // viram a linha do card. Sem resumo,
+                          // fica o texto padrao, sem esperar rede.
+                          FutureBuilder<ResumoTriagemInicio?>(
+                            future: carregarResumoTriagemInicio(),
+                            builder: (context, foto) => Text(
+                                foto.data?.textoLicoesDia ??
+                                    'Blocos curtos de lições, um pouco todo dia',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                    color: Color(0xE6FFFFFF),
+                                    fontSize: 13)),
+                          ),
                           const SizedBox(height: 16),
                           // 7 dias em 320 com fonte ampliada: cada
                           // dia ocupa 1/7 da largura e o rotulo
@@ -507,9 +519,13 @@ class SecoesInicioVacatio extends StatelessWidget {
             ]),
           ),
           const SizedBox(height: 24),
-          const _TituloSecaoInicio(
-            titulo: 'Resumos em destaque',
-            texto: '8 métodos para fixar o artigo',
+          FutureBuilder<ResumoTriagemInicio?>(
+            future: carregarResumoTriagemInicio(),
+            builder: (context, foto) => _TituloSecaoInicio(
+              titulo: 'Resumos em destaque',
+              texto: foto.data?.textoResumos ??
+                  '8 métodos para fixar o artigo',
+            ),
           ),
           const SizedBox(height: 14),
           Padding(
@@ -625,14 +641,40 @@ class SecoesInicioVacatio extends StatelessWidget {
     // fora do Inicio, ja estao em Ferramentas. Vade Mecum,
     // Aulas, Biblioteca e Tutoriais nao duplicam aqui porque ja
     // moram no rodape, sempre a um toque.
+    // Regra 688, relato de Wesley em 2026-12-31 na build 187:
+    // rolagem do Inicio lagava ao chegar em Resumos, subindo e
+    // descendo. Causa: Pratique, Aprenda, Licoes e Resumos
+    // moravam num bloco unico gigante da lista da home, um so
+    // filho com dois carrosseis, card verde, card azul e grade
+    // de 8 metodos, montando, pintando e descartando tudo
+    // junto quando entrava e saia da area de cache da lista,
+    // bem na altura de Resumos e do carrossel de Ferramentas
+    // logo abaixo. Correcao sem mudar o visual: cada secao
+    // com fronteira de pintura propria e parte nomeada para a
+    // home montar cada uma como filho proprio da lista, em
+    // vez do bloco unico. Topo e restante seguem valendo para
+    // quem ja chama assim.
+    Widget secaoIsolada(String nome, Widget secao) => RepaintBoundary(
+          key: Key('inicio-secao-$nome'),
+          child: secao,
+        );
     final secoes = switch (parteInicio) {
-      'topo' => <Widget>[secaoPratique(), secaoAprenda(), secaoLicoesResumosLeiSeca()],
-      'restante' => <Widget>[secaoAudiobooks()],
+      'pratique' => <Widget>[secaoIsolada('pratique', secaoPratique())],
+      'aprenda' => <Widget>[secaoIsolada('aprenda', secaoAprenda())],
+      'licoes-resumos' => <Widget>[
+          secaoIsolada('licoes-resumos', secaoLicoesResumosLeiSeca())
+        ],
+      'topo' => <Widget>[
+          secaoIsolada('pratique', secaoPratique()),
+          secaoIsolada('aprenda', secaoAprenda()),
+          secaoIsolada('licoes-resumos', secaoLicoesResumosLeiSeca()),
+        ],
+      'restante' => <Widget>[secaoIsolada('audiobooks', secaoAudiobooks())],
       _ => <Widget>[
-          secaoPratique(),
-          secaoAprenda(),
-          secaoLicoesResumosLeiSeca(),
-          secaoAudiobooks(),
+          secaoIsolada('pratique', secaoPratique()),
+          secaoIsolada('aprenda', secaoAprenda()),
+          secaoIsolada('licoes-resumos', secaoLicoesResumosLeiSeca()),
+          secaoIsolada('audiobooks', secaoAudiobooks()),
         ],
     };
     return Column(

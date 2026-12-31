@@ -746,6 +746,12 @@ class _SecaoAudiobooksInicioState extends State<SecaoAudiobooksInicio> {
       larguraCardAudiobookInicio / 2 -
       larguraLista / 2;
   List<LivroBiblioteca> _livros = const [];
+  // Regra 689: indice slug e titulo para livro, montado uma
+  // vez quando o catalogo chega. Antes cada card do
+  // carrossel varria os 544 livros recalculando o slug de
+  // cada um a cada montagem, bem quando a secao entrava na
+  // tela rolando. Agora a busca do card e direta.
+  Map<String, (int, LivroBiblioteca)> _indiceLivros = const {};
   Map<String, double> _progressos = const {};
 
   @override
@@ -822,8 +828,19 @@ class _SecaoAudiobooksInicioState extends State<SecaoAudiobooksInicio> {
       final livros =
           await (widget.carregarLivros ?? carregarLivrosBibliotecaVacatio)();
       if (!mounted) return;
+      final ordenados = ordenarLivrosAudiobooksInicio(livros);
+      final indice = <String, (int, LivroBiblioteca)>{};
+      for (var i = 0; i < ordenados.length; i++) {
+        final livro = ordenados[i];
+        indice.putIfAbsent(
+            slugDoLivroBiblioteca(titulo: livro.titulo, pdf: livro.pdf),
+            () => (i, livro));
+        indice.putIfAbsent(
+            'titulo:${livro.titulo.toLowerCase().trim()}', () => (i, livro));
+      }
       setState(() {
-        _livros = ordenarLivrosAudiobooksInicio(livros);
+        _livros = ordenados;
+        _indiceLivros = indice;
       });
     } catch (_) {
       if (!mounted) return;
@@ -832,10 +849,15 @@ class _SecaoAudiobooksInicioState extends State<SecaoAudiobooksInicio> {
   }
 
   LivroBiblioteca? _livroPorSlug(String slug, String titulo) {
-    for (final a in audiobooksLivrosClassicos) {
-      if (a.slug == slug) return livroDoAudiobookInicio(_livros, a);
-    }
-    return null;
+    // Mesmo resultado da varredura antiga, regra 689: vale o
+    // primeiro livro da lista que casa por slug ou por
+    // titulo, agora pelo indice montado na carga.
+    final porSlug = _indiceLivros[slug];
+    final porTitulo =
+        _indiceLivros['titulo:${titulo.toLowerCase().trim()}'];
+    if (porSlug == null) return porTitulo?.$2;
+    if (porTitulo == null) return porSlug.$2;
+    return porSlug.$1 <= porTitulo.$1 ? porSlug.$2 : porTitulo.$2;
   }
 
   void _abrirLivro(LivroBiblioteca livro) {
@@ -1012,7 +1034,10 @@ class _SecaoAudiobooksInicioState extends State<SecaoAudiobooksInicio> {
             width: _passoCarrossel,
             child: AnimatedBuilder(
               animation: controle,
-              builder: (context, _) {
+              // Regra 688: card como filho estatico, so
+              // escala e opacidade remontam por quadro.
+              child: conteudo,
+              builder: (context, filho) {
                 final deslocamento =
                     controle.hasClients && controle.position.hasPixels
                         ? controle.offset
@@ -1036,12 +1061,19 @@ class _SecaoAudiobooksInicioState extends State<SecaoAudiobooksInicio> {
                       scale: escala,
                       // So o card central anima as notas, regra
                       // 419: vizinho e copia do cache parados.
-                      child: TickerMode(
-                        key: Key('audiobooks-central-animacao-$index'),
-                        enabled: distancia < .5 &&
-                            _registroMaestro.podeAnimarCena &&
-                            !reduzirMovimento,
-                        child: conteudo,
+                      // Regra 689: fronteira de pintura dentro
+                      // do zoom, igual Pratique, para rolar nao
+                      // repintar capa e texto do card a cada
+                      // quadro, so compor.
+                      child: RepaintBoundary(
+                        key: Key('audiobooks-card-isolado-$index'),
+                        child: TickerMode(
+                          key: Key('audiobooks-central-animacao-$index'),
+                          enabled: distancia < .5 &&
+                              _registroMaestro.podeAnimarCena &&
+                              !reduzirMovimento,
+                          child: filho!,
+                        ),
                       ),
                     ),
                   ),

@@ -99,5 +99,7 @@
 	<string>O reconhecimento de voz é usado para grifar artigos falando o trecho, ditar perguntas no Chat Jurídico e buscar termos no Dicionário.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>O microfone é usado para grifar artigos por voz e no Professor ao vivo para você conversar por voz e tirar dúvidas.</string>
+	<key>FirebaseMessagingInstallationIdEnabled</key>
+	<true/>
 </dict>
 </plist>

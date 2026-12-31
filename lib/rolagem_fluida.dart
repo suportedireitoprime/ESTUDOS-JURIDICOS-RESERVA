@@ -2057,7 +2057,10 @@ class _CarrosselAutomaticoInicioEstudosState
                   width: _passo,
                   child: AnimatedBuilder(
                     animation: _controle,
-                    builder: (context, _) {
+                    // Regra 688: card como filho estatico, so
+                    // escala e opacidade remontam por quadro.
+                    child: card,
+                    builder: (context, filho) {
                       final deslocamento =
                           _controle.hasClients && _controle.position.hasPixels
                           ? _controle.offset
@@ -2102,7 +2105,7 @@ class _CarrosselAutomaticoInicioEstudosState
                                     _rotaAtual &&
                                     _appAtivo &&
                                     !_reduzirMovimento,
-                                child: card,
+                                child: filho!,
                               ),
                             ),
                           ),

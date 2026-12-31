@@ -464,7 +464,9 @@ class SupabaseCheckoutGateway implements CheckoutGateway {
     }
     final FunctionResponse resposta;
     try {
-      resposta = await db.functions.invoke(funcao, body: corpo);
+      resposta = await db.functions
+          .invoke(funcao, body: corpo)
+          .timeout(const Duration(seconds: 30));
     } on FunctionException catch (e) {
       // Non-2xx chega como excecao, nao como resposta. So mensagem
       // curta do servidor vai para a tela, sem detalhe interno.

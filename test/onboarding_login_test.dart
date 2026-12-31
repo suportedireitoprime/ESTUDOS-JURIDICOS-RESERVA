@@ -264,7 +264,8 @@ void main() {
 
     // Nome primeiro, personaliza o restante da jornada.
     expect(find.text('Como posso te chamar?'), findsOneWidget);
-    expect(find.text('Ana'), findsOneWidget);
+    // Nome completo nao encolhe para o primeiro nome, regra 684.
+    expect(find.text('Ana Souza'), findsOneWidget);
     await tester.tap(find.text('Continuar'));
     await tester.pump();
 
@@ -347,7 +348,7 @@ void main() {
     expect(resultado?.dificuldadeId, 'penal');
     expect(resultado?.rotinaId, '30min');
     expect(resultado?.faixa, '25 a 34 anos');
-    expect(resultado?.nome, 'Ana');
+    expect(resultado?.nome, 'Ana Souza');
     expect(resultado?.planoInteresse, 'anual');
     expect(resultado?.iniciarTrial, isTrue);
   });

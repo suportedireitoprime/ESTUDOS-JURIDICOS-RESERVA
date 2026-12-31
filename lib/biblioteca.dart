@@ -1010,17 +1010,8 @@ class _SecaoAudiobooksBibliotecaState
                       if (livro != null && widget.onAbrirLivro != null) {
                         widget.onAbrirLivro!(livro, heroTagCapa: tag);
                       } else {
-                        PlayerGlobalVacatio.instancia.tocarFaixa(
-                          FaixaPlayerGlobal(
-                            id: 'resumo-livro:${r.slug}',
-                            titulo: r.titulo,
-                            subtitulo: 'Resumo em áudio · ${r.duracao}',
-                            url: r.audioUrl,
-                            cor: const Color(0xFF34D399),
-                            icone: Icons.graphic_eq_rounded,
-                            capaUrl: livro?.capa,
-                          ),
-                        );
+                        mostrarResumoLivroBiblioteca(context,
+                            resumo: r, livro: livro);
                       }
                     },
                   );
@@ -2858,6 +2849,184 @@ class _TelaBuscaBibliotecaState extends State<_TelaBuscaBiblioteca> {
 /// ficha com ano e colecao e abas Sobre e Análise técnica com a
 /// aba selecionada preenchida de vermelho por inteiro.
 
+/// Painel do Resumo do livro subindo de baixo para cima, regra
+/// 687, relato de Wesley em 2026-12-31 na build 187: apertar
+/// Resumo fechava o detalhe e so tocava no miniplayer, sem tela
+/// nenhuma mostrar o resumo. Agora o toque abre a folha com
+/// capa, titulo, duracao, texto do resumo e o audio tocando,
+/// com pausar e continuar na propria folha. Erro de carga
+/// aparece honesto com tentar de novo, nunca botao morto.
+/// Fechar a folha nao para o audio, que segue no player global.
+void mostrarResumoLivroBiblioteca(
+  BuildContext context, {
+  required ResumoLivroClassico resumo,
+  LivroBiblioteca? livro,
+}) {
+  final faixa = FaixaPlayerGlobal(
+    id: 'resumo-livro:${resumo.slug}',
+    titulo: 'Resumo \u00b7 ${resumo.titulo}',
+    subtitulo: 'Resumo em \u00e1udio \u00b7 ${resumo.duracao}',
+    url: resumo.audioUrl,
+    cor: const Color(0xFFD97706),
+    icone: Icons.summarize_outlined,
+    capaUrl: livro?.capa,
+    resumo: resumo.descricao,
+  );
+  PlayerGlobalVacatio.instancia.tocarFaixa(faixa);
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: _fundo,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (context) => SafeArea(
+      child: Padding(
+        key: const Key('biblioteca-painel-resumo-livro'),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+            width: 44,
+            height: 4,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.25),
+              borderRadius: BorderRadius.circular(999),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(children: [
+            if (livro != null) ...[
+              SizedBox(
+                width: 52,
+                height: 78,
+                child: CapaLivroBiblioteca(livro, raio: 8),
+              ),
+              const SizedBox(width: 14),
+            ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Resumo \u00b7 ${resumo.titulo}',
+                      style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white)),
+                  const SizedBox(height: 4),
+                  Text('Resumo em \u00e1udio \u00b7 ${resumo.duracao}',
+                      style:
+                          const TextStyle(fontSize: 13, color: _mutedTexto)),
+                ],
+              ),
+            ),
+            IconButton(
+              key: const Key('biblioteca-fechar-painel-resumo'),
+              tooltip: 'Fechar',
+              onPressed: () => Navigator.pop(context),
+              icon: const Icon(Icons.close, color: Colors.white),
+            ),
+          ]),
+          const SizedBox(height: 16),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text(resumo.descricao,
+                style: const TextStyle(
+                    fontSize: 15, height: 1.45, color: Colors.white)),
+          ),
+          const SizedBox(height: 18),
+          ListenableBuilder(
+            listenable: PlayerGlobalVacatio.instancia,
+            builder: (context, _) {
+              final player = PlayerGlobalVacatio.instancia;
+              final destaFaixa = player.faixaAtual?.id == faixa.id;
+              final erro = destaFaixa ? player.erro : null;
+              if (erro != null && erro.isNotEmpty) {
+                return Column(children: [
+                  const Text(
+                      'N\u00e3o consegui carregar o \u00e1udio do resumo agora.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 14, color: _mutedTexto)),
+                  const SizedBox(height: 10),
+                  FilledButton.icon(
+                    key: const Key('biblioteca-resumo-tentar-de-novo'),
+                    style: FilledButton.styleFrom(
+                        backgroundColor: _principal,
+                        minimumSize: const Size.fromHeight(50),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14))),
+                    onPressed: () => player.tocarFaixa(faixa),
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Tentar de novo'),
+                  ),
+                ]);
+              }
+              final tocando = destaFaixa && player.tocando;
+              final carregando = destaFaixa && player.carregando;
+              String tempo(Duration d) {
+                final m = d.inMinutes;
+                final seg = d.inSeconds.remainder(60);
+                return '$m:${seg.toString().padLeft(2, '0')}';
+              }
+
+              return Column(children: [
+                if (destaFaixa && player.duracao != null) ...[
+                  LinearProgressIndicator(
+                    value: player.duracao!.inMilliseconds == 0
+                        ? 0
+                        : (player.posicao.inMilliseconds /
+                                player.duracao!.inMilliseconds)
+                            .clamp(0.0, 1.0),
+                    minHeight: 5,
+                    backgroundColor: Colors.white.withValues(alpha: 0.12),
+                    valueColor:
+                        const AlwaysStoppedAnimation(Color(0xFFD97706)),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(tempo(player.posicao),
+                          style: const TextStyle(
+                              fontSize: 12, color: _mutedTexto)),
+                      Text(tempo(player.duracao!),
+                          style: const TextStyle(
+                              fontSize: 12, color: _mutedTexto)),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                FilledButton.icon(
+                  key: const Key('biblioteca-resumo-pausar-continuar'),
+                  style: FilledButton.styleFrom(
+                      backgroundColor: _principal,
+                      minimumSize: const Size.fromHeight(54),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14))),
+                  onPressed: carregando
+                      ? null
+                      : () => destaFaixa
+                          ? player.alternarPlayPause()
+                          : player.tocarFaixa(faixa),
+                  icon: Icon(carregando
+                      ? Icons.hourglass_top
+                      : tocando
+                          ? Icons.pause
+                          : Icons.play_arrow),
+                  label: Text(carregando
+                      ? 'Carregando o \u00e1udio\u2026'
+                      : tocando
+                          ? 'Pausar o resumo'
+                          : 'Ouvir o resumo'),
+                ),
+              ]);
+            },
+          ),
+        ]),
+      ),
+    ),
+  );
+}
+
 void mostrarDetalheLivro(BuildContext context, LivroBiblioteca livro,
     {required AbrirPdf abrirPdf,
     AbrirPdfLivro? abrirPdfLivro,
@@ -3342,22 +3511,11 @@ class _DetalheLivroState extends State<_DetalheLivro> {
                             shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(16)),
                           ),
-                          onPressed: () {
-                            Navigator.pop(context);
-                            PlayerGlobalVacatio.instancia.tocarFaixa(
-                              FaixaPlayerGlobal(
-                                id: 'resumo-livro:${resumo.slug}',
-                                titulo: 'Resumo · ${resumo.titulo}',
-                                subtitulo:
-                                    'Resumo em áudio · ${resumo.duracao}',
-                                url: resumo.audioUrl,
-                                cor: const Color(0xFFD97706),
-                                icone: Icons.summarize_outlined,
-                                capaUrl: livro.capa,
-                                resumo: resumo.descricao,
-                              ),
-                            );
-                          },
+                          onPressed: () => mostrarResumoLivroBiblioteca(
+                            context,
+                            resumo: resumo,
+                            livro: livro,
+                          ),
                           icon: const Icon(Icons.summarize_outlined, size: 20),
                           label: const Text('Resumo',
                               style: TextStyle(
@@ -3502,11 +3660,51 @@ class _DetalheLivroState extends State<_DetalheLivro> {
                   child: LivroAbrindoMotion(
                     aberto: true,
                     capa: CapaLivroBiblioteca(livro, raio: 8),
+                    // Pagina aberta com conteudo de verdade, regra
+                    // 687: antes so o nome numa pagina em branco,
+                    // em todo livro. Agora titulo, autor e o texto
+                    // do resumo ou do sobre, o mesmo que a aba
+                    // Sobre mostra, sem inventar conteudo.
                     pagina: Padding(
+                      key: const Key('biblioteca-pagina-livro'),
                       padding: const EdgeInsets.all(10),
-                      child: Text(livro.titulo,
-                          style: const TextStyle(
-                              color: Color(0xFF402B12), fontSize: 12)),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(livro.titulo,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  color: Color(0xFF402B12),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700)),
+                          if (livro.autor.isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text(livro.autor,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                    color: Color(0xFF7A5C33), fontSize: 10)),
+                          ],
+                          const SizedBox(height: 6),
+                          const Divider(
+                              color: Color(0xFFD8C39A), height: 1),
+                          const SizedBox(height: 6),
+                          Expanded(
+                            child: Text(
+                              resumo?.descricao ??
+                                  (_sobre.isNotEmpty
+                                      ? _sobre
+                                      : sobreReservaLivro(livro)),
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  color: Color(0xFF402B12),
+                                  fontSize: 10,
+                                  height: 1.35),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                     largura: 130,
                     altura: 190,
@@ -3560,10 +3758,8 @@ class _DetalheLivroState extends State<_DetalheLivro> {
             _BotaoFlutuanteFolha(
               rotulo: 'Criar lembrete de leitura',
               icone: Icons.notifications_none,
-              onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                      content:
-                          Text('Lembrete de leitura salvo para este livro.'))),
+              onTap: () =>
+                  Navigator.of(context).pushNamed('/ajustes/lembretes'),
             ),
             const SizedBox(width: 8),
             _BotaoFlutuanteFolha(

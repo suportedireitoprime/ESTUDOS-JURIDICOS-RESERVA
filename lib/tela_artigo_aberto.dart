@@ -1620,12 +1620,12 @@ class _TelaArtigoAbertoState extends State<TelaArtigoAberto> {
 
   bool get _temGrifoPronto =>
       !_somenteArtigoHistorico &&
-      temGrifoPronto(widget.lei.sigla, _artigo.numero);
+      temGrifoPronto(widget.lei.id, _artigo.numero);
 
   List<GrifoProntoResolvido> get _grifosProntos =>
       !_somenteArtigoHistorico && _grifoProntoAtivo
       ? resolverGrifoPronto(
-          siglaLei: widget.lei.sigla,
+          siglaLei: widget.lei.id,
           numeroArtigo: _artigo.numero,
           textoArtigo: _artigo.texto,
           mostrarRedacao: _mostrarRedacao,

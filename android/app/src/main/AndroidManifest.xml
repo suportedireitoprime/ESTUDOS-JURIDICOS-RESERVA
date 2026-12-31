@@ -68,6 +68,11 @@
              mensagem nao traz os seus. O canal e criado na
              abertura em conta_servicos.dart, sem pedir
              permissao. -->
+        <!-- Registro de push novo do Firebase, regra 688: sem esta
+             chave o register nao entrega o identificador do aparelho
+             e device_tokens fica zerado. -->
+        <meta-data android:name="firebase_messaging_installation_id_enabled"
+            android:value="true" />
         <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="estudos_juridicos_push" />
         <meta-data android:name="com.google.firebase.messaging.default_notification_icon"

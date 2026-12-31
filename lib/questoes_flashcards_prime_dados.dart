@@ -11,7 +11,7 @@ const corCartaoFlashcardRoxo = Color(0xFFC7B3FF);
 /// questoes nunca pede a linha inteira: a tabela guarda campos
 /// pesados que a tela nao le e cada toque pagava esse peso.
 const colunasQuestaoPrimeEstudos =
-    'id,cargo,cargo_id,nivel,disciplina,assunto,tema_central,ano,banca,orgao,prova,texto_associado,imagem_url,enunciado,alt_a,alt_b,alt_c,alt_d,alt_e,gabarito_oficial,gabarito_comentado,comentario_ia,correct_comment,incorrect_comment,base_legal';
+    'id,cargo,cargo_id,nivel,disciplina,assunto,tema_central,ano,banca,orgao,prova,texto_associado,imagem_url,enunciado,alt_a,alt_b,alt_c,alt_d,alt_e,gabarito_oficial,gabarito_comentado,comentario_ia,correct_comment,incorrect_comment,base_legal,lei_slug,artigo_numero';
 
 /// Cor viva de cada area no flashcard. Ambiental e verde, ordem de
 /// Mason em 2026-12-21, nunca azul nem roxo generico para tudo.

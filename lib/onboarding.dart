@@ -16,7 +16,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'acesso_teste_estudos.dart';
 import 'auth_config.dart';
 import 'conta_servicos.dart' show LembreteService, PushService;
-import 'conta_comum.dart' show ehEmailAdminVacatio;
+import 'conta_comum.dart'
+    show ehEmailAdminVacatio, planoPerfilPremiumVacatio, valorPremiumVacatio;
+import 'triagem_resumo_inicio.dart';
 import 'rotas_deferred.dart' show TelaLandingPageEstudos;
 import 'login.dart';
 import 'precos_planos_estudos.dart';
@@ -25,7 +27,8 @@ const _ink = Color(0xFFEFECE4);
 const _mut = Color(0xFF9C968A);
 const _line = Color(0xFF2B2B31);
 const _gold = Color(0xFFD9A82E);
-const _paper = Color(0xFF101014);
+const _paper = Color(0xFF181819);
+const _superficie = Color(0xFF2E3036);
 const _primaria = Color(0xFFE61942);
 
 /// Resultado da triagem Jornada Visual.
@@ -74,19 +77,19 @@ class ResultadoTriagemVacatio {
         'status_perfil': persona,
         'categoria_perfil': categoria,
         'genero_perfil': genero,
-        'faixa_etaria': faixa,
-        'display_name': nome.isEmpty ? null : nome,
-        'areas_interesse':
-            dificuldadeId == null || dificuldadeId == 'nao_sei'
-                ? <String>[]
-                : [dificuldadeId!],
-        'interesses': dorId != null ? [dorId] : <String>[],
-        'whatsapp_number': null,
+        if (faixa != null) 'faixa_etaria': faixa,
+        if (nome.isNotEmpty) 'display_name': nome,
+        // Reserva nunca apaga o que ja existe: campo sem resposta
+        // nao entra no update, em vez de gravar nulo ou lista vazia
+        // por cima de whatsapp, areas e interesses ja salvos.
+        if (dificuldadeId != null && dificuldadeId != 'nao_sei')
+          'areas_interesse': [dificuldadeId!],
+        if (dorId != null) 'interesses': [dorId],
         'desktop_onboarding_done_at': agora.toUtc().toIso8601String(),
         'onboarding_tipo': 'jornada_visual',
-        'objetivo_perfil': objetivoId,
-        'dificuldade_perfil': dificuldadeId,
-        'rotina_perfil': rotinaId,
+        if (objetivoId != null) 'objetivo_perfil': objetivoId,
+        if (dificuldadeId != null) 'dificuldade_perfil': dificuldadeId,
+        if (rotinaId != null) 'rotina_perfil': rotinaId,
         'plano_interesse': planoInteresse,
       };
 
@@ -316,11 +319,28 @@ const solucaoPadraoTriagemVacatio =
 String rotuloPersonaTriagemVacatio(String? momento, String? genero) {
   for (final m in momentosTriagemVacatio) {
     if (m.$1 == momento) {
-      if (m.$4 != null) return genero == 'f' ? m.$5! : m.$4!;
+      // Genero nao presumido: sem escolha, fica o rotulo neutro
+      // da categoria, nunca o masculino por padrao.
+      if (m.$4 != null && genero == 'f') return m.$5!;
+      if (m.$4 != null && genero == 'm') return m.$4!;
       return m.$2;
     }
   }
   return 'Estudante de Direito';
+}
+
+/// Nome da triagem normalizado: espacos repetidos somem e as
+/// pontas sao cortadas, sem encolher nome completo para o
+/// primeiro nome, que era gravado por cima do display_name.
+String normalizarNomeTriagemVacatio(String bruto) =>
+    bruto.trim().replaceAll(RegExp(r'\s+'), ' ');
+
+/// Valido com pelo menos 2 letras de verdade. Numero, emoji ou
+/// pontuacao sozinhos nao passam, e o erro aparece na hora.
+bool nomeTriagemValidoVacatio(String bruto) {
+  final nome = normalizarNomeTriagemVacatio(bruto);
+  final letras = RegExp(r'[A-Za-zÀ-ÖØ-öø-ÿ]').allMatches(nome).length;
+  return letras >= 2;
 }
 
 /// Jornada Visual em 15 passos, historia, triagem, resumo e valor.
@@ -329,10 +349,19 @@ class TelaOnboardingVacatio extends StatefulWidget {
     super.key,
     required this.onFinished,
     this.nomeInicial = '',
+    this.userId,
+    this.onPular,
   });
 
   final ValueChanged<ResultadoTriagemVacatio> onFinished;
   final String nomeInicial;
+
+  /// Conta dona do rascunho. Com ele, fechar o aplicativo no
+  /// meio retoma do passo e das respostas salvas no aparelho.
+  final String? userId;
+
+  /// Pular a triagem sem inventar resposta e sem ativar teste.
+  final VoidCallback? onPular;
 
   @override
   State<TelaOnboardingVacatio> createState() => _TelaOnboardingState();
@@ -350,10 +379,18 @@ class _TelaOnboardingState extends State<TelaOnboardingVacatio> {
   String? _rotina;
   String _planoInteresse = 'anual';
   bool _enviando = false;
+  bool _nomeTocado = false;
   late final _nome = TextEditingController(
-      text: widget.nomeInicial.isEmpty
-          ? ''
-          : widget.nomeInicial.split(' ').first);
+      text: normalizarNomeTriagemVacatio(widget.nomeInicial));
+
+  String? get _chaveRascunho =>
+      widget.userId == null ? null : 'triagem_rascunho:${widget.userId}';
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_restaurarRascunho());
+  }
 
   @override
   void dispose() {
@@ -361,17 +398,76 @@ class _TelaOnboardingState extends State<TelaOnboardingVacatio> {
     super.dispose();
   }
 
-  void _recomecar() => setState(() {
-        _passo = 0;
-        _dor = null;
-        _momento = null;
-        _genero = null;
-        _faixa = null;
-        _objetivo = null;
-        _dificuldade = null;
-        _rotina = null;
-        _planoInteresse = 'anual';
+  /// Rascunho no aparelho, por conta. Voltar, fechar e reabrir
+  /// nao perde o preenchido. Falha de leitura comeca do zero.
+  Future<void> _restaurarRascunho() async {
+    final chave = _chaveRascunho;
+    if (chave == null) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final bruto = prefs.getString(chave);
+      if (bruto == null || !mounted) return;
+      final dados = jsonDecode(bruto);
+      if (dados is! Map) return;
+      String? texto(String campo) {
+        final valor = dados[campo]?.toString().trim();
+        return valor == null || valor.isEmpty ? null : valor;
+      }
+
+      setState(() {
+        _passo = (dados['passo'] as num?)?.toInt().clamp(0, _total - 1) ?? 0;
+        _dor = texto('dor');
+        _momento = texto('momento');
+        _genero = texto('genero');
+        _faixa = texto('faixa');
+        _objetivo = texto('objetivo');
+        _dificuldade = texto('dificuldade');
+        _rotina = texto('rotina');
+        _planoInteresse = texto('plano') ?? 'anual';
+        final nome = texto('nome');
+        if (nome != null) _nome.text = nome;
       });
+    } catch (erro, stack) {
+      registrarErroEstudos(erro, stack, 'onboarding_rascunho');
+    }
+  }
+
+  void _salvarRascunho() {
+    final chave = _chaveRascunho;
+    if (chave == null) return;
+    unawaited(() async {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(
+          chave,
+          jsonEncode({
+            'passo': _passo,
+            'nome': _nome.text,
+            'momento': _momento,
+            'genero': _genero,
+            'dor': _dor,
+            'objetivo': _objetivo,
+            'dificuldade': _dificuldade,
+            'rotina': _rotina,
+            'faixa': _faixa,
+            'plano': _planoInteresse,
+          }),
+        );
+      } catch (erro, stack) {
+        registrarErroEstudos(erro, stack, 'onboarding_rascunho');
+      }
+    }());
+  }
+
+  void _irPara(int passo) {
+    setState(() => _passo = passo.clamp(0, _total - 1));
+    _salvarRascunho();
+  }
+
+  void _escolher(VoidCallback mudanca) {
+    setState(mudanca);
+    _salvarRascunho();
+  }
 
   void _concluir({required bool iniciarTrial}) {
     if (_enviando) return;
@@ -391,8 +487,8 @@ class _TelaOnboardingState extends State<TelaOnboardingVacatio> {
       categoria: _momento ?? 'faculdade',
       genero: _genero ?? 'unissex',
       personaLabel: rotuloPersonaTriagemVacatio(_momento, _genero),
-      faixa: faixa?.$2 ?? _faixa,
-      nome: _nome.text.trim(),
+      faixa: faixa?.$2,
+      nome: normalizarNomeTriagemVacatio(_nome.text),
       dorId: _dor,
       dorLabel: dor?.$2,
       dorSolucao: dor?.$4 ?? solucaoPadraoTriagemVacatio,
@@ -408,117 +504,132 @@ class _TelaOnboardingState extends State<TelaOnboardingVacatio> {
   }
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _paper,
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 440),
-          child: Column(children: [
-            SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-                child: Row(children: [
-                  SizedBox(
-                    width: 28,
-                    child: _passo > 0
-                        ? GestureDetector(
-                            onTap: () => setState(() => _passo--),
-                            child: const Text('‹',
-                                style: TextStyle(fontSize: 24, color: _ink)),
-                          )
-                        : null,
-                  ),
-                  Text('${_passo + 1} de $_total',
-                      style: const TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w400,
-                          color: _mut)),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: LinearProgressIndicator(
+    return PopScope(
+      // Voltar do aparelho anda um passo para tras, sem sair
+      // da triagem nem perder o preenchido.
+      canPop: false,
+      onPopInvokedWithResult: (saiu, _) {
+        if (!saiu && _passo > 0) _irPara(_passo - 1);
+      },
+      child: Scaffold(
+        backgroundColor: _paper,
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: Column(children: [
+              SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+                  child: Row(children: [
+                    SizedBox(
+                      width: 48,
+                      height: 48,
+                      child: _passo > 0
+                          ? IconButton(
+                              tooltip: 'Voltar',
+                              onPressed: () => _irPara(_passo - 1),
+                              icon: const Icon(Icons.arrow_back,
+                                  size: 22, color: _ink),
+                            )
+                          : null,
+                    ),
+                    Text('${_passo + 1} de $_total',
+                        style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w400,
+                            color: _mut)),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: LinearProgressIndicator(
                         value: _passo / (_total - 1),
                         minHeight: 2.5,
                         backgroundColor: _line,
                         color: _gold,
                         borderRadius: BorderRadius.circular(99),
                       ),
-                  ),
-                  const SizedBox(width: 12),
-                  GestureDetector(
-                    onTap: _recomecar,
-                    child: const Text('↺ Recomeçar',
-                        style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w400,
-                            color: _ink,
-                            decoration: TextDecoration.underline)),
-                  ),
-                ]),
-              ),
-            ),
-            const Divider(color: Color(0x0AFFFFFF), height: 1),
-            Expanded(
-              child: SingleChildScrollView(
-                key: ValueKey(_passo),
-                padding: const EdgeInsets.fromLTRB(28, 20, 28, 20),
-                child: _conteudo(),
-              ),
-            ),
-            SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  _botaoRodape(),
-                  if (_passo == 0) ...[
-                    const SizedBox(height: 8),
-                    const Text('Leva menos de 1 minuto.',
-                        style: TextStyle(fontSize: 12, color: _mut)),
-                  ],
-                  if (_passo == 14)
-                    TextButton(
-                      onPressed: _recomecar,
-                      child: const Text('↺ Recomeçar a triagem',
-                          style: TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w400,
-                              color: _mut)),
                     ),
-                ]),
+                    const SizedBox(width: 4),
+                    if (widget.onPular != null && _passo < 14)
+                      TextButton(
+                        onPressed: _enviando ? null : widget.onPular,
+                        style: TextButton.styleFrom(
+                          foregroundColor: _mut,
+                          minimumSize: const Size(64, 48),
+                        ),
+                        child: const Text('Pular',
+                            style: TextStyle(fontSize: 13.5)),
+                      )
+                    else
+                      const SizedBox(width: 64),
+                  ]),
+                ),
               ),
-            ),
-          ]),
+              const Divider(color: Color(0x0AFFFFFF), height: 1),
+              Expanded(
+                child: SingleChildScrollView(
+                  key: ValueKey(_passo),
+                  padding: const EdgeInsets.fromLTRB(28, 20, 28, 20),
+                  child: _conteudo(),
+                ),
+              ),
+              SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    _botaoRodape(),
+                    if (_passo == 0) ...[
+                      const SizedBox(height: 8),
+                      const Text('Leva menos de 1 minuto.',
+                          style: TextStyle(fontSize: 12, color: _mut)),
+                    ],
+                    if (_passo == 13 || _passo == 14)
+                      TextButton(
+                        onPressed:
+                            _enviando ? null : () => _irPara(6),
+                        style: TextButton.styleFrom(
+                          foregroundColor: _mut,
+                          minimumSize: const Size(0, 48),
+                        ),
+                        child: const Text('Revisar respostas',
+                            style: TextStyle(fontSize: 13.5)),
+                      ),
+                  ]),
+                ),
+              ),
+            ]),
+          ),
         ),
       ),
     );
   }
 
   Widget _botaoRodape() {
-    final nomeValido = _nome.text.trim().length >= 2;
+    final nomeValido = nomeTriagemValidoVacatio(_nome.text);
     final (texto, ativo, acao) = switch (_passo) {
-      0 => ('Começar', true, () => setState(() => _passo = 1)),
-      4 => ('Ver o que tem dentro', true, () => setState(() => _passo = 5)),
-      5 => ('Montar minha jornada', true, () => setState(() => _passo = 6)),
-      6 => ('Continuar', nomeValido, () => setState(() => _passo = 7)),
-      7 => ('Continuar', _momento != null, () => setState(() => _passo = 8)),
-      8 => ('Continuar', _dor != null, () => setState(() => _passo = 9)),
-      9 => ('Continuar', _objetivo != null, () => setState(() => _passo = 10)),
+      0 => ('Começar', true, () => _irPara(1)),
+      4 => ('Ver o que tem dentro', true, () => _irPara(5)),
+      5 => ('Montar minha jornada', true, () => _irPara(6)),
+      6 => ('Continuar', nomeValido, () => _irPara(7)),
+      7 => ('Continuar', _momento != null, () => _irPara(8)),
+      8 => ('Continuar', _dor != null, () => _irPara(9)),
+      9 => ('Continuar', _objetivo != null, () => _irPara(10)),
       10 => (
           'Continuar',
           _dificuldade != null,
-          () => setState(() => _passo = 11)
+          () => _irPara(11)
         ),
-      11 => ('Continuar', _rotina != null, () => setState(() => _passo = 12)),
+      11 => ('Continuar', _rotina != null, () => _irPara(12)),
       12 => (
           'Ver minha jornada',
           _faixa != null,
-          () => setState(() => _passo = 13)
+          () => _irPara(13)
         ),
       13 => (
           'Ver planos e teste grátis',
           true,
-          () => setState(() => _passo = 14)
+          () => _irPara(14)
         ),
       14 => (
           _enviando
@@ -527,7 +638,7 @@ class _TelaOnboardingState extends State<TelaOnboardingVacatio> {
           !_enviando,
           () => _concluir(iniciarTrial: true)
         ),
-      _ => ('Continuar', true, () => setState(() => _passo++)),
+      _ => ('Continuar', true, () => _irPara(_passo + 1)),
     };
     return Column(mainAxisSize: MainAxisSize.min, children: [
       SizedBox(
@@ -624,9 +735,15 @@ class _TelaOnboardingState extends State<TelaOnboardingVacatio> {
     Widget? abaixo,
   }) =>
       Column(children: [
-        InkWell(
+        Semantics(
+          button: true,
+          selected: selecionada,
+          label: titulo,
+          child: InkWell(
           onTap: onTap,
-          child: Padding(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 56),
+            child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 14),
             child: Row(children: [
               Expanded(
@@ -667,6 +784,8 @@ class _TelaOnboardingState extends State<TelaOnboardingVacatio> {
                     : null,
               ),
             ]),
+            ),
+          ),
           ),
         ),
         if (abaixo != null) abaixo,
@@ -828,9 +947,11 @@ class _TelaOnboardingState extends State<TelaOnboardingVacatio> {
               'Seu nome personaliza a jornada desde o primeiro passo.'),
           TextField(
             controller: _nome,
-            maxLength: 30,
+            maxLength: 60,
             autofocus: true,
             textCapitalization: TextCapitalization.words,
+            textInputAction: TextInputAction.next,
+            autofillHints: const [AutofillHints.name],
             style: const TextStyle(
                 fontFamily: 'PlayfairDisplay', fontSize: 22, color: _ink),
             decoration: const InputDecoration(
@@ -845,16 +966,25 @@ class _TelaOnboardingState extends State<TelaOnboardingVacatio> {
               focusedBorder: UnderlineInputBorder(
                   borderSide: BorderSide(color: _gold, width: 2)),
             ),
-            onChanged: (_) => setState(() {}),
+            onChanged: (_) {
+              setState(() => _nomeTocado = true);
+              _salvarRascunho();
+            },
             onSubmitted: (_) {
-              if (_nome.text.trim().length >= 2) {
-                setState(() => _passo = 7);
+              if (nomeTriagemValidoVacatio(_nome.text)) {
+                _irPara(7);
+              } else {
+                setState(() => _nomeTocado = true);
               }
             },
           ),
-          const SizedBox(height: 14),
-          const Text('Só para o app falar com você pelo nome.',
-              style: TextStyle(fontSize: 12.5, color: _mut)),
+          const SizedBox(height: 10),
+          if (_nomeTocado && !nomeTriagemValidoVacatio(_nome.text))
+            const Text('Escreva seu nome com pelo menos 2 letras.',
+                style: TextStyle(fontSize: 12.5, color: Color(0xFFF87171)))
+          else
+            const Text('Só para o app falar com você pelo nome.',
+                style: TextStyle(fontSize: 12.5, color: _mut)),
         ]);
       case 7:
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -863,20 +993,16 @@ class _TelaOnboardingState extends State<TelaOnboardingVacatio> {
               _nome.text.trim().isEmpty
                   ? 'Onde você está agora?'
                   : '${_nome.text.trim().split(' ').first}, onde você está agora?',
-              'Faculdade, OAB, concurso ou advocacia. A home muda conforme o seu perfil.'),
+              'Faculdade, OAB, concurso ou advocacia. Fica no seu resumo e na sua Conta.'),
           const Divider(color: _line, height: 1),
           for (final m in momentosTriagemVacatio)
             _linhaOpcao(
               titulo: m.$2,
               descricao: m.$3,
               selecionada: _momento == m.$1,
-              onTap: () => setState(() {
+              onTap: () => _escolher(() {
                 _momento = m.$1;
-                if (m.$4 == null) {
-                  _genero = 'unissex';
-                } else if (_genero == null || _genero == 'unissex') {
-                  _genero = 'm';
-                }
+                if (m.$4 == null) _genero = 'unissex';
               }),
               abaixo: (_momento == m.$1 && m.$4 != null)
                   ? Padding(
@@ -884,7 +1010,7 @@ class _TelaOnboardingState extends State<TelaOnboardingVacatio> {
                       child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('COMO PREFERE SER CHAMADO(A)?',
+                            const Text('COMO PREFERE SER CHAMADO(A)? OPCIONAL',
                                 style: TextStyle(
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w600,
@@ -904,67 +1030,73 @@ class _TelaOnboardingState extends State<TelaOnboardingVacatio> {
       case 8:
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _pergunta('SUA DOR', 'O que mais te atrapalha hoje?',
-              'Escolha a sua maior dor. O app resolve ela primeiro.'),
+              'Escolha a maior. Ela entra no resumo da sua jornada.'),
           const Divider(color: _line, height: 1),
           for (final d in doresTriagemVacatio)
             _linhaOpcao(
               titulo: d.$2,
               descricao: d.$3,
               selecionada: _dor == d.$1,
-              onTap: () => setState(() => _dor = d.$1),
+              onTap: () => _escolher(() => _dor = d.$1),
             ),
         ]);
       case 9:
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _pergunta('SEU OBJETIVO', 'Aonde você quer chegar?',
-              'O objetivo define o que aparece primeiro na sua jornada.'),
+              'Ele aparece na sua jornada e nas Lições do dia.'),
           const Divider(color: _line, height: 1),
           for (final o in objetivosTriagemVacatio)
             _linhaOpcao(
               titulo: o.$2,
               descricao: o.$3,
               selecionada: _objetivo == o.$1,
-              onTap: () => setState(() => _objetivo = o.$1),
+              onTap: () => _escolher(() => _objetivo = o.$1),
             ),
         ]);
       case 10:
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _pergunta('SUA DIFICULDADE', 'Qual matéria mais te trava?',
-              'Vamos reforçar esse ponto com lei explicada, áudio e prática.'),
+              'Ela vira o reforço nas Lições do dia e nos Resumos.'),
           const Divider(color: _line, height: 1),
           for (final d in dificuldadesTriagemVacatio)
             _linhaOpcao(
               titulo: d.$2,
               descricao: d.$3,
               selecionada: _dificuldade == d.$1,
-              onTap: () => setState(() => _dificuldade = d.$1),
+              onTap: () => _escolher(() => _dificuldade = d.$1),
             ),
         ]);
       case 11:
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _pergunta('SUA ROTINA', 'Quanto tempo você tem?',
-              'A meta diária nasce do seu tempo real, sem promessa impossível.'),
+              'Ela vira sua meta nas Lições do dia, sem promessa impossível.'),
           const Divider(color: _line, height: 1),
           for (final r in rotinasTriagemVacatio)
             _linhaOpcao(
               titulo: r.$2,
               descricao: r.$3,
               selecionada: _rotina == r.$1,
-              onTap: () => setState(() => _rotina = r.$1),
+              onTap: () => _escolher(() => _rotina = r.$1),
             ),
         ]);
       case 12:
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _pergunta('SUA IDADE', 'Qual é a sua faixa de idade?',
-              'Assim personalizamos a experiência e a comunicação com você.'),
+              'Opcional. Serve só para adaptar a comunicação com você.'),
           const Divider(color: _line, height: 1),
           for (final f in faixasTriagemVacatio)
             _linhaOpcao(
               titulo: f.$2,
               descricao: f.$3,
               selecionada: _faixa == f.$1,
-              onTap: () => setState(() => _faixa = f.$1),
+              onTap: () => _escolher(() => _faixa = f.$1),
             ),
+          _linhaOpcao(
+            titulo: 'Prefiro não dizer',
+            descricao: 'Seguir sem informar a idade',
+            selecionada: _faixa == 'nao_dizer',
+            onTap: () => _escolher(() => _faixa = 'nao_dizer'),
+          ),
         ]);
       case 13:
         final primeiroNome = _nome.text.trim().split(' ').first;
@@ -1011,7 +1143,7 @@ class _TelaOnboardingState extends State<TelaOnboardingVacatio> {
             width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: const Color(0xFF1D1D21),
+              color: _superficie,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: _line),
             ),
@@ -1082,7 +1214,9 @@ class _TelaOnboardingState extends State<TelaOnboardingVacatio> {
           const SizedBox(height: 6),
           const Text(
               'O teste de 3 dias fica gravado na sua conta no servidor. '
-              'Se você já usou o teste antes, ele não recomeça.',
+              'Se você já usou o teste antes, ele não recomeça. '
+              'Entrando sem ativar, o acesso completo vale por 3 dias '
+              'desde o cadastro e depois é preciso assinar.',
               style: TextStyle(fontSize: 12, height: 1.45, color: _mut)),
         ]);
     }
@@ -1165,7 +1299,7 @@ class _TelaOnboardingState extends State<TelaOnboardingVacatio> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: InkWell(
-        onTap: () => setState(() => _planoInteresse = codigo),
+        onTap: () => _escolher(() => _planoInteresse = codigo),
         borderRadius: BorderRadius.circular(16),
         child: Container(
           width: double.infinity,
@@ -1173,7 +1307,7 @@ class _TelaOnboardingState extends State<TelaOnboardingVacatio> {
           decoration: BoxDecoration(
             color: selecionado
                 ? _gold.withValues(alpha: .12)
-                : const Color(0xFF1D1D21),
+                : _superficie,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
                 color: selecionado ? _gold : _line,
@@ -1234,10 +1368,10 @@ class _TelaOnboardingState extends State<TelaOnboardingVacatio> {
   Widget _botaoGenero(String genero, String texto) {
     final sel = _genero == genero;
     return OutlinedButton(
-      onPressed: () => setState(() => _genero = genero),
+      onPressed: () => _escolher(() => _genero = genero),
       style: OutlinedButton.styleFrom(
         backgroundColor:
-            sel ? _gold.withValues(alpha: .15) : const Color(0xFF1D1D21),
+            sel ? _gold.withValues(alpha: .15) : _superficie,
         foregroundColor: sel ? Colors.white : _mut,
         side: BorderSide(color: sel ? _gold : const Color(0xFF383840)),
         padding: const EdgeInsets.symmetric(vertical: 12),
@@ -1866,13 +2000,20 @@ class _PortaoAuthState extends State<PortaoAuthVacatio> {
       // Antes as duas leituras iam juntas: se uma falhasse, por exemplo
       // coluna ou tabela ausente no banco novo, a prova da outra era
       // descartada e a triagem voltava mesmo ja tendo sido feita.
-      final leituras = await Future.wait([
-        _conferirPerfil(user.id),
-        _conferirRespostaTriagem(user.id),
-      ]);
+      final leituraPerfil = _conferirPerfil(user.id);
+      final leituraTriagem = _conferirRespostaTriagem(user.id);
+      final perfil = await leituraPerfil;
+      final triagem = await leituraTriagem;
       if (!_aindaValida(geracao, user.id)) return;
-      final temPerfil = leituras[0].prova;
-      final temTriagem = leituras[1].prova;
+      final temPerfil = perfil.prova;
+      final temTriagem = triagem.prova;
+      // Quem ja pagou nao e barrado pela triagem nem recebe
+      // oferta de teste: entra direto, com prova gravada.
+      if (perfil.premium) {
+        await _liberarSemTriagem(prefs, user,
+            gravarNaConta: true, geracao: geracao);
+        return;
+      }
       final precisa = precisaOnboardingVacatio(
         cacheConcluido: cache,
         recemCadastrado: recem,
@@ -1887,7 +2028,7 @@ class _PortaoAuthState extends State<PortaoAuthVacatio> {
             gravarNaConta: true, geracao: geracao);
         return;
       }
-      final leuTudo = leituras[0].respondeu && leituras[1].respondeu;
+      final leuTudo = perfil.respondeu && triagem.respondeu;
       if (!leuTudo && !recem) {
         // Falha de leitura nao e prova de que a triagem nao foi feita.
         // Conta existente entra e a conferencia se repete no proximo
@@ -1908,7 +2049,7 @@ class _PortaoAuthState extends State<PortaoAuthVacatio> {
     }
   }
 
-  Future<({bool respondeu, bool prova})> _conferirPerfil(
+  Future<({bool respondeu, bool prova, bool premium})> _conferirPerfil(
       String userId) async {
     final db = Supabase.instance.client;
     // Login nao pode esperar a triagem por segundos: 2 tentativas
@@ -1921,18 +2062,23 @@ class _PortaoAuthState extends State<PortaoAuthVacatio> {
         final perfil = await db
             .from('profiles')
             .select(
-                'desktop_onboarding_done_at,onboarding_completed_at,onboarding_tipo,status_perfil,categoria_perfil,genero_perfil,faixa_etaria,objetivo_perfil,dificuldade_perfil,rotina_perfil,interesses')
+                'desktop_onboarding_done_at,onboarding_completed_at,onboarding_tipo,status_perfil,categoria_perfil,genero_perfil,faixa_etaria,objetivo_perfil,dificuldade_perfil,rotina_perfil,interesses,is_premium,plano')
             .eq('id', userId)
             .maybeSingle()
             .timeout(const Duration(seconds: 2));
-        return (respondeu: true, prova: perfilProvaTriagem(perfil));
+        return (
+          respondeu: true,
+          prova: perfilProvaTriagem(perfil),
+          premium: valorPremiumVacatio(perfil?['is_premium']) ||
+              planoPerfilPremiumVacatio(perfil?['plano']?.toString()),
+        );
       } catch (_) {
         if (i < 1) {
           await Future<void>.delayed(const Duration(milliseconds: 250));
         }
       }
     }
-    return (respondeu: false, prova: false);
+    return (respondeu: false, prova: false, premium: false);
   }
 
   Future<({bool respondeu, bool prova})> _conferirRespostaTriagem(
@@ -1984,9 +2130,11 @@ class _PortaoAuthState extends State<PortaoAuthVacatio> {
       // e passa a valer em qualquer aparelho no proximo login.
       unawaited(_persistirConclusaoNaConta(user, geracao));
     }
+    unawaited(_reenviarTriagemPendente(prefs, user, geracao));
   }
 
-  Future<void> _persistirConclusaoNaConta(User user, int geracao) async {
+  Future<void> _persistirConclusaoNaConta(User user, int geracao,
+      {String? nome}) async {
     // updateUser grava na sessao atual: sem esta trava, a prova da
     // conta antiga marcaria a triagem da conta nova como concluida.
     if (!_aindaValida(geracao, user.id)) return;
@@ -1994,6 +2142,7 @@ class _PortaoAuthState extends State<PortaoAuthVacatio> {
       await Supabase.instance.client.auth
           .updateUser(UserAttributes(data: {
             ...?user.userMetadata,
+            if (nome != null && nome.isNotEmpty) 'display_name': nome,
             'triagem_concluida': true,
             'onboarding_completed': true,
             'onboarding_completed_at':
@@ -2016,13 +2165,34 @@ class _PortaoAuthState extends State<PortaoAuthVacatio> {
     await prefs.setString('onboarding_completed:${user.id}', '1');
     await prefs.setString('triagem_concluida:${user.id}', '1');
     await prefs.remove('just_signed_up');
+    await prefs.remove('triagem_rascunho:${user.id}');
+    await salvarResumoTriagemInicio(
+      user.id,
+      ResumoTriagemInicio(
+        categoria: r.categoria,
+        dorId: r.dorId,
+        objetivoId: r.objetivoId,
+        dificuldadeId: r.dificuldadeId,
+        rotinaId: r.rotinaId,
+      ),
+    );
 
+    // Fila de reenvio: se a rede cair, as respostas e o teste
+    // ficam pendentes no aparelho e sobem no proximo login,
+    // em vez de se perderem com a prova ja marcada.
+    await prefs.setString(
+      'triagem_pendente:${user.id}',
+      jsonEncode({
+        'dados': r.payloadRpc(),
+        'iniciar_trial': r.iniciarTrial,
+      }),
+    );
     final salvar = () async {
       final db = Supabase.instance.client;
       // Primeiro a prova na conta, que nao depende de tabela nem de
       // coluna do perfil. E ela que impede a triagem de voltar em outro
       // aparelho, mesmo se o restante falhar.
-      await _persistirConclusaoNaConta(user, geracao);
+      await _persistirConclusaoNaConta(user, geracao, nome: r.nome);
       // Jornada Visual grava triagem, perfil e teste numa RPC so.
       // Ela e idempotente no servidor: repetir nao duplica a triagem
       // nem estende os 3 dias. Por isso a segunda tentativa e segura.
@@ -2059,12 +2229,25 @@ class _PortaoAuthState extends State<PortaoAuthVacatio> {
           }
         }
       }
-      if (gravouServidor) return;
+      if (gravouServidor) {
+        await prefs.remove('triagem_pendente:${user.id}');
+        return;
+      }
       // Reserva sem RPC: grava perfil e triagem direto, como antes.
       // Teste gratuito nunca nasce so no aparelho nesta reserva.
+      // profiles.id nao e unico no banco real, upsert criaria
+      // linha duplicada. Reserva atualiza e so insere se nao
+      // houver linha nenhuma da conta.
       final payload = r.payloadPerfil(DateTime.now());
       try {
-        await db.from('profiles').update(payload).eq('id', user.id);
+        final atualizadas = await db
+            .from('profiles')
+            .update(payload)
+            .eq('id', user.id)
+            .select('id');
+        if (atualizadas.isEmpty) {
+          await db.from('profiles').insert({'id': user.id, ...payload});
+        }
       } catch (_) {
         try {
           await db.from('profiles').update({
@@ -2076,25 +2259,22 @@ class _PortaoAuthState extends State<PortaoAuthVacatio> {
         }
       }
       try {
-        await db.from('triagem_respostas').insert(r.payloadTriagem(user.id));
-      } catch (_) {
-        try {
-          final antiga = r.payloadTriagem(user.id)
-            ..removeWhere((chave, _) => const {
-                  'onboarding_tipo',
-                  'objetivo_id',
-                  'objetivo_label',
-                  'dificuldade_id',
-                  'dificuldade_label',
-                  'rotina_id',
-                  'rotina_label',
-                  'plano_interesse',
-                  'trial_solicitado',
-                }.contains(chave));
-          await db.from('triagem_respostas').insert(antiga);
-        } catch (erro, stack) {
-          registrarErroEstudos(erro, stack, 'onboarding');
+        final existente = await db
+            .from('triagem_respostas')
+            .select('id')
+            .eq('user_id', user.id)
+            .eq('onboarding_tipo', 'jornada_visual')
+            .maybeSingle();
+        if (existente == null) {
+          await db.from('triagem_respostas').insert(r.payloadTriagem(user.id));
+        } else {
+          await db
+              .from('triagem_respostas')
+              .update(r.payloadTriagem(user.id)..remove('user_id'))
+              .eq('id', existente['id']);
         }
+      } catch (erro, stack) {
+        registrarErroEstudos(erro, stack, 'onboarding');
       }
     }();
     await Future.any([
@@ -2110,6 +2290,52 @@ class _PortaoAuthState extends State<PortaoAuthVacatio> {
     } else {
       setState(() => _estado = _EstadoPortao.notificacoes);
     }
+  }
+
+  /// Respostas que nao subiram por falha de rede tentam de
+  /// novo a cada login, ate o servidor confirmar. A RPC e
+  /// idempotente, repetir nao duplica nem estende o teste.
+  Future<void> _reenviarTriagemPendente(
+      SharedPreferences prefs, User user, int geracao) async {
+    final chave = 'triagem_pendente:${user.id}';
+    final bruto = prefs.getString(chave);
+    if (bruto == null || !_aindaValida(geracao, user.id)) return;
+    try {
+      final dados = jsonDecode(bruto);
+      if (dados is! Map) return;
+      await Supabase.instance.client.rpc(
+        'concluir_onboarding_jornada_visual_estudos',
+        params: {
+          'p_dados': dados['dados'],
+          'p_iniciar_trial': dados['iniciar_trial'] == true,
+        },
+      ).timeout(const Duration(seconds: 6));
+      await prefs.remove(chave);
+    } catch (erro, stack) {
+      registrarErroEstudos(erro, stack, 'onboarding_pendente');
+    }
+  }
+
+  /// Pular nao inventa resposta, nao ativa teste e nao grava
+  /// triagem. So a prova de conclusao, para nao voltar a cada
+  /// login, e a conferencia de acesso normal da regra 639.
+  Future<void> _pularTriagem() async {
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) {
+      setState(() => _estado = _EstadoPortao.landing);
+      return;
+    }
+    final geracao = _conferencia.iniciar(user.id);
+    final prefs = await SharedPreferences.getInstance();
+    if (!_aindaValida(geracao, user.id)) return;
+    await Future.wait([
+      prefs.setString('onboarding_completed:${user.id}', '1'),
+      prefs.setString('triagem_concluida:${user.id}', '1'),
+      prefs.remove('just_signed_up'),
+      prefs.remove('triagem_rascunho:${user.id}'),
+    ]);
+    unawaited(_persistirConclusaoNaConta(user, geracao));
+    await _entrarConferindoAcesso(user, geracao);
   }
 
   @override
@@ -2163,7 +2389,9 @@ class _PortaoAuthState extends State<PortaoAuthVacatio> {
         return TelaOnboardingVacatio(
           nomeInicial:
               (meta?['full_name'] ?? meta?['name'] ?? '').toString(),
+          userId: user.id,
           onFinished: _finalizarTriagem,
+          onPular: () => unawaited(_pularTriagem()),
         );
       case _EstadoPortao.salvando:
         return const Scaffold(
@@ -2179,8 +2407,26 @@ class _PortaoAuthState extends State<PortaoAuthVacatio> {
         );
       case _EstadoPortao.notificacoes:
         return PassoNotificacoesVacatio(
-          onDone: (_) {
+          onDone: (aceitou) {
             final user = Supabase.instance.client.auth.currentUser;
+            unawaited(() async {
+              try {
+                final prefs = await SharedPreferences.getInstance();
+                if (user != null) {
+                  await prefs.setBool(
+                      'notificacoes_escolha:${user.id}', aceitou);
+                }
+                if (aceitou) {
+                  await prefs.setBool('lembrete_ativo', true);
+                  final hora = prefs.getInt('lembrete_hora') ?? 19;
+                  final minuto = prefs.getInt('lembrete_minuto') ?? 0;
+                  await LembreteService.agendarDiario(
+                      TimeOfDay(hour: hora, minute: minuto));
+                }
+              } catch (erro, stack) {
+                registrarErroEstudos(erro, stack, 'onboarding_notificacoes');
+              }
+            }());
             if (user == null) {
               setState(() => _estado = _EstadoPortao.landing);
             } else {

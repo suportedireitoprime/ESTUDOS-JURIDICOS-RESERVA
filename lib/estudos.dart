@@ -25,6 +25,7 @@ import 'main.dart'
         abrirCategoriaLegislacaoEstudos,
         contagensCatalogoVade;
 import 'resumos.dart' show TelaResumosJuridicos;
+import 'rotas_deferred.dart' show TelaVideoaulasDeferred;
 
 const leisEstudoVacatio = <LeiEstudoVacatio>[
   LeiEstudoVacatio(
@@ -880,14 +881,18 @@ class _TelaEstudosVacatioState extends State<TelaEstudosVacatio> {
         label: 'Videoaulas',
         icone: Icons.videocam_outlined,
         cor: const Color(0xFFEF4444),
-        onTap: null,
+        onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+                builder: (_) => const TelaVideoaulasDeferred())),
       ),
       (
         id: 'plano',
         label: 'Plano',
         icone: Icons.event_available_outlined,
         cor: const Color(0xFF3B82F6),
-        onTap: null,
+        onTap: () => Navigator.push(context,
+            MaterialPageRoute(builder: (_) => const TelaPlanosVacatio())),
       ),
     ];
 

@@ -577,7 +577,7 @@ class FontePessoalSupabase implements FontePessoalVacatio {
             (inicio, fim) => db
                 .from('tematica_juridica_obras')
                 .select(
-                    'id, titulo, poster_url, categoria_juridica, categorias_juridicas, tipo, ano')
+                    'id, titulo, poster_url, categorias_juridicas, tipo, ano')
                 .inFilter('id', lote)
                 .order('id', ascending: true)
                 .range(inicio, fim),

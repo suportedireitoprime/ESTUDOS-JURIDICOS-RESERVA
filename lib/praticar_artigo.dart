@@ -113,6 +113,8 @@ class _TelaPraticarArtigoState extends State<TelaPraticarArtigo> {
       return;
     }
     try {
+      // Prazo total de 25s: esqueleto nunca eterno, estourar
+      // cai no erro honesto com tentar de novo, regra 685.
       if (widget.modo == ModoPraticarArtigo.questoes) {
         _questoes = await _gateway.questoes(
           FiltroQuestoesPrime(
@@ -122,7 +124,7 @@ class _TelaPraticarArtigoState extends State<TelaPraticarArtigo> {
             leiNome: widget.lei.nome,
             quantidadeTodas: true,
           ),
-        );
+        ).timeout(const Duration(seconds: 25));
       } else if (widget.modo == ModoPraticarArtigo.flashcards) {
         _cards = await _gateway.flashcards(
           FiltroFlashcardsPrime(
@@ -132,7 +134,7 @@ class _TelaPraticarArtigoState extends State<TelaPraticarArtigo> {
             leiNome: widget.lei.nome,
             quantidade: 100000,
           ),
-        );
+        ).timeout(const Duration(seconds: 25));
       }
       _cacheSessao[chaveCache] = (
         DateTime.now(),

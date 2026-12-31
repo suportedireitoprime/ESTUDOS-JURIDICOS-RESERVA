@@ -212,6 +212,7 @@ class PerfilVacatio {
     this.categoriaPerfil,
     this.isPremiumPerfil = false,
     this.planoPerfil,
+    this.planoInteresse,
   });
 
   final String id;
@@ -228,6 +229,10 @@ class PerfilVacatio {
   final String? categoriaPerfil;
   final bool isPremiumPerfil;
   final String? planoPerfil;
+
+  /// Plano escolhido na triagem, regra 684: a tela de planos
+  /// abre nele, em vez de gravar e nunca ler.
+  final String? planoInteresse;
 
   bool get admin => ehEmailAdminVacatio(email);
 
@@ -629,7 +634,7 @@ class SupabaseContaGateway implements ContaGateway {
     // tenta do completo ao minimo e, se tudo falhar, usa a sessao.
     for (final colunas in const [
       'display_name, nome, email, categoria_perfil, is_premium, '
-          'plano, perfil_tipos, perfil_contexto, avatar_url',
+          'plano, perfil_tipos, perfil_contexto, avatar_url, plano_interesse',
       'display_name, nome, email, categoria_perfil, is_premium, plano',
       'email, is_premium, plano',
       'is_premium, plano',
@@ -689,6 +694,9 @@ class SupabaseContaGateway implements ContaGateway {
       isPremiumPerfil: valorPremiumVacatio(dados?['is_premium']),
       planoPerfil:
           texto(dados?['plano']).isEmpty ? null : texto(dados?['plano']),
+      planoInteresse: texto(dados?['plano_interesse']).isEmpty
+          ? null
+          : texto(dados?['plano_interesse']),
       ),
       dados != null,
     );
@@ -2323,6 +2331,12 @@ class _TelaPlanosVacatioState extends State<TelaPlanosVacatio> {
       setState(() {
         _perfil = perfil;
         _assinatura = assinatura;
+        final interesse = perfil?.planoInteresse;
+        if (interesse == 'mensal' ||
+            interesse == 'anual' ||
+            interesse == 'vitalicio') {
+          _selecionado = interesse!;
+        }
         _carregando = false;
         _erroCarregar = false;
       });

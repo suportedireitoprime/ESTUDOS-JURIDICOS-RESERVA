@@ -119,7 +119,8 @@ class ContaService {
     final dados = await _db
         .from('profiles')
         .select(
-            'display_name, nome, email, categoria_perfil, is_premium, plano')
+            'display_name, nome, email, categoria_perfil, is_premium, plano, '
+            'objetivo_perfil, dificuldade_perfil, rotina_perfil')
         .eq('id', u.id)
         .maybeSingle();
     return dados;
@@ -332,8 +333,22 @@ class _TelaContaState extends State<TelaConta> {
                   'Entre com e-mail na tela anterior para ver perfil e assinatura da mesma conta.')
             else ...[
               Text(usuario.email ?? ''),
+              // Jornada da triagem com rotulo bonito, regra 684,
+              // nunca codigo cru na tela da pessoa.
               if ((_perfil?['categoria_perfil'] ?? '').toString().isNotEmpty)
-                Text('Perfil de estudo: ${_perfil!['categoria_perfil']}'),
+                Text(
+                    'Perfil de estudo: ${rotuloCategoriaTriagemConta(_perfil!['categoria_perfil'].toString())}'),
+              if ((_perfil?['objetivo_perfil'] ?? '').toString().isNotEmpty)
+                Text(
+                    'Objetivo: ${rotuloObjetivoTriagemConta(_perfil!['objetivo_perfil'].toString())}'),
+              if ((_perfil?['dificuldade_perfil'] ?? '')
+                  .toString()
+                  .isNotEmpty)
+                Text(
+                    'Matéria de reforço: ${rotuloDificuldadeTriagemConta(_perfil!['dificuldade_perfil'].toString())}'),
+              if ((_perfil?['rotina_perfil'] ?? '').toString().isNotEmpty)
+                Text(
+                    'Rotina: ${rotuloRotinaTriagemConta(_perfil!['rotina_perfil'].toString())}'),
               const SizedBox(height: 12),
               CampoContornoMotionEstudos(
                 rotulo: 'Nome de exibição',
@@ -532,3 +547,42 @@ class _TelaContaState extends State<TelaConta> {
     );
   }
 }
+
+
+/// Rotulos da triagem na Conta, regra 684.
+String rotuloCategoriaTriagemConta(String codigo) => switch (codigo) {
+      'faculdade' => 'Faculdade',
+      'faculdade-oab' => 'OAB',
+      'concurso' => 'Concurseiro',
+      'advogado' => 'Advogado',
+      'professor' => 'Professor',
+      _ => codigo,
+    };
+
+String rotuloObjetivoTriagemConta(String codigo) => switch (codigo) {
+      'aprovacao' => 'Passar na prova',
+      'base' => 'Construir a base',
+      'fixacao' => 'Revisar e fixar',
+      'pratica' => 'Atuar com segurança',
+      'constancia' => 'Criar constância',
+      _ => codigo,
+    };
+
+String rotuloDificuldadeTriagemConta(String codigo) => switch (codigo) {
+      'constitucional' => 'Direito Constitucional',
+      'penal' => 'Penal e Processo Penal',
+      'civil' => 'Civil e Processo Civil',
+      'administrativo_tributario' => 'Administrativo e Tributário',
+      'trabalho_previdenciario' => 'Trabalho e Previdenciário',
+      'nao_sei' => 'Ainda descobrindo',
+      _ => codigo,
+    };
+
+String rotuloRotinaTriagemConta(String codigo) => switch (codigo) {
+      '15min' => '15 minutos por dia',
+      '30min' => '30 minutos por dia',
+      '60min' => '1 hora por dia',
+      '120min' => '2 horas ou mais por dia',
+      'fins_de_semana' => 'Mais nos fins de semana',
+      _ => codigo,
+    };

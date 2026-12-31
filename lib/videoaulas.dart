@@ -1668,8 +1668,6 @@ class _TelaPlayerVideoaulaState extends State<_TelaPlayerVideoaula> {
           'video_id': widget.aula.videoId,
           'tabela': widget.aula.catalogoInfo.tabela,
           'nota': _minhaNota,
-          'tags': _tagsOpiniao.toList(),
-          'feedback': feedback,
           'updated_at': DateTime.now().toUtc().toIso8601String(),
         }, onConflict: 'user_id,tabela,video_id').timeout(
             const Duration(seconds: 10));

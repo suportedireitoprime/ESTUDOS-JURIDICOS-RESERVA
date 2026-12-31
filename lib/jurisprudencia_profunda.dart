@@ -136,7 +136,7 @@ Future<JurisArtigoResultado> carregarJurisArtigoReal({
         _db
             .from('vade_mecum_leis')
             .select('slug, nome, numero_lei, ano_lei')
-            .or('slug.eq.$slugLei,tabela_nome.eq.$slugLei')
+            .eq('slug', slugLei)
             .limit(1),
       );
       if (leis.isNotEmpty) lei = leis.first;

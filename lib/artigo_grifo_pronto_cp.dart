@@ -94,12 +94,14 @@ int numeroArtigoGrifoPronto(String numeroArtigo) {
   return int.tryParse(achado?.group(0) ?? '') ?? 0;
 }
 
-bool temGrifoPronto(String siglaLei, String numeroArtigo) {
-  final numero = numeroArtigoGrifoPronto(numeroArtigo);
-  final sigla = siglaLei.trim().toUpperCase();
-  if (sigla == 'CPC') return numero >= 1 && numero <= 1072 && numero != 945;
-  return const {'CP','CC','CPP','CLT','CDC','CTN','CTB','CE','CPM','CPPM','CCOM','CFLOR','CMIN','CAGUA','CTEL','CF88'}.contains(sigla) && numero >= 1;
-}
+/// Regra 686: interruptor so onde ha marca de verdade. Antes a
+/// lista de 17 siglas ligava a chavinha em qualquer artigo e o
+/// CPP art. 3 abria ligado sem grifo nenhum, porque a coluna
+/// grifo_pronto estava vazia no banco e a reserva em codigo so
+/// cobre CP 1 a 5 e CPC 1 a 28. Agora tem grifo quem tem marca
+/// carregada do banco ou da reserva, em qualquer lei.
+bool temGrifoPronto(String siglaLei, String numeroArtigo) =>
+    marcasGrifoPronto(siglaLei, numeroArtigo).isNotEmpty;
 
 bool temGrifoProntoCp(String siglaLei, String numeroArtigo) =>
     temGrifoPronto(siglaLei, numeroArtigo);
@@ -122,7 +124,7 @@ void _aplicarGrifoPronto(String slug, Map<String, dynamic> mapa) {
   for (final e in mapa.entries) {
     final lista = e.value;
     if (lista is! List) continue;
-    porArtigo[e.key] = [
+    porArtigo[chaveGrifoPronto(e.key)] = [
       for (final t in lista)
         if (t is Map)
           MarcaGrifoPronto(
@@ -199,7 +201,15 @@ Future<void> carregarGrifoProntoCpc([String slugLei = '']) async {
   }
 }
 
-String chaveGrifoPronto(String numeroArtigo) => numeroArtigo.trim().toLowerCase().replaceAll('art.', '').replaceAll('º', '').replaceAll(' ', '');
+String chaveGrifoPronto(String numeroArtigo) => numeroArtigo
+    .trim()
+    .toLowerCase()
+    .replaceAll('art.', '')
+    .replaceAll('º', '')
+    .replaceAll(' ', '')
+    // Milhar sem ponto, regra 686: art. 1.000 do CC casa com a
+    // chave 1000 gravada no banco.
+    .replaceAllMapped(RegExp(r'(\d)\.(\d)'), (m) => '${m[1]}${m[2]}');
 
 const _marcasCp1a5 = <int, List<MarcaGrifoPronto>>{
   1: [
@@ -1483,9 +1493,11 @@ const _marcasCpc1a28 = <int, List<MarcaGrifoPronto>>{
 };
 
 List<MarcaGrifoPronto> marcasGrifoPronto(String siglaLei, String numeroArtigo) {
-  if (!temGrifoPronto(siglaLei, numeroArtigo)) return const [];
   final numero = numeroArtigoGrifoPronto(numeroArtigo);
-  final slug = siglaLei.trim().toLowerCase();
+  // A tela passa o slug da lei, widget.lei.id, que e a chave do
+  // banco. Sigla tambem vale quando ela e o proprio slug, CP,
+  // CPC, CC. CF/88 vira cf88.
+  final slug = siglaLei.trim().toLowerCase().replaceAll('/', '');
   final asset = _marcasPorLei[slug]?[chaveGrifoPronto(numeroArtigo)];
   if (asset != null) return asset;
   return switch (slug) {

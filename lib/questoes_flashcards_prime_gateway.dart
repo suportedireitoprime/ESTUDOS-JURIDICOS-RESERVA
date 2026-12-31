@@ -280,7 +280,7 @@ class SupabaseQuestoesFlashcardsGateway implements QuestoesFlashcardsGateway {
     final db = _db;
     if (db == null) throw StateError('Chave publica nao configurada nesta build.');
     const selects = [
-      'id,cargo,cargo_id,nivel,disciplina,assunto,tema_central,ano,banca,orgao,prova,texto_associado,imagem_url,enunciado,alt_a,alt_b,alt_c,alt_d,alt_e,gabarito_oficial,gabarito_comentado,comentario_ia,correct_comment,incorrect_comment,base_legal,lei_slug,artigo_numero,lei_nome',
+      'id,cargo,cargo_id,nivel,disciplina,assunto,tema_central,ano,banca,orgao,prova,texto_associado,imagem_url,enunciado,alt_a,alt_b,alt_c,alt_d,alt_e,gabarito_oficial,gabarito_comentado,comentario_ia,correct_comment,incorrect_comment,base_legal,lei_slug,artigo_numero',
       colunasQuestaoPrimeEstudos,
     ];
     Object? ultimoErro;
@@ -298,8 +298,7 @@ class SupabaseQuestoesFlashcardsGateway implements QuestoesFlashcardsGateway {
       // o slug gravado na outra forma caia na varredura ampla
       // de base_legal, a consulta mais pesada da rota.
       final consultasExatas = <Future<List<Map<String, dynamic>>> Function()>[
-        if (select == selects.first)
-          for (final slug in _variantesSlugLeiPrime(f.leiSlug!)) ...[
+        for (final slug in _variantesSlugLeiPrime(f.leiSlug!)) ...[
             () => paginarPostgrest(
                   (inicio, fim) => db
                       .from('questoes')
@@ -328,6 +327,7 @@ class SupabaseQuestoesFlashcardsGateway implements QuestoesFlashcardsGateway {
                   .ilike('base_legal', '%art%${f.artigoNumero}%')
                   .order('id', ascending: true)
                   .range(inicio, fim),
+              limiteTotal: 1000,
             ),
         if (f.materia != null && f.materia!.isNotEmpty)
           () => paginarPostgrest(
@@ -364,7 +364,8 @@ class SupabaseQuestoesFlashcardsGateway implements QuestoesFlashcardsGateway {
         for (final consulta in consultas) {
           var respondeu = false;
           try {
-            final rows = await consulta();
+            final rows = await consulta()
+                .timeout(const Duration(seconds: 20));
             consultaOk = true;
             respondeu = true;
             for (final q in rows
@@ -406,9 +407,9 @@ class SupabaseQuestoesFlashcardsGateway implements QuestoesFlashcardsGateway {
     final db = _db;
     if (db == null) throw StateError('Chave publica nao configurada nesta build.');
     const selects = [
-      'id,area,tema,subtema,pergunta,resposta,exemplo,base_legal,dica,reforco_conteudo,artigo_numero,lei_slug,lei_nome,tipo',
-      'id,area,tema,subtema,pergunta,resposta,exemplo,base_legal,dica,reforco_conteudo,artigo_numero,lei_slug,lei_nome',
-      'id,area,tema,subtema,pergunta,resposta,exemplo,base_legal,artigo_numero',
+      'id,area,tema,subtema,pergunta,resposta,exemplo,base_legal,dica,reforco_conteudo,artigo_numero,lei_slug,tipo',
+      'id,area,tema,subtema,pergunta,resposta,exemplo,base_legal,dica,reforco_conteudo,artigo_numero,lei_slug',
+      'id,area,tema,subtema,pergunta,resposta,exemplo,base_legal,artigo_numero,lei_slug',
     ];
     Object? ultimoErro;
     var consultaOk = false;
@@ -482,7 +483,8 @@ class SupabaseQuestoesFlashcardsGateway implements QuestoesFlashcardsGateway {
           for (final consulta in consultas)
             () async {
               try {
-                final rows = await consulta();
+                final rows = await consulta()
+                .timeout(const Duration(seconds: 20));
                 consultaOk = true;
                 for (final c in rows
                     .map(FlashcardPrime.fromJson)

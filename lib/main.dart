@@ -1458,6 +1458,13 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
       '/modo-offline': TelaOfflineVacatioDeferred.new,
       '/modo-offline/leis': TelaOfflineLeisVacatioDeferred.new,
       '/modo-offline/livros': TelaOfflineLivrosVacatioDeferred.new,
+      '/biblioteca': () => Builder(
+          builder: (context) => TelaBiblioteca(
+                onVoltar: () => Navigator.of(context).maybePop(),
+                abrirPdf: (titulo, url) => Navigator.of(context).push(
+                    MaterialPageRoute(
+                        builder: (_) => TelaPdf(titulo: titulo, url: url))),
+              )),
       '/biblioteca-offline': TelaBibliotecaOfflineVacatioDeferred.new,
       '/questoes': TelaQuestoes.new,
       '/flashcards': TelaFlashcards.new,
@@ -2297,20 +2304,17 @@ class PainelArea extends StatelessWidget {
               (
                 Icons.menu_book_outlined,
                 'Leitura',
-                () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                    content: Text('Escolha um livro para ler em PDF.')))
+                () => Navigator.of(context).pushNamed('/biblioteca')
               ),
               (
                 Icons.favorite_border,
                 'Favoritos',
-                () => ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Favoritos da Biblioteca.')))
+                () => Navigator.of(context).pushNamed('/pessoal/livros')
               ),
               (
                 Icons.drive_folder_upload_outlined,
                 'Personalizável',
-                () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                    content: Text('Personalizável da Biblioteca.')))
+                () => Navigator.of(context).pushNamed('/meu-espaco')
               ),
             ]
           : null,
@@ -3182,7 +3186,14 @@ class TelaLeis extends StatelessWidget {
           // Busca encaixada atras do painel vermelho, sem faixa preta
           // entre os dois: o bloco cinza sobe 32 por tras dos cantos
           // arredondados do painel e a juncao fica continua.
-          Stack(clipBehavior: Clip.none, children: [
+          // Regra 689: painel vermelho e busca com fronteira
+          // de pintura propria, igual as secoes isoladas da
+          // regra 688. Eram os unicos filhos da lista da home
+          // sem isolamento, repintando junto com a secao
+          // vizinha ao rolar. Visual igual.
+          RepaintBoundary(
+            key: const Key('inicio-painel-busca-isolado'),
+            child: Stack(clipBehavior: Clip.none, children: [
             Padding(
               padding: EdgeInsets.only(
                   top: desktop ? alturaPainel : alturaPainel - 32),
@@ -3288,13 +3299,17 @@ class TelaLeis extends StatelessWidget {
                     ehInicio ? Icons.home_outlined : Icons.balance_outlined,
                 mostrarMenu: ehInicio,
                 mostrarAcoesPainel: !ehInicio),
-          ]),
+            ]),
+          ),
           if (ehInicio && !desktop) ...[
             const SizedBox(height: 8),
-            Padding(
-              padding: EdgeInsets.symmetric(
-                  horizontal: desktop ? 32 : margemSeguranca),
-              child: acoesInicio(compacto: false),
+            RepaintBoundary(
+              key: const Key('inicio-acoes-isoladas'),
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                    horizontal: desktop ? 32 : margemSeguranca),
+                child: acoesInicio(compacto: false),
+              ),
             ),
           ],
           // Fileira de funcoes do Vade abaixo da busca, ordem de
@@ -3375,7 +3390,16 @@ class TelaLeis extends StatelessWidget {
           // infinito sem margem esquerda, ordem de Mason em
           // 2026-12-23. Titulo recua dentro da secao.
           if (ehInicio) ...[
-            secoesInicio('topo'),
+            // Regra 688: cada secao do topo e filho proprio da
+            // lista da home, com o mesmo respiro de 34 de
+            // antes, em vez de um bloco unico gigante montando
+            // e descartando Pratique, Aprenda, Licoes e
+            // Resumos juntos ao rolar. Visual igual.
+            secoesInicio('pratique'),
+            const SizedBox(height: 34),
+            secoesInicio('aprenda'),
+            const SizedBox(height: 34),
+            secoesInicio('licoes-resumos'),
             const SizedBox(height: 24),
             const Divider(
                 color: Color(0x1AFFFFFF),

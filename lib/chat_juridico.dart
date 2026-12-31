@@ -1003,7 +1003,7 @@ Future<AcessoChatJuridico> _verificarAcessoChatJuridicoRede() async {
     try {
       perfil = await cliente
           .from('profiles')
-          .select('is_premium, plano')
+          .select('is_premium, plano, trial_expira_em')
           .eq('id', usuario.id)
           .maybeSingle()
           .timeout(const Duration(seconds: 12));
@@ -1015,11 +1015,16 @@ Future<AcessoChatJuridico> _verificarAcessoChatJuridicoRede() async {
           .maybeSingle()
           .timeout(const Duration(seconds: 12));
     }
+    // Teste de 3 dias da triagem tambem e Premium no Chat,
+    // regra 684. Antes so planos e portao reconheciam.
+    final trialExpira =
+        DateTime.tryParse(perfil?['trial_expira_em']?.toString() ?? '');
     if (ehPremiumPerfilChatJuridico(
-      email: usuario.email,
-      isPremium: valorPremiumVacatio(perfil?['is_premium']),
-      plano: perfil?['plano']?.toString(),
-    )) {
+          email: usuario.email,
+          isPremium: valorPremiumVacatio(perfil?['is_premium']),
+          plano: perfil?['plano']?.toString(),
+        ) ||
+        (trialExpira != null && trialExpira.isAfter(DateTime.now()))) {
       return const AcessoChatJuridico(logado: true, premium: true);
     }
     final agora = DateTime.now().toUtc().toIso8601String();

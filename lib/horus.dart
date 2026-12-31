@@ -59,7 +59,7 @@ const mensagemWhatsAppHorus =
     'Olá Horus! Preciso da sua ajuda com uma dúvida jurídica.';
 
 /// Mesma chave de cache do real, para não piscar o selo Verificado.
-const chaveCacheStatusHorus = 'horus:status-cache:v1';
+const chaveCacheStatusHorus = 'horus:status-cache:v2';
 const chaveOnboardingHorus = 'horus_onboarding_done_v1';
 const chaveCapacidadesHorus = 'horus_capabilities_v1';
 const _amareloPrime = Color(0xFFF5C518);
@@ -375,8 +375,10 @@ class StatusHorus {
     if (apelidoAtivo && (apelido ?? '').trim().isNotEmpty) {
       return apelido!.trim();
     }
-    if (nomePerfil.trim().isNotEmpty) return nomePerfil.trim();
-    return (nomePreferido ?? '').trim();
+    if ((nomePreferido ?? '').trim().isNotEmpty) {
+      return nomePreferido!.trim();
+    }
+    return nomePerfil.trim();
   }
 
   bool alertaAtivo(String chave) => alertas[chave] ?? true;
@@ -487,6 +489,24 @@ abstract class ServicoHorus {
   Future<void> salvarApelido(String apelido, bool ativo);
   Future<void> concluirOnboarding(String? nome);
 }
+
+
+/// Escolhe o vinculo certo entre linha propria e linha ligada da conta
+/// antiga, regra 690: verificada primeiro, verified_at mais recente.
+Map<String, dynamic>? escolherVinculoHorus(List<dynamic> linhas) {
+  final mapas = linhas.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+  if (mapas.isEmpty) return null;
+  mapas.sort((a, b) {
+    final av = '${a['verified_at'] ?? ''}';
+    final bv = '${b['verified_at'] ?? ''}';
+    if ((av.isEmpty) != (bv.isEmpty)) return av.isEmpty ? 1 : -1;
+    return bv.compareTo(av);
+  });
+  return mapas.first;
+}
+
+bool cacheHorusDaConta(StatusHorus? cache, String? usuarioId) =>
+    cache != null && usuarioId != null && cache.usuarioId == usuarioId;
 
 class ServicoHorusSupabase implements ServicoHorus {
   SupabaseClient get _db => Supabase.instance.client;
@@ -625,14 +645,22 @@ class ServicoHorusSupabase implements ServicoHorus {
       // Vinculo, perfil e estatisticas em paralelo: em fila
       // somavam tres idas a rede na abertura, com a previa do
       // cache esperando atras.
-      Future<Map<String, dynamic>?> buscarVinculo() => _db
-          .from('horus_whatsapp_users')
-          .select(
-            'phone_e164, verified_at, nome_preferido, apelido, apelido_ativo, notif_prefs, opt_in_leis, opt_in_blog, opt_in_lembretes',
-          )
-          .eq('user_id', usuario.id)
-          .maybeSingle()
-          .timeout(const Duration(seconds: 12));
+      Future<Map<String, dynamic>?> buscarVinculo() async {
+        try {
+          final linhas = await _db
+              .from('horus_whatsapp_users')
+              .select(
+                'id, user_id, linked_user_id, phone_e164, verified_at, display_name, nome_preferido, apelido, apelido_ativo, notif_prefs, opt_in_leis, opt_in_blog, opt_in_lembretes',
+              )
+              .or('user_id.eq.${usuario.id},linked_user_id.eq.${usuario.id}')
+              .limit(5)
+              .timeout(const Duration(seconds: 12));
+          return escolherVinculoHorus(linhas);
+        } catch (erro, stack) {
+          registrarErroEstudos(erro, stack, 'horus');
+          return null;
+        }
+      }
       Future<Map<String, dynamic>?> buscarPerfil() async {
         try {
           return await _db
@@ -694,6 +722,7 @@ class ServicoHorusSupabase implements ServicoHorus {
         verificadoEm: vinculo?['verified_at']?.toString(),
         nomePreferido:
             vinculo?['nome_preferido']?.toString() ??
+            vinculo?['display_name']?.toString() ??
             stats?['nome_preferido']?.toString(),
         apelido: vinculo?['apelido']?.toString(),
         apelidoAtivo: vinculo?['apelido_ativo'] == true,
@@ -720,6 +749,18 @@ class ServicoHorusSupabase implements ServicoHorus {
         erro: 'Não consegui conferir seu vínculo agora. Toque em atualizar para tentar de novo.',
       );
     }
+  }
+
+  Future<String?> _idVinculoHorus() async {
+    final usuario = _usuario;
+    if (usuario == null) return null;
+    final linhas = await _db
+        .from('horus_whatsapp_users')
+        .select('id, verified_at')
+        .or('user_id.eq.${usuario.id},linked_user_id.eq.${usuario.id}')
+        .limit(5)
+        .timeout(const Duration(seconds: 12));
+    return escolherVinculoHorus(linhas)?['id']?.toString();
   }
 
   @override
@@ -759,10 +800,12 @@ class ServicoHorusSupabase implements ServicoHorus {
   Future<void> salvarAlertas(Map<String, bool> alertas) async {
     _exigeSessao();
     try {
+      final vinculoId = await _idVinculoHorus();
+      if (vinculoId == null) throw const HorusException('sem vinculo');
       await _db
           .from('horus_whatsapp_users')
           .update({'notif_prefs': alertas})
-          .eq('user_id', _usuario!.id)
+          .eq('id', vinculoId)
           .timeout(const Duration(seconds: 12));
     } catch (_) {
       throw const HorusException('Não deu para salvar os alertas agora.');
@@ -786,11 +829,14 @@ class ServicoHorusSupabase implements ServicoHorus {
     }
     // Espelhos do Horus, tolerantes como no real.
     try {
-      await _db
-          .from('horus_whatsapp_users')
-          .update({'nome_preferido': nome})
-          .eq('user_id', usuario.id)
-          .timeout(const Duration(seconds: 12));
+      final vinculoId = await _idVinculoHorus();
+      if (vinculoId != null) {
+        await _db
+            .from('horus_whatsapp_users')
+            .update({'nome_preferido': nome})
+            .eq('id', vinculoId)
+            .timeout(const Duration(seconds: 12));
+      }
     } catch (erro, stack) {
       registrarErroEstudos(erro, stack, 'horus');
     }
@@ -814,13 +860,15 @@ class ServicoHorusSupabase implements ServicoHorus {
   Future<void> salvarApelido(String apelido, bool ativo) async {
     _exigeSessao();
     try {
+      final vinculoId = await _idVinculoHorus();
+      if (vinculoId == null) throw const HorusException('sem vinculo');
       await _db
           .from('horus_whatsapp_users')
           .update({
             'apelido': apelido.isEmpty ? null : apelido,
             'apelido_ativo': ativo && apelido.isNotEmpty,
           })
-          .eq('user_id', _usuario!.id)
+          .eq('id', vinculoId)
           .timeout(const Duration(seconds: 12));
     } catch (_) {
       throw const HorusException('Não deu para salvar o apelido agora.');
@@ -831,11 +879,14 @@ class ServicoHorusSupabase implements ServicoHorus {
   Future<void> salvarNomeVerificacao(String nome, String telefoneE164) async {
     _exigeSessao();
     try {
-      await _db
-          .from('horus_whatsapp_users')
-          .update({'nome_preferido': nome})
-          .eq('user_id', _usuario!.id)
-          .timeout(const Duration(seconds: 12));
+      final vinculoId = await _idVinculoHorus();
+      if (vinculoId != null) {
+        await _db
+            .from('horus_whatsapp_users')
+            .update({'nome_preferido': nome})
+            .eq('id', vinculoId)
+            .timeout(const Duration(seconds: 12));
+      }
     } catch (erro, stack) {
       registrarErroEstudos(erro, stack, 'horus');
     }
@@ -869,11 +920,14 @@ class ServicoHorusSupabase implements ServicoHorus {
     }
     if (limpo.isNotEmpty) {
       try {
-        await _db
-            .from('horus_whatsapp_users')
-            .update({'nome_preferido': limpo})
-            .eq('user_id', _usuario!.id)
-            .timeout(const Duration(seconds: 12));
+        final vinculoId = await _idVinculoHorus();
+        if (vinculoId != null) {
+          await _db
+              .from('horus_whatsapp_users')
+              .update({'nome_preferido': limpo})
+              .eq('id', vinculoId)
+              .timeout(const Duration(seconds: 12));
+        }
       } catch (erro, stack) {
         registrarErroEstudos(erro, stack, 'horus');
       }
@@ -1035,6 +1089,25 @@ class _TelaHorusState extends State<TelaHorus> {
             if (mounted) await _recarregar();
           },
         )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'horus_whatsapp_users',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'linked_user_id',
+            value: usuarioId,
+          ),
+          callback: (_) async {
+            try {
+              final prefs = await SharedPreferences.getInstance();
+              await prefs.remove(chaveCacheStatusHorus);
+            } catch (erro, stack) {
+              registrarErroEstudos(erro, stack, 'horus');
+            }
+            if (mounted) await _recarregar();
+          },
+        )
         .subscribe();
   }
 
@@ -1057,7 +1130,11 @@ class _TelaHorusState extends State<TelaHorus> {
       final bruto = prefs.getString(chaveCacheStatusHorus);
       if (bruto != null && bruto.isNotEmpty) {
         final cache = StatusHorus.deJson(jsonDecode(bruto));
-        if (cache != null && mounted) {
+        String? contaAtual;
+        try {
+          contaAtual = Supabase.instance.client.auth.currentUser?.id;
+        } catch (_) {}
+        if (cacheHorusDaConta(cache, contaAtual) && mounted) {
           setState(() {
             _status = cache;
             _carregando = false;
@@ -1086,10 +1163,12 @@ class _TelaHorusState extends State<TelaHorus> {
       _ligarRealtime(status);
       try {
         final prefs = await SharedPreferences.getInstance();
-        await prefs.setString(
-          chaveCacheStatusHorus,
-          jsonEncode(status.toJson()),
-        );
+        if (status.erro == null) {
+          await prefs.setString(
+            chaveCacheStatusHorus,
+            jsonEncode(status.toJson()),
+          );
+        }
       } catch (erro, stack) {
         registrarErroEstudos(erro, stack, 'horus');
       }
@@ -1297,11 +1376,9 @@ class _TelaHorusState extends State<TelaHorus> {
     final status = _status;
     final sugerido = status == null
         ? ''
-        : status.nomePerfil.isNotEmpty
-        ? status.nomePerfil
-        : (status.nomePreferido?.isNotEmpty == true
-              ? status.nomePreferido!
-              : (status.email?.split('@').first ?? ''));
+        : (status.nomePreferido?.trim().isNotEmpty == true
+              ? status.nomePreferido!.trim()
+              : status.nomePerfil);
     await showDialog<void>(
       context: context,
       barrierColor: Colors.black.withValues(alpha: .85),
@@ -3929,12 +4006,6 @@ class _TelaLigacaoHorusState extends State<_TelaLigacaoHorus> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
-                      _botaoChamada(
-                        icone: Icons.volume_up_outlined,
-                        rotulo: 'Alto-falante',
-                        cor: Colors.white.withValues(alpha: .12),
-                        onPressed: () {},
-                      ),
                       _botaoChamada(
                         icone: _microfone ? Icons.mic : Icons.mic_off,
                         rotulo: _microfone ? 'Silenciar' : 'Ativar microfone',

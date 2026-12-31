@@ -1042,13 +1042,13 @@ class _TelaBuscaUniversalState extends State<TelaBuscaUniversal> {
       _busca = valor;
       _categoria = CategoriaBuscaUniversal.tudo;
       _resetarResultados();
-      if (termo.length >= 2) {
+      if (termo.length >= 3) {
         _buscandoRpc = true;
         _buscandoLocais = true;
       }
     });
-    if (termo.length >= 2) {
-      _debounce = Timer(const Duration(milliseconds: 120), _buscar);
+    if (termo.length >= 3) {
+      _debounce = Timer(const Duration(milliseconds: 300), _buscar);
     }
   }
 
@@ -1094,7 +1094,7 @@ class _TelaBuscaUniversalState extends State<TelaBuscaUniversal> {
 
   void _buscar() {
     final termo = _busca.trim();
-    if (normalizarBuscaLei(termo).length < 2) return;
+    if (normalizarBuscaLei(termo).length < 3) return;
     final token = ++_token;
     unawaited(_buscarRpc('tudo', termo, token));
     unawaited(_buscarLocais(termo, token));
@@ -1175,9 +1175,13 @@ class _TelaBuscaUniversalState extends State<TelaBuscaUniversal> {
         try {
           final itens = await fonte;
           if (!mounted || token != _token) return;
+          final palavras = normalizarBuscaLei(termo)
+              .split(RegExp(r'\s+'))
+              .where((palavra) => palavra.isNotEmpty)
+              .toList();
           final achados = [
             for (final item in itens)
-              if (casaBuscaUniversal(item.alvo, termo)) item,
+              if (palavras.every(item.alvoNormalizado.contains)) item,
           ];
           setState(() {
             final vistos = {for (final item in _locais) item.slug};
@@ -1308,7 +1312,14 @@ class _TelaBuscaUniversalState extends State<TelaBuscaUniversal> {
     final teclado = MediaQuery.viewInsetsOf(context).bottom;
     final topo = MediaQuery.paddingOf(context).top;
 
-    final categorias = _categoriasComResultado;
+    final totais = {
+      for (final categoria in _ordemCategorias)
+        categoria: _totalCategoria(categoria),
+    };
+    final categorias = [
+      for (final categoria in _ordemCategorias)
+        if ((totais[categoria] ?? 0) > 0) categoria,
+    ];
     final categoriasVisiveis = _categoria == CategoriaBuscaUniversal.tudo
         ? categorias
         : [if (categorias.contains(_categoria)) _categoria];
@@ -1363,14 +1374,14 @@ class _TelaBuscaUniversalState extends State<TelaBuscaUniversal> {
                                     quantidade: categorias.fold<int>(
                                         0,
                                         (soma, categoria) =>
-                                            soma + _totalCategoria(categoria)),
+                                            soma + (totais[categoria] ?? 0)),
                                     carregando: _buscando),
                                 for (final categoria in categorias) ...[
                                   const SizedBox(width: 8),
                                   _chip(
                                     categoria,
                                     rotulosCategoriaBuscaUniversal[categoria]!,
-                                    quantidade: _totalCategoria(categoria),
+                                    quantidade: totais[categoria] ?? 0,
                                   ),
                                 ],
                               ],
@@ -1413,7 +1424,7 @@ class _TelaBuscaUniversalState extends State<TelaBuscaUniversal> {
                                 _tituloSecao(
                                   rotulosCategoriaBuscaUniversal[categoria]!
                                       .toUpperCase(),
-                                  quantidade: _totalCategoria(categoria),
+                                  quantidade: totais[categoria] ?? 0,
                                 ),
                                 ..._itensCategoria(categoria),
                                 const SizedBox(height: 14),
@@ -1836,7 +1847,9 @@ class _TelaBuscaUniversalState extends State<TelaBuscaUniversal> {
         ));
         continue;
       }
-      final tokens = parte.split(RegExp(r'(\s+)'));
+      final tokens = RegExp(r'\S+|\s+')
+          .allMatches(parte)
+          .map((m) => m.group(0)!);
       for (final token in tokens) {
         final normalizado = normalizarBuscaLei(token)
             .replaceAll(RegExp(r'[^a-z0-9]'), '');

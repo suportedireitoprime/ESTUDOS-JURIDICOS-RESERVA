@@ -648,7 +648,7 @@ class _TelaBuscaGeralInicioState extends State<TelaBuscaGeralInicio> {
     final data = await Supabase.instance.client
         .from('tematica_juridica_obras')
         .select(
-            'id,titulo,titulo_original,sinopse,categorias_juridicas,habilidades,trailer_youtube_id')
+            'id,titulo,titulo_original,sinopse,categorias_juridicas,trailer_youtube_id')
         .eq('ativo', true)
         .or('titulo.ilike.%$q%,titulo_original.ilike.%$q%,sinopse.ilike.%$q%')
         .limit(20)
@@ -659,7 +659,7 @@ class _TelaBuscaGeralInicioState extends State<TelaBuscaGeralInicio> {
         if (txtBiblioteca(r['titulo']).isNotEmpty &&
             _casa(
                 '${r['titulo']} ${r['titulo_original']} ${r['sinopse']} '
-                '${r['categorias_juridicas']} ${r['habilidades']}',
+                '${r['categorias_juridicas']}',
                 termo))
           _ResultadoBuscaGeral(
             // Mesmo nome declarado em _ordemGrupos: nome diferente

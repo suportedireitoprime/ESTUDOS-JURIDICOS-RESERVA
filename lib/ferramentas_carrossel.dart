@@ -457,51 +457,22 @@ class _FerramentasCarrosselVacatioState
                 itemBuilder: (context, index) {
                   final ferramenta =
                       ferramentas[index % ferramentas.length];
-                  return KeyedSubtree(
-                    key: ValueKey('ferramenta-item-$index'),
-                    child: AnimatedBuilder(
-                    animation: _controller!,
-                    builder: (context, _) {
-                      final pagina = _controller!.hasClients &&
-                              _controller!.position.hasPixels &&
-                              _controller!.position.hasViewportDimension
-                          ? (_controller!.page ?? _pagina.toDouble())
-                          : _pagina.toDouble();
-                      // O PageView com padEnds verdadeiro ancora a
-                      // pagina atual no centro da tela, ordem de
-                      // Mason em 2026-12-23: Ferramentas ja abre
-                      // com um card centralizado e o zoom nele,
-                      // igual Pratique, Aprenda e Audiobooks. Na
-                      // rolagem, o zoom acompanha o card que esta
-                      // chegando ao meio.
-                      final distancia =
-                          (index - pagina).abs().clamp(0.0, 1.0);
-                      final escala = 1.05 - .10 * distancia;
-                      final opacidade = 1 - .2 * distancia;
-                      // So o card central flutua e anima a cena,
-                      // regra 419: vizinho e copia do cache ficam
-                      // na pose legivel parada. Antes a fase viva
-                      // ia para todos os cards e o carrossel
-                      // inteiro se mexia na etapa de Ferramentas.
-                      // Fase propria por card, para os icones nao
-                      // se mexerem todos sincronizados iguais.
-                      // Cena em passos de 30 quadros por segundo:
-                      // escala do carrossel continua suave, desenho
-                      // pesado nao repinta a cada quadro.
-                      // Regra 584: cena e icone parados na pose
-                      // pronta, sem flutuar nem balancar.
-                      const faseIcone = .55;
-                      const sobe = 0.0;
-                      final faseCena = faseIcone;
-                      return Center(
-                        child: Opacity(
-                          opacity: opacidade,
-                          child: Transform.scale(
-                            scale: escala,
-                            child: SizedBox(
-                              width: cardW,
-                              height: cardH,
-                              child: Stack(clipBehavior: Clip.none, children: [
+                  // Regra 688: card estatico fora do
+                  // AnimatedBuilder. Antes o builder remontava
+                  // gradiente, recorte, cena desenhada e titulo
+                  // de todos os cards visiveis a cada quadro do
+                  // avanco do carrossel, bem abaixo de Resumos,
+                  // e a rolagem vertical lagava nessa altura.
+                  // Agora so escala, opacidade e a contra-escala
+                  // do titulo remontam por quadro, visual igual.
+                  // Cena e icone parados na pose pronta, regra
+                  // 584, fase fixa de sempre.
+                  const sobe = 0.0;
+                  const faseCena = .55;
+                  final cartaoEstatico = SizedBox(
+                    width: cardW,
+                    height: cardH,
+                    child: Stack(clipBehavior: Clip.none, children: [
                                 Positioned.fill(
                                   child: Semantics(
                                     label:
@@ -599,6 +570,39 @@ class _FerramentasCarrosselVacatioState
                                     ),
                                   ),
                                 ),
+                    ]),
+                  );
+                  return KeyedSubtree(
+                    key: ValueKey('ferramenta-item-$index'),
+                    child: AnimatedBuilder(
+                      animation: _controller!,
+                      child: cartaoEstatico,
+                      builder: (context, filho) {
+                        final pagina = _controller!.hasClients &&
+                                _controller!.position.hasPixels &&
+                                _controller!.position.hasViewportDimension
+                            ? (_controller!.page ?? _pagina.toDouble())
+                            : _pagina.toDouble();
+                        // Zoom acompanha o card que esta chegando
+                        // ao meio, igual Pratique, Aprenda e
+                        // Audiobooks, ordem de Mason em
+                        // 2026-12-23.
+                        final distancia =
+                            (index - pagina).abs().clamp(0.0, 1.0);
+                        final escala = 1.05 - .10 * distancia;
+                        final opacidade = 1 - .2 * distancia;
+                        return Center(
+                          child: Opacity(
+                            opacity: opacidade,
+                            child: Transform.scale(
+                              scale: escala,
+                              child: SizedBox(
+                                width: cardW,
+                                height: cardH,
+                                child: Stack(
+                                    clipBehavior: Clip.none,
+                                    children: [
+                                      filho!,
                                 Positioned.fill(
                                   child: IgnorePointer(
                                     child: ExcludeSemantics(
@@ -684,12 +688,12 @@ class _FerramentasCarrosselVacatioState
                                     ),
                                   ),
                                 ),
-                              ]),
+                                    ]),
+                              ),
                             ),
                           ),
-                        ),
-                      );
-                    },
+                        );
+                      },
                     ),
                   );
                 },

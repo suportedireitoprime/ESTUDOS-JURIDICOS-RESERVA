@@ -2347,7 +2347,8 @@ class _TelaOfflineLivrosVacatioState extends State<TelaOfflineLivrosVacatio> {
                                     fontSize: 12, fontWeight: FontWeight.w400),
                               ),
                               onPressed: widget.onEscolherLivros ??
-                                  () => Navigator.maybePop(context),
+                                  () => Navigator.of(context)
+                                      .pushNamed('/biblioteca'),
                               child: const Text('Escolher livros'),
                             ),
                           ),
