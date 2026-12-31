@@ -358,7 +358,7 @@ Deno.serve(async (req) => {
         for (const aparelho of aparelhos) {
           const mensagem: Json = {
             message: {
-              token: aparelho.token,
+              fid: aparelho.token, // identificador novo do Firebase, regra 697 frente1, aparelho registra por register e onRegistered
               notification: {
                 title: push.titulo,
                 body: push.corpo,

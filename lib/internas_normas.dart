@@ -21,6 +21,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'auth_config.dart';
+import 'carregamento_honesto.dart';
 
 const _principal = Color(0xFFE61942);
 const _fundo = Color(0xFF181819);
@@ -1182,6 +1183,7 @@ class TelaOutrasNormas extends StatefulWidget {
 class _TelaOutrasNormasState extends State<TelaOutrasNormas> {
   List<NormaVacatio> _itens = const [];
   bool _carregando = true;
+  bool _erro = false;
   String _busca = '';
 
   MetaNormasVacatio? get _meta => metasNormasVacatio[widget.slug];
@@ -1193,6 +1195,12 @@ class _TelaOutrasNormasState extends State<TelaOutrasNormas> {
   }
 
   Future<void> _abrir() async {
+    if (mounted) {
+      setState(() {
+        _carregando = _itens.isEmpty;
+        _erro = false;
+      });
+    }
     final meta = _meta;
     if (meta == null) {
       setState(() => _carregando = false);
@@ -1223,7 +1231,7 @@ class _TelaOutrasNormasState extends State<TelaOutrasNormas> {
     try {
       final lista = await (widget.carregar ?? carregarNormasSupabase)(
         meta.tipo,
-      );
+      ).comPrazoHonesto();
       if (!mounted) return;
       if (lista.isNotEmpty) {
         setState(() => _itens = lista);
@@ -1240,12 +1248,10 @@ class _TelaOutrasNormasState extends State<TelaOutrasNormas> {
       setState(() => _carregando = false);
     } catch (_) {
       if (!mounted) return;
-      setState(() => _carregando = false);
-      if (!tinhaCache) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Falha ao carregar normas')),
-        );
-      }
+      setState(() {
+        _carregando = false;
+        _erro = !tinhaCache;
+      });
     }
   }
 
@@ -1317,9 +1323,14 @@ class _TelaOutrasNormasState extends State<TelaOutrasNormas> {
           ],
         ),
       ),
-      body: ListView(
-        padding: EdgeInsets.zero,
-        children: [
+      // Preguicoso por ato: ate 500 normas montavam de uma vez
+      // numa Column. Agora cabecalho em caixa e atos em
+      // SliverList, so o perto da tela existe.
+      body: CustomScrollView(
+        cacheExtent: 600,
+        slivers: [
+          SliverToBoxAdapter(
+            child: Column(children: [
           SizedBox(
             height: MediaQuery.sizeOf(context).width >= 768 ? 224 : 176,
             child: Stack(
@@ -1469,7 +1480,7 @@ class _TelaOutrasNormasState extends State<TelaOutrasNormas> {
                 child: CircularProgressIndicator(color: _principal),
               ),
             )
-          else if (filtrados.isEmpty)
+          else if (filtrados.isEmpty && !_erro)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 64),
               child: Column(
@@ -1483,12 +1494,17 @@ class _TelaOutrasNormasState extends State<TelaOutrasNormas> {
                 ],
               ),
             )
-          else
-            Padding(
+            ]),
+          ),
+          if (!_carregando && filtrados.isNotEmpty)
+            SliverPadding(
               padding: const EdgeInsets.fromLTRB(_margem, 16, _margem, 48),
-              child: Column(
-                children: [
-                  for (final norma in filtrados) ...[
+              sliver: SliverList.builder(
+                itemCount: filtrados.length,
+                itemBuilder: (context, indice) {
+                  final norma = filtrados[indice];
+                  return Column(children: [
+
                     InkWell(
                       onTap: () => Navigator.push(
                         context,
@@ -1601,8 +1617,16 @@ class _TelaOutrasNormasState extends State<TelaOutrasNormas> {
                       ),
                     ),
                     const SizedBox(height: 10),
-                  ],
-                ],
+                  ]);
+                },
+              ),
+            ),
+          if (_erro && !_carregando)
+            SliverToBoxAdapter(
+              child: ErroCarregamentoHonestoEstudos(
+                mensagem:
+                    'Não consegui ler as normas agora. Confira a conexão.',
+                aoTentarDeNovo: _abrir,
               ),
             ),
         ],
@@ -1610,7 +1634,6 @@ class _TelaOutrasNormasState extends State<TelaOutrasNormas> {
     );
   }
 }
-
 /// Inteiro teor da norma, LeiOrdinariaDetail do real: abas Inteiro
 /// Teor e Explicacao. popular-texto-resenha descartada por
 /// Mason em 2026-12-19: texto so o ja gravado na linha, faltando

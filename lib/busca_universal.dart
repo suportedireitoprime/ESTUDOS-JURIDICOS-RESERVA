@@ -797,6 +797,8 @@ Future<List<ResultadoArtigoBuscaEstudos>> buscarArtigosBuscaEstudos(
     return guardado.$2;
   }
   final futuro = () async {
+    // Timeout honesto, regra 693: 7s no cliente, antes dos 8s do
+    // papel autenticado no servidor, erro sobe e a tela mostra.
     final bruto = await Supabase.instance.client
         .rpc('busca_universal_estudos', params: {
           'p_termo': termo,
@@ -804,7 +806,7 @@ Future<List<ResultadoArtigoBuscaEstudos>> buscarArtigosBuscaEstudos(
           'p_limite': limite,
           'p_deslocamento': 0,
         })
-        .timeout(const Duration(seconds: 8));
+        .timeout(const Duration(seconds: 7));
     return [
       for (final linha in bruto as List)
         () {
@@ -917,6 +919,10 @@ class _TelaBuscaUniversalState extends State<TelaBuscaUniversal> {
   bool _erroRpc = false;
   int _token = 0;
   int _deslocamentoTudo = 0;
+  // Teto de exibicao por categoria: sem ele, categoria aberta
+  // montava ate 10000 filhos de uma vez na lista. Mostrar mais
+  // libera de 60 em 60, sem pedir nada novo ao servidor.
+  int _limiteExibicaoCategoria = 60;
 
   bool get _pesquisando => _busca.trim().isNotEmpty;
   bool get _buscando => _buscandoRpc || _buscandoLocais || _carregandoMais;
@@ -1019,11 +1025,15 @@ class _TelaBuscaUniversalState extends State<TelaBuscaUniversal> {
     _carregandoMais = false;
     _erroRpc = false;
     _deslocamentoTudo = 0;
+    _limiteExibicaoCategoria = 60;
   }
 
   void _trocarCategoria(CategoriaBuscaUniversal categoria) {
     if (_categoria == categoria) return;
-    setState(() => _categoria = categoria);
+    setState(() {
+      _categoria = categoria;
+      _limiteExibicaoCategoria = 60;
+    });
   }
 
   void _aoMudarTexto(String valor) {
@@ -1073,7 +1083,7 @@ class _TelaBuscaUniversalState extends State<TelaBuscaUniversal> {
             'p_limite': _tamanhoPagina,
             'p_deslocamento': deslocamento,
           })
-          .timeout(const Duration(seconds: 8));
+          .timeout(const Duration(seconds: 7));
       return [
         for (final linha in bruto as List)
           _ResultadoRpcBusca.deMapa(
@@ -1427,6 +1437,22 @@ class _TelaBuscaUniversalState extends State<TelaBuscaUniversal> {
                                   quantidade: totais[categoria] ?? 0,
                                 ),
                                 ..._itensCategoria(categoria),
+                                if (_categoria !=
+                                        CategoriaBuscaUniversal.tudo &&
+                                    (totais[categoria] ?? 0) >
+                                        _limiteExibicaoCategoria)
+                                  Padding(
+                                    padding:
+                                        const EdgeInsets.only(bottom: 10),
+                                    child: OutlinedButton(
+                                      key: const Key(
+                                          'busca-universal-mostrar-mais-categoria'),
+                                      onPressed: () => setState(() =>
+                                          _limiteExibicaoCategoria += 60),
+                                      child: Text(
+                                          'Mostrar mais nesta categoria (${_limiteExibicaoCategoria} de ${totais[categoria]})'),
+                                    ),
+                                  ),
                                 const SizedBox(height: 14),
                               ],
                               if (_temMais) ...[
@@ -1800,7 +1826,9 @@ class _TelaBuscaUniversalState extends State<TelaBuscaUniversal> {
 
 
   List<Widget> _itensCategoria(CategoriaBuscaUniversal categoria) {
-    final limite = _categoria == CategoriaBuscaUniversal.tudo ? 6 : 10000;
+    final limite = _categoria == CategoriaBuscaUniversal.tudo
+        ? 6
+        : _limiteExibicaoCategoria;
     final itens = <Widget>[];
     for (final f in _funcoesExatas) {
       if (_categoriaDaFuncao(f) == categoria && itens.length < limite) {

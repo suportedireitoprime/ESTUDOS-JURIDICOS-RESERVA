@@ -13,6 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'audiobooks_inicio.dart';
+import 'carregamento_honesto.dart';
 import 'desempenho_inicio.dart';
 import 'estudos_dados.dart' show SessaoEstudoVacatio, SupabaseEstudosGateway;
 import 'velocidade_percebida_estudos.dart' show EsqueletoListaEstudos;
@@ -141,6 +142,7 @@ class _Dados {
     required this.funcoes,
     required this.audiobooks,
     required this.livros,
+    this.parcial = false,
   });
   final PerfilEstatistica perfil;
   final List<SessaoEstudoVacatio> sessoes;
@@ -149,6 +151,10 @@ class _Dados {
   final List<({String nome, int usos})> funcoes;
   final List<AudiobookEstatistica> audiobooks;
   final List<LivroEstatistica> livros;
+
+  /// Alguma parte secundaria falhou: a tela avisa que pode estar
+  /// incompleta em vez de mostrar zero como se fosse verdade.
+  final bool parcial;
 }
 
 const _nomesFuncao = <String, String>{
@@ -209,31 +215,43 @@ class _TelaEstatisticasPessoaState extends State<TelaEstatisticasPessoa> {
   }
 
   Future<_Dados> _carregar() async {
-    // Cinco cargas independentes em paralelo: em fila, a tela
-    // esperava a soma de todas as idas ao servidor.
+    // Cinco cargas independentes em paralelo, cada uma com prazo:
+    // em fila, a tela esperava a soma de todas as idas ao servidor,
+    // e sem prazo o esqueleto podia ficar para sempre. Sessao e a
+    // parte principal: falhar nela e erro honesto com tentar de
+    // novo, nunca zero falso. Parte secundaria que falha marca
+    // parcial e a tela avisa que pode estar incompleta.
+    var parcial = false;
+    Future<T> secundaria<T>(Future<T> futuro, T reserva) =>
+        futuro.comPrazoHonesto().catchError((_) {
+          parcial = true;
+          return reserva;
+        });
     final resultados = await Future.wait<Object?>([
       widget.sessoesInjetadas != null
           ? Future.value(widget.sessoesInjetadas)
-          : SupabaseEstudosGateway().sessoes(),
+          : SupabaseEstudosGateway().sessoesComErroHonesto(),
       widget.perfilInjetado != null
           ? Future.value(widget.perfilInjetado)
-          : _perfil(),
+          : secundaria(
+              _perfil(), const PerfilEstatistica(nome: 'Sua jornada')),
       widget.funcoesInjetadas != null
           ? Future.value(widget.funcoesInjetadas)
-          : _funcoes(),
+          : secundaria(_funcoes(), const <({String nome, int usos})>[]),
       widget.audiobooksInjetados != null
           ? Future.value(widget.audiobooksInjetados)
-          : _audiobooks(),
+          : secundaria(_audiobooks(), const <AudiobookEstatistica>[]),
       widget.livrosInjetados != null
           ? Future.value(widget.livrosInjetados)
-          : _livros(),
-    ]);
+          : secundaria(_livros(), const <LivroEstatistica>[]),
+    ]).comPrazoHonesto();
     return _Dados(
       perfil: resultados[1] as PerfilEstatistica,
       sessoes: resultados[0] as List<SessaoEstudoVacatio>,
       funcoes: resultados[2] as List<({String nome, int usos})>,
       audiobooks: resultados[3] as List<AudiobookEstatistica>,
       livros: resultados[4] as List<LivroEstatistica>,
+      parcial: parcial,
     );
   }
 
@@ -332,7 +350,7 @@ class _TelaEstatisticasPessoaState extends State<TelaEstatisticasPessoa> {
       ]..sort((a, b) => b.usos.compareTo(a.usos));
       return lista;
     } catch (_) {
-      return const [];
+      rethrow;
     }
   }
 
@@ -383,7 +401,7 @@ class _TelaEstatisticasPessoaState extends State<TelaEstatisticasPessoa> {
       }
       return livros;
     } catch (_) {
-      return const [];
+      rethrow;
     }
   }
 
@@ -458,6 +476,13 @@ class _TelaEstatisticasPessoaState extends State<TelaEstatisticasPessoa> {
             return const Padding(
               padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
               child: EsqueletoListaEstudos(linhas: 5),
+            );
+          }
+          if (snap.hasError) {
+            return ErroCarregamentoHonestoEstudos(
+              mensagem:
+                  'Não consegui ler sua estatística agora. Confira a conexão.',
+              aoTentarDeNovo: () => setState(() => _futuro = _carregar()),
             );
           }
           final dados = snap.data ??
@@ -536,6 +561,23 @@ class _TelaEstatisticasPessoaState extends State<TelaEstatisticasPessoa> {
       key: const Key('estatisticas-rolagem'),
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 48),
       children: [
+        if (dados.parcial) ...[
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Parte da estatística não carregou agora. Os números abaixo podem estar incompletos.',
+                  style: TextStyle(color: _muted),
+                ),
+              ),
+              TextButton(
+                onPressed: () => setState(() => _futuro = _carregar()),
+                child: const Text('Tentar de novo'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+        ],
         _cabecalho(
           dados.perfil,
           sequencia: sequencia,

@@ -60,7 +60,6 @@ import 'versao_app.dart';
 import 'captura_audio.dart';
 import 'voz_vacatio.dart';
 import 'main.dart';
-import 'rotas_deferred.dart';
 
 
 /// Subpaginas /pessoal/* restantes, convertidas das paginas reais

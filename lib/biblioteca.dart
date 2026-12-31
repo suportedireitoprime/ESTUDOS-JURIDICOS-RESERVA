@@ -2223,9 +2223,34 @@ class _TelaAtalhoBibliotecaState extends State<_TelaAtalhoBiblioteca> {
         ]),
       );
 
+  void _tentarDeNovoBiblioteca() {
+    setState(() {
+      _futuro = _carregar();
+      _estatisticas = _carregarEstatisticas();
+    });
+  }
+
+  Widget _erroBiblioteca(String chave) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Não carregou agora. Confira a conexão e tente de novo.',
+              style: TextStyle(fontSize: 14, color: _mutedTexto)),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            key: Key(chave),
+            onPressed: _tentarDeNovoBiblioteca,
+            icon: const Icon(Icons.refresh, size: 18),
+            label: const Text('Tentar de novo'),
+          ),
+        ],
+      );
+
   Widget _conteudoEstatistica() => FutureBuilder<(int, int, int)>(
         future: _estatisticas,
         builder: (context, snap) {
+          if (snap.hasError) {
+            return _erroBiblioteca('biblioteca-estatistica-tentar-de-novo');
+          }
           final dados = snap.data;
           if (dados == null) {
             return const Text('Contando sua biblioteca...',
@@ -2300,6 +2325,9 @@ class _TelaAtalhoBibliotecaState extends State<_TelaAtalhoBiblioteca> {
         builder: (context, snap) {
           if (snap.connectionState == ConnectionState.waiting) {
             return const EsqueletoListaAudioEstudos(linhas: 5);
+          }
+          if (snap.hasError) {
+            return _erroBiblioteca('biblioteca-livros-tentar-de-novo');
           }
           final livros = snap.data ?? [];
           final visiveis = livros.where(_casaBusca).toList();
@@ -2664,11 +2692,13 @@ class _TelaBuscaBibliotecaState extends State<_TelaBuscaBiblioteca> {
     _buscaCtrlCache?.dispose();
     super.dispose();
   }
-  late final Future<List<LivroBiblioteca>> _futuro = () async {
+  late Future<List<LivroBiblioteca>> _futuro = _carregarBusca();
+
+  Future<List<LivroBiblioteca>> _carregarBusca() async {
     final listas = await Future.wait(
         colecoesBiblioteca.map((c) => _livrosDaColecao(c)));
     return listas.expand((l) => l).toList();
-  }();
+  }
 
   String _semAcento(String s) => s
       .toLowerCase()
@@ -2716,7 +2746,8 @@ class _TelaBuscaBibliotecaState extends State<_TelaBuscaBiblioteca> {
                 ('todos', 'Todos'),
                 ('areas', 'Áreas'),
                 ('classicos', 'Clássicos'),
-                ('oab', 'OAB'),
+                // Colecao OAB escondida: biblioteca_oab zerada na
+                // auditoria de 2026-12-31, volta quando produzir.
                 ('oratoria', 'Oratória'),
                 ('lideranca', 'Liderança'),
               ])
@@ -2767,6 +2798,26 @@ class _TelaBuscaBibliotecaState extends State<_TelaBuscaBiblioteca> {
                 return const Padding(
                   padding: EdgeInsets.fromLTRB(16, 8, 16, 24),
                   child: EsqueletoListaAudioEstudos(),
+                );
+              }
+              if (snap.hasError) {
+                return Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text(
+                          'Não carregou agora. Confira a conexão e tente de novo.',
+                          style: TextStyle(color: _mutedTexto)),
+                      const SizedBox(height: 10),
+                      OutlinedButton.icon(
+                        key: const Key('biblioteca-busca-tentar-de-novo'),
+                        onPressed: () =>
+                            setState(() => _futuro = _carregarBusca()),
+                        icon: const Icon(Icons.refresh, size: 18),
+                        label: const Text('Tentar de novo'),
+                      ),
+                    ],
+                  ),
                 );
               }
               final termo = _semAcento(_termo.trim());

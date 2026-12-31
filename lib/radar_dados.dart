@@ -1009,20 +1009,28 @@ Future<List<DeputadoRadar>> _buscarDeputadosRadar(
           .order('nome', ascending: true);
       if (busca.isNotEmpty) q = q.ilike('nome', '%$busca%');
       if (uf.isNotEmpty) q = q.eq('sigla_uf', uf);
-      final data = await q.timeout(const Duration(seconds: 12));
+      // Teto nomeado: 513 deputados mais folga, sem corte calado.
+      final data = await q.limit(600).timeout(const Duration(seconds: 12));
       final rows = (data as List).cast<Map<String, dynamic>>();
       if (rows.isNotEmpty) return rows.map(DeputadoRadar.deSupabase).toList();
     } catch (_) {
       // cai para a API oficial, igual ao real
     }
   }
-  var url = '$_camaraApi/deputados?ordem=ASC&ordenarPor=nome&itens=100';
-  if (busca.isNotEmpty) url += '&nome=${Uri.encodeQueryComponent(busca)}';
-  if (uf.isNotEmpty) url += '&siglaUf=$uf';
-  final json = _map(await _getJson(url));
-  return _lista(json['dados'])
-      .map((e) => DeputadoRadar.deApi(_map(e)))
-      .toList();
+  // API da Camara pagina de 100 em 100: busca todas as paginas
+  // ate vir pagina menor, teto de 10 paginas, sem cortar em 100.
+  final deputados = <DeputadoRadar>[];
+  for (var pagina = 1; pagina <= 10; pagina++) {
+    var url =
+        '$_camaraApi/deputados?ordem=ASC&ordenarPor=nome&itens=100&pagina=$pagina';
+    if (busca.isNotEmpty) url += '&nome=${Uri.encodeQueryComponent(busca)}';
+    if (uf.isNotEmpty) url += '&siglaUf=$uf';
+    final json = _map(await _getJson(url));
+    final lote = _lista(json['dados']);
+    deputados.addAll(lote.map((e) => DeputadoRadar.deApi(_map(e))));
+    if (lote.length < 100) break;
+  }
+  return deputados;
 }
 
 Future<DeputadoDetalheRadar?> buscarDeputadoDetalheRadar(String id) async {

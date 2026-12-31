@@ -101,6 +101,9 @@ const _categoriasAdmin = <_CategoriaAdmin>[
     _ItemAdmin('Animações',
         'Duas opções: Questões para responder e Definições de um termo',
         '/admin-animacoes'),
+    _ItemAdmin('Animação João',
+        'Prévia literal da animação do João, só admin vê',
+        '/admin-animacoes-joao'),
   ]),
   _CategoriaAdmin('Rotas',
       'Todas as rotas para conferir uma a uma, desktop e mobile',
@@ -220,6 +223,16 @@ class TelaAdminFuncoesVacatio extends StatelessWidget {
         context,
         MaterialPageRoute(
           settings: const RouteSettings(name: '/admin-animacoes'),
+          builder: (_) => const TelaAdminAnimacoesMotor1829Deferred(),
+        ),
+      );
+      return;
+    }
+    if (item.rota == '/admin-animacoes-joao') {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          settings: const RouteSettings(name: '/admin-animacoes-joao'),
           builder: (_) => const TelaAnimacaoJoaoLiteralDeferred(),
         ),
       );

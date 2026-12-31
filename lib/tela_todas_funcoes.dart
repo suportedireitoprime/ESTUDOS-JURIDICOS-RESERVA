@@ -61,7 +61,6 @@ import 'captura_audio.dart';
 import 'voz_vacatio.dart';
 import 'main.dart';
 import 'motion_navegacao_estudos.dart';
-import 'rotas_deferred.dart';
 
 
 

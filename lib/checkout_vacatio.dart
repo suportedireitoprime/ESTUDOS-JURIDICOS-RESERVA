@@ -20,6 +20,7 @@ import 'auth_config.dart';
 import 'funil_assinatura_estudos.dart';
 import 'motion_conta_estudos.dart';
 import 'precos_planos_estudos.dart';
+import 'temporizador_contagem.dart';
 import 'velocidade_percebida_estudos.dart';
 import 'conta_planos.dart'
     show
@@ -903,7 +904,7 @@ class _TelaCheckoutVacatioState extends State<TelaCheckoutVacatio>
     // Um timer so: contagem de 1 em 1 segundo e conferencia
     // do Pix a cada 5 batidas, sem timer permanente duplicado.
     var batidas = 0;
-    _timerContagemPix = Timer.periodic(const Duration(seconds: 1), (_) {
+    _timerContagemPix = temporizadorCadaSegundoEstudos((_) {
       if (!mounted || _pixConfirmado || _pixExpirado) return;
       batidas++;
       final restante = pix.restanteEm(_agora());

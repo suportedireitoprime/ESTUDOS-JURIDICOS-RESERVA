@@ -242,13 +242,14 @@ class SupabaseEstudosGateway implements EstudosGateway {
     }
   }
 
-  @override
-  Future<List<SessaoEstudoVacatio>> sessoes() async {
+  /// Sessoes com erro honesto para a Estatistica: falha de rede
+  /// ou prazo estourado sobe como erro, nunca vira zero falso.
+  /// Sem login continua lista vazia legitima.
+  Future<List<SessaoEstudoVacatio>> sessoesComErroHonesto() async {
     final db = _db;
     final user = db?.auth.currentUser;
     if (db == null || user == null) return const [];
-    try {
-      final linhas = await paginarPostgrest(
+    final linhas = await paginarPostgrest(
         (inicio, fim) => db
             .from('study_sessions')
             .select(
@@ -257,8 +258,18 @@ class SupabaseEstudosGateway implements EstudosGateway {
             .order('created_at', ascending: false)
             .order('id', ascending: false)
             .range(inicio, fim),
-      );
-      return linhas.map(SessaoEstudoVacatio.fromJson).toList();
+    // Prazo de 20 segundos igual ao prazoCarregamentoPadraoEstudos
+    // da regra 694, sem importar carregamento_honesto aqui: este
+    // arquivo mora na abertura e o ajudante novo a faria crescer
+    // alem do teto de 82. Erro e prazo sobem iguais.
+    ).timeout(const Duration(seconds: 20));
+    return linhas.map(SessaoEstudoVacatio.fromJson).toList();
+  }
+
+  @override
+  Future<List<SessaoEstudoVacatio>> sessoes() async {
+    try {
+      return await sessoesComErroHonesto();
     } catch (_) {
       return const [];
     }
@@ -357,7 +368,8 @@ class SupabaseEstudosGateway implements EstudosGateway {
           .select('id, ref_key, scope_value, used_at')
           .eq('user_id', user.id)
           .eq('feature_key', 'mapa_mental')
-          .gte('used_at', inicio.toUtc().toIso8601String());
+          .gte('used_at', inicio.toUtc().toIso8601String())
+          .limit(((limite['limit_value'] as num?)?.toInt() ?? 0) + 1);
       final refKey = '${lei.tabela}_$artigoNumero';
       final jaUsouEsteArtigo =
           usos.any((u) => u['ref_key'] == refKey || u['scope_value'] == refKey);

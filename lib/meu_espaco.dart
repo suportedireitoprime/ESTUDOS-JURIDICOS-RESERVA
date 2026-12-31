@@ -13,6 +13,7 @@ import 'fase2_conta_local.dart';
 import 'inicializacao.dart';
 import 'tema_estudos.dart';
 import 'biblioteca_modelo.dart';
+import 'carregamento_honesto.dart';
 import 'modelos_lei.dart';
 import 'splash.dart';
 import 'transicoes_pagina.dart';
@@ -61,9 +62,6 @@ import 'versao_app.dart';
 import 'captura_audio.dart';
 import 'voz_vacatio.dart';
 import 'main.dart';
-import 'meu_espaco_modelos.dart';
-export 'meu_espaco_modelos.dart';
-import 'rotas_deferred.dart';
 
 
 /// Meu Espaco sincronizado com a conta, convertido de src/pages/pessoal,
@@ -852,6 +850,7 @@ class _TelaItensContaVacatioState extends State<TelaItensContaVacatio> {
       widget.fonte ?? FonteMeuEspacoSupabase();
   List<ItemContaVacatio> _itens = const [];
   bool _carregando = true;
+  bool _erro = false;
   String _filtro = '';
 
   @override
@@ -866,8 +865,12 @@ class _TelaItensContaVacatioState extends State<TelaItensContaVacatio> {
   }
 
   Future<void> _carregar() async {
+    setState(() {
+      _carregando = true;
+      _erro = false;
+    });
     try {
-      final lista = await _fonte.listar(widget.tipo);
+      final lista = await _fonte.listar(widget.tipo).comPrazoHonesto();
       if (mounted) {
         setState(() {
           _itens = lista;
@@ -875,7 +878,12 @@ class _TelaItensContaVacatioState extends State<TelaItensContaVacatio> {
         });
       }
     } catch (_) {
-      if (mounted) setState(() => _carregando = false);
+      if (mounted) {
+        setState(() {
+          _carregando = false;
+          _erro = true;
+        });
+      }
     }
   }
 
@@ -1058,6 +1066,12 @@ class _TelaItensContaVacatioState extends State<TelaItensContaVacatio> {
           constraints: BoxConstraints(maxWidth: desktop ? 1024 : 672),
           child: _carregando
               ? const Center(child: CircularProgressIndicator())
+              : _erro
+                  ? ErroCarregamentoHonestoEstudos(
+                      mensagem:
+                          'Não consegui ler seu espaço agora. Confira a conexão.',
+                      aoTentarDeNovo: _carregar,
+                    )
               : ListView(
                   padding: EdgeInsets.fromLTRB(
                       desktop ? 24 : 16, 16, desktop ? 24 : 16, 48),
@@ -1140,6 +1154,8 @@ class _TelaMeuEspacoVacatioState extends State<TelaMeuEspacoVacatio> {
       widget.fonte ?? FonteMeuEspacoSupabase();
   List<ItemContaVacatio> _itens = const [];
   bool _carregando = true;
+  bool _erro = false;
+  bool _parcial = false;
   String _filtro = '';
 
   @override
@@ -1154,20 +1170,29 @@ class _TelaMeuEspacoVacatioState extends State<TelaMeuEspacoVacatio> {
   }
 
   Future<void> _carregar() async {
-    try {
-      final listas = await Future.wait([
-        for (final tipo in TipoItemMeuEspaco.values) _fonte.listar(tipo),
-      ]);
-      if (mounted) {
-        setState(() {
-          _itens = [for (final lista in listas) ...lista]
-            ..sort((a, b) => b.data.compareTo(a.data));
-          _carregando = false;
-        });
-      }
-    } catch (_) {
-      if (mounted) setState(() => _carregando = false);
-    }
+    setState(() {
+      _carregando = true;
+      _erro = false;
+      _parcial = false;
+    });
+    // Cada tipo com prazo proprio: um tipo travado nao apaga os
+    // outros, e falha total vira erro honesto, nunca zero falso.
+    var falhas = 0;
+    final listas = await Future.wait([
+      for (final tipo in TipoItemMeuEspaco.values)
+        _fonte.listar(tipo).comPrazoHonesto().catchError((_) {
+          falhas++;
+          return <ItemContaVacatio>[];
+        }),
+    ]);
+    if (!mounted) return;
+    setState(() {
+      _itens = [for (final lista in listas) ...lista]
+        ..sort((a, b) => b.data.compareTo(a.data));
+      _carregando = false;
+      _erro = falhas == TipoItemMeuEspaco.values.length;
+      _parcial = falhas > 0 && !_erro;
+    });
   }
 
   int _total(TipoItemMeuEspaco tipo) =>
@@ -1245,10 +1270,33 @@ class _TelaMeuEspacoVacatioState extends State<TelaMeuEspacoVacatio> {
           constraints: BoxConstraints(maxWidth: desktop ? 1024 : 672),
           child: _carregando
               ? const Center(child: CircularProgressIndicator())
+              : _erro
+                  ? ErroCarregamentoHonestoEstudos(
+                      mensagem:
+                          'Não consegui ler seu espaço agora. Confira a conexão.',
+                      aoTentarDeNovo: _carregar,
+                    )
               : ListView(
                   padding: EdgeInsets.fromLTRB(
                       desktop ? 24 : 16, 16, desktop ? 24 : 16, 48),
                   children: [
+                    if (_parcial) ...[
+                      Row(
+                        children: [
+                          const Expanded(
+                            child: Text(
+                              'Parte do seu espaço não carregou agora. O que aparece abaixo pode estar incompleto.',
+                              style: TextStyle(color: corMutedTexto),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: _carregar,
+                            child: const Text('Tentar de novo'),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                     const Text('ACESSO RÁPIDO',
                         style: TextStyle(
                             fontSize: 11,

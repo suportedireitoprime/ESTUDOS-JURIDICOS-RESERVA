@@ -7,7 +7,7 @@ void main() {
     // Ordem de importancia de Mason: Vinculantes primeiro.
     expect(rotulosColecoesSumulasEstudos,
         ['Vinculantes', 'STF', 'STJ', 'TST', 'TSE', 'STM']);
-    expect(quantidadeColecoesJurisprudencia, 12);
+    expect(quantidadeColecoesJurisprudencia, 6);
   });
 
   test('PSV pendente nasce sem numero final e com situacao clara', () {

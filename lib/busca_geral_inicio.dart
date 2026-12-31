@@ -1,5 +1,3 @@
-import 'biblioteca_modelo.dart' show txtBiblioteca;
-import 'tela_conteudo_legado.dart' show buscarTabela;
 import 'registro_erros.dart';
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';

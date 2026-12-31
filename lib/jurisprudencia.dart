@@ -348,7 +348,8 @@ List<_Colecao> _colecoesComResumo(
 
 /// Quantidade real de colecoes que o card Sumulas do Explorar
 /// Catalogo mostra embaixo do titulo.
-final quantidadeColecoesJurisprudencia = _colecoes.length;
+final quantidadeColecoesJurisprudencia =
+    _colecoes.where((c) => c.ehSumulas).length;
 
 /// Colecoes de sumulas visiveis no Vade Mecum, para teste e busca.
 List<String> get rotulosColecoesSumulasEstudos =>
@@ -626,6 +627,8 @@ void _abrirColecaoJurisprudencia(
 
 /// Folha das demais colecoes, linhas simples iguais a lista de
 /// artigos, sem cartao grande nem selo empilhado.
+// Dormente enquanto as colecoes vazias nao produzem, rota viva.
+// ignore: unused_element
 void _abrirMaisColecoes(BuildContext context) {
   final outras = _colecoes.where((c) => !c.ehSumulas).toList();
   showModalBottomSheet<void>(
@@ -851,11 +854,8 @@ Future<void> abrirSumulasFolhaEstudos(BuildContext context) {
                       ],
                     ),
                   ),
-                  IconButton(
-                    tooltip: 'Mais coleções',
-                    onPressed: () => _abrirMaisColecoes(contexto),
-                    icon: const Icon(Icons.more_vert, color: Colors.white),
-                  ),
+                  // Mais colecoes escondido: prontas, informativos
+                  // e teses zerados na auditoria de 2026-12-31.
                   IconButton(
                     tooltip: 'Fechar',
                     onPressed: () => Navigator.of(contexto).pop(),
@@ -913,13 +913,7 @@ class TelaJurisprudencia extends StatelessWidget {
           fontWeight: FontWeight.w700,
         ),
       ),
-      actions: [
-        IconButton(
-          tooltip: 'Mais coleções',
-          onPressed: () => _abrirMaisColecoes(context),
-          icon: const Icon(Icons.more_vert, color: Colors.white),
-        ),
-      ],
+      // Mais colecoes escondido ate produzir as colecoes vazias.
     ),
     body: const _CategoriasSumulas(),
   );

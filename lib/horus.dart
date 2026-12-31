@@ -66,6 +66,9 @@ const _amareloPrime = Color(0xFFF5C518);
 
 /// Limites do PDF no Horus, regra 544. Um PDF por vez, ate 20 MB e
 /// 100 paginas. Plano ativo: 10 PDFs por dia. Teste curto: 1 PDF.
+/// Quem barra e o servidor do Horus no WhatsApp, o aplicativo so
+/// espelha os numeros aqui e em teste, sem inventar trava local
+/// que contaria diferente do servidor.
 /// O servidor converte para Markdown limpo, fatia por titulo e busca
 /// so o trecho relevante, nunca manda o PDF bruto ao modelo.
 const limitePdfHorusBytes = 20 * 1024 * 1024;

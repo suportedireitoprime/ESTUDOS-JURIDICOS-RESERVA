@@ -278,7 +278,8 @@ class _TelaCentralNotificacoesState extends State<TelaCentralNotificacoes> {
           final linhas = await cliente
               .from('noticias_juridicas')
               .select('id,imagem_url,conteudo_md')
-              .inFilter('id', semCapa);
+              .inFilter('id', semCapa)
+              .limit(semCapa.length);
           final capas = <String, String?>{};
           for (final r in linhas.whereType<Map>()) {
             capas[_texto(r['id'])] = capaNotificacaoDeLinha(r);

@@ -57,7 +57,6 @@ import 'versao_app.dart';
 import 'captura_audio.dart';
 import 'voz_vacatio.dart';
 import 'main.dart';
-import 'rotas_deferred.dart';
 
 
 /// Indice esquerdo da lei aberta no desktop, convertido do chaptersPanel

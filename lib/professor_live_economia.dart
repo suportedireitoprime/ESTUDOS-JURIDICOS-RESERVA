@@ -5,12 +5,20 @@
 // nao guarda conversa, so numeros de uso e a porteira local de voz.
 import 'dart:typed_data';
 
+import 'professor_modelos.dart'
+    show
+        alertaCustoProfessorLiveUsd,
+        limiteSegundosProfessorLive,
+        tetoCustoProfessorLiveUsd;
+export 'professor_modelos.dart'
+    show
+        alertaCustoProfessorLiveUsd,
+        limiteSegundosProfessorLive,
+        tetoCustoProfessorLiveUsd;
+
 const modeloProfessorLive = 'gemini-live-1';
 const vozProfessorLive = 'Charon';
 const idiomaProfessorLive = 'pt-BR';
-const limiteSegundosProfessorLive = 300;
-const alertaCustoProfessorLiveUsd = 0.10;
-const tetoCustoProfessorLiveUsd = 0.15;
 const intervaloFrameCameraProfessor = Duration(seconds: 5);
 const inatividadeProfessorLive = Duration(seconds: 110);
 

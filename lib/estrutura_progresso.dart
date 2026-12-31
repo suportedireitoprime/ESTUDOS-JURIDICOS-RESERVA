@@ -145,7 +145,8 @@ class ServicoEstruturaProgressoEstudos {
           .from('estruturas_progresso_conta')
           .select('chave,percentual,concluida,favorito,aberturas')
           .eq('user_id', uid)
-          .eq('funcao', funcao);
+          .eq('funcao', funcao)
+          .limit(1000);
       final mesclado = <String, ProgressoEstruturaEstudos>{...reserva};
       for (final linha in linhas as List) {
         final mapa = linha as Map;

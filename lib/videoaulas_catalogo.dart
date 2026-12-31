@@ -55,14 +55,9 @@ const catalogosVideoaulas = <CatalogoVideoaulas>[
       Color(0xFF7C3AED),
       Icons.fact_check_outlined,
       true),
-  CatalogoVideoaulas(
-      'oab-segunda-fase',
-      'OAB 2ª Fase',
-      'Peças, técnicas e correções comentadas',
-      'videoaulas_oab_segunda_fase',
-      Color(0xFFD97706),
-      Icons.edit_note_outlined,
-      true),
+  // OAB 2a Fase escondida: videoaulas_oab_segunda_fase zerada na
+  // auditoria de 2026-12-31. Catalogo volta quando produzir, a
+  // tabela e a rota seguem vivas por dentro.
 ];
 
 class AreaVideoaulas {

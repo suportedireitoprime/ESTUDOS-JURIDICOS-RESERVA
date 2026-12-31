@@ -1,3 +1,5 @@
+// Ferramenta de desenvolvimento, sem entrada no aplicativo
+// de proposito: so abre no Widget Previewer do PC.
 // Widget Preview oficial do Flutter para o Estudos Juridicos.
 //
 // Abrir no PC com: flutter widget-preview start

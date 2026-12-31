@@ -62,7 +62,6 @@ import 'versao_app.dart';
 import 'captura_audio.dart';
 import 'voz_vacatio.dart';
 import 'main.dart';
-import 'rotas_deferred.dart';
 
 import 'capa_lei.dart';
 import 'motion_navegacao_estudos.dart';
@@ -1039,11 +1038,20 @@ class _TelaLeiAbertaState extends State<TelaLeiAberta> {
     };
     final larguraTela = MediaQuery.sizeOf(context).width;
     final desktopLei = larguraTela >= 1024;
-    final conteudoLei = ListView(
+    final mostrarArtigosLei = _abaLei != 'Ementa' &&
+        !(artigos.isEmpty && _abaLei != 'Favoritos') &&
+        _abaLei != 'Capítulos';
+    // Preguicoso por artigo: antes um ListView com Column de
+    // milhares de filhos, crescendo 60 a cada rolagem e
+    // remontando tudo. Agora cabecalho em caixa e artigos em
+    // SliverList, so o perto da tela existe.
+    final conteudoLei = CustomScrollView(
       controller: _rolagemLei,
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: EdgeInsets.zero,
-      children: [
+      cacheExtent: 600,
+      slivers: [
+        SliverToBoxAdapter(
+          child: Column(children: [
         // Painel e busca sobre fundo cinza unico: os cantos
         // arredondados do painel mostram o cinza da busca, sem
         // faixa preta e sem margin negativa.
@@ -1482,12 +1490,18 @@ class _TelaLeiAbertaState extends State<TelaLeiAberta> {
           )
         else if (_abaLei == 'Capítulos')
           _abaCapitulos(termo.isEmpty ? base : artigos, base)
-        else
-          Padding(
+          ]),
+        ),
+        if (mostrarArtigosLei)
+          SliverPadding(
             padding: const EdgeInsets.fromLTRB(
                 margemSeguranca, 16, margemSeguranca, 24),
-            child: Column(children: [
-              for (final (posicao, a) in artigosVisiveis.indexed) ...[
+            sliver: SliverList.builder(
+              itemCount: artigosVisiveis.length,
+              itemBuilder: (context, posicao) {
+                final a = artigosVisiveis[posicao];
+                return Column(children: [
+
                 if (!a.numero.startsWith('Art.'))
                   CascataArtigoVacatio(
                     indice: posicao,
@@ -1633,14 +1647,21 @@ class _TelaLeiAbertaState extends State<TelaLeiAberta> {
                   ),
                 if (!indicesAncestraisOcultos.contains(indiceDe(a)))
                   const SizedBox(height: 12),
-              ],
-              if (artigos.length > artigosVisiveis.length)
-                FilledButton(
-                  onPressed: () => setState(() => _limiteArtigos += 100),
-                  child: Text(
-                      'Mostrar mais artigos (${artigosVisiveis.length} de ${artigos.length})'),
-                ),
-            ]),
+                ]);
+              },
+            ),
+          ),
+        if (mostrarArtigosLei && artigos.length > artigosVisiveis.length)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                  margemSeguranca, 0, margemSeguranca, 24),
+              child: FilledButton(
+                onPressed: () => setState(() => _limiteArtigos += 100),
+                child: Text(
+                    'Mostrar mais artigos (${artigosVisiveis.length} de ${artigos.length})'),
+              ),
+            ),
           ),
       ],
     );

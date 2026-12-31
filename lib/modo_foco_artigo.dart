@@ -1,3 +1,6 @@
+// Sem entrada de proposito: a abertura por dois toques foi
+// retirada e teste trava o main sem abrirModoFocoArtigo.
+// Fica nomeado como reserva, nao apagar sem ordem de Wesley.
 import 'package:material_ui/material_ui.dart';
 
 import 'tema_estudos.dart';

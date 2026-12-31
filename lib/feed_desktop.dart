@@ -352,6 +352,7 @@ class _TelaFeedDesktopState extends State<TelaFeedDesktop> {
           .from('posts_resumidos_vistos')
           .select('post_id, visto')
           .eq('user_id', usuario.id)
+          .limit(1000)
           .timeout(const Duration(seconds: 12));
       final mesclado = {..._vistos};
       for (final linha in (data as List).cast<Map<String, dynamic>>()) {

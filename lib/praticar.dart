@@ -22,6 +22,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'auth_config.dart';
+import 'carregamento_honesto.dart';
 import 'conta_planos.dart';
 import 'metricas_supabase.dart';
 import 'paginacao_postgrest.dart';
@@ -924,7 +925,8 @@ class SupabasePraticarGateway implements PraticarGateway {
                   .select(
                       'artigo_id, estrelas, melhor_pct, tentativas, acertos_total, ultima_sessao_em')
                   .eq('user_id', user.id)
-                  .inFilter('artigo_id', lote),
+                  .inFilter('artigo_id', lote)
+                  .limit(lote.length),
           ]),
         );
       }
@@ -1577,6 +1579,7 @@ class _TelaPraticarAreaVacatioState extends State<TelaPraticarAreaVacatio> {
   List<LeiPraticarVacatio> _leis = const [];
   Set<String> _favoritos = const {};
   bool _carregando = true;
+  bool _erro = false;
   String _busca = '';
 
   PraticarGateway get _gateway => widget.gateway ?? SupabasePraticarGateway();
@@ -1588,19 +1591,36 @@ class _TelaPraticarAreaVacatioState extends State<TelaPraticarAreaVacatio> {
   }
 
   Future<void> _iniciar() async {
+    if (mounted) {
+      setState(() {
+        _carregando = true;
+        _erro = false;
+      });
+    }
     final area = areaPraticarPorSlug(widget.areaSlug);
     if (area == null) {
       setState(() => _carregando = false);
       return;
     }
-    final todas = widget.leisInjetadas ?? await _gateway.leis();
-    final favoritos = await lerFavoritosLeisPraticar();
-    if (!mounted) return;
-    setState(() {
-      _leis = leisDaAreaPraticar(widget.areaSlug, todas);
-      _favoritos = favoritos;
-      _carregando = false;
-    });
+    try {
+      final (todas, favoritos) = await (() async {
+        final todas = widget.leisInjetadas ?? await _gateway.leis();
+        return (todas, await lerFavoritosLeisPraticar());
+      })().comPrazoHonesto();
+      if (!mounted) return;
+      setState(() {
+        _leis = leisDaAreaPraticar(widget.areaSlug, todas);
+        _favoritos = favoritos;
+        _carregando = false;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _carregando = false;
+          _erro = true;
+        });
+      }
+    }
   }
 
   void _abrirLei(LeiPraticarVacatio lei) {
@@ -1880,6 +1900,12 @@ class _TelaPraticarAreaVacatioState extends State<TelaPraticarAreaVacatio> {
                         child: CircularProgressIndicator(
                             color: corPrincipalConta)),
                   )
+                else if (_erro)
+                  ErroCarregamentoHonestoEstudos(
+                    mensagem:
+                        'Não consegui ler as leis desta área agora. Confira a conexão.',
+                    aoTentarDeNovo: _iniciar,
+                  )
                 else if (filtradas.isEmpty)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 24),
@@ -2016,6 +2042,7 @@ class _TelaPraticarLeiVacatioState extends State<TelaPraticarLeiVacatio> {
   List<BlocoLeiPraticar> _blocos = const [];
   Map<String, ProgressoArtigoPraticar> _progresso = const {};
   bool _carregando = true;
+  bool _erro = false;
   String _modo = 'trilha';
 
   PraticarGateway get _gateway => widget.gateway ?? SupabasePraticarGateway();
@@ -2028,25 +2055,43 @@ class _TelaPraticarLeiVacatioState extends State<TelaPraticarLeiVacatio> {
   }
 
   Future<void> _iniciar() async {
-    final prefs = await SharedPreferences.getInstance();
-    _modo = prefs.getString(_modoKey) ?? 'trilha';
-    final lei =
-        widget.leiInjetada ?? await _gateway.leiPorSlugOuId(widget.leiSlug);
-    if (lei == null) {
-      if (mounted) setState(() => _carregando = false);
-      return;
+    if (mounted) {
+      setState(() {
+        _carregando = true;
+        _erro = false;
+      });
     }
-    final linhas = widget.linhasInjetadas ?? await _gateway.artigos(lei.id);
-    final blocos = montarBlocosDaLeiPraticar(linhas);
-    final ids = blocos.expand((b) => b.artigos.map((a) => a.id)).toList();
-    final progresso = widget.progressoInjetado ?? await _gateway.progresso(ids);
-    if (!mounted) return;
-    setState(() {
-      _lei = lei;
-      _blocos = blocos;
-      _progresso = progresso;
-      _carregando = false;
-    });
+    try {
+      final resultado = await (() async {
+        final prefs = await SharedPreferences.getInstance();
+        _modo = prefs.getString(_modoKey) ?? 'trilha';
+        final lei =
+            widget.leiInjetada ?? await _gateway.leiPorSlugOuId(widget.leiSlug);
+        if (lei == null) return null;
+        final linhas = widget.linhasInjetadas ?? await _gateway.artigos(lei.id);
+        final blocos = montarBlocosDaLeiPraticar(linhas);
+        final ids = blocos.expand((b) => b.artigos.map((a) => a.id)).toList();
+        final progresso =
+            widget.progressoInjetado ?? await _gateway.progresso(ids);
+        return (lei, blocos, progresso);
+      })().comPrazoHonesto();
+      if (!mounted) return;
+      setState(() {
+        if (resultado != null) {
+          _lei = resultado.$1;
+          _blocos = resultado.$2;
+          _progresso = resultado.$3;
+        }
+        _carregando = false;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _carregando = false;
+          _erro = true;
+        });
+      }
+    }
   }
 
   Future<void> _trocarModo(String modo) async {
@@ -2273,7 +2318,13 @@ class _TelaPraticarLeiVacatioState extends State<TelaPraticarLeiVacatio> {
             child: _carregando
                 ? const Center(
                     child: CircularProgressIndicator(color: corPrincipalConta))
-                : _blocos.isEmpty
+                : _erro
+                    ? ErroCarregamentoHonestoEstudos(
+                        mensagem:
+                            'Não consegui ler os artigos desta lei agora. Confira a conexão.',
+                        aoTentarDeNovo: _iniciar,
+                      )
+                    : _blocos.isEmpty
                     ? const Center(
                         child: Text('Nenhum capítulo para essa lei ainda.',
                             style: TextStyle(color: corMutedTextoConta)))
@@ -3128,6 +3179,7 @@ class TelaPraticarSessaoVacatio extends StatefulWidget {
 
 class _TelaPraticarSessaoVacatioState extends State<TelaPraticarSessaoVacatio> {
   bool _carregando = true;
+  bool _erro = false;
   List<ArtigoTrilhaPraticar> _artigos = const [];
   LeiPraticarVacatio? _lei;
 
@@ -3148,19 +3200,43 @@ class _TelaPraticarSessaoVacatioState extends State<TelaPraticarSessaoVacatio> {
       });
       return;
     }
-    final lei =
-        widget.leiInjetada ?? await _gateway.leiPorSlugOuId(widget.leiSlug);
-    if (lei == null) {
-      if (mounted) setState(() => _carregando = false);
+    if (mounted) {
+      setState(() {
+        _carregando = true;
+        _erro = false;
+      });
+    }
+    final LeiPraticarVacatio? lei;
+    final List<LinhaLeiPraticarVacatio> linhas;
+    try {
+      final resultado = await (() async {
+        final lei =
+            widget.leiInjetada ?? await _gateway.leiPorSlugOuId(widget.leiSlug);
+        if (lei == null) return null;
+        final linhas = await _gateway.artigos(
+          lei.id,
+          inicio: widget.inicio,
+          fim: widget.fim,
+          titulo: widget.titulo,
+          somenteComTexto: true,
+        );
+        return (lei, linhas);
+      })().comPrazoHonesto();
+      if (resultado == null) {
+        if (mounted) setState(() => _carregando = false);
+        return;
+      }
+      lei = resultado.$1;
+      linhas = resultado.$2;
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _carregando = false;
+          _erro = true;
+        });
+      }
       return;
     }
-    final linhas = await _gateway.artigos(
-      lei.id,
-      inicio: widget.inicio,
-      fim: widget.fim,
-      titulo: widget.titulo,
-      somenteComTexto: true,
-    );
     final artigos = linhas
         .where(ehLinhaDeArtigoPraticar)
         .map((l) => ArtigoTrilhaPraticar(
@@ -3204,7 +3280,13 @@ class _TelaPraticarSessaoVacatioState extends State<TelaPraticarSessaoVacatio> {
             child: _carregando
                 ? const Center(
                     child: CircularProgressIndicator(color: corPrincipalConta))
-                : RunnerSessaoPraticarVacatio(
+                : _erro
+                    ? ErroCarregamentoHonestoEstudos(
+                        mensagem:
+                            'Não consegui montar a sessão agora. Confira a conexão.',
+                        aoTentarDeNovo: _iniciar,
+                      )
+                    : RunnerSessaoPraticarVacatio(
                     artigos: _artigos,
                     leiNome: _lei?.nome,
                     leiId: _lei?.id,

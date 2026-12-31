@@ -241,17 +241,20 @@ class _BancoPraticarCp {
             .from('questoes')
             .select()
             .inFilter('id', idsQuestoes)
+            .limit(idsQuestoes.length)
             .timeout(const Duration(seconds: 12)),
         banco
             .from('flashcards_cards')
             .select()
             .inFilter('id', idsCards)
+            .limit(idsCards.length)
             .timeout(const Duration(seconds: 12)),
         banco
             .from('lei_seca_licoes')
             .select()
             .eq('lei_slug', 'cp')
             .inFilter('artigo_numero', const ['1', '2', '3', '4', '5'])
+            .limit(50)
             .timeout(const Duration(seconds: 12)),
       ]);
       final questoesBanco = {
@@ -362,13 +365,21 @@ class _BancoPraticarCp {
     final uid = userId;
     if (banco != null && uid != null) {
       try {
-        final linhas = _linhas(
-          await banco
-              .from('lei_seca_progresso')
-              .select()
-              .eq('user_id', uid)
-              .timeout(const Duration(seconds: 10)),
-        );
+        // Paginado de 1000 em 1000: progresso de licoes passa do
+        // teto do PostgREST e corte silencioso escondia estrelas.
+        final linhas = <Map<String, dynamic>>[];
+        for (var inicio = 0; ; inicio += 1000) {
+          final lote = _linhas(
+            await banco
+                .from('lei_seca_progresso')
+                .select()
+                .eq('user_id', uid)
+                .range(inicio, inicio + 999)
+                .timeout(const Duration(seconds: 10)),
+          );
+          linhas.addAll(lote);
+          if (lote.length < 1000) break;
+        }
         for (final linha in linhas) {
           final id = _s(linha['licao_id']);
           if (id.isEmpty) continue;

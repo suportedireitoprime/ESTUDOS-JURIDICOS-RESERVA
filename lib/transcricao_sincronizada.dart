@@ -55,14 +55,24 @@ class _TranscricaoSincronizadaEstudosState
   Map<int, GlobalKey>? _chavesParagrafoCache;
   Map<int, GlobalKey> get _chavesParagrafo =>
       _chavesParagrafoCache ??= <int, GlobalKey>{};
+  final _rolagem = ScrollController();
   var _ultimaFrase = -2;
   var _ultimaPalavra = -2;
   var _ultimoParagrafoRolado = -2;
   DateTime? _rolagemManualAte;
 
+  List<FraseTranscricaoEstudos>? _frasesMemo;
+  List<(int, List<int>)>? _paragrafosMemo;
+
   /// Paragrafos na ordem da fala, agrupando as frases pelo
-  /// numero do paragrafo gravado no banco.
+  /// numero do paragrafo gravado no banco. Memoizado pela
+  /// identidade da lista: cada palavra falada remontava o
+  /// agrupamento inteiro da transcricao.
   List<(int, List<int>)> get _paragrafos {
+    if (identical(_frasesMemo, widget.frases) && _paragrafosMemo != null) {
+      return _paragrafosMemo!;
+    }
+    _frasesMemo = widget.frases;
     final grupos = <(int, List<int>)>[];
     for (var i = 0; i < widget.frases.length; i++) {
       final p = widget.frases[i].paragrafo;
@@ -72,7 +82,7 @@ class _TranscricaoSincronizadaEstudosState
         grupos.last.$2.add(i);
       }
     }
-    return grupos;
+    return _paragrafosMemo = grupos;
   }
 
   @override
@@ -97,6 +107,7 @@ class _TranscricaoSincronizadaEstudosState
 
   @override
   void dispose() {
+    _rolagem.dispose();
     widget.segundos.removeListener(_aoMover);
     for (final r in _reconhecedores.values) {
       r.dispose();
@@ -142,8 +153,34 @@ class _TranscricaoSincronizadaEstudosState
     if (manual != null && DateTime.now().isBefore(manual)) return;
     _ultimoParagrafoRolado = paragrafo;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final contexto = _chavesParagrafo[paragrafo]?.currentContext;
-      if (!mounted || contexto == null) return;
+      if (!mounted) return;
+      var contexto = _chavesParagrafo[paragrafo]?.currentContext;
+      if (contexto == null && _rolagem.hasClients) {
+        // Paragrafo longe ainda nao existe na lista preguicosa,
+        // como ao retomar no meio da aula: salta pela fracao do
+        // texto ja falado e confere de novo no quadro seguinte.
+        final paragrafos = _paragrafos;
+        final posicao = paragrafos.indexWhere((p) => p.$1 == paragrafo);
+        if (posicao > 0 && paragrafos.length > 1) {
+          final destino = _rolagem.position.maxScrollExtent *
+              posicao /
+              (paragrafos.length - 1);
+          _rolagem.jumpTo(
+              destino.clamp(0.0, _rolagem.position.maxScrollExtent));
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            final perto = _chavesParagrafo[paragrafo]?.currentContext;
+            if (!mounted || perto == null) return;
+            Scrollable.ensureVisible(
+              perto,
+              alignment: .28,
+              duration: const Duration(milliseconds: 350),
+              curve: Curves.easeOutCubic,
+            );
+          });
+          return;
+        }
+      }
+      if (contexto == null) return;
       Scrollable.ensureVisible(
         contexto,
         alignment: .28,
@@ -169,39 +206,49 @@ class _TranscricaoSincronizadaEstudosState
         }
         return false;
       },
-      child: SingleChildScrollView(
+      // Preguicoso por paragrafo: antes a Column montava a
+      // transcricao inteira e cada palavra falada remontava
+      // todas as frases. Agora so paragrafo perto da tela
+      // existe, e o grifo por palavra so quebra a frase atual.
+      child: ListView.builder(
+        controller: _rolagem,
+        cacheExtent: 1200,
         key: const Key('transcricao-sincronizada'),
         padding: const EdgeInsets.fromLTRB(22, 24, 22, 36),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 680),
-            child: Column(
-              key: const Key('transcricao-texto-corrido'),
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (var g = 0; g < paragrafos.length; g++) ...[
+        itemCount: paragrafos.length,
+        itemBuilder: (context, g) {
+          final paragrafo = paragrafos[g];
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 680),
+              child: Column(
+                key: g == 0
+                    ? const Key('transcricao-texto-corrido')
+                    : null,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   if (g > 0) const SizedBox(height: 18),
                   KeyedSubtree(
                     key: _chavesParagrafo.putIfAbsent(
-                      paragrafos[g].$1,
+                      paragrafo.$1,
                       GlobalKey.new,
                     ),
                     child: _paragrafo(
-                      paragrafos[g].$1,
-                      paragrafos[g].$2,
+                      paragrafo.$1,
+                      paragrafo.$2,
                       atual,
                       segundos,
                     ),
                   ),
-                  if (widget.tabelas.containsKey(paragrafos[g].$1)) ...[
+                  if (widget.tabelas.containsKey(paragrafo.$1)) ...[
                     const SizedBox(height: 18),
-                    _tabela(widget.tabelas[paragrafos[g].$1]!),
+                    _tabela(widget.tabelas[paragrafo.$1]!),
                   ],
                 ],
-              ],
+              ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
@@ -397,7 +444,8 @@ class _TranscricaoSincronizadaEstudosState
     final frase = widget.frases[indice];
     final ehAtual = indice == atual;
     final jaFalada = atual >= 0 && indice < atual;
-    final palavras = frase.texto.trim().split(RegExp(r'\s+'));
+    final palavras =
+        ehAtual ? frase.texto.trim().split(RegExp(r'\s+')) : const <String>[];
     var palavraAtual = -1;
     if (ehAtual && frase.fim > frase.inicio) {
       final fracao =
@@ -409,6 +457,23 @@ class _TranscricaoSincronizadaEstudosState
       indice,
       TapGestureRecognizer.new,
     )..onTap = () => widget.aoTocarFrase?.call(frase);
+    if (!ehAtual) {
+      // Frase passada ou futura e um span so, sem quebrar em
+      // palavra por palavra a cada quadro da fala.
+      return TextSpan(
+        recognizer: reconhecedor,
+        text: frase.texto.trim(),
+        style: TextStyle(
+          color: jaFalada
+              ? const Color(0xFFE4E4E7)
+              : Colors.white.withValues(alpha: .45),
+          fontSize: tamanho,
+          height: 1.65,
+          fontStyle: italico ? FontStyle.italic : FontStyle.normal,
+          fontWeight: pesoBase,
+        ),
+      );
+    }
     return TextSpan(
       recognizer: reconhecedor,
       children: [

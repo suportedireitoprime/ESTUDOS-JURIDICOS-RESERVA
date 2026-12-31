@@ -55,6 +55,7 @@ Future<List<PostResumidoFeed>> carregarPostsResumidosFeed() async {
         .from('posts_resumidos')
         .select('id, drive_folder_id, titulo, subtitulo, capa_url, slides, total_slides')
         .order('ordem', ascending: true)
+        .limit(200)
         .timeout(const Duration(seconds: 12));
     return (data as List)
         .cast<Map<String, dynamic>>()

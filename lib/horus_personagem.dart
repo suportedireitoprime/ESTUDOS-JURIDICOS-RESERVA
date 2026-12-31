@@ -1,3 +1,5 @@
+// Sem entrada hoje: personagem reserva do Horus, fora do
+// grafo a partir do main. Nao apagar sem ordem de Wesley.
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';

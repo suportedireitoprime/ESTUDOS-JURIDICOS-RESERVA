@@ -1,4 +1,7 @@
 // Send push, regra 546, decisao de Wesley em 2026-12-23.
+// Trava de idempotencia conferida na regra 697 frente1, 2026-12-31:
+// unicidade no banco em push_envios_gerais e boletim_push_envios,
+// numero 688 fica so da rolagem do Inicio, sem duplicar.
 // Nao revive a funcao antiga cega, dois caminhos fechados:
 // 1. Boletim, so servidor: delega para push-boletins regra 536,
 //    audio completo, configuracao por tipo, um push por pessoa
@@ -235,7 +238,7 @@ Deno.serve(async (req) => {
           },
           body: JSON.stringify({
             message: {
-              token: aparelho.token,
+              fid: aparelho.token, // identificador novo do Firebase, regra 697 frente1, aparelho registra por register e onRegistered
               notification: { title: titulo, body: corpoTexto },
               data: {
                 deep_link: url,

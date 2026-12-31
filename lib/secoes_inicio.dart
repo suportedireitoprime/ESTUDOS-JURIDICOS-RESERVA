@@ -2,7 +2,6 @@
 // separada foi excluida por ordem de Wesley em 2026-12-25, as
 // secoes vivem so dentro do Inicio, Pratique e fixe, Aprenda
 // em audio, Resumos e Audiobooks.
-import 'rotas_deferred.dart' show TelaLicoes;
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -22,6 +21,7 @@ import 'ferramentas_carrossel.dart'
 import 'inicio.dart' show SecaoAprendaDoSeuJeitoVacatio;
 import 'rotas_deferred.dart'
     show
+        TelaLicoes,
         TelaAudioaulasAcervoDeferred,
         TelaMapasMentaisPrimeDeferred,
         TelaPilulasVacatioDeferred,

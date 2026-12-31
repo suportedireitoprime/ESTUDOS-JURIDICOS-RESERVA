@@ -41,6 +41,7 @@ import 'professor_modelos.dart';
 export 'professor_live_economia.dart';
 export 'professor_modelos.dart';
 import 'professor_personagem.dart';
+import 'temporizador_contagem.dart';
 import 'transicoes_pagina.dart' show RotaPaginaEstudos;
 
 // Identidade do MeExplique real: primary hsl(348 80% 50%), fundo preto,
@@ -1315,8 +1316,9 @@ class _TelaProfessorState extends State<TelaProfessor>
 
   void _iniciarLimite([int limiteSegundos = limiteSegundosProfessorLive]) {
     _timerLimite?.cancel();
-    _restanteSegundos.value = limiteSegundos.clamp(30, 300);
-    _timerLimite = Timer.periodic(const Duration(seconds: 1), (_) {
+    _restanteSegundos.value =
+        limiteSegundos.clamp(30, limiteSegundosProfessorLive);
+    _timerLimite = temporizadorCadaSegundoEstudos((_) {
       if (!mounted || _sessao == null) return;
       _restanteSegundos.value--;
       if (_restanteSegundos.value <= 0) _despedir(motivoLimite: true);

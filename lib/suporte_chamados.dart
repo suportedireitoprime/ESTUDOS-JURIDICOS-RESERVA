@@ -266,7 +266,7 @@ class SupabaseSuporteChamadosGateway implements SuporteChamadosGateway {
       'id,avatar_url',
     ]) {
       try {
-        final perfis = await _db.from('profiles').select(colunas).inFilter('id', ids);
+        final perfis = await _db.from('profiles').select(colunas).inFilter('id', ids).limit(ids.length);
         final porId = <String, Map>{};
         for (final perfil in perfis.whereType<Map>()) {
           porId.putIfAbsent(_textoValor(perfil['id']), () => perfil);

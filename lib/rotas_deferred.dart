@@ -30,6 +30,7 @@ import 'admin_clientes.dart' deferred as admin_clientes;
 import 'admin_funcoes.dart' deferred as admin_funcoes;
 import 'atlas_juridico_admin.dart' deferred as atlas_admin;
 import 'admin_horus.dart' deferred as admin_horus;
+import 'admin_animacoes_motor1829.dart' deferred as admin_animacoes;
 import 'animacao_joao_literal.dart' deferred as animacao_joao;
 import 'direito_desenhado_admin.dart' deferred as direito_desenhado_admin;
 import 'direito_desenhado_artigo5.dart' deferred as direito_desenhado_artigo5;
@@ -408,9 +409,10 @@ Future<bool> abrirMapaMentalArtigoPrimeDeferred(
 
 /// Quantidade de colecoes de jurisprudencia para o card do
 /// catalogo, sem puxar a biblioteca deferred para a abertura.
-/// 6 categorias de sumulas mais 6 colecoes prontas, informativos
-/// e teses. Teste de jurisprudencia trava o mesmo numero.
-const quantidadeColecoesJurisprudenciaEstudos = 12;
+/// So as 6 categorias de sumulas: prontas, informativos e teses
+/// zerados e escondidos na auditoria de 2026-12-31. Teste de
+/// jurisprudencia trava o mesmo numero.
+const quantidadeColecoesJurisprudenciaEstudos = 6;
 
 /// Sumulas, fora da abertura: primeira tela so com as categorias
 /// Vinculantes, STF, STJ, TST, TSE e STM, nesta ordem.
@@ -708,6 +710,22 @@ class TelaAdminHorusEstudosDeferred extends StatelessWidget {
       nome: 'Horus Admin',
       carregar: admin_horus.loadLibrary,
       montar: () => admin_horus.TelaAdminHorusEstudos(),
+    );
+  }
+}
+
+/// Animacoes Motor 1829 Admin, fora da abertura dos alunos.
+/// Era tela pronta sem entrada: o item Animacoes do admin
+/// prometia Motor 1829 e abria outra tela.
+class TelaAdminAnimacoesMotor1829Deferred extends StatelessWidget {
+  const TelaAdminAnimacoesMotor1829Deferred({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return _RotaDeferred(
+      nome: 'Animacoes Motor 1829',
+      carregar: admin_animacoes.loadLibrary,
+      montar: () => admin_animacoes.TelaAdminAnimacoesMotor1829(),
     );
   }
 }

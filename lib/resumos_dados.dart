@@ -628,6 +628,7 @@ Future<MetodologiasResumo> carregarMetodologiasResumo(String resumoId) async {
       .from('resumo_metodologias')
       .select('metodo, conteudo')
       .eq('resumo_id', resumoId)
+      .limit(10)
       .timeout(const Duration(seconds: 12));
   return MetodologiasResumo.deLinhas(
       (data as List).cast<Map<String, dynamic>>());
@@ -792,6 +793,9 @@ Future<Map<String, dynamic>> gerarMetodologiaResumoSupabase(
   // leitura, o metodo aparece agora e a conferencia anterior pega o
   // pronto na proxima abertura.
   try {
+    // ignoreDuplicates: grava so se ainda nao existe, nunca
+    // sobrescreve metodo pronto de outra pessoa. A policy do
+    // banco fecha o UPDATE para admin, auditoria 2026-12-31.
     await cliente.from('resumo_metodologias').upsert(
       {
         'resumo_id': resumo.id,
@@ -799,6 +803,7 @@ Future<Map<String, dynamic>> gerarMetodologiaResumoSupabase(
         'conteudo': conteudo,
       },
       onConflict: 'resumo_id,metodo',
+      ignoreDuplicates: true,
     ).timeout(const Duration(seconds: 15));
   } catch (erro, stack) { registrarErroEstudos(erro, stack, 'resumos'); }
   return conteudo;

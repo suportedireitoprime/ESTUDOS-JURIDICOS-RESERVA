@@ -180,7 +180,8 @@ Future<JurisArtigoResultado> carregarJurisArtigoReal({
           .from('jurisprudencia_favoritos')
           .select('corpus_item_id')
           .eq('slug_local', slugLei)
-          .eq('numero_artigo', numero),
+          .eq('numero_artigo', numero)
+          .limit(500),
     );
     favoritos = {for (final f in favs) _txt(f['corpus_item_id'])};
   } catch (erro, stack) { registrarErroEstudos(erro, stack, 'jurisprudencia_profunda'); }
@@ -1842,7 +1843,8 @@ class _TelaPesquisasProntasListaState extends State<TelaPesquisasProntasLista> {
                       .order('ramo', ascending: true)
                       .order('assunto', ascending: true)
                       .order('ordem', ascending: true)
-                      .order('titulo', ascending: true),
+                      .order('titulo', ascending: true)
+                      .limit(1000),
                 ))
                   .map(PesquisaProntaTema.deMapa)
                   .toList();
@@ -3046,7 +3048,8 @@ class _TelaTesesTribunalState extends State<TelaTesesTribunal> {
                         'id, tribunal, edicao, titulo, ramo, data_publicacao, total_teses',
                       )
                       .eq('tribunal', _tribunal)
-                      .order('edicao', ascending: false),
+                      .order('edicao', ascending: false)
+                      .limit(500),
                 ))
                   .map(TeseEdicao.deMapa)
                   .toList();
@@ -3433,7 +3436,8 @@ class _FolhaEdicaoTesesState extends State<_FolhaEdicaoTeses> {
                       .select('id, edicao_id, edicao, numero, tese, julgados')
                       .eq('tribunal', widget.tribunal)
                       .eq('edicao', widget.edicao.edicao)
-                      .order('numero', ascending: true),
+                      .order('numero', ascending: true)
+                      .limit(1000),
                 ))
                   .map(TeseItem.deMapa)
                   .toList();

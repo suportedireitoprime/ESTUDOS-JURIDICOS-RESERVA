@@ -53,7 +53,10 @@ void main() {
     // Medido 80 em 2026-12-26, regras 640 a 657 da build 180.
     // Medido 81 na build 181, regra 660: velocidade_percebida
     // entra pela tela de login, que mora na abertura. Tela
-    // pesada segue deferred.
+    // pesada segue deferred. Build 189, regras 693, 694 e 697:
+    // carregamento_honesto e professor_live_economia tentaram
+    // entrar e voltaram para fora na causa, abertura medida de
+    // volta em 82, teto sem afrouxar.
     expect(abertura.length, lessThanOrEqualTo(82),
         reason: 'abertura das levas deferred so encolhe');
     final deferredInternas = pesadas.toSet();
@@ -99,7 +102,7 @@ void main() {
     // Pecas pequenas compartilhadas com a abertura, sem a tela.
     expect(main, contains("import 'icones_lei_pilulas.dart';"));
     expect(main, contains("import 'filmes_capas.dart';"));
-    expect(quantidadeColecoesJurisprudenciaEstudos, 12);
+    expect(quantidadeColecoesJurisprudenciaEstudos, 6);
   });
 
   testWidgets('rota deferred abre a tela real depois de carregar',

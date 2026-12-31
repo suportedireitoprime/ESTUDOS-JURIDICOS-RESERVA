@@ -10,7 +10,6 @@ void main() {
       'videoaulas_iniciante',
       'videoaulas_areas_direito',
       'videoaulas_oab_primeira_fase',
-      'videoaulas_oab_segunda_fase',
     ]);
   });
 

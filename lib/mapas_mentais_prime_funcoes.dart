@@ -265,6 +265,7 @@ Future<List<VisualMapaPrime>> carregarConteudoVisualMapaPrime(
             )
             .eq('item_key', visual.itemKey)
             .order('created_at', ascending: false)
+            .limit(100)
             .timeout(const Duration(seconds: 12));
         doItem = linhas
             .cast<Map<String, dynamic>>()
@@ -366,6 +367,7 @@ Future<VisualMapaPrime?> _carregarMapaPrincipalArtigoPrimeSemCache({
             )
             .eq('item_key', chave)
             .order('created_at', ascending: false)
+            .limit(100)
             .timeout(const Duration(seconds: 8));
         doArtigo = linhas
             .cast<Map<String, dynamic>>()

@@ -47,7 +47,6 @@ import 'icones_lei_pilulas.dart';
 import 'versao_app.dart';
 import 'main.dart';
 import 'motion_navegacao_estudos.dart';
-import 'rotas_deferred.dart';
 
 /// Ver todos do Explorar Catalogo: as 138 leis com busca, igual ao
 /// catalogo completo do Vacatio real.

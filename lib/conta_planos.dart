@@ -41,6 +41,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'auth_config.dart';
+import 'carregamento_honesto.dart';
 import 'checkout_vacatio.dart';
 import 'funil_assinatura_estudos.dart';
 import 'conta_comum.dart';
@@ -1432,8 +1433,10 @@ class _TelaPerfilVacatioState extends State<TelaPerfilVacatio> {
       _erro = null;
     });
     try {
-      final perfil = await _gateway.perfil();
-      final assinatura = await _gateway.assinatura(perfil);
+      final (perfil, assinatura) = await (() async {
+        final perfil = await _gateway.perfil();
+        return (perfil, await _gateway.assinatura(perfil));
+      })().comPrazoHonesto();
       if (!mounted) return;
       setState(() {
         _perfil = perfil;
@@ -2323,8 +2326,10 @@ class _TelaPlanosVacatioState extends State<TelaPlanosVacatio> {
 
   Future<void> _carregar() async {
     try {
-      final perfil = await _gateway.perfil();
-      final assinatura = await _gateway.assinatura(perfil);
+      final (perfil, assinatura) = await (() async {
+        final perfil = await _gateway.perfil();
+        return (perfil, await _gateway.assinatura(perfil));
+      })().comPrazoHonesto();
       if (!mounted) return;
       setState(() {
         _perfil = perfil;
@@ -2572,7 +2577,28 @@ class _TelaPlanosVacatioState extends State<TelaPlanosVacatio> {
                     padding: EdgeInsets.symmetric(horizontal: margemConta),
                     child: LinearProgressIndicator(color: corPrincipalConta),
                   )
-                else
+                else ...[
+                  if (_erroCarregar) ...[
+                    Padding(
+                      padding:
+                          const EdgeInsets.symmetric(horizontal: margemConta),
+                      child: Row(
+                        children: [
+                          const Expanded(
+                            child: Text(
+                              'Não consegui ler sua conta agora. Os preços abaixo são os oficiais, mas assinar precisa da conta lida.',
+                              style: TextStyle(color: corMutedTextoConta),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: _carregar,
+                            child: const Text('Tentar de novo'),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   // Cards iguais ao real, 514 com selo 660.
                   SizedBox(
                     height: 514 *
@@ -2658,6 +2684,7 @@ class _TelaPlanosVacatioState extends State<TelaPlanosVacatio> {
                     ),
                   ),
                 ),
+                ],
                 const SizedBox(height: 28),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: margemConta),
@@ -3063,13 +3090,14 @@ class _TelaMinhaAssinaturaVacatioState
     if (_historico != null || _carregandoHistorico) return;
     setState(() => _carregandoHistorico = true);
     try {
-      final historico = await widget.gateway.historicoAssinatura();
+      final historico =
+          await widget.gateway.historicoAssinatura().comPrazoHonesto();
       if (!mounted) return;
       setState(() => _historico = historico);
     } catch (_) {
       if (mounted) {
-        setState(() => _historico = const []);
-        avisoVacatio(context, 'Não consegui ler o histórico agora.');
+        avisoVacatio(context,
+            'Não consegui ler o histórico agora. Toque na aba de novo para tentar outra vez.');
       }
     } finally {
       if (mounted) setState(() => _carregandoHistorico = false);
@@ -4641,20 +4669,35 @@ class _TelaSegurancaVacatio extends StatefulWidget {
 class _TelaSegurancaVacatioState extends State<_TelaSegurancaVacatio> {
   PerfilVacatio? _perfil;
   bool _carregando = true;
+  bool _erro = false;
 
   @override
   void initState() {
     super.initState();
-    widget.gateway.perfil().then((perfil) {
+    _carregar();
+  }
+
+  Future<void> _carregar() async {
+    setState(() {
+      _carregando = true;
+      _erro = false;
+    });
+    try {
+      final perfil = await widget.gateway.perfil().comPrazoHonesto();
       if (mounted) {
         setState(() {
           _perfil = perfil;
           _carregando = false;
         });
       }
-    }).catchError((_) {
-      if (mounted) setState(() => _carregando = false);
-    });
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _carregando = false;
+          _erro = true;
+        });
+      }
+    }
   }
 
   @override
@@ -4675,7 +4718,13 @@ class _TelaSegurancaVacatioState extends State<_TelaSegurancaVacatio> {
                 ? const Center(
                     child: CircularProgressIndicator(color: corPrincipalConta),
                   )
-                : ListView(
+                : _erro
+                    ? ErroCarregamentoHonestoEstudos(
+                        mensagem:
+                            'Não consegui ler a sessão agora. Confira a conexão.',
+                        aoTentarDeNovo: _carregar,
+                      )
+                    : ListView(
                     padding: const EdgeInsets.fromLTRB(
                       margemConta,
                       16,

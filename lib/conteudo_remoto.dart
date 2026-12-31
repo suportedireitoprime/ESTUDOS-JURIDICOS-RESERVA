@@ -950,13 +950,24 @@ Future<List<Map<String, dynamic>>> buscarMapasConteudo({
   }
   for (final (coluna, valor) in filtros) {
     try {
-      final linhas = await db
-          .from('mapas_conteudo')
-          .select()
-          .eq(coluna, valor)
-          .limit(limite > 0 ? limite : 1000)
-          .timeout(const Duration(seconds: 12));
-      final resultado = linhas.cast<Map<String, dynamic>>();
+      // Paginado de 1000 em 1000 igual ao caminho sem filtro:
+      // limite disfarcado cortava visual alem de 1000 calado.
+      final resultado = <Map<String, dynamic>>[];
+      for (var inicio = 0; ; inicio += 1000) {
+        final fim = limite > 0 && inicio + 999 >= limite
+            ? limite - 1
+            : inicio + 999;
+        final linhas = await db
+            .from('mapas_conteudo')
+            .select()
+            .eq(coluna, valor)
+            .range(inicio, fim)
+            .timeout(const Duration(seconds: 12));
+        final lote = linhas.cast<Map<String, dynamic>>();
+        resultado.addAll(lote);
+        if (lote.length < fim - inicio + 1) break;
+        if (limite > 0 && resultado.length >= limite) break;
+      }
       if (resultado.isNotEmpty) return resultado;
     } catch (_) {
       // Coluna de outro desenho da tabela: tenta a proxima

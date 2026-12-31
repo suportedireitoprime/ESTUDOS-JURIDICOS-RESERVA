@@ -240,7 +240,7 @@ Deno.serve(async (req) => {
           },
           body: JSON.stringify({
             message: {
-              token: aparelho.token,
+              fid: aparelho.token, // identificador novo do Firebase, regra 697 frente1, aparelho registra por register e onRegistered
               notification: { title: m.titulo, body: m.corpo },
               data: { deep_link: "/planos", url: "/planos", tipo: "trial" },
               android: {

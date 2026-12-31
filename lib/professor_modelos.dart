@@ -6,6 +6,14 @@ import 'rotas_deferred.dart';
 // Tipos leves do Professor usados na abertura, separados de
 // professor.dart na leva deferred de 2026-12-23.
 
+/// Teto do Professor ao vivo, regra 694: mora aqui, arquivo leve
+/// da abertura, para professor_modelos nao arrastar
+/// professor_live_economia inteiro para a abertura. A economia
+/// reexporta os mesmos nomes, valor unico nos dois lugares.
+const limiteSegundosProfessorLive = 300;
+const alertaCustoProfessorLiveUsd = 0.10;
+const tetoCustoProfessorLiveUsd = 0.15;
+
 class FalaProfessor {
   const FalaProfessor({required this.quem, required this.texto, this.em = 0});
   final String quem; // professor ou aluno
@@ -257,9 +265,9 @@ class TokenProfessor {
     required this.modelo,
     this.setup,
     this.sessaoId = '',
-    this.limiteSegundos = 300,
-    this.alertaCustoUsd = 0.10,
-    this.tetoCustoUsd = 0.15,
+    this.limiteSegundos = limiteSegundosProfessorLive,
+    this.alertaCustoUsd = alertaCustoProfessorLiveUsd,
+    this.tetoCustoUsd = tetoCustoProfessorLiveUsd,
   });
   final String token;
   final String modelo;
@@ -294,15 +302,24 @@ class TokenProfessor {
       return n != null && n > 0 ? n : padrao;
     }
 
-    final limite = (mapa['limiteSegundos'] as num?)?.toInt() ?? 300;
+    final limite = (mapa['limiteSegundos'] as num?)?.toInt() ??
+        limiteSegundosProfessorLive;
+    // Trava local do teto: servidor nao levanta o teto de custo
+    // acima da constante da regra, e alerta nunca passa do teto.
+    final tetoServidor = numero(mapa['tetoCustoUsd'], tetoCustoProfessorLiveUsd);
+    final teto = tetoServidor < tetoCustoProfessorLiveUsd
+        ? tetoServidor
+        : tetoCustoProfessorLiveUsd;
+    final alertaServidor =
+        numero(mapa['alertaCustoUsd'], alertaCustoProfessorLiveUsd);
     return TokenProfessor(
       token: token,
       modelo: modelo,
       setup: setupBruto is Map ? Map<String, dynamic>.from(setupBruto) : null,
       sessaoId: '${mapa['sessaoId'] ?? ''}'.trim(),
-      limiteSegundos: limite.clamp(30, 300),
-      alertaCustoUsd: numero(mapa['alertaCustoUsd'], 0.10),
-      tetoCustoUsd: numero(mapa['tetoCustoUsd'], 0.15),
+      limiteSegundos: limite.clamp(30, limiteSegundosProfessorLive),
+      alertaCustoUsd: alertaServidor < teto ? alertaServidor : teto,
+      tetoCustoUsd: teto,
     );
   }
 }

@@ -50,7 +50,6 @@ import 'filmes_capas.dart';
 import 'icones_lei_pilulas.dart';
 import 'versao_app.dart';
 import 'main.dart';
-import 'rotas_deferred.dart';
 
 import 'conta_planos.dart' hide TelaPerfilVacatio, TelaPlanosVacatio;
 
