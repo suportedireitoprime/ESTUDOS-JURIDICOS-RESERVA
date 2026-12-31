@@ -2166,9 +2166,7 @@ class _TelaPerfilVacatioState extends State<TelaPerfilVacatio> {
                   color: corPrincipalConta,
                 ),
               ),
-      );
-}
-
+      ); }
 class _SeloVacatio extends StatelessWidget {
   const _SeloVacatio({required this.texto, required this.cor});
   final String texto;

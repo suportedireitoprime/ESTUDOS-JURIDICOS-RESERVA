@@ -58,7 +58,7 @@ void main() {
     // da regra 665, no celular e no desktop.
     final main = ler('lib/main.dart');
     expect(main, contains('child: const FerramentasVacatio()'));
-    final topo = main.indexOf("secoesInicio('topo')");
+    final topo = main.indexOf("secoesInicio('pratique')");
     final carrossel = main.indexOf('child: const FerramentasVacatio()');
     final restante = main.indexOf("secoesInicio('restante')", carrossel);
     expect(topo, greaterThanOrEqualTo(0));

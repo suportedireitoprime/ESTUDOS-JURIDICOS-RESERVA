@@ -263,7 +263,6 @@ class SupabaseQuestoesFlashcardsGateway implements QuestoesFlashcardsGateway {
     ];
   }
 
-
   List<String> _variantesSlugLeiPrime(String slug) {
     final limpo = slug.toLowerCase();
     return switch (limpo) {
@@ -1336,4 +1335,3 @@ String principalTemaTopicoPrime(String? valor) {
   final partes = partesTemaTopicoPrime(valor);
   return partes.isEmpty ? '' : partes.first;
 }
-

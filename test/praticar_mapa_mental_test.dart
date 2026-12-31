@@ -486,7 +486,7 @@ void main() {
     await tester.scrollUntilVisible(find.text('Praticar agora'), 200,
         scrollable: find.byType(Scrollable).first);
     expect(find.text('Resumos Jurídicos'), findsOneWidget);
-    expect(find.text('Em breve'), findsNWidgets(2));
+    expect(find.text('Em breve'), findsNothing);
     await tester.scrollUntilVisible(find.text('Precisa revisar'), 200,
         scrollable: find.byType(Scrollable).first);
     expect(find.text('Art. 121'), findsOneWidget);

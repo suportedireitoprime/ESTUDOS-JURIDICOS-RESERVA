@@ -8,7 +8,7 @@ void main() {
 
     // Hierarquia propria, sem o card azul largo e vazio.
     expect(secoes, contains("titulo: 'Resumos em destaque'"));
-    expect(secoes, contains("texto: '8 métodos para fixar o artigo'"));
+    expect(secoes, contains("'8 métodos para fixar o artigo'"));
     expect(secoes, contains("chave: 'inicio-resumos'"));
     expect(secoes, contains("'Abrir todos os resumos'"));
     expect(secoes, isNot(contains('cardRecorte')));

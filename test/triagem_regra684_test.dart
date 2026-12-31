@@ -7,17 +7,17 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:estudos_juridicos_flutter/onboarding.dart';
-import 'package:estudos_juridicos_flutter/triagem_resumo_inicio.dart';
+import 'package:estudos_juridicos_flutter/secoes_inicio.dart';
 
 void main() {
   test('nome completo nao encolhe e validacao exige 2 letras', () {
-    expect(normalizarNomeTriagemVacatio('  Ana   Souza  '), 'Ana Souza');
-    expect(nomeTriagemValidoVacatio('Ana Souza'), isTrue);
-    expect(nomeTriagemValidoVacatio('Ágata'), isTrue);
-    expect(nomeTriagemValidoVacatio('A'), isFalse);
-    expect(nomeTriagemValidoVacatio('123'), isFalse);
-    expect(nomeTriagemValidoVacatio('  '), isFalse);
-    expect(nomeTriagemValidoVacatio('👩‍⚖️'), isFalse);
+    expect(normalizarNomeTriagem('  Ana   Souza  '), 'Ana Souza');
+    expect(nomeTriagemValido('Ana Souza'), isTrue);
+    expect(nomeTriagemValido('Ágata'), isTrue);
+    expect(nomeTriagemValido('A'), isFalse);
+    expect(nomeTriagemValido('123'), isFalse);
+    expect(nomeTriagemValido('  '), isFalse);
+    expect(nomeTriagemValido('👩‍⚖️'), isFalse);
   });
 
   test('genero nao presumido fica rotulo neutro', () {
@@ -91,7 +91,7 @@ void main() {
     final fonte = File('lib/onboarding.dart').readAsStringSync();
     expect(fonte, contains('triagem_rascunho:'));
     expect(fonte, contains('_pularTriagem'));
-    expect(fonte, contains('leituras[0].premium'));
+    expect(fonte, contains('perfil.premium'));
     expect(fonte, contains('Prefiro não dizer'));
     expect(fonte, contains('PopScope'));
     expect(fonte, contains('Color(0xFF181819)'));

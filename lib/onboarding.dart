@@ -18,10 +18,11 @@ import 'auth_config.dart';
 import 'conta_servicos.dart' show LembreteService, PushService;
 import 'conta_comum.dart'
     show ehEmailAdminVacatio, planoPerfilPremiumVacatio, valorPremiumVacatio;
-import 'triagem_resumo_inicio.dart';
+import 'secoes_inicio.dart' show ResumoTriagemInicio, salvarResumoTriagemInicio;
 import 'rotas_deferred.dart' show TelaLandingPageEstudos;
 import 'login.dart';
 import 'precos_planos_estudos.dart';
+import 'tema_estudos.dart' show BotaoVoltarEstudos;
 
 const _ink = Color(0xFFEFECE4);
 const _mut = Color(0xFF9C968A);
@@ -332,13 +333,13 @@ String rotuloPersonaTriagemVacatio(String? momento, String? genero) {
 /// Nome da triagem normalizado: espacos repetidos somem e as
 /// pontas sao cortadas, sem encolher nome completo para o
 /// primeiro nome, que era gravado por cima do display_name.
-String normalizarNomeTriagemVacatio(String bruto) =>
+String normalizarNomeTriagem(String bruto) =>
     bruto.trim().replaceAll(RegExp(r'\s+'), ' ');
 
 /// Valido com pelo menos 2 letras de verdade. Numero, emoji ou
 /// pontuacao sozinhos nao passam, e o erro aparece na hora.
-bool nomeTriagemValidoVacatio(String bruto) {
-  final nome = normalizarNomeTriagemVacatio(bruto);
+bool nomeTriagemValido(String bruto) {
+  final nome = normalizarNomeTriagem(bruto);
   final letras = RegExp(r'[A-Za-zÀ-ÖØ-öø-ÿ]').allMatches(nome).length;
   return letras >= 2;
 }
@@ -381,7 +382,7 @@ class _TelaOnboardingState extends State<TelaOnboardingVacatio> {
   bool _enviando = false;
   bool _nomeTocado = false;
   late final _nome = TextEditingController(
-      text: normalizarNomeTriagemVacatio(widget.nomeInicial));
+      text: normalizarNomeTriagem(widget.nomeInicial));
 
   String? get _chaveRascunho =>
       widget.userId == null ? null : 'triagem_rascunho:${widget.userId}';
@@ -488,7 +489,7 @@ class _TelaOnboardingState extends State<TelaOnboardingVacatio> {
       genero: _genero ?? 'unissex',
       personaLabel: rotuloPersonaTriagemVacatio(_momento, _genero),
       faixa: faixa?.$2,
-      nome: normalizarNomeTriagemVacatio(_nome.text),
+      nome: normalizarNomeTriagem(_nome.text),
       dorId: _dor,
       dorLabel: dor?.$2,
       dorSolucao: dor?.$4 ?? solucaoPadraoTriagemVacatio,
@@ -526,12 +527,8 @@ class _TelaOnboardingState extends State<TelaOnboardingVacatio> {
                       width: 48,
                       height: 48,
                       child: _passo > 0
-                          ? IconButton(
-                              tooltip: 'Voltar',
-                              onPressed: () => _irPara(_passo - 1),
-                              icon: const Icon(Icons.arrow_back,
-                                  size: 22, color: _ink),
-                            )
+                          ? BotaoVoltarEstudos(
+                              onPressed: () => _irPara(_passo - 1))
                           : null,
                     ),
                     Text('${_passo + 1} de $_total',
@@ -606,7 +603,7 @@ class _TelaOnboardingState extends State<TelaOnboardingVacatio> {
   }
 
   Widget _botaoRodape() {
-    final nomeValido = nomeTriagemValidoVacatio(_nome.text);
+    final nomeValido = nomeTriagemValido(_nome.text);
     final (texto, ativo, acao) = switch (_passo) {
       0 => ('Começar', true, () => _irPara(1)),
       4 => ('Ver o que tem dentro', true, () => _irPara(5)),
@@ -681,7 +678,7 @@ class _TelaOnboardingState extends State<TelaOnboardingVacatio> {
         style: const TextStyle(
             fontFamily: 'PlayfairDisplay',
             fontSize: 32,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w400,
             height: 1.15,
             color: _ink),
       );
@@ -971,7 +968,7 @@ class _TelaOnboardingState extends State<TelaOnboardingVacatio> {
               _salvarRascunho();
             },
             onSubmitted: (_) {
-              if (nomeTriagemValidoVacatio(_nome.text)) {
+              if (nomeTriagemValido(_nome.text)) {
                 _irPara(7);
               } else {
                 setState(() => _nomeTocado = true);
@@ -979,7 +976,7 @@ class _TelaOnboardingState extends State<TelaOnboardingVacatio> {
             },
           ),
           const SizedBox(height: 10),
-          if (_nomeTocado && !nomeTriagemValidoVacatio(_nome.text))
+          if (_nomeTocado && !nomeTriagemValido(_nome.text))
             const Text('Escreva seu nome com pelo menos 2 letras.',
                 style: TextStyle(fontSize: 12.5, color: Color(0xFFF87171)))
           else
@@ -1514,7 +1511,7 @@ class _PassoNotificacoesState extends State<PassoNotificacoesVacatio> {
                 const Text('Não perca nada do Direito',
                     textAlign: TextAlign.center,
                     style:
-                        TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+                        TextStyle(fontSize: 20, fontWeight: FontWeight.w400)),
                 const SizedBox(height: 8),
                 const Text(
                   'Ative os avisos e receba só o essencial: o que mudou na lei, a notícia do dia e os seus lembretes de estudo.',

@@ -468,7 +468,8 @@ class _FerramentasCarrosselVacatioState
                   // Cena e icone parados na pose pronta, regra
                   // 584, fase fixa de sempre.
                   const sobe = 0.0;
-                  const faseCena = .55;
+                  const faseIcone = .55;
+                  const faseCena = faseIcone;
                   final cartaoEstatico = SizedBox(
                     width: cardW,
                     height: cardH,
