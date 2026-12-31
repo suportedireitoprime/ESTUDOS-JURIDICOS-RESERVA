@@ -778,29 +778,8 @@ class _TelaDicionarioState extends State<TelaDicionario> {
               ]),
             ),
             const SizedBox(height: 16),
-            // Motion studio: bolhas das categorias reais, peso pela
-            // contagem real, toque troca a mesma categoria dos chips.
-            BolhasTemasMotion(
-              altura: 240,
-              raio: 34,
-              temas: [
-                for (final c in _categorias.take(10))
-                  TemaBolhaEstudos(
-                    c.$2,
-                    _azul,
-                    peso: 1 + ((contagens[c.$1] ?? 0) / 500).clamp(0, 1),
-                  ),
-              ],
-              selecionados: {
-                for (var i = 0; i < 10 && i < _categorias.length; i++)
-                  if (_categorias[i].$1 == _categoria) i,
-              },
-              onAlternar: (i) => setState(() {
-                _categoria = _categorias[i].$1;
-                _visiveis = _pagina;
-              }),
-            ),
-            const SizedBox(height: 16),
+            // Regra 683: sem bolhas de categorias, os chips acima
+            // ja escolhem a area com nome inteiro e contagem.
             Text(
                 _carregando && _termos.isEmpty
                     ? 'Carregando termos em lotes... $_lotesCarregados de 5000'

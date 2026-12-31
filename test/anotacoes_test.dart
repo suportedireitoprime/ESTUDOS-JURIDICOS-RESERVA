@@ -69,9 +69,8 @@ void main() {
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
     expect(find.text('Nova anotação'), findsOneWidget);
-    // Bolhas motion repetem o rotulo da categoria: toca no
-    // item da lista, que e o ultimo com o mesmo texto.
-    await tester.tap(find.text('Códigos').last);
+    // Regra 683: sem bolhas, toca no item da lista de categorias.
+    await tester.tap(find.text('Códigos'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('CP'));
     await tester.pumpAndSettle();

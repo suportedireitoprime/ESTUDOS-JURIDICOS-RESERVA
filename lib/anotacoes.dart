@@ -664,22 +664,8 @@ class _FolhaNovaAnotacaoVacatioState
                           fontWeight: FontWeight.w400,
                           color: corMutedTexto)),
                   const SizedBox(height: 12),
-                  // Motion studio: bolhas das mesmas categorias,
-                  // toque segue o mesmo passo da folha.
-                  BolhasTemasMotion(
-                    altura: 200,
-                    raio: 38,
-                    temas: [
-                      for (final (tipo, rotulo) in categorias)
-                        TemaBolhaEstudos(rotulo, const Color(0xFFF59E0B)),
-                    ],
-                    selecionados: const {},
-                    onAlternar: (i) => setState(() {
-                      _categoria = categorias[i].$1;
-                      _passo = 'lei';
-                    }),
-                  ),
-                  const SizedBox(height: 12),
+                  // Regra 683: sem bolhas, a lista abaixo ja
+                  // escolhe a categoria com nome inteiro.
                   for (final (tipo, rotulo) in categorias)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12),
