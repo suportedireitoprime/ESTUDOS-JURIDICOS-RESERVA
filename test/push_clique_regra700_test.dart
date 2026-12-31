@@ -33,5 +33,6 @@ void main() {
     final deep = File('lib/deep_links.dart').readAsStringSync();
     expect(deep.contains('onMessageOpenedApp'), isTrue);
     expect(deep.contains('getInitialMessage'), isTrue);
+    expect(deep.contains('await InicializacaoEstudos.pronta;'), isTrue);
   });
 }

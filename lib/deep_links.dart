@@ -24,6 +24,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'auth_config.dart';
+import 'inicializacao.dart';
 import 'feed_posts_modelo.dart'
     show PostResumidoFeed, carregarPostsResumidosFeed;
 import 'rotas_deferred.dart' show VisualizadorPostResumidoVacatio;
@@ -568,6 +569,12 @@ class _DeepLinkBootstrapState extends State<DeepLinkBootstrapVacatio> {
       if (inicial != null) _aoReceberUrl(inicial);
     } catch (erro, stack) { registrarErroEstudos(erro, stack, 'deep_links'); }
     try {
+      // Auditoria 2026-12-31, proxima build: sem esperar o
+      // sinal, o bootstrap lia FirebaseMessaging no initState
+      // antes de o main terminar o Firebase.initializeApp e o
+      // erro caia no catch sem nova tentativa, perdendo o
+      // clique fechado e o ouvinte de segundo plano.
+      await InicializacaoEstudos.pronta;
       _pushAberto = FirebaseMessaging.onMessageOpenedApp.listen(_aoAbrirPush);
       final inicial = await FirebaseMessaging.instance.getInitialMessage();
       if (inicial != null) _aoAbrirPush(inicial);

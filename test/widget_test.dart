@@ -1143,9 +1143,9 @@ void main() {
         id: 'migalhas:2',
         titulo: 'De ontem',
         dataPublicacao: DateTime(2026, 12, 15, 10));
-    expect(filtrarNoticiasFeed([ontem, hoje], '2026-12-16').single.titulo,
+    expect(filtrarNoticiasFeed([ontem, hoje], '2026-12-16', agora: agora).single.titulo,
         'De hoje');
-    expect(filtrarNoticiasFeed([ontem, hoje], '').first.titulo, 'De hoje');
+    expect(filtrarNoticiasFeed([ontem, hoje], '', agora: agora).first.titulo, 'De hoje');
     expect(hoje.idBanco, '1');
   });
 
