@@ -64,6 +64,7 @@ class FaixaPlayerGlobal {
     this.questaoVisual,
     this.mostrarFila = true,
     this.minimalista = false,
+    this.transcricaoLigadaInicial = false,
   });
 
   /// Identidade estável da faixa, por exemplo `cp:5`.
@@ -120,6 +121,43 @@ class FaixaPlayerGlobal {
   /// titulo limpo e controles so do essencial. Pilulas usa,
   /// os outros players seguem como estavam.
   final bool minimalista;
+
+  /// Chavinha de transcricao nascendo ligada, regra 702:
+  /// so audioaulas de Materias e da Lei Seca passam true,
+  /// os outros players seguem nascendo desligados.
+  final bool transcricaoLigadaInicial;
+
+  /// Mesma faixa com a transcricao que chegou depois do
+  /// play, sem parar o audio, igual ao padrao da Lei Seca.
+  FaixaPlayerGlobal comTranscricao({
+    required List<FraseTranscricaoEstudos> frases,
+    String? texto,
+  }) => FaixaPlayerGlobal(
+    id: id,
+    titulo: titulo,
+    subtitulo: subtitulo,
+    url: url,
+    cor: cor,
+    icone: icone,
+    rotuloArtigo: rotuloArtigo,
+    cornell: cornell,
+    resumo: resumo,
+    capaAsset: capaAsset,
+    capaUrl: capaUrl,
+    aoAbrir: aoAbrir,
+    transcricao: frases.isEmpty ? transcricao : frases,
+    tabelasTranscricao: tabelasTranscricao,
+    transcricaoTexto: texto ?? transcricaoTexto,
+    fonteTitulo: fonteTitulo,
+    fonteTexto: fonteTexto,
+    fonteDescricao: fonteDescricao,
+    fonteEhArtigo: fonteEhArtigo,
+    estudo: estudo,
+    questaoVisual: questaoVisual,
+    mostrarFila: mostrarFila,
+    minimalista: minimalista,
+    transcricaoLigadaInicial: transcricaoLigadaInicial,
+  );
 }
 
 enum ModoRepeticaoPlayer { desligado, fila, faixa }
@@ -1376,6 +1414,16 @@ class _FolhaPlayerGlobalVacatioState extends State<FolhaPlayerGlobalVacatio> {
   bool? _transcricaoLigadaCache;
   bool get _transcricaoLigada => _transcricaoLigadaCache ?? false;
   set _transcricaoLigada(bool v) => _transcricaoLigadaCache = v;
+  String? _transcricaoFaixaIdCache;
+
+  /// Regra 702: faixa nova nasce com a chavinha no estado
+  /// dela, ligada em Materias e Lei Seca, desligada nos
+  /// outros players. Toque da pessoa vale ate trocar a faixa.
+  void _sincronizarTranscricao(FaixaPlayerGlobal faixa) {
+    if (_transcricaoFaixaIdCache == faixa.id) return;
+    _transcricaoFaixaIdCache = faixa.id;
+    _transcricaoLigadaCache = faixa.transcricaoLigadaInicial;
+  }
 
   void _aoMoverPlayer() {
     _segundos.value = _player.posicao.inMilliseconds / 1000;
@@ -1463,6 +1511,7 @@ class _FolhaPlayerGlobalVacatioState extends State<FolhaPlayerGlobalVacatio> {
         listenable: _player,
         builder: (context, _) {
           final faixa = _player.faixaAtual;
+          if (faixa != null) _sincronizarTranscricao(faixa);
           if (faixa == null) {
             return const Center(
               child: Text(

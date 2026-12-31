@@ -1848,8 +1848,8 @@ class SecaoAprendaDoSeuJeitoVacatio extends StatelessWidget {
             sufixoChave: sufixo,
             chave: 'inicio-audioaulas',
             icone: Icons.headphones_outlined,
-            titulo: 'Matérias',
-            texto: 'Coloque os fones e avance ouvindo',
+            titulo: 'Audioaulas',
+            texto: 'Matérias e Lei Seca para ouvir',
             cores: const [Color(0xFFFFB300), Color(0xFFFF7A00), Color(0xFFE65100)],
             personagem: PersonagemAudioaulas2D(
                 key: Key('inicio-audioaulas-personagem$sufixo'), tamanho: 76),

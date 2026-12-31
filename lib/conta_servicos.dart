@@ -8,6 +8,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
@@ -607,8 +608,39 @@ class PushService {
     }
   }
 
+  /// Auditoria 2 de 4, 2026-12-31: sair da conta sem
+  /// desregistrar o token deixava o aparelho recebendo push
+  /// da conta antiga. Apaga so a linha deste aparelho, com
+  /// prazo curto e sem travar a saida se a rede falhar. A
+  /// politica device_tokens_delete_dono ja permite apagar a
+  /// propria linha.
+  static Future<void> desregistrarAoSair() async {
+    if (kIsWeb || supabaseAnonKeyVacatio.isEmpty) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('push_token_atual') ?? '';
+      final usuario = Supabase.instance.client.auth.currentUser;
+      if (token.isNotEmpty && usuario != null) {
+        await Supabase.instance.client
+            .from('device_tokens')
+            .delete()
+            .eq('token', token)
+            .eq('user_id', usuario.id)
+            .timeout(const Duration(seconds: 5));
+      }
+      await prefs.remove('push_token_atual');
+    } catch (_) {
+      // Rede falhou, a saida segue. O proximo registro na
+      // conta nova move o token pela RPC registrar_device_token.
+    }
+  }
+
   static Future<void> _registrar(String token, String userId) async {
     final plataforma = nomePlataforma;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('push_token_atual', token);
+    } catch (_) {}
     try {
       // RPC do servidor, preparo de 2026-12-24: user_id vem do
       // JWT e token de outra conta no mesmo aparelho passa para

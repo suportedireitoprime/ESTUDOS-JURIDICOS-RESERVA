@@ -193,8 +193,8 @@ const _funcoesBusca = <_FuncaoBusca>[
   _FuncaoBusca(
     id: 'audioaulas',
     titulo: 'Audioaulas',
-    descricao: 'Aprenda ouvindo onde estiver',
-    palavrasChave: 'audio audioaula podcast ouvir',
+    descricao: 'Matérias e Lei Seca em áudio',
+    palavrasChave: 'audio audioaula podcast ouvir materias lei seca',
     icone: Icons.headphones_outlined,
     cor: Color(0xFFF59E0B),
     destino: 'Audioaulas',

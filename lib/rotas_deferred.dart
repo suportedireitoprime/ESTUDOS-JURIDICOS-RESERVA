@@ -48,6 +48,8 @@ import 'tutoriais.dart' deferred as tutoriais;
 // Leva de 2026-12-23, ordem de Mason: Pilulas, Blog, Filmes,
 // Offline, Audioaulas, Chat e Videoaulas fora da abertura.
 import 'audioaulas.dart' deferred as audioaulas;
+import 'audioaulas_menu.dart' deferred as audioaulas_menu;
+import 'audioaulas_transcricao.dart' deferred as audioaulas_transcricao;
 import 'blog.dart' deferred as blog;
 import 'chat_juridico.dart' deferred as chat_juridico;
 import 'filmes_juridicos.dart' deferred as filmes hide StatusFilmeRotulo;
@@ -794,12 +796,16 @@ class TelaSumulasAudioDeferred extends StatelessWidget {
 class TelaLeiSecaAudioDeferred extends StatelessWidget {
   const TelaLeiSecaAudioDeferred({
     super.key,
+    this.atalhoInicial,
     this.leiSlugInicial,
     this.artigoInicial,
     this.leiNomeInicial,
     this.faixaInicial,
     this.faixaFinal,
   });
+  /// Atalho do menu de Audioaulas, regra 702: recentes,
+  /// favoritos, continuar ou estatistica abrindo ja na secao.
+  final String? atalhoInicial;
   final String? leiSlugInicial;
   final int? artigoInicial;
   final String? leiNomeInicial;
@@ -812,6 +818,7 @@ class TelaLeiSecaAudioDeferred extends StatelessWidget {
       nome: 'Lei Seca em áudio',
       carregar: lei_seca_audio.loadLibrary,
       montar: () => lei_seca_audio.TelaLeiSecaAudioEstudos(
+        atalhoInicial: atalhoInicial,
         leiSlugInicial: leiSlugInicial,
         artigoInicial: artigoInicial,
         leiNomeInicial: leiNomeInicial,
@@ -1030,18 +1037,44 @@ class TelaBibliotecaOfflineVacatioDeferred extends StatelessWidget {
   }
 }
 
-/// Audioaulas, fora da abertura.
-class TelaAudioaulasAcervoDeferred extends StatelessWidget {
-  const TelaAudioaulasAcervoDeferred({super.key, this.areaInicial});
-
-  final String? areaInicial;
+/// Menu principal de Audioaulas, fora da abertura, regra
+/// 702: Materias e Lei Seca numa porta so, com as funcoes.
+class TelaAudioaulasMenuDeferred extends StatelessWidget {
+  const TelaAudioaulasMenuDeferred({super.key});
 
   @override
   Widget build(BuildContext context) {
     return _RotaDeferred(
       nome: 'Audioaulas',
+      carregar: audioaulas_menu.loadLibrary,
+      montar: () => audioaulas_menu.TelaAudioaulasMenu(),
+    );
+  }
+}
+
+/// Audioaulas de Materias, fora da abertura.
+class TelaAudioaulasAcervoDeferred extends StatelessWidget {
+  const TelaAudioaulasAcervoDeferred({
+    super.key,
+    this.areaInicial,
+    this.secaoInicial,
+  });
+
+  final String? areaInicial;
+
+  /// Secao do menu de Audioaulas, regra 702: recentes,
+  /// favoritos, baixados, continuar ou estatistica.
+  final String? secaoInicial;
+
+  @override
+  Widget build(BuildContext context) {
+    return _RotaDeferred(
+      nome: 'Matérias em áudio',
       carregar: audioaulas.loadLibrary,
-      montar: () => audioaulas.TelaAudioaulasAcervo(areaInicial: areaInicial),
+      montar: () => audioaulas.TelaAudioaulasAcervo(
+        areaInicial: areaInicial,
+        secaoInicial: secaoInicial,
+      ),
     );
   }
 }
@@ -2406,6 +2439,25 @@ Future<void> abrirBuscaUniversalEstudosDeferred(
 /// comecar a subir a folha, nunca aguardar no caminho.
 void precarregarTranscricaoPlayerEstudos() {
   unawaited(player_transcricao.loadLibrary().catchError((Object _) {}));
+}
+
+/// Transcricao das Materias por aula_id, regra 702, fora da
+/// abertura: busca na tabela audioaulas_materias_transcricoes
+/// em paralelo com o play. Nulo e sem transcricao ainda,
+/// sem sessao ou erro, e o audio segue sem travar.
+Future<({List<FraseTranscricaoEstudos> frases, String? texto})?>
+    buscarTranscricaoMateriasDeferred(int aulaId) async {
+  try {
+    await _carregarBibliotecaDeferred(audioaulas_transcricao.loadLibrary);
+    final pronta =
+        await audioaulas_transcricao.buscarTranscricaoAudioaulaMaterias(
+      aulaId,
+    );
+    if (pronta == null) return null;
+    return (frases: pronta.frases, texto: pronta.texto);
+  } catch (_) {
+    return null;
+  }
 }
 
 class SecaoTranscricaoPlayerEstudos extends StatelessWidget {

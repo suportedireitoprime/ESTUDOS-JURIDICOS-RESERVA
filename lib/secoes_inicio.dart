@@ -22,7 +22,7 @@ import 'inicio.dart' show SecaoAprendaDoSeuJeitoVacatio;
 import 'rotas_deferred.dart'
     show
         TelaLicoes,
-        TelaAudioaulasAcervoDeferred,
+        TelaAudioaulasMenuDeferred,
         TelaMapasMentaisPrimeDeferred,
         TelaPilulasVacatioDeferred,
         TelaFlashcards,
@@ -112,7 +112,7 @@ class SecoesInicioVacatio extends StatelessWidget {
           // regra interna da secao. Na tela Inicio completa ele
           // nao se repete, porque ela ja e a tela de ver todos.
           margem: margem,
-          onAudioaulas: (c) => _abrir(c, const TelaAudioaulasAcervoDeferred(), chaveAudio: 'audioaulas'),
+          onAudioaulas: (c) => _abrir(c, const TelaAudioaulasMenuDeferred(), chaveAudio: 'audioaulas'),
           // Pilulas mora no Aprenda do seu jeito, ordem de Mason
           // em 2026-12-19, nao mais no Pratique e fixe.
           onPilulas: (c) => _abrir(c, const TelaPilulasVacatioDeferred(), chaveAudio: 'pilulas'),

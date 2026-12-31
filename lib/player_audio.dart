@@ -6,7 +6,10 @@ import 'player_global.dart';
 import 'player_modelos.dart';
 import 'transicoes_pagina.dart' show estiloFolhaResponsivaEstudos;
 import 'rotas_deferred.dart'
-    show SecaoTranscricaoPlayerEstudos, precarregarTranscricaoPlayerEstudos;
+    show
+        SecaoTranscricaoPlayerEstudos,
+        buscarTranscricaoMateriasDeferred,
+        precarregarTranscricaoPlayerEstudos;
 import 'transcricao_modelos.dart'
     show FraseTranscricaoEstudos, TabelaTranscricaoEstudos;
 
@@ -29,6 +32,7 @@ class FaixaAudioVacatio {
     this.fonteTexto,
     this.fonteDescricao,
     this.estudo,
+    this.transcricaoLigadaInicial = false,
   });
 
   /// Identidade estavel da faixa no player global. Sem ela, a
@@ -54,6 +58,10 @@ class FaixaAudioVacatio {
   final String? fonteDescricao;
   final EstudoAudioPlayerEstudos? estudo;
 
+  /// Chavinha nascendo ligada, regra 702: so audioaulas de
+  /// Materias passam true nesta folha.
+  final bool transcricaoLigadaInicial;
+
   FaixaPlayerGlobal get faixaGlobal => FaixaPlayerGlobal(
     id: id ?? url,
     titulo: titulo,
@@ -69,6 +77,7 @@ class FaixaAudioVacatio {
     fonteTexto: fonteTexto,
     fonteDescricao: fonteDescricao,
     estudo: estudo,
+    transcricaoLigadaInicial: transcricaoLigadaInicial,
     cornell: pergunta == null
         ? const []
         : [ParCornellVacatio(pergunta!, resposta ?? '')],
@@ -90,6 +99,25 @@ Future<void> abrirPlayerAudioVacatio(
   if (tocador.folhaPlayerAberta) return;
   tocador.registrarFolhaPlayerAberta();
   precarregarTranscricaoPlayerEstudos();
+  // Transcricao das Materias, regra 702: buscar as frases
+  // por aula_id em paralelo com o play e atualizar a faixa
+  // aberta sem parar o audio, igual a Lei Seca. Tabela sem
+  // a aula ou erro vira sem transcricao ainda, play segue.
+  final idFaixa = faixa.id ?? '';
+  if (idFaixa.startsWith('audioaula-') && faixa.transcricao.isEmpty) {
+    final aulaId = int.tryParse(idFaixa.substring('audioaula-'.length));
+    if (aulaId != null) {
+      unawaited(() async {
+        final pronta = await buscarTranscricaoMateriasDeferred(aulaId);
+        if (pronta == null) return;
+        final atual = tocador.faixaAtual;
+        if (atual == null || atual.id != idFaixa) return;
+        tocador.atualizarFaixa(
+          atual.comTranscricao(frases: pronta.frases, texto: pronta.texto),
+        );
+      }());
+    }
+  }
   try {
     await showModalBottomSheet<void>(
       context: context,
@@ -126,7 +154,8 @@ class _PlayerAudioVacatioState extends State<PlayerAudioVacatio> {
   // Chavinha da transcricao ao lado da velocidade, ordem de
   // Mason em 2026-12-23. Preguicoso, regra 432.
   bool? _transcricaoLigadaCache;
-  bool get _transcricaoLigada => _transcricaoLigadaCache ?? false;
+  bool get _transcricaoLigada =>
+      _transcricaoLigadaCache ?? widget.faixa.transcricaoLigadaInicial;
   set _transcricaoLigada(bool v) => _transcricaoLigadaCache = v;
 
   void _aoMoverPlayer() {
@@ -378,12 +407,24 @@ class _PlayerAudioVacatioState extends State<PlayerAudioVacatio> {
               ),
               const SizedBox(height: 18),
               SecaoTranscricaoPlayerEstudos(
-                key: ValueKey('transcricao-${faixa.id ?? faixa.url}'),
+                key: ValueKey(
+                  'transcricao-${faixa.id ?? faixa.url}-'
+                  '${_player.faixaAtual?.id == faixa.id ? _player.faixaAtual!.transcricao.length : faixa.transcricao.length}',
+                ),
                 segundos: _segundos,
                 cor: faixa.cor,
-                frases: faixa.transcricao,
+                // Frases vivas do player global: a transcricao
+                // que chega depois do play entra na folha
+                // aberta sem reabrir nem parar o audio.
+                frases: _player.faixaAtual?.id == faixa.id &&
+                        _player.faixaAtual!.transcricao.isNotEmpty
+                    ? _player.faixaAtual!.transcricao
+                    : faixa.transcricao,
                 tabelas: faixa.tabelasTranscricao,
-                texto: faixa.transcricaoTexto,
+                texto: _player.faixaAtual?.id == faixa.id
+                    ? _player.faixaAtual!.transcricaoTexto ??
+                          faixa.transcricaoTexto
+                    : faixa.transcricaoTexto,
                 fonteTitulo: faixa.fonteTitulo,
                 fonteTexto: faixa.fonteTexto,
                 fonteDescricao: faixa.fonteDescricao,

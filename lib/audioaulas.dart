@@ -40,7 +40,8 @@ import 'design_vacatio.dart'
         acoesPadraoAudioEstudos,
         voltarEstudos;
 import 'estrutura_progresso.dart';
-import 'player_global.dart' show PlayerGlobalVacatio;
+import 'player_global.dart'
+    show OcultarMiniplayerEnquantoRotaAtualEstudos, PlayerGlobalVacatio;
 import 'json_lotes.dart';
 import 'metricas_supabase.dart';
 import 'offline_downloads.dart';
@@ -132,6 +133,7 @@ class AulaAudioVacatio {
     required this.urlAudio,
     this.imagem = '',
     this.tag = '',
+    this.transcricao = '',
   });
 
   final int id;
@@ -143,6 +145,14 @@ class AulaAudioVacatio {
   final String urlAudio;
   final String imagem;
   final String tag;
+
+  /// Transcricao da narracao, regra 701: vem da chave
+  /// transcricao do catalogo quando existir. Hoje o catalogo
+  /// embutido nao traz a chave em nenhuma das 2.234 aulas,
+  /// entao fica vazia sem inventar texto e a folha do player
+  /// mostra o estado honesto. Quando a producao subir o
+  /// texto, ele aparece sem mexer na tela.
+  final String transcricao;
 
   /// Mesma chave do audioIdOf do real.
   String get chave => 'audioaula-$id';
@@ -157,6 +167,7 @@ class AulaAudioVacatio {
         urlAudio: normalizarUrlR2Compartilhado(_txt(j['url_audio'])),
         imagem: normalizarUrlR2Compartilhado(_txt(j['imagem_miniatura'])),
         tag: _txt(j['tag']),
+        transcricao: _txt(j['transcricao']),
       );
 
   Map<String, dynamic> toJson() => {
@@ -169,6 +180,7 @@ class AulaAudioVacatio {
         'url_audio': urlAudio,
         'imagem_miniatura': imagem,
         'tag': tag,
+        'transcricao': transcricao,
       };
 
   FaixaAudioVacatio faixa({Color cor = corAudioaulasVacatio, String? url}) =>
@@ -180,6 +192,10 @@ class AulaAudioVacatio {
         cor: cor,
         icone: Icons.headphones,
         capaUrl: imagem.isEmpty ? null : imagem,
+        transcricaoTexto: transcricao.isEmpty ? null : transcricao,
+        // Regra 702: transcricao visivel em padrao perfeito,
+        // chavinha nasce ligada nas audioaulas de Materias.
+        transcricaoLigadaInicial: true,
       );
 }
 
@@ -712,17 +728,29 @@ class CapaNormalAudioaula extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 6),
-            Text(
-              nome.toUpperCase(),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 17,
-                height: 1.02,
-                letterSpacing: .7,
-                fontWeight: FontWeight.w700,
-                shadows: [Shadow(color: Colors.black87, blurRadius: 10)],
+            // Regra 701: nome da area em uma linha inteira,
+            // nunca cortado nem quebrado em duas. Quem nao
+            // cabe a 17 encolhe so o necessario.
+            SizedBox(
+              width: double.infinity,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  nome.toUpperCase(),
+                  maxLines: 1,
+                  softWrap: false,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 17,
+                    height: 1.02,
+                    letterSpacing: .7,
+                    fontWeight: FontWeight.w700,
+                    shadows: [
+                      Shadow(color: Colors.black87, blurRadius: 10)
+                    ],
+                  ),
+                ),
               ),
             ),
           ],
@@ -749,6 +777,8 @@ class MiniPlayerAudioVacatio extends StatelessWidget {
     this.areaTema,
     this.posicaoFila = '',
     this.onFila,
+    this.tocando = false,
+    this.onAlternar,
   });
 
   final String titulo;
@@ -762,6 +792,11 @@ class MiniPlayerAudioVacatio extends StatelessWidget {
   final String? areaTema;
   final String posicaoFila;
   final VoidCallback? onFila;
+
+  /// Regra 701: estado real do player global, icone e
+  /// tooltip nao mentem mais play com a aula tocando.
+  final bool tocando;
+  final VoidCallback? onAlternar;
 
   @override
   Widget build(BuildContext context) {
@@ -824,11 +859,11 @@ class MiniPlayerAudioVacatio extends StatelessWidget {
         ),
         IconButton(
           key: const Key('mini-player-tocar'),
-          tooltip: 'Reproduzir',
-          onPressed: onTocar,
+          tooltip: tocando ? 'Pausar' : 'Reproduzir',
+          onPressed: onAlternar ?? onTocar,
           style: IconButton.styleFrom(
               backgroundColor: Colors.white, foregroundColor: Colors.black),
-          icon: const Icon(Icons.play_arrow, size: 22),
+          icon: Icon(tocando ? Icons.pause : Icons.play_arrow, size: 22),
         ),
         if (onFila != null)
           IconButton(
@@ -839,7 +874,8 @@ class MiniPlayerAudioVacatio extends StatelessWidget {
         IconButton(
           tooltip: 'Próxima da fila',
           onPressed: onProxima,
-          icon: const Icon(Icons.skip_next, color: Colors.white, size: 22),
+          icon: Icon(Icons.skip_next,
+              color: onProxima == null ? _muted : Colors.white, size: 22),
         ),
         IconButton(
           tooltip: 'Encerrar áudio',
@@ -859,6 +895,7 @@ class TelaAudioaulasAcervo extends StatefulWidget {
     this.carregarCatalogo,
     this.onTocarAula,
     this.areaInicial,
+    this.secaoInicial,
   });
 
   /// Injetavel para teste e para a fiacao trocar a fonte sem mexer
@@ -869,6 +906,12 @@ class TelaAudioaulasAcervo extends StatefulWidget {
   final void Function(AulaAudioVacatio aula, List<AulaAudioVacatio> fila)?
       onTocarAula;
   final String? areaInicial;
+
+  /// Secao pedida pelo menu de Audioaulas, regra 702:
+  /// recentes, favoritos, baixados, continuar ou
+  /// estatistica. Abre a tela real ja nessa secao, uma vez,
+  /// depois do catalogo carregar.
+  final String? secaoInicial;
 
   @override
   State<TelaAudioaulasAcervo> createState() => _TelaAudioaulasAcervoState();
@@ -963,6 +1006,7 @@ class _TelaAudioaulasAcervoState extends State<TelaAudioaulasAcervo> {
         _erro = null;
       });
       unawaited(_carregarProgressoEstrutura());
+      _abrirSecaoInicial();
     } catch (e) {
       if (mounted) setState(() => _erro = e);
     }
@@ -1408,7 +1452,11 @@ class _TelaAudioaulasAcervoState extends State<TelaAudioaulasAcervo> {
   @override
   Widget build(BuildContext context) {
     final catalogo = _catalogo;
-    return Scaffold(
+    // Regra 701: um miniplayer so nesta tela. O global some
+    // enquanto ela e a rota atual, igual as Pilulas, e o
+    // local mostra o estado real dele.
+    return OcultarMiniplayerEnquantoRotaAtualEstudos(
+      child: Scaffold(
       backgroundColor: _fundo,
       body: Center(
         child: ConstrainedBox(
@@ -1490,20 +1538,38 @@ class _TelaAudioaulasAcervoState extends State<TelaAudioaulasAcervo> {
             posicaoFila: _fila.length > 1
                 ? '${_fila.indexWhere((a) => a.chave == _atual!.chave) + 1} de ${_fila.length} na fila'
                 : '',
-            onTocar: () => _tocar(_atual!, _fila),
+            // Reabrir a folha nao registra abertura nova.
+            onTocar: () =>
+                _tocar(_atual!, _fila, registrarAbertura: false),
             onProxima: _fila.indexWhere((a) => a.chave == _atual!.chave) + 1 <
                     _fila.length
                 ? _proxima
                 : null,
             onFavorito: () => _alternarFavorito(_atual!),
             onFila: _fila.length > 1 ? _mostrarFila : null,
-            onFechar: () => setState(() {
-              _atual = null;
-              _fila = const [];
-            }),
+            tocando: PlayerGlobalVacatio.instancia.tocando &&
+                PlayerGlobalVacatio.instancia.faixaAtual?.id ==
+                    _atual!.chave,
+            onAlternar: PlayerGlobalVacatio.instancia.faixaAtual?.id ==
+                    _atual!.chave
+                ? () => PlayerGlobalVacatio.instancia.alternarPlayPause()
+                : null,
+            onFechar: () {
+              // Regra 701: fechar encerra o audio de verdade,
+              // nao so some com a barra local.
+              if (PlayerGlobalVacatio.instancia.faixaAtual?.id ==
+                  _atual!.chave) {
+                unawaited(PlayerGlobalVacatio.instancia.fechar());
+              }
+              setState(() {
+                _atual = null;
+                _fila = const [];
+              });
+            },
           ),
           ]),
         ),
+      ),
       ),
     );
   }
@@ -1523,7 +1589,7 @@ class _TelaAudioaulasAcervoState extends State<TelaAudioaulasAcervo> {
                     fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
             const Text(
-                'O catálogo não veio. Verifique sua conexão e tente de novo.',
+                'O catálogo deste aparelho não abriu. Tente de novo.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: _muted, height: 1.4)),
             const SizedBox(height: 16),
@@ -1849,6 +1915,67 @@ class _TelaAudioaulasAcervoState extends State<TelaAudioaulasAcervo> {
     ),
   ];
 
+  bool _secaoInicialAberta = false;
+
+  /// Menu de Audioaulas, regra 702: cada funcao abre destino
+  /// real desta tela, sem duplicar logica. Estatistica e o
+  /// Desempenho real da conta, continuar e a lista de quem
+  /// ouviu de 1 a 94 por cento.
+  void _abrirSecaoInicial() {
+    final secao = widget.secaoInicial;
+    final catalogo = _catalogo;
+    if (secao == null || catalogo == null || _secaoInicialAberta) return;
+    _secaoInicialAberta = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      switch (secao) {
+        case 'recentes':
+          unawaited(_abrirAtalhoMaterias('recentes', catalogo));
+        case 'favoritos':
+          unawaited(_abrirAtalhoMaterias('favoritos', catalogo));
+        case 'estatistica':
+          unawaited(_abrirAtalhoMaterias('desempenho', catalogo));
+        case 'baixados':
+          _abrirTelaBaixadosMaterias(catalogo);
+        case 'continuar':
+          _abrirTelaContinuarMaterias(catalogo);
+      }
+    });
+  }
+
+  void _abrirTelaContinuarMaterias(CatalogoAudioaulasVacatio catalogo) {
+    _abrirTelaAtalhoMateriasRica(
+      chave: 'materias-continuar',
+      titulo: 'Continuar ouvindo',
+      descricao: 'Retome as aulas que você começou nas Matérias.',
+      icone: Icons.play_circle_outline,
+      slivers: (termo) {
+        final continuar = _porChaves(_local.recentes).where((aula) {
+          final p = _local.progresso[aula.chave] ?? 0;
+          return p > 0 && p < 95;
+        }).toList();
+        final lista = termo.isEmpty
+            ? continuar
+            : continuar
+                .where(
+                  (aula) => normalizarAudioVacatio(
+                    '${aula.titulo} ${aula.area} ${aula.tema}',
+                  ).contains(normalizarAudioVacatio(termo)),
+                )
+                .toList();
+        if (lista.isEmpty) {
+          return _listaSimples(
+            'Continuar ouvindo',
+            const [],
+            'Nenhuma aula em andamento ainda. Ouça uma aula e ela aparece aqui para continuar.',
+            acaoVazio: () => Navigator.of(context).maybePop(),
+          );
+        }
+        return _listaSimples('Continuar ouvindo', lista, '');
+      },
+    );
+  }
+
   void _abrirTelaExplorarMaterias(CatalogoAudioaulasVacatio catalogo) {
     _abrirTelaAtalhoMateriasRica(
       chave: 'materias-explorar',
@@ -1984,7 +2111,9 @@ class _TelaAudioaulasAcervoState extends State<TelaAudioaulasAcervo> {
     final continuar = recentes
         .where((a) {
           final p = _local.progresso[a.chave] ?? 0;
-          return p < 95;
+          // Regra 701: continuar so quem ja ouviu algo e
+          // nao concluiu. Aula so aberta nao e continuar.
+          return p > 0 && p < 95;
         })
         .take(8)
         .toList();
@@ -2115,8 +2244,21 @@ class _TelaAudioaulasAcervoState extends State<TelaAudioaulasAcervo> {
           _tituloSecao('Últimas Aulas Ouvidas',
               acao: TextButton(
                 onPressed: () {
+                  final antes = [..._local.recentes];
                   setState(() => _local.recentes.clear());
                   _salvar();
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                    content: const Text('Últimas aulas limpas.'),
+                    action: SnackBarAction(
+                      label: 'Desfazer',
+                      onPressed: () {
+                        setState(() => _local.recentes
+                          ..clear()
+                          ..addAll(antes));
+                        _salvar();
+                      },
+                    ),
+                  ));
                 },
                 child: const Text('Limpar'),
               )),
@@ -2159,7 +2301,7 @@ class _TelaAudioaulasAcervoState extends State<TelaAudioaulasAcervo> {
         addRepaintBoundaries: false,
         itemCount: areas.length,
         itemBuilder: (_, i) =>
-            RepaintBoundary(child: _cardArea(areas[i])),
+            RepaintBoundary(child: _cardArea(areas[i], preencher: true)),
       ),
     );
   }
@@ -2184,13 +2326,19 @@ class _TelaAudioaulasAcervoState extends State<TelaAudioaulasAcervo> {
         ),
       );
 
-  Widget _cardArea(AreaAudioaulasVacatio area) {
-    return InkWell(
+  Widget _cardArea(AreaAudioaulasVacatio area, {bool preencher = false}) {
+    return Semantics(
+      label:
+          'Abrir ${area.nome}, ${formatarNumeroVacatio(area.total)} aulas',
+      button: true,
+      child: InkWell(
       key: Key('area-audioaulas-${area.nome}'),
       onTap: () => _abrirFolhaArea(area),
       borderRadius: BorderRadius.circular(20),
       child: Container(
-        width: 160,
+        // Regra 701: na grade o card preenche a celula, sem
+        // buraco a direita. No carrossel segue 160.
+        width: preencher ? null : 160,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
           color: _card,
@@ -2216,6 +2364,7 @@ class _TelaAudioaulasAcervoState extends State<TelaAudioaulasAcervo> {
                 ]),
           ),
         ]),
+      ),
       ),
     );
   }
@@ -2366,7 +2515,9 @@ class _TelaAudioaulasAcervoState extends State<TelaAudioaulasAcervo> {
         _caixa(_tituloSecao(titulo,
             subtitulo: aulas.isEmpty
                 ? null
-                : '${formatarNumeroVacatio(aulas.length)} aulas neste aparelho')),
+                : '${formatarNumeroVacatio(aulas.length)} '
+                    '${aulas.length == 1 ? 'aula' : 'aulas'} '
+                    '${titulo == 'Baixados' ? 'neste aparelho' : titulo == 'Continuar ouvindo' ? 'em andamento' : 'favoritas'}')),
         if (aulas.isEmpty)
           _caixa(_vazio(
               titulo == 'Baixados'
@@ -2376,8 +2527,20 @@ class _TelaAudioaulasAcervoState extends State<TelaAudioaulasAcervo> {
               acao: acaoVazio ??
                   () => setState(() => _aba = AbaAudioVacatio.explorar),
               rotuloAcao: 'Explorar audioaulas'))
-        else
+        else ...[
           _itensSliver(aulas.take(_limite).toList(), aulas),
+          // Regra 701: Favoritos e Baixados tambem mostram
+          // mais, sem parar em 20 sem saida.
+          if (aulas.length > _limite)
+            _caixa(Padding(
+              padding: EdgeInsets.all(_margem),
+              child: OutlinedButton(
+                onPressed: () =>
+                    setState(() => _limite += tamanhoChunkAudioaulas),
+                child: Text('Mostrar mais ($_limite de ${aulas.length})'),
+              ),
+            )),
+        ],
       ];
 
   Widget _vazio(String titulo, String texto, {VoidCallback? acao, String? rotuloAcao}) => Padding(
@@ -2694,11 +2857,16 @@ class _TelaAudioaulasAcervoState extends State<TelaAudioaulasAcervo> {
                     child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(area.nome,
-                              maxLines: 2,
-                              style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w400)),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(area.nome,
+                                maxLines: 1,
+                                softWrap: false,
+                                style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w400)),
+                          ),
                           const SizedBox(height: 4),
                           Text(
                               '${formatarNumeroVacatio(area.total)} aulas, toque para abrir',
@@ -2721,7 +2889,9 @@ class _TelaAudioaulasAcervoState extends State<TelaAudioaulasAcervo> {
             rotuloAcao: 'Limpar busca e filtros')
       ])),
       if (_busca.trim().isNotEmpty && resultados.isNotEmpty) ...[
-        _caixa(_tituloSecao('${formatarNumeroVacatio(resultados.length)} resultados')),
+        _caixa(_tituloSecao(
+            '${formatarNumeroVacatio(resultados.length)} '
+            '${resultados.length == 1 ? 'resultado' : 'resultados'}')),
         _itensSliver(resultados.take(_limite).toList(), resultados),
         if (resultados.length > _limite)
           _caixa(Padding(

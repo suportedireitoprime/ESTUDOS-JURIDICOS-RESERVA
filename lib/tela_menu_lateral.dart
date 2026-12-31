@@ -371,6 +371,7 @@ class _TelaMenuLateralState extends State<TelaMenuLateral> {
                 grupo(null, [
                   linha('sair', 'Sair', () async {
                     if (supabaseAnonKey.isNotEmpty) {
+                      await PushService.desregistrarAoSair();
                       await Supabase.instance.client.auth.signOut();
                     }
                     if (context.mounted) {

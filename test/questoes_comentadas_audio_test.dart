@@ -81,8 +81,10 @@ void main() {
     final inicio = File('lib/inicio.dart').readAsStringSync();
     expect(inicio, isNot(contains(r"titulo: 'Questões\nComentadas'")));
     expect(inicio, isNot(contains("'inicio-questoes-comentadas'")));
-    // Card renomeado por Mason em 2026-12-23: so Materias.
-    expect(inicio, contains("titulo: 'Matérias'"));
+    // Card do Aprenda em audio, regra 702: Audioaulas
+    // abrindo o menu com Materias e Lei Seca.
+    expect(inicio, contains("titulo: 'Audioaulas'"));
+    expect(inicio, contains("texto: 'Matérias e Lei Seca para ouvir'"));
     expect(inicio, isNot(contains(r"titulo: 'Audioaulas\npor Matérias'")));
     expect(inicio, isNot(contains("'/questoes-comentadas-audio'")));
     final tela = File('lib/questoes_comentadas_audio.dart').readAsStringSync();

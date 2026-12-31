@@ -25,6 +25,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'auth_config.dart';
+import 'conta_servicos.dart' show PushService;
 import 'detalhes_design_estudos.dart';
 import 'plataforma.dart';
 import 'velocidade_percebida_estudos.dart';
@@ -212,6 +213,7 @@ Future<void> sairVacatio() async {
     }
   }
   if (supabaseAnonKeyVacatio.isNotEmpty) {
+    await PushService.desregistrarAoSair();
     await Supabase.instance.client.auth.signOut();
   }
 }

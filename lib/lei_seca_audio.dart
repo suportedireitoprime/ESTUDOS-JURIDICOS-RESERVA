@@ -664,12 +664,17 @@ List<ArtigoLeiSecaAudio> artigosLeiSecaAudioDeLinhas(
 class TelaLeiSecaAudioEstudos extends StatefulWidget {
   const TelaLeiSecaAudioEstudos({
     super.key,
+    this.atalhoInicial,
     this.leiSlugInicial,
     this.artigoInicial,
     this.leiNomeInicial,
     this.faixaInicial,
     this.faixaFinal,
   });
+  /// Atalho do menu de Audioaulas, regra 702: recentes,
+  /// favoritos, continuar ou estatistica, abrindo a tela
+  /// real ja nessa secao, uma vez.
+  final String? atalhoInicial;
   final String? leiSlugInicial;
   final int? artigoInicial;
   final String? leiNomeInicial;
@@ -704,6 +709,12 @@ class _TelaLeiSecaAudioEstudosState extends State<TelaLeiSecaAudioEstudos> {
   void initState() {
     super.initState();
     _carregarCatalogo();
+    final atalho = widget.atalhoInicial;
+    if (atalho != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_abrirAtalhoLeiSeca(atalho));
+      });
+    }
     if (widget.leiSlugInicial != null &&
         (widget.artigoInicial != null || widget.faixaInicial != null)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -875,6 +886,7 @@ class _TelaLeiSecaAudioEstudosState extends State<TelaLeiSecaAudioEstudos> {
     final favoritos = {...favoritosAparelho, ...conta.favoritos};
     switch (chave) {
       case 'desempenho':
+      case 'estatistica':
         final contagensConhecidas = _todas
             .where((lei) => lei.artigosComAudio != null)
             .toList();
@@ -982,10 +994,43 @@ class _TelaLeiSecaAudioEstudosState extends State<TelaLeiSecaAudioEstudos> {
                     '${_leiPorSlug(item.slug)?.titulo ?? item.slug} · ${item.plays} ${item.plays == 1 ? 'play' : 'plays'}',
                 icone: Icons.headphones,
                 cor: _leiPorSlug(item.slug)?.cor,
-                onTap: () {
-                  final lei = _leiPorSlug(item.slug);
-                  if (lei != null) _abrirLei(lei);
-                },
+                onTap: () => _tocarItemContaLeiSeca(item),
+              ),
+          ],
+        );
+      case 'continuar':
+        // Continuar ouvindo da Lei Seca, regra 702: posicao
+        // em segundos salva em lei_seca_audio_progresso,
+        // so quem comecou e nao concluiu, tocar retoma do
+        // segundo salvo.
+        final continuar = conta.itens
+            .where(
+              (item) =>
+                  item.posicaoSegundos > 0 &&
+                  !item.concluido &&
+                  item.fracao < .95,
+            )
+            .toList();
+        await _abrirTelaAtalhoAprendaAudio(
+          context,
+          chave: 'lei-seca-continuar',
+          titulo: 'Continuar ouvindo',
+          descricao:
+              'Retome do segundo salvo na sua conta, artigo por artigo.',
+          icone: Icons.play_circle_outline,
+          cor: cor,
+          textoVazio:
+              'Nenhum artigo em andamento ainda. Ouça um artigo e ele aparece aqui para continuar.',
+          itens: [
+            for (final item in continuar)
+              ItemFolhaAtalhoAprendaAudio(
+                titulo:
+                    '${_leiPorSlug(item.slug)?.sigla ?? item.slug} · Art. ${item.artigo}',
+                subtitulo:
+                    '${_leiPorSlug(item.slug)?.titulo ?? item.slug} · ${(item.fracao * 100).round()}% ouvido, toque para retomar',
+                icone: Icons.play_circle_outline,
+                cor: _leiPorSlug(item.slug)?.cor,
+                onTap: () => _tocarItemContaLeiSeca(item),
               ),
           ],
         );
@@ -1015,6 +1060,32 @@ class _TelaLeiSecaAudioEstudosState extends State<TelaLeiSecaAudioEstudos> {
           ],
         );
     }
+  }
+
+  /// Tocar em Recentes ou Continuar ouve de verdade e
+  /// retoma do segundo salvo na conta, regra 702. Sem a
+  /// linha do artigo no banco, abre a lei do artigo.
+  Future<void> _tocarItemContaLeiSeca(ItemLeiSecaConta item) async {
+    final lei = _leiPorSlug(item.slug);
+    if (lei == null) return;
+    final linha = await buscarEstudoArtigoLeiSeca(
+      slug: item.slug,
+      numero: item.artigo,
+    );
+    if (!mounted) return;
+    final artigo = linha == null
+        ? null
+        : artigosLeiSecaAudioDeLinhas([linha]).firstOrNull;
+    if (artigo == null || !artigoLeiSecaTemAudio(lei, artigo)) {
+      await _abrirLei(lei);
+      return;
+    }
+    await tocarArtigoLeiSeca(
+      context,
+      lei: lei,
+      artigo: artigo,
+      posicaoInicialSegundos: item.posicaoSegundos,
+    );
   }
 
   @override
@@ -1393,6 +1464,9 @@ FaixaPlayerGlobal _faixaArtigoLeiSeca(
     fonteEhArtigo: true,
     estudo: item.estudo ?? reserva?.estudo,
     mostrarFila: false,
+    // Regra 702: transcricao visivel em padrao perfeito,
+    // chavinha nasce ligada na Lei Seca.
+    transcricaoLigadaInicial: true,
   );
 }
 
@@ -1410,11 +1484,21 @@ Future<void> tocarArtigoLeiSeca(
   BuildContext context, {
   required LeiLeiSecaAudio lei,
   required ArtigoLeiSecaAudio artigo,
+  double posicaoInicialSegundos = 0,
 }) async {
   if (!artigoLeiSecaTemAudio(lei, artigo)) return;
   unawaited(registrarPlayLeiSecaConta(lei.slug, artigo.numero));
   final player = PlayerGlobalVacatio.instancia;
-  unawaited(player.tocarFaixa(_faixaArtigoLeiSeca(lei, artigo)));
+  // Continuar ouvindo, regra 702: retoma do segundo salvo
+  // em lei_seca_audio_progresso, sem recomecar do zero.
+  unawaited(
+    player.tocarFila(
+      [_faixaArtigoLeiSeca(lei, artigo)],
+      posicaoInicial: Duration(
+        milliseconds: (posicaoInicialSegundos * 1000).round(),
+      ),
+    ),
+  );
   // Lista leve nao traz transcricao nem estudo: buscar so do
   // artigo clicado e entrar na folha aberta, sem reabrir.
   if (artigo.transcricao.isEmpty && artigo.estudo == null) {

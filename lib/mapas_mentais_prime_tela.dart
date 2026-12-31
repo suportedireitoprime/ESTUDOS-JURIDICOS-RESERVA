@@ -1812,16 +1812,21 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
                       ],
                     ),
                     const Spacer(),
-                    Text(
-                      limparNomeMapaPrime(item.label),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        height: 1.12,
-                        fontWeight: FontWeight.w400,
-                        shadows: sombrasContornoTituloCardEstudos,
+                    // Regra 701: nome da area em uma linha.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        limparNomeMapaPrime(item.label),
+                        maxLines: 1,
+                        softWrap: false,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          height: 1.12,
+                          fontWeight: FontWeight.w400,
+                          shadows: sombrasContornoTituloCardEstudos,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 4),

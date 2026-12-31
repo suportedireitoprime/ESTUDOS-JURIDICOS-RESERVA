@@ -1206,13 +1206,19 @@ class _CardAreaVideoaulas extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text(area.nome,
-                          maxLines: 2,
-                          style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 16.5,
-                              height: 1.15,
-                              fontWeight: FontWeight.w400)),
+                      // Regra 701: nome da area em uma linha.
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(area.nome,
+                            maxLines: 1,
+                            softWrap: false,
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 16.5,
+                                height: 1.15,
+                                fontWeight: FontWeight.w400)),
+                      ),
                       const SizedBox(height: 5),
                       Text(
                           total == 0

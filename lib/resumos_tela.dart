@@ -1671,16 +1671,21 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Spacer(),
-                  Text(
-                    area.area,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      height: 1.12,
-                      fontWeight: FontWeight.w400,
-                      shadows: [Shadow(color: Colors.black, blurRadius: 8)],
+                  // Regra 701: nome da area em uma linha.
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      area.area,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        height: 1.12,
+                        fontWeight: FontWeight.w400,
+                        shadows: [Shadow(color: Colors.black, blurRadius: 8)],
+                      ),
                     ),
                   ),
                   const SizedBox(height: 4),

@@ -1546,14 +1546,19 @@ class _CarrosselConcursos extends StatelessWidget {
                       ),
                     ),
               const SizedBox(height: 8),
-              Text(c.nome,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w400,
-                      color: Colors.white,
-                      height: 1.25)),
+              // Regra 701: nome do concurso em uma linha.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(c.nome,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w400,
+                        color: Colors.white,
+                        height: 1.25)),
+              ),
                     Text('$count livros',
                         style: TextStyle(
                             fontSize: 11,

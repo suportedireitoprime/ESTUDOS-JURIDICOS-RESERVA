@@ -1070,7 +1070,7 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
       'biblioteca-offline': const TelaBibliotecaOfflineVacatioDeferred(),
       'planos': const TelaPlanosVacatio(),
       'jurisprudencia': const TelaJurisprudenciaDeferred(),
-      'audioaulas': const TelaAudioaulasAcervoDeferred(),
+      'audioaulas': const TelaAudioaulasMenuDeferred(),
       'resumos': TelaResumosJuridicos(
           onVoltar: () => _selecionarDesktop('inicio'),
           contagensLegislacao: contagensCatalogoVade,
@@ -1430,6 +1430,7 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
       // Rota antiga vira apelido do catalogo novo, nunca tela antiga.
       '/tematica-juridica': TelaFilmesJuridicosDeferred.new,
       '/filmes-juridicos': TelaFilmesJuridicosDeferred.new,
+      '/audioaulas-menu': TelaAudioaulasMenuDeferred.new,
       '/audioaulas': TelaAudioaulasAcervoDeferred.new,
       '/sumulas-audio': () => const TelaSumulasAudioDeferred(),
       '/lei-seca-audio': () => const TelaLeiSecaAudioDeferred(),
@@ -3242,7 +3243,7 @@ class TelaLeis extends StatelessWidget {
                             case 'mapas-mentais':
                               abrir(const TelaMapasMentaisPrimeDeferred());
                             case 'audioaulas':
-                              abrir(const TelaAudioaulasAcervoDeferred());
+                              abrir(const TelaAudioaulasMenuDeferred());
                             case 'videoaulas':
                               abrir(const TelaVideoaulasDeferred());
                             case 'praticar':
@@ -3900,6 +3901,7 @@ const rotasAlunoVacatio = <String>[
   '/ajustes/horus',
   '/resumos-juridicos',
   '/mapas-mentais',
+  '/audioaulas-menu',
   '/audioaulas',
   '/aulas',
   '/favoritos',

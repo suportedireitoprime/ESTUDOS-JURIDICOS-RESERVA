@@ -311,11 +311,11 @@ class _TelaBuscaGeralInicioState extends State<TelaBuscaGeralInicio> {
       ),
       (
         'Audioaulas',
-        'Ouça aulas por área do Direito',
-        'audioaula audio aula ouvir podcast video',
+        'Matérias e Lei Seca em áudio',
+        'audioaula audio aula ouvir podcast video materias lei seca',
         Icons.headphones_outlined,
         const Color(0xFFF59E0B),
-        () => const TelaAudioaulasAcervoDeferred(),
+        () => const TelaAudioaulasMenuDeferred(),
       ),
       (
         'Questões',
