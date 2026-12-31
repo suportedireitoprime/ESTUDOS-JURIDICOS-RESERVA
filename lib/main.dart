@@ -14,7 +14,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'fase2_conta_local.dart';
 import 'google_servicos_base.dart';
 import 'inicializacao.dart';
-import 'notificacao_progresso_leitura.dart';
+import 'notificacao_progresso_leitura.dart' deferred as notificacao_progresso;
 import 'tema_estudos.dart';
 import 'biblioteca_modelo.dart';
 import 'meu_espaco_modelos.dart';
@@ -210,7 +210,8 @@ Future<void> main() async {
     // Regra 699: notificacao local com barra de porcentagem
     // de livro e audiobook em andamento, reagendada na
     // abertura com a porcentagem fresca, piloto so nele.
-    unawaited(NotificacaoProgressoLeitura.reagendar());
+    unawaited(notificacao_progresso.loadLibrary().then(
+        (_) => notificacao_progresso.NotificacaoProgressoLeitura.reagendar()));
   }());
   // Nao segura o primeiro quadro nem a splash esperando o Firebase:
   // ServicosGoogleEstudos sobe assim que o Firebase terminar.

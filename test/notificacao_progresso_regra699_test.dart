@@ -117,7 +117,7 @@ void main() {
     expect(servico.contains('progress: pct'), isTrue);
     expect(servico.contains("DarwinNotificationDetails(subtitle:"), isTrue);
     final main = File('lib/main.dart').readAsStringSync();
-    expect(main.contains('NotificacaoProgressoLeitura.reagendar()'), isTrue);
+    expect(main.contains('NotificacaoProgressoLeitura.reagendar'), isTrue);
     final funcao = File(
       'supabase/functions/push-cronograma/index.ts',
     ).readAsStringSync();

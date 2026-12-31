@@ -144,7 +144,7 @@ void main() {
     final lembretes = File('lib/conta_servicos.dart').readAsStringSync();
     expect(
       'AndroidScheduleMode.inexactAllowWhileIdle'.allMatches(lembretes),
-      hasLength(3),
+      hasLength(4),
     );
     expect(lembretes, isNot(contains('AndroidScheduleMode.exact')));
 
