@@ -18,6 +18,7 @@ void main() {
       catalogoFerramentas.map((f) => f.id).toList(),
       [
         'dicionario',
+        'documentos',
         'noticias',
         'boletins',
         'radar-juridico',
@@ -31,6 +32,7 @@ void main() {
       catalogoFerramentas.map((f) => f.labelCurto).toList(),
       [
         'Dicionário',
+        'Documentos',
         'Notícias',
         'Boletins',
         'Radar Jurídico',
@@ -42,8 +44,8 @@ void main() {
     );
     // Regra 678: Desktop escondido tambem no celular, 7
     // visiveis nas duas larguras, catalogo de 8 por dentro.
-    expect(ferramentasVisiveis(390).length, 7);
-    expect(ferramentasVisiveis(1280).length, 7);
+    expect(ferramentasVisiveis(390).length, 8); // regra 706
+    expect(ferramentasVisiveis(1280).length, 8);
     expect(
       ferramentasVisiveis(390).map((f) => f.id),
       isNot(contains('desktop')),

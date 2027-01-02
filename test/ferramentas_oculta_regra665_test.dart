@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('regra 665 Ferramentas escondida da interface, viva por dentro', () {
     expect(ferramentasVisivelEstudos, isFalse);
-    expect(catalogoFerramentas.length, 8);
+    expect(catalogoFerramentas.length, 9); // regra 706, Documentos Prontos
     String ler(String p) => File(p).readAsStringSync();
     expect(ler('lib/desktop_vacatio.dart'),
         isNot(contains("'Ferramentas', Icons.build_outlined")));

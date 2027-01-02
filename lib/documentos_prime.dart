@@ -41,7 +41,7 @@ import 'auth_config.dart';
 import 'cabecalho_pagina_vacatio.dart';
 import 'conta_planos.dart' show SupabaseContaGateway;
 import 'registro_erros.dart';
-import 'rotas_deferred.dart' show TelaPlanosVacatio;
+import 'rotas_deferred.dart' show TelaPlanosVacatio as TelaPlanosEstudos;
 import 'tema_estudos.dart';
 
 /// Um item da pasta de documentos no Drive, igual ao ItemDrive
@@ -889,7 +889,7 @@ class _TelaPastaDocumentosPrimeState extends State<TelaPastaDocumentosPrime> {
                     Navigator.push(
                       context,
                       MaterialPageRoute<void>(
-                        builder: (_) => const TelaPlanosVacatio(),
+                        builder: (_) => const TelaPlanosEstudos(),
                       ),
                     );
                   },

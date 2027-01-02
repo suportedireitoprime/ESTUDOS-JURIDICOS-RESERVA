@@ -589,7 +589,7 @@ void main() {
     ));
     await _bombear(tester);
 
-    expect(find.text('Método'), findsOneWidget);
+    expect(find.text('MÉTODO CONCEITUAL'), findsWidgets); // regra 707, titulo do metodo no topo e no selo
     // Painel do metodo padrao: Metodo Conceitual, regras 521 e 525.
     // Resumos em um so lugar, regras 644 e 645: o rotulo aparece
     // no painel e tambem no seletor de metodos.

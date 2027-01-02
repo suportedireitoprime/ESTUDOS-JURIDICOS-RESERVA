@@ -15,6 +15,7 @@ void main() {
   test('ferramentas com 8 funcoes, sem Horus e sem Offline', () {
     expect(catalogoFerramentas.map((f) => f.id), [
       'dicionario',
+      'documentos',
       'noticias',
       'boletins',
       'radar-juridico',
@@ -23,10 +24,10 @@ void main() {
       'locais-juridicos',
       'desktop',
     ]);
-    expect(catalogoFerramentas, hasLength(8));
+    expect(catalogoFerramentas, hasLength(9)); // regra 706, Documentos Prontos
     // Regra 678: Desktop escondido em qualquer largura.
-    expect(ferramentasVisiveis(412), hasLength(7));
-    expect(ferramentasVisiveis(1366), hasLength(7));
+    expect(ferramentasVisiveis(412), hasLength(8));
+    expect(ferramentasVisiveis(1366), hasLength(8));
     final tela = File('lib/ferramentas.dart').readAsStringSync();
     expect(tela, isNot(contains("'horus':")));
     expect(tela, isNot(contains("'offline':")));

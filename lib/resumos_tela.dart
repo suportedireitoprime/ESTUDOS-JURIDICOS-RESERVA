@@ -3,6 +3,7 @@
 // comportamento. Nao importar direto, importar resumos.dart.
 part of 'resumos.dart';
 
+/// Lei Seca por artigo, regra 656, mantida abaixo.
 /// Regra 707, print de Wesley em 2027-01-02 da tela do metodo
 /// no APP.PRIME: verde esmeralda unico da tela do metodo nos 6
 /// metodos conceituais, so o nome do metodo muda. O deck de
@@ -787,7 +788,7 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
               child: const SizedBox(
                 width: 52,
                 height: 52,
-                child: Icon(Icons.arrow_back, color: Colors.white, size: 26),
+                child: Icon(Icons.chevron_left, color: Colors.white, size: 26),
               ),
             ),
           ),
@@ -831,18 +832,24 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 14),
               child: Column(children: [
-                Text(rotulo,
-                    style: const TextStyle(
+                FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(rotulo,
+                        maxLines: 1,
+                        style: const TextStyle(
                         color: Color(0xFF9E9E9E),
                         fontSize: 11,
                         fontWeight: FontWeight.w400,
-                        letterSpacing: 0.6)),
+                        letterSpacing: 0.6))),
                 const SizedBox(height: 5),
-                Text(valor,
-                    style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w400)),
+                FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(valor,
+                        maxLines: 1,
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w400))),
               ]),
             ),
           ),

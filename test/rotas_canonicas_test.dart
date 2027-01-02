@@ -48,7 +48,7 @@ void main() {
         .allMatches(fonte)
         .map((m) => m.group(1)!)
         .toList();
-    expect(rotas.length, 165); // regra 665, Ferramentas fora do catalogo visivel
+    expect(rotas.length, 166); // regra 706, rota /documentos // regra 665, Ferramentas fora do catalogo visivel
     expect(rotas.toSet().length, rotas.length, reason: 'rota duplicada');
     // Sem tela direta: 30 dinamicas que abrem pelo item e a
     // redefinicao de senha pelo link do e-mail. Checkout e as

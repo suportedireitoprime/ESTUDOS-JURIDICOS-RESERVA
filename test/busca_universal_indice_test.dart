@@ -9,13 +9,13 @@ void main() {
     final indice = indiceFuncoesLeisBuscaUniversal();
     final funcoes = indice.where((i) => i.tipo == 'Função').toList();
     final leis = indice.where((i) => i.tipo == 'Lei').toList();
-    expect(funcoes, hasLength(50));
+    expect(funcoes, hasLength(51));
     expect(leis.length, greaterThanOrEqualTo(100));
     expect(funcoes.every((i) => i.slug.startsWith('funcao/')), isTrue);
     expect(leis.every((i) => i.slug.startsWith('lei/')), isTrue);
     expect(indice.every((i) => i.destino.isNotEmpty), isTrue);
     expect(slugBuscaUniversal('Princípios Penais'), 'principios-penais');
-    expect(funcoes.map((i) => i.slug).toSet(), hasLength(50));
+    expect(funcoes.map((i) => i.slug).toSet(), hasLength(51));
     expect(funcoes.map((i) => i.slug), contains('funcao/tutoriais'));
     expect(funcoes.map((i) => i.slug), contains('funcao/questoes'));
     expect(funcoes.map((i) => i.slug), contains('funcao/flashcards'));
