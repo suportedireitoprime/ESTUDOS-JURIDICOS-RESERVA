@@ -1035,14 +1035,7 @@ class _TelaPastaDocumentosPrimeState extends State<TelaPastaDocumentosPrime> {
               ),
               child: Row(
                 children: [
-                  _BotaoQuadradoDocumento(
-                    icone: Icons.chevron_left,
-                    rotulo: 'Voltar',
-                    tamanho: 48,
-                    iconeTamanho: 24,
-                    corIcone: corTexto,
-                    onTap: _voltar,
-                  ),
+                  BotaoVoltarEstudos(onPressed: _voltar),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -1571,14 +1564,8 @@ class TelaVisualizadorDocumentoPrime extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _BotaoQuadradoDocumento(
-                    icone: Icons.chevron_left,
-                    rotulo: 'Voltar',
-                    tamanho: 48,
-                    iconeTamanho: 24,
-                    corIcone: corTexto,
-                    onTap: () => Navigator.maybePop(context),
-                  ),
+                  BotaoVoltarEstudos(
+                      onPressed: () => Navigator.maybePop(context)),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Padding(
