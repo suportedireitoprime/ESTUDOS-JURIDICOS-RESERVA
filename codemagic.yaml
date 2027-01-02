@@ -78,7 +78,7 @@ workflows:
         script: |
           BUILD_NUMERO="$(cat BUILD_NUMERO)"
           flutter build apk --release --split-per-abi --target-platform android-arm64 \
-            --build-number="$((1000 + BUILD_NUMERO))" \
+            --build-number="$((263511409 + BUILD_NUMERO))" \
             --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
             --dart-define=BUILD_NUMERO="$BUILD_NUMERO" \
             --dart-define=GOOGLE_MAPS_API_KEY="$GOOGLE_MAPS_API_KEY"
@@ -87,7 +87,7 @@ workflows:
         script: |
           BUILD_NUMERO="$(cat BUILD_NUMERO)"
           flutter build appbundle --release \
-            --build-number="$((1000 + BUILD_NUMERO))" \
+            --build-number="$((263511409 + BUILD_NUMERO))" \
             --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
             --dart-define=BUILD_NUMERO="$BUILD_NUMERO" \
             --dart-define=GOOGLE_MAPS_API_KEY="$GOOGLE_MAPS_API_KEY"

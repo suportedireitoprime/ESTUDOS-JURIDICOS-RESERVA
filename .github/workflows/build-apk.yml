@@ -145,14 +145,23 @@ jobs:
           PY
       - run: flutter pub get
       # Analyze e testes ja rodaram no job conferir deste mesmo commit.
-      # versionCode sempre crescente pelo número da execução, para o
-      # Android aceitar como atualização mesmo se esquecer de subir o pubspec.
+      # versionCode permanente acima da producao antiga da Play, regra 709:
+      # a producao ativa do aplicativo antigo usa 263511409, entao o codigo
+      # e 263511409 + BUILD_NUMERO. Build 196 gera 263511605 e cada build
+      # seguinte sobe junto com o numero, nunca voltando para tras.
+      - name: Calcular versionCode acima da producao antiga da Play
+        run: |
+          VERSION_CODE=$((263511409 + ${{ vars.BUILD_NUMERO }}))
+          test "$VERSION_CODE" -gt 263511409
+          test "$VERSION_CODE" -le 2100000000
+          echo "VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
+          echo "versionCode desta build: $VERSION_CODE (producao antiga: 263511409)"
       # APK direto fora da Play: so 1 arquivo normal arm64-v8a, ordem de
       # Mason em 2026-12-19. O --target-platform limita a compilacao ao
       # android-arm64 e o --split-per-abi mantem o versionCode arm64 ja
       # usado, sem gerar armeabi-v7a nem x86_64. Para a Play Store sobe
       # so o AAB unico abaixo, com a versao visivel no nome.
-      - run: flutter build apk --release --split-per-abi --target-platform android-arm64 --build-number=$((1000 + ${{ vars.BUILD_NUMERO }})) --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }} --dart-define=BUILD_NUMERO=${{ vars.BUILD_NUMERO }} --dart-define=GOOGLE_MAPS_API_KEY=${{ secrets.GOOGLE_MAPS_API_KEY }}
+      - run: flutter build apk --release --split-per-abi --target-platform android-arm64 --build-number=${{ env.VERSION_CODE }} --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }} --dart-define=BUILD_NUMERO=${{ vars.BUILD_NUMERO }} --dart-define=GOOGLE_MAPS_API_KEY=${{ secrets.GOOGLE_MAPS_API_KEY }}
         env:
           GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
       - name: Conferir assinatura do APK unico
@@ -184,7 +193,7 @@ jobs:
       # Para a Play Store sobe so este AAB unico, mesma assinatura fixa
       # e mesmo versionCode do APK desta execucao, com a versao no nome
       # do arquivo e do artefato para nao confundir com AAB antigo.
-      - run: flutter build appbundle --release --build-number=$((1000 + ${{ vars.BUILD_NUMERO }})) --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }} --dart-define=BUILD_NUMERO=${{ vars.BUILD_NUMERO }} --dart-define=GOOGLE_MAPS_API_KEY=${{ secrets.GOOGLE_MAPS_API_KEY }}
+      - run: flutter build appbundle --release --build-number=${{ env.VERSION_CODE }} --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }} --dart-define=BUILD_NUMERO=${{ vars.BUILD_NUMERO }} --dart-define=GOOGLE_MAPS_API_KEY=${{ secrets.GOOGLE_MAPS_API_KEY }}
         env:
           GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
       - name: Conferir assinatura do AAB
@@ -221,7 +230,7 @@ jobs:
       # generico, sem tocar no APK nem no AAB com versao no nome.
       - name: Medir tamanho analyze-size topicos 15 e 16
         run: |
-          flutter build appbundle --release --analyze-size --target-platform android-arm64 --build-number=$((1000 + ${{ vars.BUILD_NUMERO }})) --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }} --dart-define=BUILD_NUMERO=${{ vars.BUILD_NUMERO }} --dart-define=GOOGLE_MAPS_API_KEY=${{ secrets.GOOGLE_MAPS_API_KEY }}
+          flutter build appbundle --release --analyze-size --target-platform android-arm64 --build-number=${{ env.VERSION_CODE }} --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }} --dart-define=BUILD_NUMERO=${{ vars.BUILD_NUMERO }} --dart-define=GOOGLE_MAPS_API_KEY=${{ secrets.GOOGLE_MAPS_API_KEY }}
           JSON=$(find build "$HOME/.flutter-devtools" -maxdepth 2 -name '*code-size-analysis*.json' 2>/dev/null | sort | tail -1)
           test -n "$JSON"
           test -s "$JSON"
