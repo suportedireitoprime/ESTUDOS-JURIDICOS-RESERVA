@@ -62,6 +62,61 @@ import 'main.dart';
 
 
 
+
+// Regra 705 B: dados de busca de cada lei pre-normalizados
+// uma vez, alvo, sigla, nome e categoria. Antes cada tecla
+// normalizava as 138 leis e a ordenacao normalizava sigla e
+// nome de novo a cada comparacao.
+final _buscaLeiPreNormalizadaCache =
+    <Lei, ({String alvo, String sigla, String nome, String categoria})>{};
+
+({String alvo, String sigla, String nome, String categoria})
+    _buscaLeiPreNormalizada(Lei lei) =>
+        _buscaLeiPreNormalizadaCache.putIfAbsent(
+          lei,
+          () => (
+            alvo: normalizarBuscaLei(
+              '${lei.nome} ${lei.sigla} ${lei.descricao} ${lei.tags.join(' ')}',
+            ),
+            sigla: normalizarBuscaLei(lei.sigla),
+            nome: normalizarBuscaLei(lei.nome),
+            categoria: categoriaCatalogoLei(lei),
+          ),
+        );
+
+final _leiBuscaPorId = <String, Lei>{
+  for (final lei in catalogoInicial) lei.id: lei,
+};
+
+/// Mesma regra de leiCasaBusca, com termos ja normalizados
+/// uma vez por busca e alvo pronto em cache.
+bool _leiCasaTermosBusca(Lei lei, List<String> termos) {
+  if (termos.isEmpty) return true;
+  final alvo = _buscaLeiPreNormalizada(lei).alvo;
+  return termos.every(alvo.contains);
+}
+
+/// Sigla exata primeiro e nome comecando pelo termo depois,
+/// mesma ordem de antes, com posto calculado uma vez por lei
+/// e desempate pela posicao original.
+List<Lei> _ordenarLeisBusca(List<Lei> leis, String termo) {
+  final comPosto = <(int, int, Lei)>[
+    for (var i = 0; i < leis.length; i++)
+      (
+        (_buscaLeiPreNormalizada(leis[i]).sigla == termo ? 0 : 2) +
+            (_buscaLeiPreNormalizada(leis[i]).nome.startsWith(termo)
+                ? 0
+                : 1),
+        i,
+        leis[i],
+      ),
+  ]..sort((a, b) {
+      final posto = a.$1 - b.$1;
+      return posto != 0 ? posto : a.$2 - b.$2;
+    });
+  return [for (final item in comPosto) item.$3];
+}
+
 class TelaBuscaLeis extends StatefulWidget {
   const TelaBuscaLeis({super.key, this.buscaInicial = ''});
 
@@ -181,32 +236,47 @@ class _TelaBuscaLeisState extends State<TelaBuscaLeis> {
   ];
 
   List<Lei> get _leis {
-    var lista = catalogoInicial.where((l) => leiCasaBusca(l, _busca)).toList();
-    if (_categoria != 'Todos') {
-      lista =
-          lista.where((l) => categoriaCatalogoLei(l) == _categoria).toList();
-    }
     final termo = normalizarBuscaLei(_busca);
-    lista.sort((a, b) {
-      final ea = normalizarBuscaLei(a.sigla) == termo ? 0 : 1;
-      final eb = normalizarBuscaLei(b.sigla) == termo ? 0 : 1;
-      if (ea != eb) return ea - eb;
-      final ca = normalizarBuscaLei(a.nome).startsWith(termo) ? 0 : 1;
-      final cb = normalizarBuscaLei(b.nome).startsWith(termo) ? 0 : 1;
-      return ca - cb;
-    });
-    return lista;
+    final termos =
+        termo.split(RegExp(r'\s+')).where((t) => t.isNotEmpty).toList();
+    final lista = [
+      for (final lei in catalogoInicial)
+        if (_leiCasaTermosBusca(lei, termos) &&
+            (_categoria == 'Todos' ||
+                _buscaLeiPreNormalizada(lei).categoria == _categoria))
+          lei,
+    ];
+    return _ordenarLeisBusca(lista, termo);
   }
 
-  bool _artigoNaCategoria((Lei, Artigo) item, String categoria) =>
-      _modo == 'numero'
-          ? leiNaCategoriaBuscaNumero(item.$1, categoria)
-          : categoria == 'Todos' ||
-              categoriaCatalogoLei(item.$1) == categoria;
+  bool _artigoNaCategoria((Lei, Artigo) item, String categoria) {
+    if (categoria == 'Todos') return true;
+    final categoriaLei = _buscaLeiPreNormalizada(item.$1).categoria;
+    if (_modo == 'numero' && categoria == 'Leis Especiais') {
+      return categoriaLei != 'Constituições' &&
+          categoriaLei != 'Códigos' &&
+          categoriaLei != 'Estatutos';
+    }
+    return categoriaLei == categoria;
+  }
 
-  int _contagemCategoria(String categoria) => _resultadosArtigos
-      .where((item) => _artigoNaCategoria(item, categoria))
-      .length;
+  // Regra 705 B: contagens das categorias em uma passagem
+  // pelos resultados. Antes cada chip varria os ate 300
+  // resultados de novo a cada build.
+  Map<String, int> get _contagensCategoriasNumero {
+    final contagens = {for (final c in _categoriasNumero) c: 0};
+    for (final item in _resultadosArtigos) {
+      contagens['Todos'] = contagens['Todos']! + 1;
+      final categoriaLei = _buscaLeiPreNormalizada(item.$1).categoria;
+      final chave = categoriaLei == 'Constituições' ||
+              categoriaLei == 'Códigos' ||
+              categoriaLei == 'Estatutos'
+          ? categoriaLei
+          : 'Leis Especiais';
+      contagens[chave] = contagens[chave]! + 1;
+    }
+    return contagens;
+  }
 
   List<(Lei, Artigo)> get _artigos => _resultadosArtigos
       .where((item) => _artigoNaCategoria(item, _categoria))
@@ -367,6 +437,9 @@ class _TelaBuscaLeisState extends State<TelaBuscaLeis> {
         _modo == 'numero' ? _categoriasNumero : _categorias;
     final mostrarCategorias = (_modo == 'numero' && _numeroEnviado) ||
         (_modo != 'numero' && _busca.isNotEmpty);
+    // Contagens em uma passagem, uma vez por build.
+    final contagensCategorias =
+        _modo == 'numero' ? _contagensCategoriasNumero : const <String, int>{};
 
     final cabecalho = Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
@@ -558,7 +631,7 @@ class _TelaBuscaLeisState extends State<TelaBuscaLeis> {
                 final c = categoriasVisiveis[i];
                 final ativa = _categoria == c;
                 final rotulo = _modo == 'numero'
-                    ? '${c.toUpperCase()} (${_contagemCategoria(c)})'
+                    ? '${c.toUpperCase()} (${contagensCategorias[c] ?? 0})'
                     : c.toUpperCase();
                 return Semantics(
                   button: true,
@@ -616,10 +689,9 @@ class _TelaBuscaLeisState extends State<TelaBuscaLeis> {
             // artigo integral da lei carregada.
             final artigos = await LeisEmbutidas.carregar(lei);
             if (!context.mounted) return;
+            final alvoNumero = normalizarBuscaLei(artigo.numero);
             final exato = artigos
-                    .where((a) =>
-                        normalizarBuscaLei(a.numero) ==
-                        normalizarBuscaLei(artigo.numero))
+                    .where((a) => normalizarBuscaLei(a.numero) == alvoNumero)
                     .firstOrNull ??
                 artigo;
             await abrirArtigoFolhaVacatio(
@@ -727,6 +799,154 @@ class _TelaBuscaLeisState extends State<TelaBuscaLeis> {
           ),
         );
 
+    // Regra 705 B: resultados em ListView.builder, so o
+    // cartao perto da tela existe. Antes ate 300 cartoes
+    // nasciam de uma vez num ListView comum. Cabecalhos sao
+    // poucos e entram como primeiros itens da lista.
+    final topoNumero = <Widget>[
+      Row(children: [
+        Expanded(
+          child: Text(
+            'ART. $_numeroFormatado, ${artigos.length} RESULTADOS',
+            style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                letterSpacing: .8,
+                color: Colors.white.withValues(alpha: .6)),
+          ),
+        ),
+        InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: () => setState(() {
+            _busca = '';
+            _numeroEnviado = false;
+            _categoria = 'Todos';
+            _resultadosArtigos = const [];
+          }),
+          child: Container(
+            padding: const EdgeInsets.symmetric(
+                horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: .1),
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                  color: Colors.white.withValues(alpha: .15)),
+            ),
+            child: const Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.tag, size: 14, color: corPrincipal),
+              SizedBox(width: 6),
+              Text('Outro número',
+                  style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w400,
+                      color: Colors.white)),
+            ]),
+          ),
+        ),
+      ]),
+      const SizedBox(height: 10),
+      if (_buscandoArtigos)
+        const Padding(
+          padding: EdgeInsets.only(bottom: 10),
+          child: LinearProgressIndicator(color: corPrincipal),
+        ),
+      if (artigos.isEmpty && !_buscandoArtigos)
+        Padding(
+          padding: const EdgeInsets.only(top: 40),
+          child: Text(
+              _categoria == 'Todos'
+                  ? 'Nenhum artigo com esse número'
+                  : 'Nenhum artigo desse número em $_categoria',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                  fontSize: 14,
+                  color: Colors.white.withValues(alpha: .55))),
+        ),
+    ];
+    final listaNumero = ListView.builder(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
+      itemCount: topoNumero.length + artigos.length,
+      itemBuilder: (context, i) {
+        if (i < topoNumero.length) return topoNumero[i];
+        final (lei, artigo) = artigos[i - topoNumero.length];
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: cartaoArtigo(lei, artigo),
+        );
+      },
+    );
+    final topoPalavra = <Widget>[
+      if (_buscandoArtigos)
+        const Padding(
+          padding: EdgeInsets.only(bottom: 10),
+          child: LinearProgressIndicator(color: corPrincipal),
+        ),
+      if (artigos.isNotEmpty)
+        const Padding(
+          padding: EdgeInsets.fromLTRB(8, 8, 8, 8),
+          child: Text('ARTIGOS SOBRE O TERMO',
+              style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: .8,
+                  color: Color(0xFF9A9AA3))),
+        ),
+    ];
+    final meioPalavra = <Widget>[
+      if (leis.isNotEmpty)
+        const Padding(
+          padding: EdgeInsets.fromLTRB(8, 8, 8, 8),
+          child: Text('LEIS ENCONTRADAS',
+              style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: .8,
+                  color: Color(0xFF9A9AA3))),
+        ),
+    ];
+    final fimPalavra = <Widget>[
+      if (artigos.isEmpty && leis.isEmpty && !_buscandoArtigos)
+        Padding(
+          padding: const EdgeInsets.only(top: 40),
+          child: Text('Nenhum resultado para “$_busca”',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                  fontSize: 14,
+                  color: Colors.white.withValues(alpha: .55))),
+        ),
+    ];
+    final listaPalavra = ListView.builder(
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 16),
+      itemCount: topoPalavra.length +
+          artigos.length +
+          meioPalavra.length +
+          leis.length +
+          fimPalavra.length,
+      itemBuilder: (context, i) {
+        var indice = i;
+        if (indice < topoPalavra.length) return topoPalavra[indice];
+        indice -= topoPalavra.length;
+        if (indice < artigos.length) {
+          final (lei, artigo) = artigos[indice];
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: cartaoArtigo(lei, artigo),
+          );
+        }
+        indice -= artigos.length;
+        if (indice < meioPalavra.length) return meioPalavra[indice];
+        indice -= meioPalavra.length;
+        if (indice < leis.length) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: cartaoLei(leis[indice]),
+          );
+        }
+        indice -= leis.length;
+        return fimPalavra[indice];
+      },
+    );
+
     final palco = Expanded(
       child: Container(
         color: const Color(0xFF050507),
@@ -738,124 +958,8 @@ class _TelaBuscaLeisState extends State<TelaBuscaLeis> {
               compacto: _modo == 'numero' && _busca.isNotEmpty,
             ),
           if (_modo != 'numero' && _busca.isEmpty) _orbitaLeis(),
-          if (_modo == 'numero' && _numeroEnviado)
-            ListView(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
-              children: [
-                Row(children: [
-                  Expanded(
-                    child: Text(
-                      'ART. $_numeroFormatado, ${artigos.length} RESULTADOS',
-                      style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: .8,
-                          color: Colors.white.withValues(alpha: .6)),
-                    ),
-                  ),
-                  InkWell(
-                    borderRadius: BorderRadius.circular(999),
-                    onTap: () => setState(() {
-                      _busca = '';
-                      _numeroEnviado = false;
-                      _categoria = 'Todos';
-                      _resultadosArtigos = const [];
-                    }),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: .1),
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(
-                            color: Colors.white.withValues(alpha: .15)),
-                      ),
-                      child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(Icons.tag, size: 14, color: corPrincipal),
-                        SizedBox(width: 6),
-                        Text('Outro número',
-                            style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w400,
-                                color: Colors.white)),
-                      ]),
-                    ),
-                  ),
-                ]),
-                const SizedBox(height: 10),
-                if (_buscandoArtigos)
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: 10),
-                    child: LinearProgressIndicator(color: corPrincipal),
-                  ),
-                if (artigos.isEmpty && !_buscandoArtigos)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 40),
-                    child: Text(
-                        _categoria == 'Todos'
-                            ? 'Nenhum artigo com esse número'
-                            : 'Nenhum artigo desse número em $_categoria',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                            fontSize: 14,
-                            color: Colors.white.withValues(alpha: .55))),
-                  ),
-                for (final (lei, artigo) in artigos) ...[
-                  cartaoArtigo(lei, artigo),
-                  const SizedBox(height: 8),
-                ],
-              ],
-            ),
-          if (_modo != 'numero' && _busca.isNotEmpty)
-            ListView(
-              padding: const EdgeInsets.fromLTRB(10, 8, 10, 16),
-              children: [
-                if (_buscandoArtigos)
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: 10),
-                    child: LinearProgressIndicator(color: corPrincipal),
-                  ),
-                if (artigos.isNotEmpty) ...[
-                  const Padding(
-                    padding: EdgeInsets.fromLTRB(8, 8, 8, 8),
-                    child: Text('ARTIGOS SOBRE O TERMO',
-                        style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: .8,
-                            color: Color(0xFF9A9AA3))),
-                  ),
-                  for (final (lei, artigo) in artigos) ...[
-                    cartaoArtigo(lei, artigo),
-                    const SizedBox(height: 8),
-                  ],
-                ],
-                if (leis.isNotEmpty) ...[
-                  const Padding(
-                    padding: EdgeInsets.fromLTRB(8, 8, 8, 8),
-                    child: Text('LEIS ENCONTRADAS',
-                        style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: .8,
-                            color: Color(0xFF9A9AA3))),
-                  ),
-                  for (final lei in leis) ...[
-                    cartaoLei(lei),
-                    const SizedBox(height: 8),
-                  ],
-                ],
-                if (artigos.isEmpty && leis.isEmpty && !_buscandoArtigos)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 40),
-                    child: Text('Nenhum resultado para “$_busca”',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                            fontSize: 14,
-                            color: Colors.white.withValues(alpha: .55))),
-                  ),
-              ],
-            ),
+          if (_modo == 'numero' && _numeroEnviado) listaNumero,
+          if (_modo != 'numero' && _busca.isNotEmpty) listaPalavra,
         ]),
       ),
     );
@@ -1041,12 +1145,10 @@ class _TelaBuscaLeisState extends State<TelaBuscaLeis> {
   /// real: elipse de raios 136 por 112, centro a 54 por cento.
   Widget _orbitaLeis() {
     const ordem = ['cf88', 'cp', 'cc', 'cpc', 'cpp', 'ctn', 'cdc', 'clt'];
-    final leis = <Lei>[];
-    for (final id in ordem) {
-      for (final lei in catalogoInicial) {
-        if (lei.id == id) leis.add(lei);
-      }
-    }
+    final leis = <Lei>[
+      for (final id in ordem)
+        if (_leiBuscaPorId[id] case final lei?) lei,
+    ];
     if (leis.isEmpty) return const SizedBox.shrink();
     return LayoutBuilder(builder: (context, caixa) {
       final centro = Offset(caixa.maxWidth / 2, caixa.maxHeight * .54);
@@ -1229,16 +1331,19 @@ class _TelaCategoriaLeisState extends State<TelaCategoriaLeis> {
   String _busca = '';
   @override
   Widget build(BuildContext context) {
-    var leis = ordenarLeisCatalogo(catalogoInicial
-        .where((l) => categoriaCatalogoLei(l) == widget.categoria));
+    var leis = ordenarLeisCatalogo(catalogoInicial.where(
+        (l) => _buscaLeiPreNormalizada(l).categoria == widget.categoria));
     final total = leis.length;
     final mostrarBusca = total > 8;
     if (mostrarBusca && _busca.trim().isNotEmpty) {
-      leis = leis.where((l) => leiCasaBusca(l, _busca)).toList();
+      // Regra 705 B: termo uma vez e alvo pre-normalizado.
       final termo = normalizarBuscaLei(_busca);
+      final termos =
+          termo.split(RegExp(r'\s+')).where((t) => t.isNotEmpty).toList();
+      leis = leis.where((l) => _leiCasaTermosBusca(l, termos)).toList();
       leis.sort((a, b) =>
-          (normalizarBuscaLei(b.sigla) == termo ? 1 : 0) -
-          (normalizarBuscaLei(a.sigla) == termo ? 1 : 0));
+          (_buscaLeiPreNormalizada(b).sigla == termo ? 1 : 0) -
+          (_buscaLeiPreNormalizada(a).sigla == termo ? 1 : 0));
     }
     return Scaffold(
       appBar: AppBar(
@@ -1917,26 +2022,36 @@ class TelaOffline extends StatelessWidget {
               ? leadingBotaoVoltarEstudos(
                   onPressed: () => Navigator.maybePop(context))
               : null,title: const Text('Offline')),
-        body: ListView(
+        // Regra 705 B: builder preguicoso para as leis do
+        // catalogo, cabecalho como primeiro item. Antes o
+        // ListView comum montava todos os cartoes de uma vez.
+        body: ListView.builder(
           padding: const EdgeInsets.fromLTRB(
               margemSeguranca, 16, margemSeguranca, 24),
-          children: [
-            const Text('Leis salvas no aparelho',
-                style: TextStyle(
-                    fontFamily: 'PlusJakartaSans',
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700)),
-            const SizedBox(height: 6),
-            Text(
-                '${catalogoInicial.length} leis dentro da build, leitura sem internet, sem login e sem amostra.',
-                style: const TextStyle(color: corMutedTexto, height: 1.45)),
-            const SizedBox(height: 16),
-            for (final lei in catalogoInicial) ...[
-              CardLeiVacatio(lei: lei),
-              const SizedBox(height: 10),
-            ],
-          ],
+          itemCount: catalogoInicial.length + 1,
+          itemBuilder: (context, i) {
+            if (i == 0) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Leis salvas no aparelho',
+                      style: TextStyle(
+                          fontFamily: 'PlusJakartaSans',
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 6),
+                  Text(
+                      '${catalogoInicial.length} leis dentro da build, leitura sem internet, sem login e sem amostra.',
+                      style: const TextStyle(color: corMutedTexto, height: 1.45)),
+                  const SizedBox(height: 16),
+                ],
+              );
+            }
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: CardLeiVacatio(lei: catalogoInicial[i - 1]),
+            );
+          },
         ),
       );
 }
-

@@ -946,6 +946,14 @@ class _TelaBoletinsState extends State<TelaBoletins>
                 child: Image.asset(
                   assetHero,
                   key: const Key('boletins-capa-hero'),
+                  // Decodifica perto do tamanho da tela, com folga
+                  // para o zoom de entrada, nao no tamanho
+                  // integral do arquivo.
+                  cacheWidth: (MediaQuery.sizeOf(context).width *
+                          MediaQuery.devicePixelRatioOf(context) *
+                          1.2)
+                      .round()
+                      .clamp(720, 1920),
                   fit: BoxFit.cover,
                   alignment: Alignment.centerRight,
                   gaplessPlayback: true,

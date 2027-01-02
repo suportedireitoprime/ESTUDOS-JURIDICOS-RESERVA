@@ -247,8 +247,10 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
       expect(find.byKey(const Key('resumos-lei-seca-secao')), findsOneWidget);
+      // Regra 703: sem alternancia de formatos dentro da
+      // tela do metodo, cada metodo tem a sua tela.
       expect(find.byKey(Key('resumos-lei-seca-formato-$metodo')),
-          findsOneWidget);
+          findsNothing);
       await tester.tap(find.byKey(const Key('resumos-lei-seca-lei-cp')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));

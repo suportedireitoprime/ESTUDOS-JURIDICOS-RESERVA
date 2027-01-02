@@ -199,19 +199,24 @@ String _previewArtigoVacatio(Artigo artigo) {
   return texto.length <= 140 ? texto : texto.substring(0, 140);
 }
 
+/// Mapa precomputado uma vez, tabela, id e sigla em caixa baixa
+/// para a lei. A insercao na ordem do catalogo com putIfAbsent
+/// preserva a regra antiga, a primeira lei que casa vence, sem
+/// varrer as 138 leis a cada card.
+final _leiPorChaveContaVacatio = () {
+  final mapa = <String, Lei>{};
+  for (final lei in catalogoInicial) {
+    mapa.putIfAbsent(lei.tabela.toLowerCase(), () => lei);
+    mapa.putIfAbsent(lei.id.toLowerCase(), () => lei);
+    mapa.putIfAbsent(lei.sigla.toLowerCase(), () => lei);
+  }
+  return mapa;
+}();
+
 /// Resolve a lei por tabela_codigo, leiId ou sigla, sem diferenciar caixa,
 /// porque o historico do real grava os dois primeiros na mesma coluna.
-Lei? leiDoItemContaVacatio(String tabela) {
-  final alvo = tabela.toLowerCase();
-  for (final lei in catalogoInicial) {
-    if (lei.tabela.toLowerCase() == alvo ||
-        lei.id.toLowerCase() == alvo ||
-        lei.sigla.toLowerCase() == alvo) {
-      return lei;
-    }
-  }
-  return null;
-}
+Lei? leiDoItemContaVacatio(String tabela) =>
+    _leiPorChaveContaVacatio[tabela.toLowerCase()];
 
 /// Historico da conta deduplicado por lei e artigo, mais novo primeiro,
 /// sem busca e sem noticia, igual a syncRecentesFromSupabase do real.
@@ -1072,67 +1077,76 @@ class _TelaItensContaVacatioState extends State<TelaItensContaVacatio> {
                           'Não consegui ler seu espaço agora. Confira a conexão.',
                       aoTentarDeNovo: _carregar,
                     )
-              : ListView(
-                  padding: EdgeInsets.fromLTRB(
-                      desktop ? 24 : 16, 16, desktop ? 24 : 16, 48),
-                  children: [
-                    TextField(
-                      onChanged: (v) => setState(() => _filtro = v),
-                      decoration: InputDecoration(
-                        hintText: 'Filtrar ${visual.titulo.toLowerCase()}',
-                        prefixIcon: const Icon(Icons.search, size: 20),
-                        isDense: true,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
+              : Builder(builder: (context) {
+                  // Linhas achatadas, busca, vazio, cabecalho de
+                  // grupo e cards, para o builder montar so o
+                  // perto da tela. Grupo e desenho iguais.
+                  final linhas = <Widget Function()>[
+                    () => TextField(
+                          onChanged: (v) => setState(() => _filtro = v),
+                          decoration: InputDecoration(
+                            hintText:
+                                'Filtrar ${visual.titulo.toLowerCase()}',
+                            prefixIcon: const Icon(Icons.search, size: 20),
+                            isDense: true,
+                          ),
+                        ),
+                    () => const SizedBox(height: 16),
                     if (filtrados.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 32),
-                        child: EstadoVazioMotionEstudos(
-                          titulo: visual.vazio,
-                          mensagem: visual.dica,
-                          corDestaque: visual.cor,
-                          tamanhoIlustracao: 110,
-                        ),
-                      ),
+                      () => Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 32),
+                            child: EstadoVazioMotionEstudos(
+                              titulo: visual.vazio,
+                              mensagem: visual.dica,
+                              corDestaque: visual.cor,
+                              tamanhoIlustracao: 110,
+                            ),
+                          ),
                     for (final entrada in grupos.entries) ...[
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: Row(children: [
-                          Text(
-                            (leiDoItemContaVacatio(entrada.key)?.sigla ??
-                                    entrada.key)
-                                .toUpperCase(),
-                            style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: .8,
-                                color: corMutedTexto),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 2),
-                            decoration: BoxDecoration(
-                                color: corMuted,
-                                borderRadius: BorderRadius.circular(999)),
-                            child: Text('${entrada.value.length}',
+                      () => Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            child: Row(children: [
+                              Text(
+                                (leiDoItemContaVacatio(entrada.key)?.sigla ??
+                                        entrada.key)
+                                    .toUpperCase(),
                                 style: const TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w400,
-                                    color: corMutedTexto)),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: .8,
+                                    color: corMutedTexto),
+                              ),
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 2),
+                                decoration: BoxDecoration(
+                                    color: corMuted,
+                                    borderRadius: BorderRadius.circular(999)),
+                                child: Text('${entrada.value.length}',
+                                    style: const TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w400,
+                                        color: corMutedTexto)),
+                              ),
+                            ]),
                           ),
-                        ]),
-                      ),
                       for (final item in entrada.value)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: _cartao(item),
-                        ),
-                      const SizedBox(height: 12),
+                        () => Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: _cartao(item),
+                            ),
+                      () => const SizedBox(height: 12),
                     ],
-                  ],
-                ),
+                  ];
+                  return ListView.builder(
+                    cacheExtent: 900,
+                    padding: EdgeInsets.fromLTRB(
+                        desktop ? 24 : 16, 16, desktop ? 24 : 16, 48),
+                    itemCount: linhas.length,
+                    itemBuilder: (context, indice) => linhas[indice](),
+                  );
+                }),
         ),
       ),
     );
@@ -1157,6 +1171,10 @@ class _TelaMeuEspacoVacatioState extends State<TelaMeuEspacoVacatio> {
   bool _erro = false;
   bool _parcial = false;
   String _filtro = '';
+  // Limite visual da atividade: monta 30 itens por vez, com
+  // Mostrar mais para o resto, em vez da coluna inteira.
+  static const _passoAtividade = 30;
+  int _limiteAtividade = _passoAtividade;
 
   @override
   void initState() {
@@ -1194,9 +1212,6 @@ class _TelaMeuEspacoVacatioState extends State<TelaMeuEspacoVacatio> {
       _parcial = falhas > 0 && !_erro;
     });
   }
-
-  int _total(TipoItemMeuEspaco tipo) =>
-      _itens.where((i) => i.tipo == tipo).length;
 
   List<ItemContaVacatio> get _filtrados {
     final termo = normalizarBuscaLei(_filtro);
@@ -1253,10 +1268,184 @@ class _TelaMeuEspacoVacatioState extends State<TelaMeuEspacoVacatio> {
         ),
       );
 
+  Widget _linhaAtividade(ItemContaVacatio item, int indice, int total) {
+    final lei = leiDoItemContaVacatio(item.tabela);
+    final rotulo = switch (item.tipo) {
+      TipoItemMeuEspaco.favorito => 'Artigo favorito',
+      TipoItemMeuEspaco.grifo => 'Grifo',
+      TipoItemMeuEspaco.recente => 'Lei acessada',
+    };
+    final icone = switch (item.tipo) {
+      TipoItemMeuEspaco.favorito => Icons.star_border,
+      TipoItemMeuEspaco.grifo => Icons.highlight_outlined,
+      TipoItemMeuEspaco.recente => Icons.balance_outlined,
+    };
+    final primeiro = indice == 0;
+    final ultimo = indice == total - 1;
+    final raio = BorderRadius.vertical(
+      top: primeiro ? const Radius.circular(16) : Radius.zero,
+      bottom: ultimo ? const Radius.circular(16) : Radius.zero,
+    );
+    // Segmento do card unico de antes: mesma superficie, mesmo
+    // contorno externo e mesmo divisor, montado pelo builder so
+    // perto da tela em vez da coluna inteira de filtrados.
+    return Container(
+      decoration: BoxDecoration(
+        color: corCard,
+        borderRadius: raio,
+        border: Border(
+          left: const BorderSide(color: corBorda),
+          right: const BorderSide(color: corBorda),
+          top: primeiro
+              ? const BorderSide(color: corBorda)
+              : BorderSide.none,
+          bottom:
+              ultimo ? const BorderSide(color: corBorda) : BorderSide.none,
+        ),
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        borderRadius: raio,
+        clipBehavior: Clip.antiAlias,
+        child: Column(children: [
+          if (!primeiro) const Divider(height: 1),
+          ListTile(
+            leading: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                  color: corMuted, borderRadius: BorderRadius.circular(12)),
+              child: Icon(icone, color: corPrincipal, size: 20),
+            ),
+            title: Text(
+              item.ehCapa
+                  ? (lei?.nome ?? item.tabela)
+                  : 'Art. ${item.numeroArtigo}, ${lei?.sigla ?? item.tabela}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style:
+                  const TextStyle(fontSize: 14, fontWeight: FontWeight.w400),
+            ),
+            subtitle: Text(
+              '$rotulo · ${tempoRelativoVacatio(item.data)}'
+              '${item.preview.isEmpty ? '' : '\n${item.preview}'}',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12),
+            ),
+            trailing: const Icon(Icons.chevron_right,
+                size: 16, color: corMutedTexto),
+            onTap: () => abrirItemContaVacatio(context, item),
+          ),
+        ]),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final desktop = MediaQuery.sizeOf(context).width >= 1024;
+    final margem = desktop ? 24.0 : 16.0;
     final filtrados = _filtrados;
+    // Contagens dos atalhos numa passagem so, nao uma varredura
+    // por atalho a cada build.
+    var totalFavoritos = 0;
+    var totalGrifos = 0;
+    var totalRecentes = 0;
+    for (final item in _itens) {
+      switch (item.tipo) {
+        case TipoItemMeuEspaco.favorito:
+          totalFavoritos++;
+        case TipoItemMeuEspaco.grifo:
+          totalGrifos++;
+        case TipoItemMeuEspaco.recente:
+          totalRecentes++;
+      }
+    }
+    final atalhos = <Widget>[
+                _atalho(
+                    'Meus artigos',
+                    Icons.description_outlined,
+                    '$totalFavoritos favoritos',
+                    () => _abrirTipo(TipoItemMeuEspaco.favorito)),
+                _atalho(
+                    'Meus grifos',
+                    Icons.highlight_outlined,
+                    '$totalGrifos grifos',
+                    () => _abrirTipo(TipoItemMeuEspaco.grifo)),
+                _atalho(
+                    'Recentes',
+                    Icons.schedule,
+                    '$totalRecentes no histórico',
+                    () => _abrirTipo(TipoItemMeuEspaco.recente)),
+                _atalho('Minhas anotações',
+                    Icons.sticky_note_2_outlined, 'Da sua conta', () {
+                  Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) =>
+                              const TelaAnotacoesVacatio()));
+                }),
+                _atalho('Minhas leis', Icons.balance_outlined,
+                    'Favoritas e recentes', () {
+                  Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) =>
+                              const TelaMinhasLeisVacatio()));
+                }),
+                _atalho('Meus livros', Icons.menu_book_outlined,
+                    'Da Biblioteca', () {
+                  Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) =>
+                              const TelaMeusLivrosVacatio()));
+                }),
+                _atalho(
+                    'Meus filmes', Icons.movie_outlined, 'Filmes Jurídicos',
+                    () {
+                  Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) =>
+                              const TelaMeusFilmesVacatio()));
+                }),
+                _atalho(
+                    'Meus avisos',
+                    Icons.notifications_active_outlined,
+                    'Agendados', () {
+                  Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) =>
+                              const TelaMeusAvisosVacatio()));
+                }),
+                _atalho('Minhas jurisprudências', Icons.gavel_outlined,
+                    'Favoritas', () {
+                  Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) =>
+                              const TelaMinhasJurisprudenciasVacatio()));
+                }),
+                _atalho('Filmes favoritos', Icons.local_movies_outlined,
+                    'Quero ver, assistindo e já vi', () {
+                  Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) =>
+                              const TelaFilmesJuridicosDeferred(abaInicial: 'favoritos')));
+                }),
+                _atalho('Meus Lembretes', Icons.alarm_outlined,
+                    'De leitura e estudo', () {
+                  Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) =>
+                              const TelaMeusLembretesVacatio()));
+                }),
+    ];
     return Scaffold(
       appBar: AppBar(
         leadingWidth: desktop ? null : larguraLeadingBotaoVoltarEstudos,
@@ -1276,217 +1465,107 @@ class _TelaMeuEspacoVacatioState extends State<TelaMeuEspacoVacatio> {
                           'Não consegui ler seu espaço agora. Confira a conexão.',
                       aoTentarDeNovo: _carregar,
                     )
-              : ListView(
-                  padding: EdgeInsets.fromLTRB(
-                      desktop ? 24 : 16, 16, desktop ? 24 : 16, 48),
-                  children: [
-                    if (_parcial) ...[
-                      Row(
-                        children: [
-                          const Expanded(
-                            child: Text(
-                              'Parte do seu espaço não carregou agora. O que aparece abaixo pode estar incompleto.',
-                              style: TextStyle(color: corMutedTexto),
-                            ),
-                          ),
-                          TextButton(
-                            onPressed: _carregar,
-                            child: const Text('Tentar de novo'),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                    ],
-                    const Text('ACESSO RÁPIDO',
-                        style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: .8,
-                            color: corMutedTexto)),
-                    const SizedBox(height: 8),
-                    GridView.count(
-                      crossAxisCount: 3,
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      mainAxisSpacing: 8,
-                      crossAxisSpacing: 8,
-                      childAspectRatio: 1.05,
+                  : ListView(
+                      padding:
+                          EdgeInsets.fromLTRB(margem, 16, margem, 48),
                       children: [
-                        _atalho(
-                            'Meus artigos',
-                            Icons.description_outlined,
-                            '${_total(TipoItemMeuEspaco.favorito)} favoritos',
-                            () => _abrirTipo(TipoItemMeuEspaco.favorito)),
-                        _atalho(
-                            'Meus grifos',
-                            Icons.highlight_outlined,
-                            '${_total(TipoItemMeuEspaco.grifo)} grifos',
-                            () => _abrirTipo(TipoItemMeuEspaco.grifo)),
-                        _atalho(
-                            'Recentes',
-                            Icons.schedule,
-                            '${_total(TipoItemMeuEspaco.recente)} no histórico',
-                            () => _abrirTipo(TipoItemMeuEspaco.recente)),
-                        _atalho('Minhas anotações',
-                            Icons.sticky_note_2_outlined, 'Da sua conta', () {
-                          Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                  builder: (_) =>
-                                      const TelaAnotacoesVacatio()));
-                        }),
-                        _atalho('Minhas leis', Icons.balance_outlined,
-                            'Favoritas e recentes', () {
-                          Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                  builder: (_) =>
-                                      const TelaMinhasLeisVacatio()));
-                        }),
-                        _atalho('Meus livros', Icons.menu_book_outlined,
-                            'Da Biblioteca', () {
-                          Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                  builder: (_) =>
-                                      const TelaMeusLivrosVacatio()));
-                        }),
-                        _atalho(
-                            'Meus filmes', Icons.movie_outlined, 'Filmes Jurídicos',
-                            () {
-                          Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                  builder: (_) =>
-                                      const TelaMeusFilmesVacatio()));
-                        }),
-                        _atalho(
-                            'Meus avisos',
-                            Icons.notifications_active_outlined,
-                            'Agendados', () {
-                          Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                  builder: (_) =>
-                                      const TelaMeusAvisosVacatio()));
-                        }),
-                        _atalho('Minhas jurisprudências', Icons.gavel_outlined,
-                            'Favoritas', () {
-                          Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                  builder: (_) =>
-                                      const TelaMinhasJurisprudenciasVacatio()));
-                        }),
-                        _atalho('Filmes favoritos', Icons.local_movies_outlined,
-                            'Quero ver, assistindo e já vi', () {
-                          Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                  builder: (_) =>
-                                      const TelaFilmesJuridicosDeferred(abaInicial: 'favoritos')));
-                        }),
-                        _atalho('Meus Lembretes', Icons.alarm_outlined,
-                            'De leitura e estudo', () {
-                          Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                  builder: (_) =>
-                                      const TelaMeusLembretesVacatio()));
-                        }),
+                        if (_parcial) ...[
+                          Row(
+                            children: [
+                              const Expanded(
+                                child: Text(
+                                  'Parte do seu espaço não carregou agora. O que aparece abaixo pode estar incompleto.',
+                                  style: TextStyle(color: corMutedTexto),
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: _carregar,
+                                child: const Text('Tentar de novo'),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                        const Text('ACESSO RÁPIDO',
+                            style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: .8,
+                                color: corMutedTexto)),
+                        const SizedBox(height: 8),
+                        // Grade fixa de 11 atalhos, o unico
+                        // shrinkWrap que ja existia nesta tela.
+                        GridView.count(
+                          crossAxisCount: 3,
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          mainAxisSpacing: 8,
+                          crossAxisSpacing: 8,
+                          childAspectRatio: 1.05,
+                          children: atalhos,
+                        ),
+                        const SizedBox(height: 24),
+                        const Text('MINHA ATIVIDADE',
+                            style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: .8,
+                                color: corMutedTexto)),
+                        const SizedBox(height: 8),
+                        TextField(
+                          onChanged: (v) => setState(() {
+                            _filtro = v;
+                            _limiteAtividade = _passoAtividade;
+                          }),
+                          decoration: const InputDecoration(
+                            hintText: 'Filtrar minha atividade',
+                            prefixIcon: Icon(Icons.search, size: 20),
+                            isDense: true,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        if (filtrados.isEmpty)
+                          Container(
+                            padding: const EdgeInsets.all(24),
+                            decoration: BoxDecoration(
+                              border: Border.all(color: corBorda),
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: const EstadoVazioMotionEstudos(
+                              titulo: 'Ainda não há atividade.',
+                              mensagem:
+                                  'Favorite artigos, faça anotações e grifos, tudo aparece aqui.',
+                              corDestaque: corPrincipal,
+                              tamanhoIlustracao: 100,
+                            ),
+                          )
+                        else ...[
+                          Column(children: [
+                            for (var i = 0;
+                                i < filtrados.length &&
+                                    i < _limiteAtividade;
+                                i++)
+                              _linhaAtividade(
+                                  filtrados[i], i, filtrados.length),
+                          ]),
+                          if (filtrados.length > _limiteAtividade)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 12),
+                              child: Center(
+                                child: TextButton(
+                                  key: const Key(
+                                      'meu-espaco-mostrar-mais'),
+                                  onPressed: () => setState(() =>
+                                      _limiteAtividade +=
+                                          _passoAtividade),
+                                  child: Text(
+                                      'Mostrar mais (${filtrados.length - _limiteAtividade} restantes)'),
+                                ),
+                              ),
+                            ),
+                        ],
                       ],
                     ),
-                    const SizedBox(height: 24),
-                    const Text('MINHA ATIVIDADE',
-                        style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: .8,
-                            color: corMutedTexto)),
-                    const SizedBox(height: 8),
-                    TextField(
-                      onChanged: (v) => setState(() => _filtro = v),
-                      decoration: const InputDecoration(
-                        hintText: 'Filtrar minha atividade',
-                        prefixIcon: Icon(Icons.search, size: 20),
-                        isDense: true,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    if (filtrados.isEmpty)
-                      Container(
-                        padding: const EdgeInsets.all(24),
-                        decoration: BoxDecoration(
-                          border: Border.all(color: corBorda),
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: const EstadoVazioMotionEstudos(
-                          titulo: 'Ainda não há atividade.',
-                          mensagem:
-                              'Favorite artigos, faça anotações e grifos, tudo aparece aqui.',
-                          corDestaque: corPrincipal,
-                          tamanhoIlustracao: 100,
-                        ),
-                      )
-                    else
-                      Card(
-                        margin: EdgeInsets.zero,
-                        child: Column(children: [
-                          for (var i = 0; i < filtrados.length; i++) ...[
-                            if (i > 0) const Divider(height: 1),
-                            Builder(builder: (context) {
-                              final item = filtrados[i];
-                              final lei = leiDoItemContaVacatio(item.tabela);
-                              final rotulo = switch (item.tipo) {
-                                TipoItemMeuEspaco.favorito => 'Artigo favorito',
-                                TipoItemMeuEspaco.grifo => 'Grifo',
-                                TipoItemMeuEspaco.recente => 'Lei acessada',
-                              };
-                              final icone = switch (item.tipo) {
-                                TipoItemMeuEspaco.favorito => Icons.star_border,
-                                TipoItemMeuEspaco.grifo =>
-                                  Icons.highlight_outlined,
-                                TipoItemMeuEspaco.recente =>
-                                  Icons.balance_outlined,
-                              };
-                              return ListTile(
-                                leading: Container(
-                                  width: 40,
-                                  height: 40,
-                                  decoration: BoxDecoration(
-                                      color: corMuted,
-                                      borderRadius: BorderRadius.circular(12)),
-                                  child: Icon(icone,
-                                      color: corPrincipal, size: 20),
-                                ),
-                                title: Text(
-                                  item.ehCapa
-                                      ? (lei?.nome ?? item.tabela)
-                                      : 'Art. ${item.numeroArtigo}, ${lei?.sigla ?? item.tabela}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w400),
-                                ),
-                                subtitle: Text(
-                                  '$rotulo · ${tempoRelativoVacatio(item.data)}'
-                                  '${item.preview.isEmpty ? '' : '\n${item.preview}'}',
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 12),
-                                ),
-                                trailing: const Icon(Icons.chevron_right,
-                                    size: 16, color: corMutedTexto),
-                                onTap: () =>
-                                    abrirItemContaVacatio(context, item),
-                              );
-                            }),
-                          ],
-                        ]),
-                      ),
-                  ],
-                ),
         ),
       ),
     );

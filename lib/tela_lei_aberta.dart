@@ -144,6 +144,14 @@ class _TelaLeiAbertaState extends State<TelaLeiAberta> {
   List<String>? _alvosBuscaMemo;
   String _abaLei = 'Artigos';
   String? _capituloExpandido;
+  // Regra 705 B: grupos de capitulos memoizados pela
+  // identidade da lista fonte e limite visual por capitulo
+  // aberto, 60 linhas de cada vez.
+  List<Artigo>? _gruposCapitulosFonteMemo;
+  String _gruposCapitulosLeiMemo = '';
+  List<({String titulo, List<({String capitulo, List<Artigo> artigos})> capitulos})>?
+      _gruposCapitulosMemo;
+  final Map<String, int> _limiteCapitulosAbertos = {};
   final Set<int> _hierarquiasLeiExpandidas = {};
   bool _rolouArtigoInicial = false;
   List<String> _recentes = const [];
@@ -351,11 +359,23 @@ class _TelaLeiAbertaState extends State<TelaLeiAberta> {
   // Aba Capitulos igual ao real: agrupa pelas linhas estruturais
   // PARTE, LIVRO, TITULO e CAPITULO da propria lei. Sem estrutura,
   // capitulo unico com o nome da lei, sem inventar capitulo.
+  // Regex estrutural compilada uma vez, nao a cada build.
+  static final _reEstruturalCapitulos = RegExp(
+      r'^\s*(PARTE|LIVRO|TÍTULO|TITULO|CAPÍTULO|CAPITULO|SEÇÃO|SECAO|SUBSEÇÃO|SUBSECAO)\b',
+      caseSensitive: false);
+  static final _reComecaComDigito = RegExp(r'^\d');
+
   List<({String titulo, List<({String capitulo, List<Artigo> artigos})> capitulos})>
       _gruposCapitulos(List<Artigo> fonte) {
-    final estrutural = RegExp(
-        r'^\s*(PARTE|LIVRO|TÍTULO|TITULO|CAPÍTULO|CAPITULO|SEÇÃO|SECAO|SUBSEÇÃO|SUBSECAO)\b',
-        caseSensitive: false);
+    // Regra 705 B: mesma lista fonte, mesmo agrupamento. Antes
+    // cada build da aba varria ate 2.479 artigos com regex.
+    final memo = _gruposCapitulosMemo;
+    if (memo != null &&
+        identical(_gruposCapitulosFonteMemo, fonte) &&
+        _gruposCapitulosLeiMemo == widget.lei.nome) {
+      return memo;
+    }
+    final estrutural = _reEstruturalCapitulos;
     String cabecalho(Artigo a) {
       final linhas = a.texto
           .split('\n')
@@ -390,7 +410,9 @@ class _TelaLeiAbertaState extends State<TelaLeiAberta> {
         }
         continue;
       }
-      if (!RegExp(r'^\d').hasMatch(num) && !num.startsWith('Art')) continue;
+      if (!_reComecaComDigito.hasMatch(num) && !num.startsWith('Art')) {
+        continue;
+      }
       final t = titulo.isNotEmpty
           ? titulo
           : parte.isNotEmpty
@@ -403,11 +425,16 @@ class _TelaLeiAbertaState extends State<TelaLeiAberta> {
       }
       mapa[t]!.putIfAbsent(c, () => []).add(a);
     }
+    final List<
+        ({
+          String titulo,
+          List<({String capitulo, List<Artigo> artigos})> capitulos
+        })> grupos;
     if (!viuEstrutura || mapa.isEmpty) {
       final arts = fonte
           .where((a) => !estrutural.hasMatch(a.numero.trim()))
           .toList();
-      return [
+      grupos = [
         (
           titulo: widget.lei.nome,
           capitulos: [
@@ -415,29 +442,109 @@ class _TelaLeiAbertaState extends State<TelaLeiAberta> {
           ]
         )
       ];
+    } else {
+      grupos = [
+        for (final t in ordem)
+          (
+            titulo: t,
+            capitulos: [
+              for (final e in mapa[t]!.entries)
+                (capitulo: e.key, artigos: e.value)
+            ]
+          )
+      ];
     }
-    return [
-      for (final t in ordem)
-        (
-          titulo: t,
-          capitulos: [
-            for (final e in mapa[t]!.entries)
-              (capitulo: e.key, artigos: e.value)
-          ]
-        )
-    ];
+    _gruposCapitulosFonteMemo = fonte;
+    _gruposCapitulosLeiMemo = widget.lei.nome;
+    _gruposCapitulosMemo = grupos;
+    return grupos;
   }
 
+  /// Artigos de um capitulo aberto com limite visual da regra
+  /// 705 B: 60 linhas de cada vez, mesmo desenho de linha e
+  /// mesmo botao de mostrar mais da aba Artigos. Antes o
+  /// capitulo aberto montava a Column inteira de uma vez.
+  Widget _artigosCapituloLimitados(
+    String chave,
+    List<Artigo> artigos,
+    List<Artigo> base,
+  ) {
+    final limite = _limiteCapitulosAbertos[chave] ?? 60;
+    final visiveis = artigos.take(limite).toList();
+    return Column(children: [
+      for (final (posicao, a) in visiveis.indexed)
+        _linhaArtigoCapitulo(a, base, posicao),
+      if (artigos.length > visiveis.length)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              key: Key('capitulo-mostrar-mais-$chave'),
+              onPressed: () => setState(
+                () => _limiteCapitulosAbertos[chave] = limite + 60,
+              ),
+              child: Text(
+                'Mostrar mais artigos (${visiveis.length} de ${artigos.length})',
+              ),
+            ),
+          ),
+        ),
+    ]);
+  }
+
+  static final _rePrefixoArtigo = RegExp(r'^Art\.?\s*');
+  static final _reUmDigito = RegExp(r'^[1-9]$');
+
+  String? _numeroFaixaArtigo(Artigo a) {
+    final n = a.numero.replaceFirst(_rePrefixoArtigo, '').trim();
+    return _reComecaComDigito.hasMatch(n) ? n : null;
+  }
+
+  String _faixaEntreNumeros(String? primeiro, String? ultimo) {
+    if (primeiro == null || ultimo == null) return 'Artigos';
+    String fmt(String n) => _reUmDigito.hasMatch(n) ? '$nº' : n;
+    return fmt(primeiro) == fmt(ultimo)
+        ? 'Art. ${fmt(primeiro)}'
+        : 'Art. ${fmt(primeiro)} a ${fmt(ultimo)}';
+  }
+
+  // Regra 705 B: faixa so precisa do primeiro e do ultimo
+  // numero, sem mapear o capitulo inteiro a cada build.
   String _faixaArtigos(List<Artigo> arts) {
-    final nums = arts
-        .map((a) => a.numero.replaceFirst(RegExp(r'^Art\.?\s*'), '').trim())
-        .where((n) => RegExp(r'^\d').hasMatch(n))
-        .toList();
-    if (nums.isEmpty) return 'Artigos';
-    String fmt(String n) => RegExp(r'^[1-9]$').hasMatch(n) ? '$nº' : n;
-    return fmt(nums.first) == fmt(nums.last)
-        ? 'Art. ${fmt(nums.first)}'
-        : 'Art. ${fmt(nums.first)} a ${fmt(nums.last)}';
+    String? primeiro;
+    for (final a in arts) {
+      primeiro = _numeroFaixaArtigo(a);
+      if (primeiro != null) break;
+    }
+    String? ultimo;
+    for (var i = arts.length - 1; i >= 0; i--) {
+      ultimo = _numeroFaixaArtigo(arts[i]);
+      if (ultimo != null) break;
+    }
+    return _faixaEntreNumeros(primeiro, ultimo);
+  }
+
+  String _faixaArtigosGrupo(
+    List<({String capitulo, List<Artigo> artigos})> capitulos,
+  ) {
+    String? primeiro;
+    for (final cap in capitulos) {
+      for (final a in cap.artigos) {
+        primeiro = _numeroFaixaArtigo(a);
+        if (primeiro != null) break;
+      }
+      if (primeiro != null) break;
+    }
+    String? ultimo;
+    for (var c = capitulos.length - 1; c >= 0 && ultimo == null; c--) {
+      final arts = capitulos[c].artigos;
+      for (var i = arts.length - 1; i >= 0; i--) {
+        ultimo = _numeroFaixaArtigo(arts[i]);
+        if (ultimo != null) break;
+      }
+    }
+    return _faixaEntreNumeros(primeiro, ultimo);
   }
 
   String _tituloCaseCap(String texto) {
@@ -766,9 +873,6 @@ class _TelaLeiAbertaState extends State<TelaLeiAberta> {
         for (final grupo in grupos) ...[
           Builder(builder: (context) {
             final rotulo = _rotuloCapitulo(grupo.titulo);
-            final todos = [
-              for (final c in grupo.capitulos) ...c.artigos
-            ];
             final temCapitulos = grupo.capitulos
                 .any((c) => c.capitulo != grupo.titulo);
             final chaveTitulo = 'titulo__${grupo.titulo}';
@@ -819,7 +923,7 @@ class _TelaLeiAbertaState extends State<TelaLeiAberta> {
                                         color: Colors.white)),
                               ],
                               const SizedBox(height: 6),
-                              Text(_faixaArtigos(todos),
+                              Text(_faixaArtigosGrupo(grupo.capitulos),
                                   style: const TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
@@ -926,19 +1030,22 @@ class _TelaLeiAbertaState extends State<TelaLeiAberta> {
                               Padding(
                                 padding:
                                     const EdgeInsets.only(left: 12, top: 8),
-                                child: Column(children: [
-                                  for (final (posicao, a)
-                                      in cap.artigos.indexed)
-                                    _linhaArtigoCapitulo(a, base, posicao),
-                                ]),
+                                child: _artigosCapituloLimitados(
+                                  chave,
+                                  cap.artigos,
+                                  base,
+                                ),
                               ),
                             const SizedBox(height: 8),
                           ]);
                         }),
                       ]
                     else
-                      for (final (posicao, a) in todos.indexed)
-                        _linhaArtigoCapitulo(a, base, posicao),
+                      _artigosCapituloLimitados(
+                        chaveTitulo,
+                        [for (final c in grupo.capitulos) ...c.artigos],
+                        base,
+                      ),
                   ]),
                 ),
               const SizedBox(height: 12),

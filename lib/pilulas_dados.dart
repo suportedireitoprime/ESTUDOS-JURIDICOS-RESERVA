@@ -608,17 +608,60 @@ String normalizarBuscaPilulas(String texto) {
   return saida.replaceAll(RegExp(r'[^a-z0-9]+'), ' ').trim();
 }
 
-bool leiCasaBuscaPilulas(LeiPilulas lei, String busca) {
-  final termos = normalizarBuscaPilulas(busca)
-      .split(' ')
-      .where((t) => t.isNotEmpty);
+// Regra 705 B: alvo de busca de cada lei normalizado uma vez
+// e guardado pela identidade do objeto. Antes cada tecla e
+// cada build normalizava nome, sigla, descricao e tags de
+// todas as leis de novo, e o termo uma vez por lei.
+final _alvoBuscaLeiPilulasCache =
+    Expando<({String alvo, String compacto})>('alvoBuscaLeiPilulas');
+
+({String alvo, String compacto}) _alvoBuscaLeiPilulas(LeiPilulas lei) =>
+    _alvoBuscaLeiPilulasCache[lei] ??= () {
+      final alvo = normalizarBuscaPilulas(
+        [lei.nome, lei.sigla, lei.descricao, ...lei.tags].join(' '),
+      );
+      return (alvo: alvo, compacto: alvo.replaceAll(' ', ''));
+    }();
+
+String alvoBuscaLeiPilulas(LeiPilulas lei) => _alvoBuscaLeiPilulas(lei).alvo;
+
+/// Termos ja normalizados por quem chama, uma vez por busca.
+bool leiCasaBuscaPilulasTermos(LeiPilulas lei, List<String> termos) {
   if (termos.isEmpty) return true;
-  final alvo = normalizarBuscaPilulas(
-    [lei.nome, lei.sigla, lei.descricao, ...lei.tags].join(' '),
-  );
-  final compacto = alvo.replaceAll(' ', '');
+  final (:alvo, :compacto) = _alvoBuscaLeiPilulas(lei);
   return termos.every(
     (termo) => alvo.contains(termo) || compacto.contains(termo),
+  );
+}
+
+bool leiCasaBuscaPilulas(LeiPilulas lei, String busca) =>
+    leiCasaBuscaPilulasTermos(
+      lei,
+      normalizarBuscaPilulas(busca)
+          .split(' ')
+          .where((t) => t.isNotEmpty)
+          .toList(),
+    );
+
+// Mapa lei por id montado uma vez: a busca varria o catalogo
+// inteiro para cada pilula encontrada, duas vezes por pilula.
+final _leiPilulasPorId = <String, LeiPilulas>{
+  for (final lei in catalogoLeisPilulas) lei.id: lei,
+};
+
+LeiPilulas? leiPilulasPorId(String id) =>
+    ehConstituicaoAntiga(id: id) ? null : _leiPilulasPorId[id];
+
+// Texto de busca da pilula normalizado uma vez por pilula e
+// area: a varredura das 20.451 pilulas prontas vira so
+// contains em texto pronto, sem normalizar a cada tecla.
+final _alvoBuscaPilulaCache = Expando<Map<String, String>>('alvoBuscaPilula');
+
+String alvoBuscaPilulaNormalizado(PilulaDisponivel pilula, AreaPilulas area) {
+  final porArea = _alvoBuscaPilulaCache[pilula] ??= {};
+  return porArea[area.id] ??= normalizarBuscaPilulas(
+    '${pilula.artigo} ${pilula.idArtigo} ${pilula.titulo} '
+    '${area.lei} ${area.nome}',
   );
 }
 

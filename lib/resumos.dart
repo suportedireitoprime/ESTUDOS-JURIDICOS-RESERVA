@@ -8,10 +8,8 @@
 // resumos_juridicos (area, tema, ordem_tema, subtema,
 // ordem_subtema, markdown, exemplos, termos) e tabela
 // resumo_metodologias (resumo_id, metodo, conteudo) para Cornell e
-// Feynman ja gerados. Metodo que falta gera pela funcao
-// assistente-juridica, recurso resumos: destino, modelo, Premium e
-// cota sao do servidor. Se nao responder, estado honesto com tentar
-// de novo, sem gastar a cota do Mason.
+// Feynman ja produzidos. Regra 703: metodo que falta e vazio
+// honesto, nunca gera ao vivo no aplicativo.
 import 'registro_erros.dart';
 import 'tema_estudos.dart'
     show BotaoVoltarEstudos, leadingBotaoVoltarEstudos, larguraLeadingBotaoVoltarEstudos;
@@ -29,7 +27,6 @@ import 'artigo_resumos.dart' show montarResumoArtigo;
 import 'auth_config.dart';
 import 'paginacao_postgrest.dart';
 import 'estrutura_progresso.dart';
-import 'ia_servidor.dart';
 import 'design_vacatio.dart'
     show
         BuscaListaAudioEstudos,

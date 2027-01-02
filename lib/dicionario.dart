@@ -296,10 +296,12 @@ class _TelaDicionarioState extends State<TelaDicionario> {
   bool _inicioAgendado = false;
   bool _aberturaIniciada = false;
   Timer? _timerInicio;
+  Timer? _timerBusca;
   Animation<double>? _animacaoRota;
 
   @override
   void dispose() {
+    _timerBusca?.cancel();
     _timerInicio?.cancel();
     _animacaoRota?.removeStatusListener(_aoMudarTransicao);
     _ditado.parar();
@@ -309,7 +311,29 @@ class _TelaDicionarioState extends State<TelaDicionario> {
 
   // Busca por voz igual ao real: parcial aparece no campo ouvindo,
   // final vira a busca. Toque de novo para.
+  // Regra 705: busca digitada com espera curta de 200 ms, a
+  // varredura dos 5.000 termos roda na pausa, nao a cada
+  // tecla. Limpar e voz valem na hora, resultado o mesmo.
+  void _aoBuscar(String valor) {
+    _timerBusca?.cancel();
+    if (valor.isEmpty) {
+      setState(() {
+        _busca = valor;
+        _visiveis = _pagina;
+      });
+      return;
+    }
+    _timerBusca = Timer(const Duration(milliseconds: 200), () {
+      if (!mounted) return;
+      setState(() {
+        _busca = valor;
+        _visiveis = _pagina;
+      });
+    });
+  }
+
   Future<void> _alternarVoz() async {
+    _timerBusca?.cancel();
     try {
       await _ditado.alternar(
         aoParcial: (parcial) {
@@ -946,19 +970,19 @@ class _TelaDicionarioState extends State<TelaDicionario> {
                     border: InputBorder.none,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                   ),
-                  onChanged: (v) => setState(() {
-                        _busca = v;
-                        _visiveis = _pagina;
-                      }),
+                  onChanged: _aoBuscar,
                 ),
               ),
               if (_busca.isNotEmpty)
                 IconButton(
                     tooltip: 'Limpar busca',
-                    onPressed: () => setState(() {
-                          _busca = '';
-                          _ctrlBusca.clear();
-                        }),
+                    onPressed: () {
+                          _timerBusca?.cancel();
+                          setState(() {
+                            _busca = '';
+                            _ctrlBusca.clear();
+                          });
+                        },
                     icon: const Icon(Icons.close,
                         size: 18, color: Colors.white70)),
             ]),

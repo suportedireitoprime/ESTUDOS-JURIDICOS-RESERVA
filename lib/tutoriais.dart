@@ -170,6 +170,14 @@ class _PainelTutoriais extends StatelessWidget {
             child: Image.asset(
               'assets/images/tutoriais-hero.webp',
               key: const Key('tutoriais-capa-hero'),
+              // Decodifica perto do tamanho da tela, com folga
+              // para o zoom de entrada, nao no tamanho integral
+              // do arquivo.
+              cacheWidth: (MediaQuery.sizeOf(context).width *
+                      MediaQuery.devicePixelRatioOf(context) *
+                      1.2)
+                  .round()
+                  .clamp(720, 1920),
               fit: BoxFit.cover,
               alignment: alinhamento,
               filterQuality: FilterQuality.high,
@@ -551,6 +559,10 @@ class _TelaTutoriaisState extends State<TelaTutoriais> {
                   key: const Key('tutorial-vade-mecum-capa'),
                   height: 150,
                   width: double.infinity,
+                  cacheWidth: (MediaQuery.sizeOf(context).width *
+                          MediaQuery.devicePixelRatioOf(context))
+                      .round()
+                      .clamp(720, 1600),
                   fit: BoxFit.cover,
                   alignment: Alignment.topCenter,
                   filterQuality: FilterQuality.high,

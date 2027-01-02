@@ -94,6 +94,20 @@ String? capaNotificacaoDeLinha(Map<dynamic, dynamic> r) {
   return null;
 }
 
+/// Linha achatada da central: cabecalho de grupo, Hoje, Ontem ou
+/// Anteriores, ou um item. O builder monta so o perto da tela em
+/// vez dos cerca de 320 cards de uma vez.
+class _LinhaNotificacao {
+  const _LinhaNotificacao.grupo(this.grupo, {required this.primeira})
+      : item = null;
+  const _LinhaNotificacao.item(this.item)
+      : grupo = null,
+        primeira = false;
+  final String? grupo;
+  final bool primeira;
+  final ItemNotificacaoEstudos? item;
+}
+
 class TelaCentralNotificacoes extends StatefulWidget {
   const TelaCentralNotificacoes({
     super.key,
@@ -128,17 +142,86 @@ class _TelaCentralNotificacoesState extends State<TelaCentralNotificacoes> {
   bool _rotaAtual = true;
 
   DateTime get _agora => widget.agora ?? DateTime.now();
-  int get _naoLidas => _itens.where((e) => !_lidas.contains(e.id)).length;
-  int get _totalNoticias => _itens.where((e) => e.tipo == 'noticia').length;
-  int get _totalBoletins => _itens.where((e) => e.tipo == 'boletim').length;
-  int get _totalSuporte => _itens.where((e) => e.tipo == 'suporte').length;
 
-  List<ItemNotificacaoEstudos> get _visiveis => switch (_filtro) {
-        'noticias' => _itens.where((e) => e.tipo == 'noticia').toList(),
-        'boletins' => _itens.where((e) => e.tipo == 'boletim').toList(),
-        'suporte' => _itens.where((e) => e.tipo == 'suporte').toList(),
-        _ => _itens,
-      };
+  // Contagens, visiveis e linhas achatadas memoizados numa
+  // passagem so, refeitos apenas quando itens, lidas, filtro ou
+  // o dia mudam. Antes cada build varria a lista inteira varias
+  // vezes, uma por contagem, e montava todos os cards.
+  List<ItemNotificacaoEstudos>? _cacheItens;
+  Set<String>? _cacheLidasRef;
+  String? _cacheFiltro;
+  String? _cacheDia;
+  int _naoLidas = 0;
+  int _totalNoticias = 0;
+  int _totalBoletins = 0;
+  int _totalSuporte = 0;
+  List<ItemNotificacaoEstudos> _visiveis = const [];
+  List<_LinhaNotificacao> _linhas = const [];
+  // Limite visual: monta 30 linhas por vez, cabecalhos e cards,
+  // com Mostrar mais para o resto. Antes os cerca de 320 cards
+  // montavam todos de uma vez na abertura.
+  static const _passoLinhas = 30;
+  int _limiteLinhas = _passoLinhas;
+
+  void _atualizarMemo() {
+    final agora = _agora;
+    final dia = '${agora.year}-${agora.month}-${agora.day}';
+    if (identical(_cacheItens, _itens) &&
+        identical(_cacheLidasRef, _lidas) &&
+        _cacheFiltro == _filtro &&
+        _cacheDia == dia) {
+      return;
+    }
+    if (!identical(_cacheItens, _itens) || _cacheFiltro != _filtro) {
+      _limiteLinhas = _passoLinhas;
+    }
+    _cacheItens = _itens;
+    _cacheLidasRef = _lidas;
+    _cacheFiltro = _filtro;
+    _cacheDia = dia;
+    var naoLidas = 0;
+    var noticias = 0;
+    var boletins = 0;
+    var suporte = 0;
+    final tipoFiltro = switch (_filtro) {
+      'noticias' => 'noticia',
+      'boletins' => 'boletim',
+      'suporte' => 'suporte',
+      _ => null,
+    };
+    final visiveis = <ItemNotificacaoEstudos>[];
+    for (final item in _itens) {
+      if (!_lidas.contains(item.id)) naoLidas++;
+      switch (item.tipo) {
+        case 'noticia':
+          noticias++;
+        case 'boletim':
+          boletins++;
+        case 'suporte':
+          suporte++;
+      }
+      if (tipoFiltro == null || item.tipo == tipoFiltro) {
+        visiveis.add(item);
+      }
+    }
+    _naoLidas = naoLidas;
+    _totalNoticias = noticias;
+    _totalBoletins = boletins;
+    _totalSuporte = suporte;
+    _visiveis = visiveis;
+    final linhas = <_LinhaNotificacao>[];
+    String? grupoAtual;
+    for (final item in visiveis) {
+      final grupo = _grupo(item);
+      if (grupo != grupoAtual) {
+        linhas.add(
+            _LinhaNotificacao.grupo(grupo, primeira: linhas.isEmpty));
+        grupoAtual = grupo;
+      }
+      linhas.add(_LinhaNotificacao.item(item));
+    }
+    _linhas = linhas;
+  }
 
   @override
   void initState() {
@@ -473,6 +556,7 @@ class _TelaCentralNotificacoesState extends State<TelaCentralNotificacoes> {
       if (widget.carregarItens == null) {
         unawaited(gravarCacheItensNotificacoesEstudos(lista));
       }
+      _atualizarMemo();
       await definirQuantidadeNotificacoesEstudos(_naoLidas);
     } catch (erro, stack) {
       registrarErroEstudos(erro, stack, 'notificacoes_carregar');
@@ -485,6 +569,7 @@ class _TelaCentralNotificacoesState extends State<TelaCentralNotificacoes> {
   }
 
   Future<void> _marcarTodasLidas() async {
+    _atualizarMemo();
     if (_naoLidas == 0) return;
     final novas = {..._lidas, ..._itens.map((e) => e.id)};
     setState(() => _lidas = novas);
@@ -699,6 +784,7 @@ class _TelaCentralNotificacoesState extends State<TelaCentralNotificacoes> {
     final admin = item.variante == 'admin';
     setState(() => _lidas = {..._lidas, item.id});
     await gravarEstadoNotificacoesEstudos(lidas: {item.id});
+    _atualizarMemo();
     await definirQuantidadeNotificacoesEstudos(_naoLidas);
     if (!mounted) return;
     try {
@@ -771,8 +857,7 @@ class _TelaCentralNotificacoesState extends State<TelaCentralNotificacoes> {
   }
 
   Widget _lista() {
-    final visiveis = _visiveis;
-    if (visiveis.isEmpty) {
+    if (_visiveis.isEmpty) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(28),
@@ -791,41 +876,56 @@ class _TelaCentralNotificacoesState extends State<TelaCentralNotificacoes> {
       );
     }
 
-    final filhos = <Widget>[];
-    String? grupoAtual;
-    for (final item in visiveis) {
-      final grupo = _grupo(item);
-      if (grupo != grupoAtual) {
-        grupoAtual = grupo;
-        filhos.add(Padding(
-          padding: EdgeInsets.fromLTRB(2, filhos.isEmpty ? 2 : 18, 2, 10),
-          child: Text(
-            grupo.toUpperCase(),
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.55),
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 1.1,
-            ),
-          ),
-        ));
-      }
-      filhos.add(_cartao(item));
-      filhos.add(const SizedBox(height: 10));
-    }
-
+    final visiveisLinhas = _linhas.take(_limiteLinhas).toList();
+    final restantes = _linhas.length - visiveisLinhas.length;
     return RefreshIndicator.adaptive(
       onRefresh: () => _carregar(),
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        children: [EntradaEscalonadaMotionEstudos(filhos: filhos)],
+        children: [
+          EntradaEscalonadaMotionEstudos(filhos: [
+            for (final linha in visiveisLinhas)
+              if (linha.item != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: _cartao(linha.item!),
+                )
+              else
+                Padding(
+                  padding:
+                      EdgeInsets.fromLTRB(2, linha.primeira ? 2 : 18, 2, 10),
+                  child: Text(
+                    linha.grupo!.toUpperCase(),
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.55),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 1.1,
+                    ),
+                  ),
+                ),
+          ]),
+          if (restantes > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Center(
+                child: TextButton(
+                  key: const Key('notificacoes-mostrar-mais'),
+                  onPressed: () =>
+                      setState(() => _limiteLinhas += _passoLinhas),
+                  child: Text('Mostrar mais ($restantes restantes)'),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    _atualizarMemo();
     return Scaffold(
       key: const Key('central-notificacoes'),
       backgroundColor: _fundo,

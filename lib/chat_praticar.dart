@@ -86,22 +86,35 @@ const _paradas = {
   'funciona', 'sao', 'é', 'um', 'uma', 'ao', 'aos', 'se', 'me',
 };
 
+// Padroes criados uma vez e reusados, nunca recriados por item
+// nem por comparacao da ordenacao.
+final _reAcentoA = RegExp(r'[áàâã]');
+final _reAcentoE = RegExp(r'[éê]');
+final _reAcentoO = RegExp(r'[óôõ]');
+final _reEspacos = RegExp(r'\s+');
+final _rePrefixoTema = RegExp(
+    r'^(o que é|o que e|explique|explica|como funciona|qual é|qual e)\s+',
+    caseSensitive: false);
+final _rePontuacaoFinal = RegExp(r'[?.!]+$');
+final _reTituloMarkdown = RegExp(r'^#{1,3}\s*(.+)$', multiLine: true);
+final _reSeparadorTermo = RegExp(r'[^a-z0-9]+');
+
 String _semAcento(String v) => v
     .toLowerCase()
-    .replaceAll(RegExp(r'[áàâã]'), 'a')
-    .replaceAll(RegExp(r'[éê]'), 'e')
+    .replaceAll(_reAcentoA, 'a')
+    .replaceAll(_reAcentoE, 'e')
     .replaceAll('í', 'i')
-    .replaceAll(RegExp(r'[óôõ]'), 'o')
+    .replaceAll(_reAcentoO, 'o')
     .replaceAll('ú', 'u')
     .replaceAll('ç', 'c');
 
 /// Tema inicial da prática: a pergunta da pessoa, limpa e curta.
 String temaPraticaChatJuridico(String pergunta, String resposta) {
-  var tema = pergunta.trim().replaceAll(RegExp(r'\s+'), ' ');
-  tema = tema.replaceAll(RegExp(r'^(o que é|o que e|explique|explica|como funciona|qual é|qual e)\s+', caseSensitive: false), '');
-  tema = tema.replaceAll(RegExp(r'[?.!]+$'), '').trim();
+  var tema = pergunta.trim().replaceAll(_reEspacos, ' ');
+  tema = tema.replaceAll(_rePrefixoTema, '');
+  tema = tema.replaceAll(_rePontuacaoFinal, '').trim();
   if (tema.isEmpty) {
-    final titulo = RegExp(r'^#{1,3}\s*(.+)$', multiLine: true).firstMatch(resposta);
+    final titulo = _reTituloMarkdown.firstMatch(resposta);
     tema = (titulo?.group(1) ?? 'Tema da resposta').trim();
   }
   if (tema.length > 90) tema = tema.substring(0, 90).trim();
@@ -110,7 +123,7 @@ String temaPraticaChatJuridico(String pergunta, String resposta) {
 
 List<String> termosPraticaChatJuridico(String tema) {
   final termos = <String>[];
-  for (final bruto in _semAcento(tema).split(RegExp(r'[^a-z0-9]+'))) {
+  for (final bruto in _semAcento(tema).split(_reSeparadorTermo)) {
     // Termo curto juridico fica, como fe em boa-fe.
     if (bruto.length < 2 || _paradas.contains(bruto)) continue;
     if (!termos.contains(bruto)) termos.add(bruto);
@@ -130,6 +143,72 @@ int _pontos(Map<String, dynamic> linha, List<String> termos, List<String> campos
   return pontos;
 }
 
+/// Pontuacao calculada uma vez por linha, antes de ordenar,
+/// nunca dentro do comparador com regex a cada comparacao.
+/// Empate mantem o comportamento da ordenacao anterior, que
+/// comparava so a pontuacao.
+List<Map<String, dynamic>> _ordenarPorPontos(
+  Iterable<Map<String, dynamic>> linhas,
+  int Function(Map<String, dynamic> linha) pontuar,
+) {
+  final pontuadas = [for (final linha in linhas) (linha, pontuar(linha))]
+    ..sort((a, b) => b.$2.compareTo(a.$2));
+  return [for (final (linha, _) in pontuadas) linha];
+}
+
+/// Consultas termo por campo com concorrencia limitada, no
+/// maximo 4 de cada vez em vez de ate 20 em fila. O resultado
+/// volta na ordem original das tarefas, termo maior e campo
+/// menor, e a deduplicacao posterior sobrescreve na mesma
+/// ordem de antes, entao o resultado final nao muda. Falha de
+/// uma consulta continua nao derrubando as outras.
+Future<Map<String, Map<String, dynamic>>> _buscarLinhasPratica({
+  required SupabaseClient db,
+  required String tabela,
+  required String select,
+  required List<String> campos,
+  required List<String> termos,
+}) async {
+  final tarefas = [
+    for (final termo in termos)
+      for (final campo in campos) (termo, campo),
+  ];
+  final resultados =
+      List<List<Map<String, dynamic>>>.filled(tarefas.length, const []);
+  var proxima = 0;
+  Future<void> trabalhador() async {
+    while (proxima < tarefas.length) {
+      final indice = proxima++;
+      final (termo, campo) = tarefas[indice];
+      try {
+        final linhas = await db
+            .from(tabela)
+            .select(select)
+            .ilike(campo, '%${_escaparIlike(termo)}%')
+            .limit(60)
+            .timeout(const Duration(seconds: 20));
+        resultados[indice] = [
+          for (final linha in linhas) Map<String, dynamic>.from(linha),
+        ];
+      } catch (_) {
+        // Coluna ou rede falhando num campo nao derruba os outros.
+        resultados[indice] = const [];
+      }
+    }
+  }
+
+  await Future.wait([
+    for (var i = 0; i < 4 && i < tarefas.length; i++) trabalhador(),
+  ]);
+  final achadas = <String, Map<String, dynamic>>{};
+  for (final linhas in resultados) {
+    for (final linha in linhas) {
+      achadas['${linha['id']}'] = linha;
+    }
+  }
+  return achadas;
+}
+
 /// Busca real no banco. Dificuldade ordena preferência, nunca inventa
 /// item nem esconde tudo quando o nível pedido não existe no tema.
 Future<List<ItemPraticaChat>> gerarPraticaChatSupabase({
@@ -146,32 +225,25 @@ Future<List<ItemPraticaChat>> gerarPraticaChatSupabase({
   final porTipo = (questoes && flashcards) ? (quantidade / 2).ceil() : quantidade;
 
   if (questoes) {
-    final achadas = <String, Map<String, dynamic>>{};
-    for (final termo in termos) {
-      for (final campo in const ['tema_central', 'assunto', 'disciplina', 'enunciado']) {
-        try {
-          final linhas = await db
-              .from('questoes')
-              .select('id,disciplina,assunto,tema_central,nivel,enunciado,alt_a,alt_b,alt_c,alt_d,alt_e,gabarito_oficial,correct_comment,base_legal')
-              .ilike(campo, '%${_escaparIlike(termo)}%')
-              .limit(60)
-              .timeout(const Duration(seconds: 20));
-          for (final linha in linhas) {
-            achadas['${linha['id']}'] = Map<String, dynamic>.from(linha);
-          }
-        } catch (_) {
-          // Coluna ou rede falhando num campo não derruba os outros.
-        }
-      }
-    }
-    final ordenadas = achadas.values.toList()
-      ..sort((a, b) {
-        int bonus(Map<String, dynamic> l) =>
-            _semAcento('${l['nivel'] ?? ''}').contains(_semAcento(dificuldade)) ? 2 : 0;
-        final pa = _pontos(a, termos, const ['tema_central', 'assunto', 'disciplina', 'enunciado']) + bonus(a);
-        final pb = _pontos(b, termos, const ['tema_central', 'assunto', 'disciplina', 'enunciado']) + bonus(b);
-        return pb.compareTo(pa);
-      });
+    final achadas = await _buscarLinhasPratica(
+      db: db,
+      tabela: 'questoes',
+      select:
+          'id,disciplina,assunto,tema_central,nivel,enunciado,alt_a,alt_b,alt_c,alt_d,alt_e,gabarito_oficial,correct_comment,base_legal',
+      campos: const ['tema_central', 'assunto', 'disciplina', 'enunciado'],
+      termos: termos,
+    );
+    final dificuldadeNormalizada = _semAcento(dificuldade);
+    final ordenadas = _ordenarPorPontos(
+      achadas.values,
+      (linha) =>
+          _pontos(linha, termos,
+              const ['tema_central', 'assunto', 'disciplina', 'enunciado']) +
+          (_semAcento('${linha['nivel'] ?? ''}')
+                  .contains(dificuldadeNormalizada)
+              ? 2
+              : 0),
+    );
     for (final linha in ordenadas.take(porTipo)) {
       final alternativas = [
         for (final letra in const ['a', 'b', 'c', 'd', 'e'])
@@ -198,25 +270,18 @@ Future<List<ItemPraticaChat>> gerarPraticaChatSupabase({
   }
 
   if (flashcards) {
-    final achados = <String, Map<String, dynamic>>{};
-    for (final termo in termos) {
-      for (final campo in const ['tema', 'subtema', 'area', 'pergunta']) {
-        try {
-          final linhas = await db
-              .from('flashcards_cards')
-              .select('id,area,tema,subtema,pergunta,resposta,exemplo,base_legal,dica')
-              .ilike(campo, '%${_escaparIlike(termo)}%')
-              .limit(60)
-              .timeout(const Duration(seconds: 20));
-          for (final linha in linhas) {
-            achados['${linha['id']}'] = Map<String, dynamic>.from(linha);
-          }
-        } catch (_) {}
-      }
-    }
-    final ordenados = achados.values.toList()
-      ..sort((a, b) => _pontos(b, termos, const ['tema', 'subtema', 'area', 'pergunta'])
-          .compareTo(_pontos(a, termos, const ['tema', 'subtema', 'area', 'pergunta'])));
+    final achados = await _buscarLinhasPratica(
+      db: db,
+      tabela: 'flashcards_cards',
+      select: 'id,area,tema,subtema,pergunta,resposta,exemplo,base_legal,dica',
+      campos: const ['tema', 'subtema', 'area', 'pergunta'],
+      termos: termos,
+    );
+    final ordenados = _ordenarPorPontos(
+      achados.values,
+      (linha) =>
+          _pontos(linha, termos, const ['tema', 'subtema', 'area', 'pergunta']),
+    );
     for (final linha in ordenados.take(porTipo)) {
       final pergunta = '${linha['pergunta'] ?? ''}'.trim();
       final resposta = '${linha['resposta'] ?? ''}'.trim();

@@ -3420,7 +3420,7 @@ class _MarkdownArtigoBlogState extends State<MarkdownArtigoBlog> {
                 margin: const EdgeInsets.only(bottom: 12),
                 decoration: BoxDecoration(color: Colors.white.withValues(alpha: .55), borderRadius: BorderRadius.circular(16), border: Border.all(color: _roxo.withValues(alpha: .35))),
                 child: Row(children: [
-                  ClipRRect(borderRadius: const BorderRadius.horizontal(left: Radius.circular(16)), child: SizedBox(width: 104, height: 124, child: imagemPostBlog(partes[0].trim()))),
+                  ClipRRect(borderRadius: const BorderRadius.horizontal(left: Radius.circular(16)), child: SizedBox(width: 104, height: 124, child: imagemPostBlog(partes[0].trim(), cacheWidth: 312))),
                   const SizedBox(width: 14),
                   Expanded(child: Padding(padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 2), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(partes.length > 1 ? partes[1].trim() : '', style: _baseTema.copyWith(fontSize: 17, height: 1.3, fontWeight: FontWeight.w700)),

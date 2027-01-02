@@ -115,6 +115,19 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
       _progressoMetodoCache ??= const {};
   set _progressoMetodo(Map<String, ProgressoEstruturaEstudos> valor) =>
       _progressoMetodoCache = valor;
+  // Regra 705: contagens do progresso prontas uma vez por
+  // identidade do mapa. Antes cada card de tema varria o
+  // progresso inteiro e decodificava cada chave de novo, ate
+  // cerca de 327 mil decodificacoes num build da lista.
+  Object? _fonteContagensProgresso;
+  Map<String, int> _concluidosPorAreaCache = const {};
+  Map<String, int> _concluidosPorTemaCache = const {};
+  Map<String, int> _favoritosPorTemaCache = const {};
+  Set<String> _idsConcluidosCache = const {};
+  int? _limiteResultadosBuscaCache;
+  int get _limiteResultadosBusca => _limiteResultadosBuscaCache ??= 30;
+  set _limiteResultadosBusca(int valor) =>
+      _limiteResultadosBuscaCache = valor;
   Future<List<Map<String, dynamic>>>? _emAltaFuturoCache;
   String get _funcaoMetodo => funcaoEstruturaResumo(widget.metodoInicial);
   bool get _ehConceituais =>
@@ -225,52 +238,66 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
     });
   }
 
-  /// Concluidos so deste metodo, pela estrutura generica.
-  /// Antes a barra contava recentes compartilhados entre
-  /// todos os metodos, progresso de um vazando no outro.
-  int _concluidosOnde(bool Function(ResumoJuridico) teste) =>
-      _progressoMetodo.entries
-          .where((e) => e.value.concluida)
-          .map((e) => resumoDaChaveEstruturaResumo(e.key))
-          .whereType<ResumoJuridico>()
-          .where(teste)
-          .map((r) => r.id.isEmpty ? chaveEstruturaResumo(r) : r.id)
-          .toSet()
-          .length;
-
-  /// Favoritos so deste metodo, mesma conta dos concluidos:
-  /// alimenta o filtro Favoritos e o coracao do item da lista
-  /// aberta, sem favoritar tema inteiro, que nao existe.
-  int _favoritosOnde(bool Function(ResumoJuridico) teste) =>
-      _progressoMetodo.entries
-          .where((e) => e.value.favorito)
-          .map((e) => resumoDaChaveEstruturaResumo(e.key))
-          .whereType<ResumoJuridico>()
-          .where(teste)
-          .map((r) => r.id.isEmpty ? chaveEstruturaResumo(r) : r.id)
-          .toSet()
-          .length;
+  /// Concluidos e favoritos so deste metodo, pela estrutura
+  /// generica, contados uma vez por identidade do progresso:
+  /// area, area mais tema e ids concluidos prontos em mapas,
+  /// card nenhum varre nem decodifica o progresso de novo.
+  /// A deduplicacao por id do resumo e a mesma de antes.
+  void _garantirContagensProgresso() {
+    final fonte = _progressoMetodo;
+    if (identical(_fonteContagensProgresso, fonte)) return;
+    final concluidosArea = <String, Set<String>>{};
+    final concluidosTema = <String, Set<String>>{};
+    final favoritosTema = <String, Set<String>>{};
+    final idsConcluidos = <String>{};
+    for (final entrada in fonte.entries) {
+      final progresso = entrada.value;
+      if (!progresso.concluida && !progresso.favorito) continue;
+      final resumo = resumoDaChaveEstruturaResumo(entrada.key);
+      if (resumo == null) continue;
+      final identidade =
+          resumo.id.isEmpty ? chaveEstruturaResumo(resumo) : resumo.id;
+      final area = normalizarCatalogoPrime(resumo.area);
+      final tema = '$area\u0000${normalizarCatalogoPrime(resumo.tema)}';
+      if (progresso.concluida) {
+        (concluidosArea[area] ??= <String>{}).add(identidade);
+        (concluidosTema[tema] ??= <String>{}).add(identidade);
+        if (resumo.id.isNotEmpty) idsConcluidos.add(resumo.id);
+      }
+      if (progresso.favorito) {
+        (favoritosTema[tema] ??= <String>{}).add(identidade);
+      }
+    }
+    _fonteContagensProgresso = fonte;
+    _concluidosPorAreaCache = {
+      for (final e in concluidosArea.entries) e.key: e.value.length,
+    };
+    _concluidosPorTemaCache = {
+      for (final e in concluidosTema.entries) e.key: e.value.length,
+    };
+    _favoritosPorTemaCache = {
+      for (final e in favoritosTema.entries) e.key: e.value.length,
+    };
+    _idsConcluidosCache = idsConcluidos;
+  }
 
   int _favoritosNoTema(String area, String tema) {
-    final areaAlvo = normalizarCatalogoPrime(area);
-    final temaAlvo = normalizarCatalogoPrime(tema);
-    return _favoritosOnde((r) =>
-        normalizarCatalogoPrime(r.area) == areaAlvo &&
-        normalizarCatalogoPrime(r.tema) == temaAlvo);
+    _garantirContagensProgresso();
+    final chave =
+        '${normalizarCatalogoPrime(area)}\u0000${normalizarCatalogoPrime(tema)}';
+    return _favoritosPorTemaCache[chave] ?? 0;
   }
 
   int _concluidosNaArea(String area) {
-    final alvo = normalizarCatalogoPrime(area);
-    return _concluidosOnde(
-        (r) => normalizarCatalogoPrime(r.area) == alvo);
+    _garantirContagensProgresso();
+    return _concluidosPorAreaCache[normalizarCatalogoPrime(area)] ?? 0;
   }
 
   int _concluidosNoTema(String area, String tema) {
-    final areaAlvo = normalizarCatalogoPrime(area);
-    final temaAlvo = normalizarCatalogoPrime(tema);
-    return _concluidosOnde((r) =>
-        normalizarCatalogoPrime(r.area) == areaAlvo &&
-        normalizarCatalogoPrime(r.tema) == temaAlvo);
+    _garantirContagensProgresso();
+    final chave =
+        '${normalizarCatalogoPrime(area)}\u0000${normalizarCatalogoPrime(tema)}';
+    return _concluidosPorTemaCache[chave] ?? 0;
   }
 
   Future<List<T>?> _lerCache<T>(
@@ -444,6 +471,7 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
   }
 
   void _aoBuscar(String valor) {
+    _limiteResultadosBusca = 30;
     setState(() => _busca = valor);
     _timerBusca?.cancel();
     if (_areaAberta != null) return;
@@ -1709,12 +1737,12 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
       for (final entrada in _progressoMetodo.entries)
         if ((favoritos && entrada.value.favorito) ||
             (concluidos && entrada.value.concluida))
-          if (resumoDaChaveEstruturaResumo(entrada.key) != null)
+          if (resumoDaChaveEstruturaResumo(entrada.key) case final resumo?)
             {
-              'id': resumoDaChaveEstruturaResumo(entrada.key)!.id,
-              'area': resumoDaChaveEstruturaResumo(entrada.key)!.area,
-              'tema': resumoDaChaveEstruturaResumo(entrada.key)!.tema,
-              'subtema': resumoDaChaveEstruturaResumo(entrada.key)!.subtema,
+              'id': resumo.id,
+              'area': resumo.area,
+              'tema': resumo.tema,
+              'subtema': resumo.subtema,
             },
     ];
     final idsDoMetodo = doMetodo.map((r) => _txt(r['id'])).toSet();
@@ -1836,12 +1864,15 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
       Text('${_resultadosBusca.length} resultado${_resultadosBusca.length == 1 ? '' : 's'}',
           style: const TextStyle(color: _muted, fontSize: 12.5)),
       const SizedBox(height: 10),
-      for (final resultado in _resultadosBusca) ...[
+      // Regra 705: teto inicial de 30 cards na Column, o resto
+      // entra pelo botao abaixo. Concluido vem do conjunto
+      // pronto, sem varrer o progresso por resultado.
+      for (final resultado
+          in _resultadosBusca.take(_limiteResultadosBusca)) ...[
         Builder(builder: (contexto) {
-          final concluido = _progressoMetodo.entries.any((e) =>
-              e.value.concluida &&
-              resumoDaChaveEstruturaResumo(e.key)?.id == resultado.id &&
-              resultado.id.isNotEmpty);
+          _garantirContagensProgresso();
+          final concluido = resultado.id.isNotEmpty &&
+              _idsConcluidosCache.contains(resultado.id);
           return ItemListaAudioEstudos(
             titulo: resultado.titulo,
             subtitulo:
@@ -1871,6 +1902,19 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
         }),
         const SizedBox(height: 9),
       ],
+      if (_resultadosBusca.length > _limiteResultadosBusca)
+        OutlinedButton(
+          key: const Key('resumos-busca-mostrar-mais'),
+          onPressed: () =>
+              setState(() => _limiteResultadosBusca += 30),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: Colors.white,
+            side: const BorderSide(color: _borda),
+            padding: const EdgeInsets.symmetric(vertical: 14),
+          ),
+          child: Text(
+              'Mostrar mais resultados (${_resultadosBusca.length - _limiteResultadosBusca} restantes)'),
+        ),
     ]);
   }
 
@@ -1995,39 +2039,47 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
         ),
       ),
       Expanded(
-        child: ListView(
-          padding: EdgeInsets.fromLTRB(margem, 16, margem, 48),
-          children: [
-            Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1024),
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (_carregando && _temas.isEmpty)
-                        const EsqueletoListaAudioEstudos()
-                      else if (_erro)
-                        _estado(
-                            'Não foi possível carregar os temas agora.',
-                            tentarDeNovo: () => _abrirArea(area))
-                      else if (filtrados.isEmpty)
-                        _estado(q.isNotEmpty
-                            ? 'Nenhum tema com esse nome.'
-                            : _filtroTemas == 'concluidos'
-                                ? 'Nenhum tema com resumo concluído neste método ainda.'
-                                : _filtroTemas == 'favoritos'
-                                    ? 'Nenhum tema com resumo favoritado neste método ainda.'
-                                    : 'Nenhum tema nesta área.')
-                      else
-                        for (var i = 0; i < filtrados.length; i++) ...[
-                          _cartaoTema(filtrados[i], area: area, indice: i),
-                          const SizedBox(height: 9),
-                        ],
-                    ]),
+        child: (_carregando && _temas.isEmpty) ||
+                _erro ||
+                filtrados.isEmpty
+            ? ListView(
+                padding: EdgeInsets.fromLTRB(margem, 16, margem, 48),
+                children: [
+                  Center(
+                    child: SizedBox(
+                      width: 1024,
+                      child: _carregando && _temas.isEmpty
+                          ? const EsqueletoListaAudioEstudos()
+                          : _erro
+                              ? _estado(
+                                  'Não foi possível carregar os temas agora.',
+                                  tentarDeNovo: () => _abrirArea(area))
+                              : _estado(q.isNotEmpty
+                                  ? 'Nenhum tema com esse nome.'
+                                  : _filtroTemas == 'concluidos'
+                                      ? 'Nenhum tema com resumo concluído neste método ainda.'
+                                      : _filtroTemas == 'favoritos'
+                                          ? 'Nenhum tema com resumo favoritado neste método ainda.'
+                                          : 'Nenhum tema nesta área.'),
+                    ),
+                  ),
+                ],
+              )
+            // Regra 705: temas em lista preguiçosa, monta so o
+            // perto da tela em vez dos ate 49 cards de uma vez.
+            : ListView.builder(
+                padding: EdgeInsets.fromLTRB(margem, 16, margem, 48),
+                itemCount: filtrados.length,
+                itemBuilder: (_, i) => Center(
+                  child: SizedBox(
+                    width: 1024,
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 9),
+                      child: _cartaoTema(filtrados[i], area: area, indice: i),
+                    ),
+                  ),
+                ),
               ),
-            ),
-          ],
-        ),
       ),
     ]);
   }

@@ -66,6 +66,49 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
   String? _erroCatalogo;
   final _buscaController = TextEditingController();
   final _buscaDetalheController = TextEditingController();
+  Timer? _timerBuscaGlobal;
+  // Regra 705: indice normalizado da busca global, pronto uma
+  // vez por identidade do catalogo e das leis. Antes cada
+  // tecla normalizava os cerca de 3.942 itens de novo.
+  List<AreaCatalogoPrime>? _catalogoIndiceCache;
+  List<ItemMapaPrime>? _leisIndiceCache;
+  List<(String, String, ItemMapaPrime, bool)> _indiceBuscaGlobalCache =
+      const [];
+  // Favoritos em conjunto memoizado por identidade da lista:
+  // contains em lista era varredura por card.
+  List<String>? _fonteFavoritosSet;
+  Set<String> _favoritosSetCache = const {};
+  Set<String> get _favoritosSet {
+    if (!identical(_fonteFavoritosSet, _favoritos)) {
+      _fonteFavoritosSet = _favoritos;
+      _favoritosSetCache = _favoritos.toSet();
+    }
+    return _favoritosSetCache;
+  }
+  // Concluidos por item da folha de categoria, mapa pronto uma
+  // vez por identidade do progresso.
+  Map<String, ProgressoEstruturaEstudos>? _fonteConcluidosItem;
+  Map<String, int> _concluidosPorItemCache = const {};
+  Map<String, int> get _concluidosPorItem {
+    final fonte = _progressoEstrutura;
+    if (identical(_fonteConcluidosItem, fonte)) {
+      return _concluidosPorItemCache;
+    }
+    final contagens = <String, int>{};
+    for (final entrada in fonte.entries) {
+      if (!entrada.value.concluida) continue;
+      contagens[entrada.key] = (contagens[entrada.key] ?? 0) + 1;
+      var corte = entrada.key.indexOf('#');
+      while (corte >= 0) {
+        final prefixo = entrada.key.substring(0, corte);
+        contagens[prefixo] = (contagens[prefixo] ?? 0) + 1;
+        corte = entrada.key.indexOf('#', corte + 1);
+      }
+    }
+    _fonteConcluidosItem = fonte;
+    _concluidosPorItemCache = contagens;
+    return contagens;
+  }
 
   @override
   void initState() {
@@ -76,6 +119,7 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
 
   @override
   void dispose() {
+    _timerBuscaGlobal?.cancel();
     _buscaController.dispose();
     _buscaDetalheController.dispose();
     super.dispose();
@@ -326,7 +370,7 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
     String subtema = '',
     String artigo = '',
   }) async {
-    final novo = !_favoritos.contains(chave);
+    final novo = !_favoritosSet.contains(chave);
     _registrarMetadado(
       chave,
       item: item,
@@ -1165,69 +1209,109 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
     );
   }
 
+  /// Indice da busca global: texto normalizado, chave de
+  /// deduplicacao, item resultado e marca de subtema, na
+  /// mesma ordem da varredura antiga, pronto uma vez por
+  /// identidade do catalogo e das leis.
+  List<(String, String, ItemMapaPrime, bool)> get _indiceBuscaGlobal {
+    if (identical(_catalogoIndiceCache, _catalogo) &&
+        identical(_leisIndiceCache, _leis)) {
+      return _indiceBuscaGlobalCache;
+    }
+    final materias = _materias;
+    final indice = <(String, String, ItemMapaPrime, bool)>[
+      for (final item in [...materias, ..._leis, ..._sumulas])
+        (
+          normalizarCatalogoPrime('${item.label} ${item.sub}'),
+          item.key,
+          item,
+          false,
+        ),
+    ];
+    final materiaPorArea = <String, ItemMapaPrime>{};
+    for (final materia in materias) {
+      materiaPorArea.putIfAbsent(
+          normalizarCatalogoPrime(materia.area), () => materia);
+    }
+    for (final area in _catalogo) {
+      final item = materiaPorArea[normalizarCatalogoPrime(area.area)] ??
+          ItemMapaPrime(
+            key: 'materia:${slugCatalogoPrime(area.area)}',
+            label: area.area,
+            sub: '',
+            contexto: 'Matéria jurídica brasileira: ${area.area}.',
+            categoria: 'materias',
+            area: area.area,
+          );
+      for (final tema in area.temas) {
+        indice.add((
+          normalizarCatalogoPrime(tema.tema),
+          '${item.key}|${tema.tema}',
+          ItemMapaPrime(
+            key: '${item.key}|${tema.tema}',
+            label: tema.tema,
+            sub: 'Tema · ${area.area} · ${tema.total} subtemas',
+            contexto: item.contexto,
+            categoria: 'materias',
+            area: area.area,
+          ),
+          false,
+        ));
+        for (final subtema in tema.subtemas) {
+          indice.add((
+            normalizarCatalogoPrime(subtema.subtema),
+            'subtema:${subtema.id}',
+            ItemMapaPrime(
+              key: 'subtema:${subtema.id}',
+              label: subtema.subtema,
+              sub: 'Tópico · ${area.area} · ${tema.tema}',
+              contexto:
+                  'Matéria jurídica brasileira: ${area.area}. Foque no subtópico "${subtema.subtema}", dentro de "${tema.tema}".',
+              categoria: 'materias',
+              area: area.area,
+            ),
+            true,
+          ));
+        }
+      }
+    }
+    _catalogoIndiceCache = _catalogo;
+    _leisIndiceCache = _leis;
+    _indiceBuscaGlobalCache = indice;
+    return indice;
+  }
+
   List<ItemMapaPrime> _resultadosBuscaGlobal() {
     final alvo = normalizarCatalogoPrime(_busca);
     final resultados = <ItemMapaPrime>[];
     final vistos = <String>{};
-    for (final item in _todosItens) {
-      if (normalizarCatalogoPrime('${item.label} ${item.sub}').contains(alvo) &&
-          vistos.add(item.key)) {
-        resultados.add(item);
-      }
-    }
-    for (final area in _catalogo) {
-      for (final tema in area.temas) {
-        if (normalizarCatalogoPrime(tema.tema).contains(alvo)) {
-          final item = _materias.firstWhere(
-            (m) =>
-                normalizarCatalogoPrime(m.area) ==
-                normalizarCatalogoPrime(area.area),
-            orElse: () => ItemMapaPrime(
-              key: 'materia:${slugCatalogoPrime(area.area)}',
-              label: area.area,
-              sub: 'Tema · ${tema.tema}',
-              contexto: 'Matéria jurídica brasileira: ${area.area}.',
-              categoria: 'materias',
-              area: area.area,
-            ),
-          );
-          final chave = '${item.key}|${tema.tema}';
-          if (vistos.add(chave)) {
-            resultados.add(
-              ItemMapaPrime(
-                key: chave,
-                label: tema.tema,
-                sub: 'Tema · ${area.area} · ${tema.total} subtemas',
-                contexto: item.contexto,
-                categoria: 'materias',
-                area: area.area,
-              ),
-            );
-          }
-        }
-        for (final subtema in tema.subtemas) {
-          if (!normalizarCatalogoPrime(subtema.subtema).contains(alvo)) {
-            continue;
-          }
-          final chave = 'subtema:${subtema.id}';
-          if (vistos.add(chave)) {
-            resultados.add(
-              ItemMapaPrime(
-                key: chave,
-                label: subtema.subtema,
-                sub: 'Tópico · ${area.area} · ${tema.tema}',
-                contexto:
-                    'Matéria jurídica brasileira: ${area.area}. Foque no subtópico "${subtema.subtema}", dentro de "${tema.tema}".',
-                categoria: 'materias',
-                area: area.area,
-              ),
-            );
-          }
-          if (resultados.length >= 100) return resultados;
-        }
-      }
+    for (final (texto, chave, item, ehSubtema) in _indiceBuscaGlobal) {
+      if (!texto.contains(alvo)) continue;
+      if (vistos.add(chave)) resultados.add(item);
+      // Mesmo corte de antes: subtema que casa fecha em 100.
+      if (ehSubtema && resultados.length >= 100) return resultados;
     }
     return resultados.take(100).toList();
+  }
+
+  // Regra 705: busca global com espera de 300 ms, filtrar so
+  // na pausa da digitacao. Limpar volta na hora.
+  void _aoBuscarGlobal(String valor) {
+    _timerBuscaGlobal?.cancel();
+    if (valor.trim().isEmpty) {
+      setState(() {
+        _busca = valor;
+        _limite = 30;
+      });
+      return;
+    }
+    _timerBuscaGlobal = Timer(const Duration(milliseconds: 300), () {
+      if (!mounted) return;
+      setState(() {
+        _busca = valor;
+        _limite = 30;
+      });
+    });
   }
 
   Widget _hero(BuildContext context) {
@@ -1528,10 +1612,7 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       controller: _buscaController,
       dica: 'Pesquisar matéria, código, tema de mapas mentais...',
       valor: _busca,
-      onChanged: (valor) => setState(() {
-        _busca = valor;
-        _limite = 30;
-      }),
+      onChanged: _aoBuscarGlobal,
     );
     return Container(
       key: const ValueKey('mapas-busca-fundo-brilho-inicio'),
@@ -1731,7 +1812,7 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
   Widget _capaAreaMapa(ItemMapaPrime item, int indice) {
     final cor = _corItem(item, indice);
     final desktop = MediaQuery.sizeOf(context).width >= 1024;
-    final favorito = _favoritos.contains(item.key);
+    final favorito = _favoritosSet.contains(item.key);
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -2099,14 +2180,11 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
     // Cada lei com a sua cor na paleta, sem todas herdarem a
     // cor unica da categoria, ordem de Mason em 2026-12-19.
     final cor = _corItem(item, indice);
-    final favorito = _favoritos.contains(item.key);
+    final favorito = _favoritosSet.contains(item.key);
     final pronto = _prontos.containsKey(item.key);
-    // Concluidos desta lei na estrutura, pela chave do artigo.
-    final concluidosItem = _progressoEstrutura.entries
-        .where((e) =>
-            e.value.concluida &&
-            (e.key == item.key || e.key.startsWith('${item.key}#')))
-        .length;
+    // Concluidos desta lei na estrutura, do mapa pronto por
+    // identidade do progresso, sem varrer por card da folha.
+    final concluidosItem = _concluidosPorItem[item.key] ?? 0;
     return Material(
       color: _card,
       borderRadius: BorderRadius.circular(16),
@@ -2398,7 +2476,7 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
   Widget _cartaoPasta(ItemMapaPrime item, int indice,
       {void Function(ItemMapaPrime)? aoTocarItem}) {
     final cor = _corItem(item, indice);
-    final favorito = _favoritos.contains(item.key);
+    final favorito = _favoritosSet.contains(item.key);
     final pronto = _prontos.containsKey(item.key);
     return Material(
       color: Colors.transparent,
@@ -3094,7 +3172,7 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
     int indiceOriginal,
   ) {
     final chave = chaveMapaPrime(item, tema.tema, 'tema');
-    final favorito = _favoritos.contains(chave);
+    final favorito = _favoritosSet.contains(chave);
     final pronto = _prontos.containsKey(chave);
     return Material(
       color: Colors.transparent,
@@ -3238,7 +3316,7 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       '${tema.tema} ${subtema.subtema}',
       'tema',
     );
-    final favorito = _favoritos.contains(chave);
+    final favorito = _favoritosSet.contains(chave);
     final pronto = _prontos[chave];
     return Container(
       padding: const EdgeInsets.all(13),
@@ -3613,7 +3691,7 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
     // pessoa favoritou aqui ou em outro aparelho aparece na aba.
     final favoritosLei = daBusca
         .where(
-          (artigo) => _favoritos.contains(
+          (artigo) => _favoritosSet.contains(
             chaveMapaPrime(item, artigo.numero, 'artigo'),
           ),
         )
@@ -3851,7 +3929,7 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       '',
     );
     final chave = chaveMapaPrime(item, numero, 'artigo');
-    final favorito = _favoritos.contains(chave);
+    final favorito = _favoritosSet.contains(chave);
     final pronto = _prontos[chave];
     final trecho = trechoArtigoMapaPrime(artigo.texto);
     final temTrecho = temTrechoLista ?? trecho.isNotEmpty;

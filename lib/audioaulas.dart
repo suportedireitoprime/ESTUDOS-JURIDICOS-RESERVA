@@ -1218,59 +1218,104 @@ class _TelaAudioaulasAcervoState extends State<TelaAudioaulasAcervo> {
         builder: (contexto, atualizar) => SafeArea(
           child: ConstrainedBox(
             constraints: BoxConstraints(
-                maxHeight: MediaQuery.sizeOf(contexto).height * .82),
-            child: ListView(
-              shrinkWrap: true,
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+              maxHeight: MediaQuery.sizeOf(contexto).height * .82,
+            ),
+            // Regra 705 B: fila em ListView.builder com altura
+            // maxima da folha, so a linha perto da tela existe.
+            // Antes ListView shrinkWrap montava centenas de
+            // linhas de uma vez. Cabecalho fixo fora da lista,
+            // mesmo desenho, altura da lista pelas linhas de
+            // 72 ate o teto da folha.
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(children: [
-                  const Expanded(
-                      child: Text('Fila de reprodução',
-                          style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700))),
-                  IconButton(
-                      tooltip: 'Fechar fila',
-                      onPressed: () => Navigator.pop(contexto),
-                      icon: const Icon(Icons.close, color: Colors.white)),
-                ]),
-                Text('${_fila.length} aulas · toque para ouvir agora',
-                    style: const TextStyle(color: _muted, fontSize: 12)),
-                const SizedBox(height: 12),
-                for (var i = 0; i < _fila.length; i++)
-                  ListTile(
-                    tileColor: _atual?.chave == _fila[i].chave
-                        ? corAudioaulasVacatio.withValues(alpha: .16)
-                        : _card,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14)),
-                    leading: Icon(
-                        _atual?.chave == _fila[i].chave
-                            ? Icons.graphic_eq
-                            : Icons.play_arrow,
-                        color: corAudioaulasClaraVacatio),
-                    title: Text(_fila[i].titulo,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Colors.white)),
-                    subtitle: Text('${i + 1} · ${_fila[i].area}',
-                        style: const TextStyle(color: _muted)),
-                    trailing: _atual?.chave == _fila[i].chave
-                        ? null
-                        : IconButton(
-                            tooltip: 'Remover da fila',
-                            icon: const Icon(Icons.remove_circle_outline,
-                                color: _muted),
-                            onPressed: () {
-                              setState(() => _fila = [..._fila]..removeAt(i));
-                              atualizar(() {});
-                            }),
-                    onTap: () {
-                      Navigator.pop(contexto);
-                      _tocar(_fila[i], _fila);
-                    },
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Expanded(
+                            child: Text(
+                              'Fila de reprodução',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Fechar fila',
+                            onPressed: () => Navigator.pop(contexto),
+                            icon: const Icon(Icons.close, color: Colors.white),
+                          ),
+                        ],
+                      ),
+                      Text(
+                        '${_fila.length} aulas · toque para ouvir agora',
+                        style: const TextStyle(color: _muted, fontSize: 12),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                   ),
+                ),
+                Flexible(
+                  fit: FlexFit.loose,
+                  child: SizedBox(
+                    height: _fila.length * 72.0 + 16,
+                    child: ListView.builder(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                      itemCount: _fila.length,
+                      itemBuilder: (contexto, i) {
+                        final atual = _atual?.chave == _fila[i].chave;
+                        return ListTile(
+                          tileColor: atual
+                              ? corAudioaulasVacatio.withValues(alpha: .16)
+                              : _card,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          leading: Icon(
+                            atual ? Icons.graphic_eq : Icons.play_arrow,
+                            color: corAudioaulasClaraVacatio,
+                          ),
+                          title: Text(
+                            _fila[i].titulo,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: Colors.white),
+                          ),
+                          subtitle: Text(
+                            '${i + 1} · ${_fila[i].area}',
+                            style: const TextStyle(color: _muted),
+                          ),
+                          trailing: atual
+                              ? null
+                              : IconButton(
+                                  tooltip: 'Remover da fila',
+                                  icon: const Icon(
+                                    Icons.remove_circle_outline,
+                                    color: _muted,
+                                  ),
+                                  onPressed: () {
+                                    setState(
+                                      () => _fila = [..._fila]..removeAt(i),
+                                    );
+                                    atualizar(() {});
+                                  },
+                                ),
+                          onTap: () {
+                            Navigator.pop(contexto);
+                            _tocar(_fila[i], _fila);
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                ),
               ],
             ),
           ),

@@ -98,13 +98,9 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     super.dispose();
   }
 
-  LeiPilulas? _leiPorId(String id) {
-    if (ehConstituicaoAntiga(id: id)) return null;
-    for (final lei in catalogoLeisPilulas) {
-      if (lei.id == id) return lei;
-    }
-    return null;
-  }
+  // Regra 705 B: mapa por id montado uma vez em pilulas_dados,
+  // sem varrer o catalogo a cada chamada.
+  LeiPilulas? _leiPorId(String id) => leiPilulasPorId(id);
 
   Future<void> _carregarPessoais() async {
     final resultado = await _pessoais.carregar();
@@ -944,56 +940,76 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
           final topo = MediaQuery.paddingOf(contextoPagina).top;
           return Scaffold(
             backgroundColor: _fundo,
-            body: ListView(
-              padding: EdgeInsets.fromLTRB(16, topo + 8, 16, 28),
-              children: [
-                Row(
-                  children: [
-                    BotaoVoltarEstudos(
-                      onPressed: () => Navigator.of(contextoPagina).maybePop(),
-                    ),
-                    Expanded(
-                      child: Text(
-                        titulo,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 19,
-                          fontWeight: FontWeight.w700,
+            // Regra 705 B: grade em sliver preguicoso, so o
+            // cartao perto da tela existe. Antes ListView com
+            // GridView shrinkWrap montava a categoria inteira.
+            body: CustomScrollView(
+              slivers: [
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(16, topo + 8, 16, 0),
+                  sliver: SliverToBoxAdapter(
+                    child: Column(
+                      children: [
+                        Row(
+                          children: [
+                            BotaoVoltarEstudos(
+                              onPressed: () =>
+                                  Navigator.of(contextoPagina).maybePop(),
+                            ),
+                            Expanded(
+                              child: Text(
+                                titulo,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              '${leis.length} ${leis.length == 1 ? 'lei' : 'leis'}',
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: .55),
+                                fontSize: 12.5,
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
+                        const SizedBox(height: 12),
+                        if (leis.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 32),
+                            child: Text(
+                              'Nenhuma lei nesta categoria no catálogo.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: .55),
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
-                    Text(
-                      '${leis.length} ${leis.length == 1 ? 'lei' : 'leis'}',
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: .55),
-                        fontSize: 12.5,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-                const SizedBox(height: 12),
-                if (leis.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 32),
-                    child: Text(
-                      'Nenhuma lei nesta categoria no catálogo.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: .55),
+                if (leis.isNotEmpty)
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+                    sliver: SliverGrid.builder(
+                      itemCount: leis.length,
+                      gridDelegate: _delegadoGradeLeis(contextoPagina),
+                      itemBuilder: (contexto, i) => _cartaoLeiGrade(
+                        leis[i],
+                        onLei: (lei) {
+                          Navigator.of(contextoPagina).pop();
+                          _abrirLei(lei);
+                        },
                       ),
                     ),
                   )
                 else
-                  _gradeLista(
-                    contextoPagina,
-                    leis,
-                    onLei: (lei) {
-                      Navigator.of(contextoPagina).pop();
-                      _abrirLei(lei);
-                    },
-                  ),
+                  const SliverToBoxAdapter(child: SizedBox(height: 28)),
               ],
             ),
           );
@@ -1043,10 +1059,20 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
   Widget _conteudoLeis(BuildContext context, double margem) {
     final buscando = _busca.trim().isNotEmpty;
     if (buscando) {
+      // Regra 705 B: termo normalizado uma vez por busca, alvo
+      // de cada lei e de cada pilula pre-normalizado em cache e
+      // lei dona pelo mapa por id. Antes o termo era
+      // normalizado uma vez por pilula das 20.451 e a lei dona
+      // varria o catalogo duas vezes por pilula encontrada.
+      final termoBusca = normalizarBuscaPilulas(_busca);
+      final termosBusca = termoBusca
+          .split(' ')
+          .where((t) => t.isNotEmpty)
+          .toList();
       final resultados = [
         for (final categoria in categoriasPilulas)
           ...leisDaCategoriaPilulas(categoria.id)
-              .where((lei) => leiCasaBuscaPilulas(lei, _busca)),
+              .where((lei) => leiCasaBuscaPilulasTermos(lei, termosBusca)),
       ];
       // Busca nas areas de titulos proprios e nas areas ja
       // carregadas do banco, lei dona pela linha do catalogo
@@ -1057,37 +1083,27 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
         for (final leiId in leiAreaPilulas.keys)
           if (areaDaLeiPilulas(leiId) case final area?) area.id: area,
       };
-      final pilulasEncontradas = <(LeiPilulas, AreaPilulas, PilulaDisponivel)>[
-        for (final area in areasBusca.values)
-          for (final pilula in pilulasDaArea(area.id))
-            if (normalizarBuscaPilulas(
-              '${pilula.artigo} ${pilula.idArtigo} ${pilula.titulo} '
-              '${area.lei} ${area.nome}',
-            ).contains(normalizarBuscaPilulas(_busca)))
-              if (_leiPorId(
-                    pilula.leiId.isNotEmpty
-                        ? pilula.leiId
-                        : leiAreaPilulas.entries
-                                  .where((e) => e.value == area.id)
-                                  .firstOrNull
-                                  ?.key ??
-                              '',
-                  ) !=
-                  null)
-                (
-                  _leiPorId(
-                    pilula.leiId.isNotEmpty
-                        ? pilula.leiId
-                        : leiAreaPilulas.entries
-                                  .where((e) => e.value == area.id)
-                                  .firstOrNull
-                                  ?.key ??
-                              '',
-                  )!,
-                  area,
-                  pilula,
-                ),
-      ];
+      // Ligacao inversa area para lei montada uma vez, primeira
+      // lei da area vence, igual ao firstOrNull de antes.
+      final leiDaAreaBusca = <String, String>{};
+      for (final entrada in leiAreaPilulas.entries) {
+        leiDaAreaBusca.putIfAbsent(entrada.value, () => entrada.key);
+      }
+      final pilulasEncontradas =
+          <(LeiPilulas, AreaPilulas, PilulaDisponivel)>[];
+      for (final area in areasBusca.values) {
+        for (final pilula in pilulasDaArea(area.id)) {
+          if (!alvoBuscaPilulaNormalizado(pilula, area).contains(termoBusca)) {
+            continue;
+          }
+          final lei = _leiPorId(
+            pilula.leiId.isNotEmpty
+                ? pilula.leiId
+                : leiDaAreaBusca[area.id] ?? '',
+          );
+          if (lei != null) pilulasEncontradas.add((lei, area, pilula));
+        }
+      }
       if (resultados.isEmpty && pilulasEncontradas.isEmpty) {
         return Container(
           padding: const EdgeInsets.all(32),
@@ -1138,13 +1154,19 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
           ),
         );
       }
+      // Regra 705 B: limite visual de 60 por bloco, igual ao
+      // limite de artigos da lei aberta. Antes a busca montava
+      // todos os resultados numa Column de uma vez.
+      final pilulasVisiveis = pilulasEncontradas.take(_limite).toList();
+      final temMaisResultados =
+          pilulasEncontradas.length > _limite || resultados.length > _limite;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (pilulasEncontradas.isNotEmpty) ...[
             _tituloSecao('Pílulas prontas, toque para ouvir'),
             const SizedBox(height: 12),
-            for (final (lei, area, pilula) in pilulasEncontradas) ...[
+            for (final (lei, area, pilula) in pilulasVisiveis) ...[
               ItemListaAudioEstudos(
                 alturaMinima: 64,
                 chaveItem: Key('pilulas-busca-${lei.id}-${pilula.idArtigo}'),
@@ -1160,7 +1182,27 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
           if (resultados.isNotEmpty) ...[
             _tituloSecao('Leis'),
             const SizedBox(height: 12),
-            _gradeLista(context, resultados),
+            _gradeLista(context, resultados, limite: _limite),
+          ],
+          if (temMaisResultados) ...[
+            const SizedBox(height: 14),
+            OutlinedButton(
+              key: const Key('pilulas-busca-mostrar-mais'),
+              onPressed: () => setState(() => _limite += 60),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Colors.white,
+                backgroundColor: Colors.white.withValues(alpha: .05),
+                minimumSize: const Size.fromHeight(48),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                textStyle: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w400,
+                ),
+              ),
+              child: const Text('Mostrar mais resultados'),
+            ),
           ],
         ],
       );
@@ -1237,79 +1279,94 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     borderRadius: BorderRadius.circular(raio),
   );
 
-  Widget _gradeLista(
-    BuildContext context,
-    List<LeiPilulas> leis, {
-    void Function(LeiPilulas)? onLei,
-  }) {
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: leis.length,
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+  SliverGridDelegate _delegadoGradeLeis(BuildContext context) =>
+      SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: _colunas(context, 1, 2, 2),
         crossAxisSpacing: 10,
         mainAxisSpacing: 10,
         mainAxisExtent: 78,
-      ),
-      itemBuilder: (context, i) {
-        final lei = leis[i];
-        return Material(
-          color: Colors.transparent,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: () => (onLei ?? _abrirLei)(lei),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: _decoracaoCinza(),
-              child: Row(
-                children: [
-                  Icon(
-                    iconesLeiPilulas[lei.id] ?? Icons.menu_book,
-                    size: 24,
-                    color: const Color(0xFFE4E4E7),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          lei.nome,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w400,
-                            height: 1.25,
-                          ),
-                        ),
-                        Text(
-                          lei.descricao,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: .55),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w400,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Icon(
-                    Icons.chevron_right,
-                    size: 18,
-                    color: Colors.white.withValues(alpha: .35),
-                  ),
-                ],
+      );
+
+  Widget _cartaoLeiGrade(LeiPilulas lei, {void Function(LeiPilulas)? onLei}) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => (onLei ?? _abrirLei)(lei),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: _decoracaoCinza(),
+          child: Row(
+            children: [
+              Icon(
+                iconesLeiPilulas[lei.id] ?? Icons.menu_book,
+                size: 24,
+                color: const Color(0xFFE4E4E7),
               ),
-            ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      lei.nome,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w400,
+                        height: 1.25,
+                      ),
+                    ),
+                    Text(
+                      lei.descricao,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: .55),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chevron_right,
+                size: 18,
+                color: Colors.white.withValues(alpha: .35),
+              ),
+            ],
           ),
-        );
-      },
+        ),
+      ),
+    );
+  }
+
+  /// Grade de leis dentro da rolagem da busca, com limite
+  /// visual da regra 705 B e altura fechada calculada pelas
+  /// linhas, sem shrinkWrap: o teto global nao sobe.
+  Widget _gradeLista(
+    BuildContext context,
+    List<LeiPilulas> leis, {
+    void Function(LeiPilulas)? onLei,
+    int? limite,
+  }) {
+    final total = limite == null || limite > leis.length ? leis.length : limite;
+    if (total == 0) return const SizedBox.shrink();
+    final colunas = _colunas(context, 1, 2, 2);
+    final linhas = (total + colunas - 1) ~/ colunas;
+    return SizedBox(
+      height: linhas * 78.0 + (linhas - 1) * 10.0,
+      child: GridView.builder(
+        padding: EdgeInsets.zero,
+        physics: const NeverScrollableScrollPhysics(),
+        itemCount: total,
+        gridDelegate: _delegadoGradeLeis(context),
+        itemBuilder: (context, i) => _cartaoLeiGrade(leis[i], onLei: onLei),
+      ),
     );
   }
 

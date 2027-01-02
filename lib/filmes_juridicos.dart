@@ -960,6 +960,41 @@ class _TelaFilmesJuridicosState extends State<TelaFilmesJuridicos> {
   String? _categoria;
   final Set<String> _capasPrecarregadas = {};
   final Stopwatch _relogioCapas = Stopwatch()..start();
+  // Regra 705: busca espera 200 ms e catalogo filtrado,
+  // categorias e secoes ficam guardados entre builds. Antes
+  // cada tecla e cada rebuild varriam e agrupavam o catalogo
+  // inteiro de novo, mesmo sem nada ter mudado.
+  Timer? _esperaBusca;
+  int _versaoMarcasFavoritos = 0;
+  List<ObraFilme>? _obrasCategoriasCache;
+  List<String> _categoriasCache = const [];
+  String? _chaveFiltradasCache;
+  List<ObraFilme>? _obrasFiltradasCache;
+  List<ObraFilme> _filtradasCache = const [];
+  final _alvoBuscaPorObra = Expando<String>('alvoBuscaFilme');
+  final _secoesPorLista =
+      Expando<List<(String, List<ObraFilme>)>>('secoesFilmes');
+
+  @override
+  void dispose() {
+    _esperaBusca?.cancel();
+    super.dispose();
+  }
+
+  void _aoDigitarBusca(String valor) {
+    _esperaBusca?.cancel();
+    _esperaBusca = Timer(const Duration(milliseconds: 200), () {
+      if (mounted) setState(() => _busca = valor);
+    });
+  }
+
+  List<(String, List<ObraFilme>)> _secoesMemo(List<ObraFilme> obras) =>
+      _secoesPorLista[obras] ??= secoesCarrosselFilmesJuridicos(obras);
+
+  String _alvoBusca(ObraFilme obra) => _alvoBuscaPorObra[obra] ??=
+      '${obra.titulo} ${obra.original} ${obra.categorias.join(' ')} '
+              '${obra.elenco.join(' ')}'
+          .toLowerCase();
 
   @override
   void initState() {
@@ -1018,6 +1053,7 @@ class _TelaFilmesJuridicosState extends State<TelaFilmesJuridicos> {
         }
       }
     } catch (erro, stack) { registrarErroEstudos(erro, stack, 'filmes_juridicos'); }
+    _versaoMarcasFavoritos++;
     if (mounted) setState(() {});
     if (mounted) unawaited(_precarregarCapas());
     _abrirObraInicialSeExistir();
@@ -1112,6 +1148,7 @@ class _TelaFilmesJuridicosState extends State<TelaFilmesJuridicos> {
       final progressos = resultados[2];
       if (!mounted) return;
       setState(() {
+        _versaoMarcasFavoritos++;
         _favoritos = {..._favoritos, for (final l in favs as List) '${(l as Map)['obra_id']}'};
         for (final l in progressos) {
           final linha = (l as Map).cast<String, dynamic>();
@@ -1146,7 +1183,10 @@ class _TelaFilmesJuridicosState extends State<TelaFilmesJuridicos> {
   }
 
   Future<void> _definirMarca(ObraFilme obra, MarcaFilme marca) async {
-    setState(() => _marcas = {..._marcas, obra.id: marca});
+    setState(() {
+      _versaoMarcasFavoritos++;
+      _marcas = {..._marcas, obra.id: marca};
+    });
     await _salvarMarcas();
     registrarUsoFuncao('filmes-juridicos', referencia: '${obra.id}:${marca.status.name}');
     // Quero ver sincroniza na watchlist. Assistindo, ja vi,
@@ -1175,6 +1215,7 @@ class _TelaFilmesJuridicosState extends State<TelaFilmesJuridicos> {
 
   Future<void> _alternarFavorito(ObraFilme obra) async {
     setState(() {
+      _versaoMarcasFavoritos++;
       _favoritos = {..._favoritos};
       _favoritos.contains(obra.id) ? _favoritos.remove(obra.id) : _favoritos.add(obra.id);
     });
@@ -1192,15 +1233,25 @@ class _TelaFilmesJuridicosState extends State<TelaFilmesJuridicos> {
   }
 
   List<String> get _categorias {
-    final todas = <String>{for (final o in _obras) ...o.categorias}.toList()..sort();
-    return todas;
+    if (!identical(_obrasCategoriasCache, _obras)) {
+      _obrasCategoriasCache = _obras;
+      _categoriasCache =
+          <String>{for (final o in _obras) ...o.categorias}.toList()..sort();
+    }
+    return _categoriasCache;
   }
 
   List<ObraFilme> get _filtradas => _obrasDaAba(_aba);
 
   List<ObraFilme> _obrasDaAba(String aba) {
+    final chave = '$aba|$_busca|$_tipo|${_categoria ?? ''}|'
+        '$_versaoMarcasFavoritos';
+    if (_chaveFiltradasCache == chave &&
+        identical(_obrasFiltradasCache, _obras)) {
+      return _filtradasCache;
+    }
     final q = _busca.trim().toLowerCase();
-    return _obras.where((o) {
+    final filtradas = _obras.where((o) {
       final marca = _marca(o);
       final abaOk = switch (aba) {
         'quero' => marca.status == StatusFilme.quero,
@@ -1215,8 +1266,12 @@ class _TelaFilmesJuridicosState extends State<TelaFilmesJuridicos> {
       if (_tipo == 'docs' && !o.ehDoc) return false;
       if (_categoria != null && !o.categorias.contains(_categoria)) return false;
       if (q.isEmpty) return true;
-      return '${o.titulo} ${o.original} ${o.categorias.join(' ')} ${o.elenco.join(' ')}'.toLowerCase().contains(q);
+      return _alvoBusca(o).contains(q);
     }).toList();
+    _chaveFiltradasCache = chave;
+    _obrasFiltradasCache = _obras;
+    _filtradasCache = filtradas;
+    return filtradas;
   }
 
   void _abrirObraInicialSeExistir() {
@@ -1322,7 +1377,7 @@ class _TelaFilmesJuridicosState extends State<TelaFilmesJuridicos> {
           // Entrada limpa, regra 590: nada de Continue assistindo
           // montando na hora no Descobrir. A lista da pessoa so
           // aparece ao tocar em Assistindo.
-          for (final secao in secoesCarrosselFilmesJuridicos(filtradas))
+          for (final secao in _secoesMemo(filtradas))
             _secaoCarrosselFilmes(secao.$1, secao.$2, margem),
         ] else
           _secaoCarrosselFilmes(
@@ -1482,7 +1537,7 @@ class _TelaFilmesJuridicosState extends State<TelaFilmesJuridicos> {
       height: DesignVacatioTokens.alturaBusca,
       child: TextField(
         key: const Key('filmes-busca'),
-        onChanged: (v) => setState(() => _busca = v),
+        onChanged: _aoDigitarBusca,
         style: const TextStyle(color: Colors.white, fontSize: 14),
         decoration: InputDecoration(
           hintText: 'Buscar filme, série ou tema jurídico',
@@ -1604,28 +1659,45 @@ class _TelaFilmesJuridicosState extends State<TelaFilmesJuridicos> {
   /// progresso da conta, nunca na entrada do Descobrir.
   void _abrirAtalhoFilmes(String aba, IconData icone, String rotulo) {
     var buscaLocal = '';
+    Timer? esperaBusca;
+    // Regra 705: resultado da tela do atalho guardado por
+    // lista base, termo e versao das marcas. Rebuild sem
+    // mudanca nao filtra nem ordena o catalogo de novo.
+    List<ObraFilme>? baseCache;
+    String? termoCache;
+    int? versaoCache;
+    List<ObraFilme> obrasCache = const [];
     Navigator.of(context).push(MaterialPageRoute(
       settings: RouteSettings(name: '/filmes-juridicos/$aba'),
       builder: (contextoTela) => StatefulBuilder(
         builder: (contextoTela, atualizarTela) {
-          final margem = MediaQuery.sizeOf(contextoTela).width >= 1024
+          final larguraTela = MediaQuery.sizeOf(contextoTela).width;
+          final margem = larguraTela >= 1024
               ? 32.0
               : DesignVacatioTokens.margemTela;
           final q = buscaLocal.trim().toLowerCase();
-          var obras = _obrasDaAba(aba).where((o) =>
-              q.isEmpty ||
-              '${o.titulo} ${o.original} ${o.categorias.join(' ')} ${o.elenco.join(' ')}'
-                  .toLowerCase()
-                  .contains(q)).toList();
-          if (aba == 'assistindo') {
-            obras.sort((a, b) {
-              final porProgresso =
-                  _marca(b).progresso.compareTo(_marca(a).progresso);
-              return porProgresso != 0
-                  ? porProgresso
-                  : a.titulo.compareTo(b.titulo);
-            });
+          final base = _obrasDaAba(aba);
+          if (!identical(baseCache, base) ||
+              termoCache != q ||
+              versaoCache != _versaoMarcasFavoritos) {
+            var obras = base
+                .where((o) => q.isEmpty || _alvoBusca(o).contains(q))
+                .toList();
+            if (aba == 'assistindo') {
+              obras.sort((a, b) {
+                final porProgresso =
+                    _marca(b).progresso.compareTo(_marca(a).progresso);
+                return porProgresso != 0
+                    ? porProgresso
+                    : a.titulo.compareTo(b.titulo);
+              });
+            }
+            baseCache = base;
+            termoCache = q;
+            versaoCache = _versaoMarcasFavoritos;
+            obrasCache = obras;
           }
+          final obras = obrasCache;
           final descricao = switch (aba) {
             'descobrir' => 'Filmes, series e documentarios para estudar Direito.',
             'quero' => 'Obras que voce separou para ver depois.',
@@ -1646,123 +1718,136 @@ class _TelaFilmesJuridicosState extends State<TelaFilmesJuridicos> {
               'Nada aqui ainda. Toque no coracao de uma obra para favoritar.',
             _ => 'Nenhuma obra encontrada nesta busca.',
           };
+          // Regra 705: grade em sliver preguicoso dentro da
+          // mesma rolagem. Antes GridView com shrinkWrap
+          // dentro de ListView montava o catalogo inteiro de
+          // uma vez, mesmo o que estava fora da tela.
+          final colunas =
+              ((larguraTela - margem * 2) / 144).floor().clamp(2, 6);
           return Scaffold(
             key: Key('filmes-atalho-tela-$aba'),
             backgroundColor: _fundo,
             body: SafeArea(
-              child: ListView(
-                padding: const EdgeInsets.only(top: 12, bottom: 48),
-                children: [
-                  Padding(
-                    padding: EdgeInsets.symmetric(horizontal: margem),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(children: [
-                          _botaoVoltar(contextoTela),
-                          const SizedBox(width: 12),
-                          Icon(icone, color: _vermelho, size: 26),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(rotulo,
+              child: CustomScrollView(
+                slivers: [
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(margem, 12, margem, 0),
+                    sliver: SliverToBoxAdapter(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(children: [
+                            _botaoVoltar(contextoTela),
+                            const SizedBox(width: 12),
+                            Icon(icone, color: _vermelho, size: 26),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(rotulo,
+                                  style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w700)),
+                            ),
+                            Text(
+                                '${obras.length} ${obras.length == 1 ? 'obra' : 'obras'}',
                                 style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.w700)),
-                          ),
-                          Text(
-                              '${obras.length} ${obras.length == 1 ? 'obra' : 'obras'}',
+                                    color: _muted, fontSize: 12.5)),
+                          ]),
+                          const SizedBox(height: 8),
+                          Text(descricao,
                               style: const TextStyle(
-                                  color: _muted, fontSize: 12.5)),
-                        ]),
-                        const SizedBox(height: 8),
-                        Text(descricao,
-                            style: const TextStyle(
-                                color: _muted, fontSize: 13, height: 1.35)),
-                        const SizedBox(height: 14),
-                        TextField(
-                          key: Key('filmes-atalho-busca-$aba'),
-                          onChanged: (v) =>
-                              atualizarTela(() => buscaLocal = v),
-                          style: const TextStyle(color: Colors.white),
-                          decoration: InputDecoration(
-                            hintText: 'Buscar nesta lista',
-                            hintStyle: const TextStyle(color: _muted),
-                            prefixIcon: const Icon(Icons.search,
-                                color: _muted, size: 20),
-                            filled: true,
-                            fillColor: _card,
-                            contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 16, vertical: 12),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(999),
-                              borderSide: BorderSide.none,
+                                  color: _muted, fontSize: 13, height: 1.35)),
+                          const SizedBox(height: 14),
+                          TextField(
+                            key: Key('filmes-atalho-busca-$aba'),
+                            onChanged: (v) {
+                              esperaBusca?.cancel();
+                              esperaBusca = Timer(
+                                const Duration(milliseconds: 200),
+                                () {
+                                  if (contextoTela.mounted) {
+                                    atualizarTela(() => buscaLocal = v);
+                                  }
+                                },
+                              );
+                            },
+                            style: const TextStyle(color: Colors.white),
+                            decoration: InputDecoration(
+                              hintText: 'Buscar nesta lista',
+                              hintStyle: const TextStyle(color: _muted),
+                              prefixIcon: const Icon(Icons.search,
+                                  color: _muted, size: 20),
+                              filled: true,
+                              fillColor: _card,
+                              contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16, vertical: 12),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(999),
+                                borderSide: BorderSide.none,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                   if (obras.isEmpty)
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(margem, 20, margem, 0),
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(28),
-                        decoration: BoxDecoration(
-                            color: _card,
-                            borderRadius: BorderRadius.circular(20)),
-                        child: Column(children: [
-                          const Icon(Icons.local_movies_outlined,
-                              color: _muted, size: 40),
-                          const SizedBox(height: 10),
-                          Text(vazio,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                  color: _muted, height: 1.4)),
-                        ]),
+                    SliverPadding(
+                      padding: EdgeInsets.fromLTRB(margem, 20, margem, 48),
+                      sliver: SliverToBoxAdapter(
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(28),
+                          decoration: BoxDecoration(
+                              color: _card,
+                              borderRadius: BorderRadius.circular(20)),
+                          child: Column(children: [
+                            const Icon(Icons.local_movies_outlined,
+                                color: _muted, size: 40),
+                            const SizedBox(height: 10),
+                            Text(vazio,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                    color: _muted, height: 1.4)),
+                          ]),
+                        ),
                       ),
                     )
-                  else if (aba == 'descobrir' && q.isEmpty)
-                    for (final secao
-                        in secoesCarrosselFilmesJuridicos(obras))
-                      _secaoCarrosselFilmes(secao.$1, secao.$2, margem)
-                  else
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(margem, 20, margem, 0),
-                      child: LayoutBuilder(
-                        builder: (contextoGrade, limites) {
-                          final colunas =
-                              (limites.maxWidth / 144).floor().clamp(2, 6);
-                          return GridView.builder(
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            itemCount: obras.length,
-                            gridDelegate:
-                                SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: colunas,
-                              mainAxisSpacing: 16,
-                              crossAxisSpacing: 12,
-                              childAspectRatio: larguraCapaFilmeJuridico /
-                                  alturaCardFilmeJuridico,
-                            ),
-                            itemBuilder: (_, i) => FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.topLeft,
-                              child: _CartaoObraFilme(
-                                obra: obras[i],
-                                marca: _marca(obras[i]),
-                                favorito: _favoritos.contains(obras[i].id),
-                                onTap: () async {
-                                  await _abrirDetalhe(obras[i]);
-                                  if (contextoTela.mounted) {
-                                    atualizarTela(() {});
-                                  }
-                                },
-                              ),
-                            ),
-                          );
-                        },
+                  else if (aba == 'descobrir' && q.isEmpty) ...[
+                    for (final secao in _secoesMemo(obras))
+                      SliverToBoxAdapter(
+                        child:
+                            _secaoCarrosselFilmes(secao.$1, secao.$2, margem),
+                      ),
+                    const SliverToBoxAdapter(child: SizedBox(height: 48)),
+                  ] else
+                    SliverPadding(
+                      padding: EdgeInsets.fromLTRB(margem, 20, margem, 48),
+                      sliver: SliverGrid.builder(
+                        itemCount: obras.length,
+                        gridDelegate:
+                            SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: colunas,
+                          mainAxisSpacing: 16,
+                          crossAxisSpacing: 12,
+                          childAspectRatio: larguraCapaFilmeJuridico /
+                              alturaCardFilmeJuridico,
+                        ),
+                        itemBuilder: (_, i) => FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.topLeft,
+                          child: _CartaoObraFilme(
+                            obra: obras[i],
+                            marca: _marca(obras[i]),
+                            favorito: _favoritos.contains(obras[i].id),
+                            onTap: () async {
+                              await _abrirDetalhe(obras[i]);
+                              if (contextoTela.mounted) {
+                                atualizarTela(() {});
+                              }
+                            },
+                          ),
+                        ),
                       ),
                     ),
                 ],
@@ -2740,7 +2825,16 @@ class _PreviaCompartilharFilme extends StatelessWidget {
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(18),
-                child: Image.memory(Uint8List.fromList(bytes), fit: BoxFit.contain),
+                child: Image.memory(
+                  Uint8List.fromList(bytes),
+                  fit: BoxFit.contain,
+                  // Regra 705: previa decodifica perto da
+                  // largura exibida, nao no arquivo inteiro.
+                  cacheWidth: ((MediaQuery.sizeOf(context).width - 56) *
+                          MediaQuery.devicePixelRatioOf(context))
+                      .round()
+                      .clamp(360, 1080),
+                ),
               ),
             ),
             const SizedBox(height: 14),

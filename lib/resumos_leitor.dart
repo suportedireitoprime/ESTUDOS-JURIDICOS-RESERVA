@@ -9,6 +9,8 @@ part of 'resumos.dart';
 /// Resumo, Exemplos e Termos so quando o campo existe, metodos
 /// Conceitos, Cornell e Feynman vindos de resumo_metodologias,
 /// favorito local na mesma chave do real (resumos:favoritos) e
+/// sem menu de alternancia entre metodos, regra 703, cada
+/// metodo abre a sua tela e pronto abre direto sem gerar,
 /// recente em resumos:recentes.
 class LeitorResumoJuridico extends StatefulWidget {
   const LeitorResumoJuridico({
@@ -17,18 +19,11 @@ class LeitorResumoJuridico extends StatefulWidget {
     this.carregarMetodologias,
     this.onFechar,
     this.metodoInicial,
-    this.gerarMetodologia,
-    this.pregerarMetodos = false,
     this.registrarAberturaEstrutura = true,
   });
   final ResumoJuridico resumo;
   final CarregadorMetodologiasResumo? carregarMetodologias;
 
-  /// Injetavel para teste. Sem ele, OmniRoute principal.
-  final GeradorMetodologiaResumo? gerarMetodologia;
-
-  /// Gera Cornell e Feynman em segundo plano, igual ao real.
-  final bool pregerarMetodos;
   final VoidCallback? onFechar;
 
   /// 'conceitos', 'cornell' ou 'feynman', como o initialMetodo real.
@@ -54,8 +49,6 @@ class _LeitorResumoJuridicoState extends State<LeitorResumoJuridico> {
   bool _copiado = false;
   bool _carregandoMetodos = true;
   bool _erroMetodos = false;
-  _MetodoResumo? _gerando;
-  String? _erroGerar;
   MetodologiasResumo _metodologias = const MetodologiasResumo();
 
   // Concluido so do metodo aberto, campo preguicoso para tela
@@ -179,24 +172,6 @@ class _LeitorResumoJuridicoState extends State<LeitorResumoJuridico> {
         concluida: novo, percentual: novo ? 100 : 0);
   }
 
-  /// Trocar de metodo dentro do leitor troca tambem favorito,
-  /// concluido e abertura: cada metodo tem o seu progresso.
-  Future<void> _trocarMetodo(_MetodoResumo metodo) async {
-    if (metodo == _metodo) return;
-    setState(() => _metodo = metodo);
-    final progresso =
-        await ServicoEstruturaProgressoEstudos.ler(_funcaoAtual);
-    final doMetodo = progresso[_chaveAtual];
-    unawaited(ServicoEstruturaProgressoEstudos.registrar(
-        _funcaoAtual, _chaveAtual,
-        abertura: true));
-    if (!mounted || _metodo != metodo) return;
-    setState(() {
-      _favorito = doMetodo?.favorito == true;
-      _concluido = doMetodo?.concluida == true;
-    });
-  }
-
   Future<void> _carregarMetodologias() async {
     // Cache local primeiro, mesma chave metodologias_<id> do real.
     try {
@@ -219,17 +194,24 @@ class _LeitorResumoJuridicoState extends State<LeitorResumoJuridico> {
       final metodos = await (widget.carregarMetodologias ??
           carregarMetodologiasResumo)(widget.resumo.id);
       if (!mounted) return;
+      // Regra 703: pronto abre direto e nunca gera ao vivo.
+      // Resposta vazia da rede nao apaga metodo pronto do
+      // cache local, mescla por metodo.
+      final mesclado = MetodologiasResumo(
+        cornell: metodos.cornell ?? _metodologias.cornell,
+        feynman: metodos.feynman ?? _metodologias.feynman,
+      );
       setState(() {
-        _metodologias = metodos;
+        _metodologias = mesclado;
         _carregandoMetodos = false;
         _erroMetodos = false;
       });
       // Guarda as linhas no formato real para reabrir sem rede.
       final linhas = <Map<String, dynamic>>[
-        if (metodos.cornell != null)
-          {'metodo': 'cornell', 'conteudo': _cornellParaMapa(metodos.cornell!)},
-        if (metodos.feynman != null)
-          {'metodo': 'feynman', 'conteudo': _feynmanParaMapa(metodos.feynman!)},
+        if (mesclado.cornell != null)
+          {'metodo': 'cornell', 'conteudo': _cornellParaMapa(mesclado.cornell!)},
+        if (mesclado.feynman != null)
+          {'metodo': 'feynman', 'conteudo': _feynmanParaMapa(mesclado.feynman!)},
       ];
       if (linhas.isNotEmpty) {
         try {
@@ -238,84 +220,12 @@ class _LeitorResumoJuridicoState extends State<LeitorResumoJuridico> {
               _kCacheMetodologias(widget.resumo.id), jsonEncode(linhas));
         } catch (erro, stack) { registrarErroEstudos(erro, stack, 'resumos'); }
       }
-      // Metodo inicial escolhido que ainda nao existe gera na hora,
-      // igual ao real. Pregerar gera os dois em segundo plano.
-      final inicial = widget.metodoInicial;
-      if ((inicial == 'cornell' && metodos.cornell == null) ||
-          (inicial == 'feynman' && metodos.feynman == null)) {
-        await _gerarMetodologia(inicial == 'cornell'
-            ? _MetodoResumo.cornell
-            : _MetodoResumo.feynman);
-      }
-      if (widget.pregerarMetodos) {
-        if (_metodologias.cornell == null && inicial != 'cornell') {
-          unawaited(_gerarMetodologia(_MetodoResumo.cornell));
-        }
-        if (_metodologias.feynman == null && inicial != 'feynman') {
-          unawaited(_gerarMetodologia(_MetodoResumo.feynman));
-        }
-      }
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _carregandoMetodos = false;
-        _erroMetodos =
-            _metodologias.cornell == null && _metodologias.feynman == null;
+        _erroMetodos = true;
       });
-    }
-  }
-
-  Future<void> _gerarMetodologia(_MetodoResumo alvo) async {
-    if ((alvo != _MetodoResumo.cornell &&
-            alvo != _MetodoResumo.feynman) ||
-        _gerando != null) {
-      return;
-    }
-    final nome = alvo == _MetodoResumo.cornell ? 'cornell' : 'feynman';
-    setState(() {
-      _gerando = alvo;
-      _erroGerar = null;
-    });
-    try {
-      final conteudo = await (widget.gerarMetodologia ??
-          gerarMetodologiaResumoSupabase)(widget.resumo, nome);
-      if (!mounted) return;
-      setState(() {
-        _metodologias = MetodologiasResumo(
-          cornell: alvo == _MetodoResumo.cornell
-              ? CornellResumo.deMapa(conteudo)
-              : _metodologias.cornell,
-          feynman: alvo == _MetodoResumo.feynman
-              ? FeynmanResumo.deMapa(conteudo)
-              : _metodologias.feynman,
-        );
-        _erroMetodos = false;
-      });
-      // Cache local com o metodo novo, mesma chave do real.
-      try {
-        final prefs = await SharedPreferences.getInstance();
-        final linhas = <Map<String, dynamic>>[
-          if (_metodologias.cornell != null)
-            {
-              'metodo': 'cornell',
-              'conteudo': _cornellParaMapa(_metodologias.cornell!)
-            },
-          if (_metodologias.feynman != null)
-            {
-              'metodo': 'feynman',
-              'conteudo': _feynmanParaMapa(_metodologias.feynman!)
-            },
-        ];
-        await prefs.setString(
-            _kCacheMetodologias(widget.resumo.id), jsonEncode(linhas));
-      } catch (erro, stack) { registrarErroEstudos(erro, stack, 'resumos'); }
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _erroGerar = e is GeracaoMetodoResumoException
-          ? e.mensagem
-          : 'Não foi possível gerar agora. Tente novamente.');
-    } finally {
-      if (mounted) setState(() => _gerando = null);
     }
   }
 
@@ -450,7 +360,6 @@ class _LeitorResumoJuridicoState extends State<LeitorResumoJuridico> {
                 const SizedBox(height: 16),
                 const Divider(height: 1, color: _borda),
                 const SizedBox(height: 16),
-                _seletorMetodo(),
                 if (r.audioUrl != null && r.audioUrl!.trim().isNotEmpty) ...[
                   const SizedBox(height: 14),
                   _botaoOuvirResumo(r),
@@ -567,55 +476,6 @@ class _LeitorResumoJuridicoState extends State<LeitorResumoJuridico> {
     );
   }
 
-  Widget _seletorMetodo() {
-    final opcoes = <(_MetodoResumo, String)>[
-      // Mesma ordem da vitrine, regra 525, sem Mapas
-      // Mentais que e funcao separada e com SQ3R por
-      // ultimo, fora da vitrine e preservado.
-      (_MetodoResumo.conceitos, 'Conceitual'),
-      (_MetodoResumo.cornell, 'Cornell'),
-      (_MetodoResumo.feynman, 'Feynman'),
-      (_MetodoResumo.comparativas, 'Comparativas'),
-      (_MetodoResumo.fluxograma, 'Fluxograma'),
-      (_MetodoResumo.sq3r, 'SQ3R'),
-    ];
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Container(
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(
-          color: const Color(0xFF2E3036),
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: _borda),
-        ),
-        child: Row(children: [
-          for (final (metodo, rotulo) in opcoes)
-            Material(
-              color:
-                  _metodo == metodo ? corPainelResumos : Colors.transparent,
-              borderRadius: BorderRadius.circular(999),
-              child: InkWell(
-                key: Key('resumo-metodo-${metodo.name}'),
-                borderRadius: BorderRadius.circular(999),
-                onTap: () => _trocarMetodo(metodo),
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                  child: Text(rotulo,
-                      maxLines: 1,
-                      style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w400,
-                          color:
-                              _metodo == metodo ? Colors.white : _muted)),
-                ),
-              ),
-            ),
-        ]),
-      ),
-    );
-  }
-
   Widget _corpo(ResumoJuridico r) {
     switch (_metodo) {
       case _MetodoResumo.cornell:
@@ -668,47 +528,24 @@ class _LeitorResumoJuridicoState extends State<LeitorResumoJuridico> {
             style: const TextStyle(color: _muted, fontSize: 14, height: 1.5),
           ),
           const SizedBox(height: 12),
-          if (_erroGerar != null) ...[
-            const SizedBox(height: 4),
-            Text(_erroGerar!,
-                textAlign: TextAlign.center,
-                style:
-                    const TextStyle(color: Color(0xFFFCA5A5), fontSize: 13)),
-          ] else if (_erroMetodos)
-            Text(
-              'Não foi possível consultar o método $nome agora. Confira a conexão e tente de novo.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Color(0xFFFCA5A5), fontSize: 13),
-            ),
-          const SizedBox(height: 14),
-          FilledButton.icon(
-            key: Key('resumo-gerar-${nome.toLowerCase()}'),
-            onPressed: _gerando != null
-                ? null
-                : () => _gerarMetodologia(nome == 'Cornell'
-                    ? _MetodoResumo.cornell
-                    : _MetodoResumo.feynman),
-            style: FilledButton.styleFrom(
-              backgroundColor: _vermelho,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(999)),
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            ),
-            icon: _gerando != null
-                ? const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(
-                        strokeWidth: 2, color: Colors.white))
-                : const Icon(Icons.auto_awesome, size: 16),
-            label: Text(_gerando != null ? 'Gerando…' : 'Gerar com IA',
-                style: const TextStyle(
-                    fontSize: 14, fontWeight: FontWeight.w400)),
+          // Regra 703: metodo nao produzido e vazio honesto,
+          // sem gerar ao vivo. Producao e fora do aplicativo.
+          Text(
+            _erroMetodos
+                ? 'Não foi possível consultar o método $nome agora. Confira a conexão e tente de novo.'
+                : 'Este tópico ainda não tem resumo de $nome produzido. Assim que a produção publicar, ele aparece aqui.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+                color: _erroMetodos
+                    ? const Color(0xFFFCA5A5)
+                    : _muted,
+                fontSize: 13,
+                height: 1.5),
           ),
           if (_erroMetodos) ...[
             const SizedBox(height: 14),
             OutlinedButton(
+              key: Key('resumo-tentar-${nome.toLowerCase()}'),
               onPressed: () {
                 setState(() {
                   _carregandoMetodos = true;

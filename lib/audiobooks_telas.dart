@@ -89,14 +89,75 @@ class _TelaAudiobooksTodosInicioState extends State<TelaAudiobooksTodosInicio> {
   bool? _estadoCarregadoCache;
   bool get _estadoCarregado => _estadoCarregadoCache ?? false;
   set _estadoCarregado(bool v) => _estadoCarregadoCache = v;
+  // Indice de livros montado uma vez, regra 704: antes cada
+  // card da lista varria o catalogo inteiro da Biblioteca
+  // recalculando slug com expressao regular por livro, cerca
+  // de 23 ms por card medido com 544 livros, acima do quadro
+  // de 16,7 ms, e a rolagem travava a cada card novo entrando
+  // na tela. Mesmo indice do carrossel do Inicio, regra 689.
+  Map<String, (int, LivroBiblioteca)> _indiceLivros = const {};
 
+  void _montarIndiceLivros() {
+    final indice = <String, (int, LivroBiblioteca)>{};
+    for (var i = 0; i < widget.livros.length; i++) {
+      final livro = widget.livros[i];
+      indice.putIfAbsent(
+        slugDoLivroBiblioteca(titulo: livro.titulo, pdf: livro.pdf),
+        () => (i, livro),
+      );
+      indice.putIfAbsent(
+        'titulo:${livro.titulo.toLowerCase().trim()}',
+        () => (i, livro),
+      );
+    }
+    _indiceLivros = indice;
+  }
+
+  LivroBiblioteca? _livroDe(AudiobookLivroClassico a) {
+    final porSlug = _indiceLivros[a.slug];
+    final porTitulo =
+        _indiceLivros['titulo:${a.titulo.toLowerCase().trim()}'];
+    if (porSlug == null) return porTitulo?.$2;
+    if (porTitulo == null) return porSlug.$2;
+    return porSlug.$1 <= porTitulo.$1 ? porSlug.$2 : porTitulo.$2;
+  }
+
+  /// Capas mini aquecidas uma a uma depois do primeiro quadro,
+  /// regra 704, igual ao carrossel: decodificar capa no meio
+  /// do gesto de rolar engasgava a lista na primeira passada.
+  Future<void> _precarregarCapas() async {
+    for (final obra in audiobooksLivrosClassicos) {
+      if (!mounted) return;
+      try {
+        await precacheImage(
+          ResizeImage(
+            AssetImage(capaMiniAssetAudiobook(obra.slug)),
+            width: 300,
+          ),
+          context,
+        );
+      } catch (_) {
+        // Card tem reserva desenhada e da Biblioteca.
+      }
+    }
+  }
 
   @override
   void initState() {
     super.initState();
+    _montarIndiceLivros();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(_carregarEstado());
+      unawaited(_precarregarCapas());
     });
+  }
+
+  @override
+  void didUpdateWidget(TelaAudiobooksTodosInicio oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.livros, widget.livros)) {
+      _montarIndiceLivros();
+    }
   }
 
   @override
@@ -399,7 +460,7 @@ class _TelaAudiobooksTodosInicioState extends State<TelaAudiobooksTodosInicio> {
       await abrirAudiobookImersivoInicio(
         context,
         audiobook: a,
-        livro: livroDoAudiobookInicio(widget.livros, a),
+        livro: _livroDe(a),
         player: widget.player,
         abrirLivro: widget.abrirLivro,
       );
@@ -522,6 +583,10 @@ class _TelaAudiobooksTodosInicioState extends State<TelaAudiobooksTodosInicio> {
         CustomScrollView(
         controller: _rolagem,
         physics: fisicaCarrosselEstudos,
+        // Regra 704: cache maior monta e decodifica os
+        // proximos cards antes de entrarem na tela, sem
+        // construir a lista inteira de uma vez.
+        scrollCacheExtent: const ScrollCacheExtent.pixels(900),
         slivers: [
           SliverToBoxAdapter(child: _painelAudiobooks()),
           SliverToBoxAdapter(
@@ -557,19 +622,13 @@ class _TelaAudiobooksTodosInicioState extends State<TelaAudiobooksTodosInicio> {
               child: Padding(
                 padding: EdgeInsets.fromLTRB(margem, 0, margem, 14),
                 child: Column(children: [
-                  // Motion studio: carimbos dos audiobooks
-                  // concluidos, nivel pelos iniciados e torre com
-                  // os titulos reais ja terminados.
-                  CartaoCarimbosMotion(
-                    espacos: total,
-                    carimbados: concluidos,
-                    colunas: 6,
-                    tamanhoCarimbo: 40,
-                    corCartao: const Color(0xFF232428),
-                    corLinha: Colors.white24,
-                    rotuloSemantico: 'Audiobooks concluídos',
-                  ),
-                  const SizedBox(height: 12),
+                  // Grade de bolinhas 1 a 25 fora, ordem de
+                  // Wesley em 2027-01-01: era so carimbo visual
+                  // dos concluidos, sem filtro nem paginacao, e
+                  // a barra de progresso acima ja conta
+                  // concluidos e iniciados. Nivel pelos iniciados
+                  // e torre com os titulos reais ja terminados
+                  // ficam.
                   BarraNivelMotion(
                       pontos: iniciados, pontosPorNivel: 5),
                   if (itens.any((e) => _progressoDe(e.$2) >= .99)) ...[
@@ -647,9 +706,17 @@ class _TelaAudiobooksTodosInicioState extends State<TelaAudiobooksTodosInicio> {
                 separatorBuilder: (_, __) => const SizedBox(height: 12),
                 itemBuilder: (context, pos) {
                   final (indice, a) = itens[pos];
-                  final livro = livroDoAudiobookInicio(widget.livros, a);
+                  final livro = _livroDe(a);
                   final favorito = _favoritos.contains(a.slug);
-                  return SizedBox(
+                  // Regra 704: fronteira de pintura por card,
+                  // igual ao carrossel da regra 689. Gradiente,
+                  // sombra da capa e recortes do card nao
+                  // repintam a cada quadro da rolagem, so
+                  // compoem. Chave pelo slug reaproveita o
+                  // elemento certo ao rolar de volta.
+                  return RepaintBoundary(
+                    key: ValueKey('audiobooks-todos-card-${a.slug}'),
+                    child: SizedBox(
                     height: alturaCard,
                     child: Stack(
                       children: [
@@ -707,6 +774,7 @@ class _TelaAudiobooksTodosInicioState extends State<TelaAudiobooksTodosInicio> {
                           ),
                         ),
                       ],
+                    ),
                     ),
                   );
                 },

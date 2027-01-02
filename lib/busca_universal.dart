@@ -888,6 +888,9 @@ class TelaBuscaUniversal extends StatefulWidget {
 
 class _TelaBuscaUniversalState extends State<TelaBuscaUniversal> {
   static const _tamanhoPagina = 24;
+  // Regra 705: teto de achados locais guardados por categoria,
+  // igual ao limite inicial de exibicao da categoria aberta.
+  static const _tetoLocaisPorCategoria = 60;
   static const _ordemCategorias = <CategoriaBuscaUniversal>[
     CategoriaBuscaUniversal.videoaulas,
     CategoriaBuscaUniversal.resumos,
@@ -946,14 +949,20 @@ class _TelaBuscaUniversalState extends State<TelaBuscaUniversal> {
   /// Funcao so aparece pelo nome exato, dentro da categoria real
   /// dela. Nada de lista generica de Funcoes para tema de estudo:
   /// principios nao traz Resumos nem Videoaulas como funcao.
+  String? _buscaFuncoesExatasCache;
+  List<_FuncaoBusca> _funcoesExatasCache = const [];
   List<_FuncaoBusca> get _funcoesExatas {
     if (!_pesquisando) return const [];
+    if (_buscaFuncoesExatasCache == _busca) return _funcoesExatasCache;
     final termo = normalizarBuscaLei(_busca);
-    return _funcoesBusca.where((f) {
+    final lista = _funcoesBusca.where((f) {
       return termo == normalizarBuscaLei(f.titulo) ||
           termo == normalizarBuscaLei(f.id.replaceAll('-', ' ')) ||
           termo == f.id;
     }).toList();
+    _buscaFuncoesExatasCache = _busca;
+    _funcoesExatasCache = lista;
+    return lista;
   }
 
   CategoriaBuscaUniversal _categoriaDaFuncao(_FuncaoBusca f) =>
@@ -992,20 +1001,23 @@ class _TelaBuscaUniversalState extends State<TelaBuscaUniversal> {
     );
   }
 
-  int _totalCategoria(CategoriaBuscaUniversal categoria) {
-    final rpc = _totaisRpc[categoria] ?? 0;
-    final locais =
-        _locais.where((item) => item.categoria == categoria).length;
-    final exatas = _funcoesExatas
-        .where((f) => _categoriaDaFuncao(f) == categoria)
-        .length;
-    return rpc + locais + exatas;
+  /// Totais das 15 categorias em uma passagem so: servidor,
+  /// locais e funcoes exatas somados sem varrer a lista de
+  /// locais nem recalcular funcoes por categoria no build.
+  Map<CategoriaBuscaUniversal, int> _totaisCategorias() {
+    final totais = <CategoriaBuscaUniversal, int>{
+      for (final categoria in _ordemCategorias)
+        categoria: _totaisRpc[categoria] ?? 0,
+    };
+    for (final item in _locais) {
+      totais[item.categoria] = (totais[item.categoria] ?? 0) + 1;
+    }
+    for (final funcao in _funcoesExatas) {
+      final categoria = _categoriaDaFuncao(funcao);
+      totais[categoria] = (totais[categoria] ?? 0) + 1;
+    }
+    return totais;
   }
-
-  List<CategoriaBuscaUniversal> get _categoriasComResultado => [
-        for (final categoria in _ordemCategorias)
-          if (_totalCategoria(categoria) > 0) categoria,
-      ];
 
   bool get _temMais {
     if (_categoria == CategoriaBuscaUniversal.tudo) {
@@ -1189,17 +1201,34 @@ class _TelaBuscaUniversalState extends State<TelaBuscaUniversal> {
               .split(RegExp(r'\s+'))
               .where((palavra) => palavra.isNotEmpty)
               .toList();
-          final achados = [
-            for (final item in itens)
-              if (palavras.every(item.alvoNormalizado.contains)) item,
-          ];
+          final achados = <_ConteudoBusca>[];
+          final porCategoria = <CategoriaBuscaUniversal, int>{};
+          for (final item in itens) {
+            if (!palavras.every(item.alvoNormalizado.contains)) continue;
+            final guardados = porCategoria[item.categoria] ?? 0;
+            if (guardados >= _tetoLocaisPorCategoria) continue;
+            porCategoria[item.categoria] = guardados + 1;
+            achados.add(item);
+          }
           setState(() {
             final vistos = {for (final item in _locais) item.slug};
-            _locais = [
-              ..._locais,
-              for (final item in achados)
-                if (vistos.add(item.slug)) item,
-            ];
+            final contagens = <CategoriaBuscaUniversal, int>{};
+            for (final item in _locais) {
+              contagens[item.categoria] =
+                  (contagens[item.categoria] ?? 0) + 1;
+            }
+            final novos = <_ConteudoBusca>[];
+            for (final item in achados) {
+              if ((contagens[item.categoria] ?? 0) >=
+                  _tetoLocaisPorCategoria) {
+                continue;
+              }
+              if (!vistos.add(item.slug)) continue;
+              contagens[item.categoria] =
+                  (contagens[item.categoria] ?? 0) + 1;
+              novos.add(item);
+            }
+            _locais = [..._locais, ...novos];
           });
         } catch (erro, stack) {
           // Falha de catalogo local nao fica presa no cache.
@@ -1322,10 +1351,7 @@ class _TelaBuscaUniversalState extends State<TelaBuscaUniversal> {
     final teclado = MediaQuery.viewInsetsOf(context).bottom;
     final topo = MediaQuery.paddingOf(context).top;
 
-    final totais = {
-      for (final categoria in _ordemCategorias)
-        categoria: _totalCategoria(categoria),
-    };
+    final totais = _totaisCategorias();
     final categorias = [
       for (final categoria in _ordemCategorias)
         if ((totais[categoria] ?? 0) > 0) categoria,
@@ -1415,7 +1441,7 @@ class _TelaBuscaUniversalState extends State<TelaBuscaUniversal> {
                                       ? 1
                                       : 0,
                               detalhe:
-                                  '${categorias.fold<int>(0, (soma, c) => soma + _totalCategoria(c))} resultados já achados.',
+                                  '${categorias.fold<int>(0, (soma, c) => soma + (totais[c] ?? 0))} resultados já achados.',
                               prazoTexto:
                                   'Costuma levar poucos segundos.',
                             ),
@@ -1836,7 +1862,8 @@ class _TelaBuscaUniversalState extends State<TelaBuscaUniversal> {
       }
     }
     for (final item in _locais) {
-      if (item.categoria == categoria && itens.length < limite) {
+      if (itens.length >= limite) break;
+      if (item.categoria == categoria) {
         itens.add(_itemConteudo(item));
       }
     }

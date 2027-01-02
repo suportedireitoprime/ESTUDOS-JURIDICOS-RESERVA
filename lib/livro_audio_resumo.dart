@@ -141,6 +141,19 @@ const _aliasesSlugLivro = <String, String>{
       'filosofia-do-direito',
 };
 
+// Expressoes regulares uma vez so, regra 704: recriar por
+// livro e por parte do caminho pesava na montagem do indice
+// e em qualquer varredura do catalogo.
+final _reNaoSlug = RegExp(r'[^a-z0-9]+');
+final _rePontasSlug = RegExp(r'^-+|-+$');
+final _reExtensaoArquivo = RegExp(r'\.(pdf|webp|jpg|jpeg|png)$');
+final _reReservaClassico = RegExp(r'^reserva-classico-');
+final _reJaSlug = RegExp(r'^[a-z0-9]+(-[a-z0-9]+)*$');
+final _slugsConhecidos = <String>{
+  for (final r in resumosLivrosClassicos) r.slug,
+  for (final a in audiobooksLivrosClassicos) a.slug,
+};
+
 String slugLivroClassico(String valor) {
   var texto = valor.toLowerCase();
   const acentos = {
@@ -153,8 +166,8 @@ String slugLivroClassico(String valor) {
   };
   acentos.forEach((k, v) => texto = texto.replaceAll(k, v));
   texto = texto
-      .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
-      .replaceAll(RegExp(r'^-+|-+$'), '');
+      .replaceAll(_reNaoSlug, '-')
+      .replaceAll(_rePontasSlug, '');
   return _aliasesSlugLivro[texto] ?? texto;
 }
 
@@ -171,14 +184,23 @@ String slugDoLivroBiblioteca({
     final partes = limpa.split('/').where((p) => p.isNotEmpty).toList();
     for (var i = partes.length - 1; i >= 0; i--) {
       var parte = partes[i]
-          .replaceAll(RegExp(r'\.(pdf|webp|jpg|jpeg|png)$'), '')
-          .replaceFirst(RegExp(r'^reserva-classico-'), '');
+          .replaceAll(_reExtensaoArquivo, '')
+          .replaceFirst(_reReservaClassico, '');
       if (parte == 'claro' || parte == 'escuro' || parte == 'classicos') {
         continue;
       }
+      // Caminho rapido regra 704: parte do caminho ja em
+      // formato slug nao precisa slugificar de novo, so
+      // conferir conhecido e apelido. Mesmo resultado.
+      final baixa = parte.toLowerCase();
+      final apelido = _aliasesSlugLivro[baixa];
+      if (apelido != null && _slugsConhecidos.contains(apelido)) {
+        return apelido;
+      }
+      if (_slugsConhecidos.contains(baixa)) return baixa;
+      if (_reJaSlug.hasMatch(baixa)) continue;
       final slug = slugLivroClassico(parte);
-      if (resumosLivrosClassicos.any((r) => r.slug == slug) ||
-          audiobooksLivrosClassicos.any((a) => a.slug == slug)) {
+      if (_slugsConhecidos.contains(slug)) {
         return slug;
       }
     }

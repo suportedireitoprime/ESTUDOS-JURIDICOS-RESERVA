@@ -649,6 +649,9 @@ class _TelaRadar360State extends State<TelaRadar360> {
               'assets/images/brasao-republica.webp',
               width: 40,
               height: 40,
+              // Regra 705 B: decodifica perto do tamanho
+              // exibido, 3 vezes para tela densa.
+              cacheWidth: 120,
               errorBuilder: (_, __, ___) => const Icon(
                 Icons.account_balance,
                 size: 40,
@@ -841,6 +844,7 @@ class _DetalheResenhaRadarState extends State<_DetalheResenhaRadar> {
                         'assets/images/brasao-republica.webp',
                         width: 64,
                         height: 64,
+                        cacheWidth: 192,
                         errorBuilder: (_, __, ___) => const Icon(
                           Icons.account_balance,
                           size: 64,

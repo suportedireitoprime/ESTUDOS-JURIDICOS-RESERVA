@@ -77,13 +77,18 @@ void main() {
       home: LeitorResumoJuridico(
         resumo: resumo,
         metodoInicial: 'cornell',
-        carregarMetodologias: (id) async => const MetodologiasResumo(),
-        gerarMetodologia: (r, metodo) async => {
-          'palavras_chave': ['furto'],
-          'perguntas': [],
-          'anotacoes': [],
-          'resumo_geral': 'Furto e subtrair coisa alheia movel.',
-        },
+        carregarMetodologias: (id) async =>
+            MetodologiasResumo.deLinhas([
+          {
+            'metodo': 'cornell',
+            'conteudo': {
+              'palavras_chave': ['furto'],
+              'perguntas': [],
+              'anotacoes': [],
+              'resumo_geral': 'Furto e subtrair coisa alheia movel.',
+            },
+          },
+        ]),
       ),
     ));
     await _bombear(tester);
@@ -102,8 +107,17 @@ void main() {
     expect(conceituais[chaveEstruturaResumo(resumo)]?.concluida,
         isNot(isTrue));
 
-    // Trocar para Conceituais nao mostra o concluido do Cornell.
-    await tester.tap(find.byKey(const Key('resumo-metodo-conceitos')));
+    // Sem alternancia dentro, regra 703: Conceituais abre a
+    // sua propria tela e nao mostra o concluido do Cornell.
+    expect(find.byKey(const Key('resumo-metodo-conceitos')), findsNothing);
+    await tester.pumpWidget(MaterialApp(
+      home: LeitorResumoJuridico(
+        key: UniqueKey(),
+        resumo: resumo,
+        metodoInicial: 'conceituais',
+        carregarMetodologias: (id) async => const MetodologiasResumo(),
+      ),
+    ));
     await _bombear(tester);
     expect(find.text('Concluir'), findsOneWidget);
     expect(find.text('Concluído'), findsNothing);

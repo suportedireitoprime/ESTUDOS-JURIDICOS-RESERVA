@@ -566,22 +566,109 @@ Future<List<LivroBiblioteca>> livrosReservaEmbutidaBiblioteca(
   return livros;
 }
 
-/// Livros de todas as colecoes para a busca geral do Inicio.
-/// Reaproveita cache e rede da propria Biblioteca. Colecao que
-/// falha nao derruba as outras nem inventa livro.
-Future<List<LivroBiblioteca>> carregarLivrosBibliotecaVacatio() async {
-  final listas = await Future.wait([
-    for (final colecao in colecoesBiblioteca)
-      livrosDaColecaoRedeBiblioteca(colecao)
-          .catchError((_) => <LivroBiblioteca>[]),
-  ]);
+/// Livros ja guardados na memoria da sessao, sem esperar
+/// rede nem disco. Serve para abrir Ver todos na hora com o
+/// que ja existe e completar quando a carga termina.
+List<LivroBiblioteca> livrosBibliotecaCacheMemoria() {
   final vistos = <String>{};
   return [
-    for (final livro in listas.expand((l) => l))
-      if (vistos.add(
-          livro.pdf.isNotEmpty ? livro.pdf : livro.chave))
-        livro,
+    for (final colecao in colecoesBiblioteca)
+      for (final livro
+          in BibliotecaCache.colecoes[colecao.id] ?? const <LivroBiblioteca>[])
+        if (vistos.add(livro.pdf.isNotEmpty ? livro.pdf : livro.chave))
+          livro,
   ];
+}
+
+final _revalidacoesBiblioteca = <String, Future<void>>{};
+final _ultimaRevalidacaoBiblioteca = <String, DateTime>{};
+Future<List<LivroBiblioteca>>? _cargaCatalogoBiblioteca;
+
+void _revalidarColecaoBiblioteca(ColecaoBiblioteca colecao) {
+  final ultima = _ultimaRevalidacaoBiblioteca[colecao.id];
+  if (BibliotecaCache.colecaoFresca(colecao.id) ||
+      _revalidacoesBiblioteca.containsKey(colecao.id) ||
+      (ultima != null &&
+          DateTime.now().difference(ultima) <
+              BibliotecaCache.prazoRevalidacao)) {
+    return;
+  }
+  _ultimaRevalidacaoBiblioteca[colecao.id] = DateTime.now();
+  late final Future<void> futuro;
+  futuro = () async {
+    try {
+      await livrosDaColecaoRedeBiblioteca(colecao);
+    } catch (_) {
+      // Cache continua valendo sem rede.
+    } finally {
+      if (identical(_revalidacoesBiblioteca[colecao.id], futuro)) {
+        _revalidacoesBiblioteca.remove(colecao.id);
+      }
+    }
+  }();
+  _revalidacoesBiblioteca[colecao.id] = futuro;
+}
+
+Future<List<LivroBiblioteca>> _livrosColecaoCachePrimeiro(
+    ColecaoBiblioteca colecao) async {
+  final memoria = BibliotecaCache.colecoes[colecao.id];
+  if (memoria != null && memoria.isNotEmpty) {
+    _revalidarColecaoBiblioteca(colecao);
+    return memoria;
+  }
+  final persistida = await BibliotecaCache.colecaoPersistida(colecao.id);
+  if (persistida != null && persistida.isNotEmpty) {
+    _revalidarColecaoBiblioteca(colecao);
+    return persistida;
+  }
+  try {
+    final rede = await livrosDaColecaoRedeBiblioteca(colecao);
+    if (rede.isNotEmpty) return rede;
+  } catch (_) {
+    // Sem chave, sem tabela ou sem rede cai na reserva.
+  }
+  final reserva = await livrosReservaEmbutidaBiblioteca(colecao);
+  if (reserva.isNotEmpty) {
+    BibliotecaCache.guardarColecao(colecao.id, reserva);
+    return reserva;
+  }
+  return const [];
+}
+
+/// Livros de todas as colecoes para a busca geral do Inicio e
+/// para os audiobooks. Regra 705: cache primeiro, com o
+/// frescor de 30 minutos que a Biblioteca ja tinha. Antes
+/// cada montagem da secao baixava as 5 colecoes inteiras de
+/// novo. Colecao guardada volta na hora e revalida em
+/// segundo plano so com o prazo vencido. O select completo
+/// fica, porque sobre aparece na descricao do audiobook e
+/// na ficha do livro, entao tirar a coluna nao era seguro.
+/// Cargas ao mesmo tempo dividem o mesmo futuro.
+Future<List<LivroBiblioteca>> carregarLivrosBibliotecaVacatio() {
+  final emAndamento = _cargaCatalogoBiblioteca;
+  if (emAndamento != null) return emAndamento;
+  late final Future<List<LivroBiblioteca>> futuro;
+  futuro = () async {
+    try {
+      final listas = await Future.wait([
+        for (final colecao in colecoesBiblioteca)
+          _livrosColecaoCachePrimeiro(colecao)
+              .catchError((_) => <LivroBiblioteca>[]),
+      ]);
+      final vistos = <String>{};
+      return [
+        for (final livro in listas.expand((l) => l))
+          if (vistos.add(livro.pdf.isNotEmpty ? livro.pdf : livro.chave))
+            livro,
+      ];
+    } finally {
+      if (identical(_cargaCatalogoBiblioteca, futuro)) {
+        _cargaCatalogoBiblioteca = null;
+      }
+    }
+  }();
+  _cargaCatalogoBiblioteca = futuro;
+  return futuro;
 }
 
 /// Cache da Biblioteca igual ao real, que hidrata do cache persistido
@@ -759,6 +846,11 @@ String assetCapaMiniLivro(String arquivo) =>
 
 class CapasEmbutidas {
   static Future<Map<String, String>>? _futuro;
+  static Map<String, String>? _indicePronto;
+
+  /// Indice ja resolvido nesta sessao, para capa nova nao
+  /// nascer em FutureBuilder depois que ele ja chegou.
+  static Map<String, String>? get indicePronto => _indicePronto;
   static Future<Map<String, String>> carregar() async {
     final futuro = _futuro ??= () async {
       try {
@@ -780,15 +872,64 @@ class CapasEmbutidas {
       }
     }();
     final indice = await futuro;
-    if (indice.isEmpty && identical(_futuro, futuro)) _futuro = null;
+    if (indice.isEmpty && identical(_futuro, futuro)) {
+      _futuro = null;
+    } else if (indice.isNotEmpty) {
+      _indicePronto = indice;
+    }
     return indice;
   }
+}
+
+/// Largura de decodificacao da capa pelo tamanho exibido,
+/// regra 705, em faixas. Mini de 36 pontos em tela de
+/// densidade 3 decodifica em 120 pixels e a de 52 em 180,
+/// nao nos 420 fixos de antes. Faixa evita variante nova a
+/// cada quadro do voo Hero, quando a largura muda sem parar.
+/// Sem largura limitada, volta ao teto antigo de 420.
+int larguraCacheCapaBiblioteca(double larguraExibida, double densidade) {
+  if (!larguraExibida.isFinite || larguraExibida <= 0) return 420;
+  final alvo = (larguraExibida * densidade).ceil();
+  for (final faixa in const [120, 180, 270, 420, 630, 900]) {
+    if (alvo <= faixa) return faixa;
+  }
+  return 900;
 }
 
 class CapaLivroInternaBiblioteca extends StatelessWidget {
   const CapaLivroInternaBiblioteca(this.livro, {this.raio = 16});
   final LivroBiblioteca livro;
   final double raio;
+
+  Widget _capaResolvida(Map<String, String>? indice, int larguraCache) {
+    final arquivo = indice?[livro.capa];
+    if (arquivo != null) {
+      // Mini embutida na hora, regra 489, e capa cheia do R2
+      // por cima quando baixa, com cache local. Sem rede, a
+      // mini fica. As duas decodificam no tamanho exibido.
+      final mini = Image.asset(assetCapaMiniLivro(arquivo),
+          fit: BoxFit.cover,
+          cacheWidth: larguraCache,
+          gaplessPlayback: true,
+          errorBuilder: (_, _, _) => _semCapa());
+      return ImagemConteudoRemoto(
+          url: 'capas/$arquivo',
+          fit: BoxFit.cover,
+          cacheWidth: larguraCache,
+          carregando: mini,
+          erro: mini);
+    }
+    final url = livro.capa.startsWith('http')
+        ? livro.capa
+        : 'https://vacatio.com.br${livro.capa}';
+    return ImagemConteudoRemoto(
+        url: url,
+        fit: BoxFit.cover,
+        cacheWidth: larguraCache,
+        carregando: _semCapa(),
+        erro: _semCapa());
+  }
+
   @override
   Widget build(BuildContext context) {
     final capa = livro.capa;
@@ -798,37 +939,21 @@ class CapaLivroInternaBiblioteca extends StatelessWidget {
         color: const Color(0xFF2E3036),
         child: capa.isEmpty
             ? _semCapa()
-            : FutureBuilder<Map<String, String>>(
-                future: CapasEmbutidas.carregar(),
-                builder: (context, snap) {
-                  final arquivo = snap.data?[capa];
-                  if (arquivo != null) {
-                    // Mini embutida na hora, regra 489, e capa
-                    // cheia do R2 por cima quando baixa, com
-                    // cache local. Sem rede, a mini fica.
-                    final mini = Image.asset(
-                        assetCapaMiniLivro(arquivo),
-                        fit: BoxFit.cover,
-                        cacheWidth: 300,
-                        gaplessPlayback: true,
-                        errorBuilder: (_, _, _) => _semCapa());
-                    return ImagemConteudoRemoto(
-                        url: 'capas/$arquivo',
-                        fit: BoxFit.cover,
-                        cacheWidth: 420,
-                        carregando: mini,
-                        erro: mini);
-                  }
-                  final url = capa.startsWith('http')
-                      ? capa
-                      : 'https://vacatio.com.br$capa';
-                  return ImagemConteudoRemoto(
-                      url: url,
-                      fit: BoxFit.cover,
-                      cacheWidth: 420,
-                      carregando: _semCapa(),
-                      erro: _semCapa());
-                }),
+            : LayoutBuilder(builder: (context, limites) {
+                final larguraCache = larguraCacheCapaBiblioteca(
+                  limites.maxWidth,
+                  MediaQuery.devicePixelRatioOf(context),
+                );
+                final pronto = CapasEmbutidas.indicePronto;
+                if (pronto != null) {
+                  return _capaResolvida(pronto, larguraCache);
+                }
+                return FutureBuilder<Map<String, String>>(
+                  future: CapasEmbutidas.carregar(),
+                  builder: (context, snap) =>
+                      _capaResolvida(snap.data, larguraCache),
+                );
+              }),
       ),
     );
   }

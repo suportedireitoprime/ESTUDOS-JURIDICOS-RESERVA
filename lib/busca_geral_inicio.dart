@@ -70,6 +70,20 @@ class _ResultadoBuscaGeral {
   final void Function(BuildContext context) abrir;
 }
 
+/// Linha da lista achatada da busca: cabecalho de grupo ou
+/// resultado, para o ListView.builder montar so o que esta perto
+/// da tela em vez dos cerca de 230 cards de uma vez.
+class _LinhaBuscaGeral {
+  const _LinhaBuscaGeral.grupo(this.grupo, this.quantidade)
+      : resultado = null;
+  const _LinhaBuscaGeral.resultado(this.resultado)
+      : grupo = null,
+        quantidade = 0;
+  final String? grupo;
+  final int quantidade;
+  final _ResultadoBuscaGeral? resultado;
+}
+
 class TelaBuscaGeralInicio extends StatefulWidget {
   const TelaBuscaGeralInicio({super.key});
 
@@ -84,6 +98,9 @@ class _TelaBuscaGeralInicioState extends State<TelaBuscaGeralInicio> {
   bool _buscando = false;
   int _token = 0;
   List<_ResultadoBuscaGeral> _resultados = const [];
+  // Agrupamento achatado memoizado: nasce junto com o resultado
+  // novo, nunca de novo a cada build.
+  List<_LinhaBuscaGeral> _linhas = const [];
   List<String> _recentes = const [];
 
   static const _chaveRecentesBusca = 'busca_geral_recentes_v1';
@@ -94,6 +111,12 @@ class _TelaBuscaGeralInicioState extends State<TelaBuscaGeralInicio> {
   static Map<String, Lei>? _leiPorSlugBanco;
   static final _cacheBlocos =
       <String, (DateTime, Future<List<(String, String)>>)>{
+  };
+
+  // Posicao de cada grupo precomputada: o comparador nao varre
+  // a lista de grupos a cada comparacao da ordenacao.
+  static final _posicaoGrupo = {
+    for (var i = 0; i < _ordemGrupos.length; i++) _ordemGrupos[i]: i,
   };
 
   static const _ordemGrupos = [
@@ -180,6 +203,31 @@ class _TelaBuscaGeralInicioState extends State<TelaBuscaGeralInicio> {
     return 3;
   }
 
+  /// Troca o resultado e o agrupamento achatado de uma vez so.
+  void _definirResultados(List<_ResultadoBuscaGeral> resultados) {
+    _resultados = resultados;
+    final grupos = <String, List<_ResultadoBuscaGeral>>{};
+    for (final resultado in resultados) {
+      grupos.putIfAbsent(resultado.grupo, () => []).add(resultado);
+    }
+    _linhas = [
+      for (final grupo in _ordemGrupos)
+        if ((grupos[grupo] ?? const []).isNotEmpty) ...[
+          _LinhaBuscaGeral.grupo(grupo, grupos[grupo]!.length),
+          for (final resultado in grupos[grupo]!)
+            _LinhaBuscaGeral.resultado(resultado),
+        ],
+    ];
+  }
+
+  /// Relevancia calculada uma vez por item, antes de ordenar,
+  /// nunca dentro do comparador a cada comparacao.
+  List<(T, int)> _ordenarPorRelevancia<T>(
+      Iterable<T> itens, String Function(T item) titulo, String termo) {
+    return [for (final item in itens) (item, _relevancia(titulo(item), termo))]
+      ..sort((a, b) => a.$2 - b.$2);
+  }
+
   String _trecho(String texto, String termo) {
     final limpo = limparMarkdown(texto).replaceAll(RegExp(r'\s+'), ' ');
     if (limpo.length <= 150) return limpo;
@@ -197,7 +245,7 @@ class _TelaBuscaGeralInicioState extends State<TelaBuscaGeralInicio> {
       // tela depois que a pessoa apagou o campo.
       _token++;
       setState(() {
-        _resultados = const [];
+        _definirResultados(const []);
         _buscando = false;
       });
       return;
@@ -224,7 +272,7 @@ class _TelaBuscaGeralInicioState extends State<TelaBuscaGeralInicio> {
     // lentas de rede e de leis embutidas terminarem.
     setState(() {
       _buscando = true;
-      _resultados = _funcoes(termo);
+      _definirResultados(_funcoes(termo));
     });
     final lotes = await Future.wait<List<_ResultadoBuscaGeral>>([
       _seguro(() async => _funcoes(termo)),
@@ -248,15 +296,16 @@ class _TelaBuscaGeralInicioState extends State<TelaBuscaGeralInicio> {
             '${r.grupo}|${normalizarBuscaLei(r.titulo)}|${normalizarBuscaLei(r.subtitulo)}'))
         .toList()
       ..sort((a, b) {
-        final grupo = _ordemGrupos.indexOf(a.grupo) -
-            _ordemGrupos.indexOf(b.grupo);
+        final grupo =
+            (_posicaoGrupo[a.grupo] ?? _ordemGrupos.length) -
+                (_posicaoGrupo[b.grupo] ?? _ordemGrupos.length);
         if (grupo != 0) return grupo;
         final rel = a.relevancia - b.relevancia;
         if (rel != 0) return rel;
         return a.titulo.compareTo(b.titulo);
       });
     setState(() {
-      _resultados = todos;
+      _definirResultados(todos);
       _buscando = false;
     });
   }
@@ -606,11 +655,10 @@ class _TelaBuscaGeralInicioState extends State<TelaBuscaGeralInicio> {
   }
 
   Future<List<_ResultadoBuscaGeral>> _audioaulas(String termo) async {
-    final aulas = await buscarAudioaulasDeferred(termo)
-      ..sort((a, b) =>
-          _relevancia(a.titulo, termo) - _relevancia(b.titulo, termo));
+    final aulas = _ordenarPorRelevancia(
+        await buscarAudioaulasDeferred(termo), (a) => a.titulo, termo);
     return [
-      for (final aula in aulas.take(24))
+      for (final (aula, relevancia) in aulas.take(24))
         _ResultadoBuscaGeral(
           grupo: 'Audioaulas',
           titulo: aula.titulo,
@@ -618,7 +666,7 @@ class _TelaBuscaGeralInicioState extends State<TelaBuscaGeralInicio> {
               '${aula.area}${aula.tema.isEmpty ? '' : ' · ${aula.tema}'}',
           icone: Icons.headphones_outlined,
           cor: const Color(0xFFF59E0B),
-          relevancia: _relevancia(aula.titulo, termo),
+          relevancia: relevancia,
           abrir: (context) {
             Navigator.of(context).pop();
             abrirPlayerAudioVacatio(context, aula.faixa);
@@ -687,22 +735,22 @@ class _TelaBuscaGeralInicioState extends State<TelaBuscaGeralInicio> {
         .or('area.ilike.%$q%,tema.ilike.%$q%,subtema.ilike.%$q%,markdown.ilike.%$q%')
         .limit(24)
         .timeout(const Duration(seconds: 12));
-    final resumos = (data as List)
-        .cast<Map<String, dynamic>>()
-        .map(ResumoJuridico.deLinha)
-        .where((r) => r.id.isNotEmpty)
-        .toList()
-      ..sort((a, b) =>
-          _relevancia(a.titulo, termo) - _relevancia(b.titulo, termo));
+    final resumos = _ordenarPorRelevancia(
+        (data as List)
+            .cast<Map<String, dynamic>>()
+            .map(ResumoJuridico.deLinha)
+            .where((r) => r.id.isNotEmpty),
+        (r) => r.titulo,
+        termo);
     return [
-      for (final resumo in resumos)
+      for (final (resumo, relevancia) in resumos)
         _ResultadoBuscaGeral(
           grupo: 'Resumos',
           titulo: resumo.titulo,
           subtitulo: '${resumo.area} · ${resumo.tema}',
           icone: Icons.summarize_outlined,
           cor: const Color(0xFF10B981),
-          relevancia: _relevancia(resumo.titulo, termo),
+          relevancia: relevancia,
           abrir: (context) async {
             final navegador = Navigator.of(context);
             var completo = resumo;
@@ -758,15 +806,16 @@ class _TelaBuscaGeralInicioState extends State<TelaBuscaGeralInicio> {
     final livros = await carregarLivrosBibliotecaVacatio();
     final palavras =
         termo.split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
-    final achados = livros.where((l) {
-      final alvo = _alvoLivro[l] ??=
-          normalizarBuscaLei('${l.titulo} ${l.autor} ${l.area} ${l.colecaoNome}');
-      return palavras.every(alvo.contains);
-    }).toList()
-      ..sort((a, b) =>
-          _relevancia(a.titulo, termo) - _relevancia(b.titulo, termo));
+    final achados = _ordenarPorRelevancia(
+        livros.where((l) {
+          final alvo = _alvoLivro[l] ??= normalizarBuscaLei(
+              '${l.titulo} ${l.autor} ${l.area} ${l.colecaoNome}');
+          return palavras.every(alvo.contains);
+        }),
+        (l) => l.titulo,
+        termo);
     return [
-      for (final livro in achados.take(24))
+      for (final (livro, relevancia) in achados.take(24))
         _ResultadoBuscaGeral(
           grupo: 'Biblioteca e PDFs',
           titulo: livro.titulo,
@@ -778,7 +827,7 @@ class _TelaBuscaGeralInicioState extends State<TelaBuscaGeralInicio> {
           ].join(' · '),
           icone: Icons.menu_book_outlined,
           cor: const Color(0xFF0EA5E9),
-          relevancia: _relevancia(livro.titulo, termo),
+          relevancia: relevancia,
           abrir: (context) {
             final navegador = Navigator.of(context);
             navegador.pop();
@@ -861,20 +910,20 @@ class _TelaBuscaGeralInicioState extends State<TelaBuscaGeralInicio> {
     // Dicionario: buscar aqui nao decodifica 2,6 MB de uma vez.
     final todos = await carregarTermosDicionarioEmLotes();
     final palavras = termo.split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
-    final termos = todos
-        .where((t) => palavras.every(t.textoBuscaNormalizado.contains))
-        .toList()
-      ..sort((a, b) =>
-          _relevancia(a.palavra, termo) - _relevancia(b.palavra, termo));
+    final termos = _ordenarPorRelevancia(
+        todos.where(
+            (t) => palavras.every(t.textoBuscaNormalizado.contains)),
+        (t) => t.palavra,
+        termo);
     return [
-      for (final termoDicionario in termos.take(20))
+      for (final (termoDicionario, relevancia) in termos.take(20))
         _ResultadoBuscaGeral(
           grupo: 'Dicionário',
           titulo: termoDicionario.palavra,
           subtitulo: _trecho(termoDicionario.significado, termo),
           icone: Icons.translate_outlined,
           cor: const Color(0xFF2563EB),
-          relevancia: _relevancia(termoDicionario.palavra, termo),
+          relevancia: relevancia,
           abrir: (context) => _empurrar(context,
               TelaDicionario(buscaInicial: termoDicionario.palavra)),
         ),
@@ -894,11 +943,12 @@ class _TelaBuscaGeralInicioState extends State<TelaBuscaGeralInicio> {
         .timeout(const Duration(seconds: 12));
     // Sem conteudo_md na lista, o acerto do servidor vale: ele
     // ja filtrou pela palavra mais forte tambem no conteudo.
-    final linhas = (data as List).cast<Map<String, dynamic>>().toList()
-      ..sort((a, b) => _relevancia(txtBiblioteca(a['titulo']), termo) -
-          _relevancia(txtBiblioteca(b['titulo']), termo));
+    final linhas = _ordenarPorRelevancia(
+        (data as List).cast<Map<String, dynamic>>(),
+        (r) => txtBiblioteca(r['titulo']),
+        termo);
     return [
-      for (final r in linhas.take(20))
+      for (final (r, relevancia) in linhas.take(20))
         _ResultadoBuscaGeral(
           grupo: 'Blog',
           titulo: txtBiblioteca(r['titulo']),
@@ -909,7 +959,7 @@ class _TelaBuscaGeralInicioState extends State<TelaBuscaGeralInicio> {
               termo),
           icone: Icons.article_outlined,
           cor: const Color(0xFF7C3AED),
-          relevancia: _relevancia(txtBiblioteca(r['titulo']), termo),
+          relevancia: relevancia,
           abrir: (context) => _empurrar(
               context,
               TelaDetalheConteudo(
@@ -931,10 +981,6 @@ class _TelaBuscaGeralInicioState extends State<TelaBuscaGeralInicio> {
     final tamanho = MediaQuery.sizeOf(context);
     final desktop = tamanho.width >= 1024;
     final termo = normalizarBuscaLei(_busca);
-    final grupos = <String, List<_ResultadoBuscaGeral>>{};
-    for (final resultado in _resultados) {
-      grupos.putIfAbsent(resultado.grupo, () => []).add(resultado);
-    }
     return Material(
       type: MaterialType.transparency,
       child: Align(
@@ -1091,56 +1137,77 @@ class _TelaBuscaGeralInicioState extends State<TelaBuscaGeralInicio> {
                         )
                       : _resultados.isEmpty
                           ? _semResultado()
-                          : ListView(
+                          : ListView.builder(
+                              // Folga limitada para rolagem suave,
+                              // sem montar os cerca de 230 cards.
+                              cacheExtent: 900,
                               padding:
                                   const EdgeInsets.fromLTRB(16, 16, 16, 32),
-                              children: [
-                                if (_buscando)
-                                  Padding(
-                                    padding:
-                                        const EdgeInsets.only(bottom: 14),
-                                    child: ProgressoEtapasEstudos(
-                                      etapas: const [
-                                        'Procurando nas leis e artigos',
-                                        'Procurando em aulas e resumos',
-                                        'Organizando os resultados',
-                                      ],
-                                      etapaAtual: 1,
-                                      detalhe:
-                                          '${_resultados.length} resultado${_resultados.length == 1 ? '' : 's'} já achado${_resultados.length == 1 ? '' : 's'}, procurando o resto.',
-                                      prazoTexto:
-                                          'Costuma levar poucos segundos.',
-                                    ),
-                                  ),
-                                Text(
-                                  '${_resultados.length} resultado${_resultados.length == 1 ? '' : 's'} para "${_busca.trim()}"',
-                                  style: const TextStyle(
-                                      color: corMutedTexto,
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w400),
-                                ),
-                                for (final grupo in _ordemGrupos)
-                                  if ((grupos[grupo] ?? const []).isNotEmpty)
-                                    ...[
+                              // Cabecalho de contagem, aviso de busca
+                              // em andamento quando houver e as linhas
+                              // achatadas memoizadas. So o perto da
+                              // tela monta, grupo e desenho iguais.
+                              itemCount:
+                                  _linhas.length + (_buscando ? 2 : 1),
+                              itemBuilder: (context, indice) {
+                                var i = indice;
+                                if (_buscando) {
+                                  if (i == 0) {
+                                    return Padding(
+                                      padding:
+                                          const EdgeInsets.only(bottom: 14),
+                                      child: ProgressoEtapasEstudos(
+                                        etapas: const [
+                                          'Procurando nas leis e artigos',
+                                          'Procurando em aulas e resumos',
+                                          'Organizando os resultados',
+                                        ],
+                                        etapaAtual: 1,
+                                        detalhe:
+                                            '${_resultados.length} resultado${_resultados.length == 1 ? '' : 's'} já achado${_resultados.length == 1 ? '' : 's'}, procurando o resto.',
+                                        prazoTexto:
+                                            'Costuma levar poucos segundos.',
+                                      ),
+                                    );
+                                  }
+                                  i--;
+                                }
+                                if (i == 0) {
+                                  return Text(
+                                    '${_resultados.length} resultado${_resultados.length == 1 ? '' : 's'} para "${_busca.trim()}"',
+                                    style: const TextStyle(
+                                        color: corMutedTexto,
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w400),
+                                  );
+                                }
+                                final linha = _linhas[i - 1];
+                                final resultado = linha.resultado;
+                                if (resultado != null) {
+                                  return _linhaResultado(resultado);
+                                }
+                                return Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.start,
+                                  children: [
                                     const SizedBox(height: 22),
                                     Row(children: [
                                       Expanded(
-                                        child: Text(grupo,
+                                        child: Text(linha.grupo!,
                                             style: const TextStyle(
                                                 color: Colors.white,
                                                 fontSize: 17,
                                                 fontWeight: FontWeight.w700)),
                                       ),
-                                      Text('${grupos[grupo]!.length}',
+                                      Text('${linha.quantidade}',
                                           style: const TextStyle(
                                               color: corMutedTexto,
                                               fontWeight: FontWeight.w400)),
                                     ]),
                                     const SizedBox(height: 10),
-                                    for (final resultado in grupos[grupo]!)
-                                      _linhaResultado(resultado),
                                   ],
-                              ],
+                                );
+                              },
                             ),
             ),
           ]),

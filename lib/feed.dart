@@ -84,6 +84,39 @@ class _TelaFeedState extends State<TelaFeed> {
   Set<String> _lidas = {};
   Set<String> _favoritas = {};
 
+  // Filtradas, datas com noticia e contagens por area memoizadas
+  // numa passagem, refeitas so quando a lista, o dia, a area ou
+  // o minuto mudam. O minuto entra na chave porque o corte de
+  // 15 dias do filtro anda com o relogio. Antes cada build
+  // filtrava duas vezes e contava area por area varrendo o dia.
+  List<NoticiaFeed>? _cacheNoticias;
+  String? _cacheChave;
+  List<NoticiaFeed> _filtradasMemo = const [];
+  Set<String> _datasMemo = const {};
+  Map<AreaNoticiaFeed, int> _contagensMemo = const {};
+
+  void _atualizarMemo(DateTime agora) {
+    final chave =
+        '${_diaEfetivo}|${_area.name}|${agora.year}-${agora.month}-${agora.day}-${agora.hour}-${agora.minute}';
+    if (identical(_cacheNoticias, _noticias) && _cacheChave == chave) {
+      return;
+    }
+    _cacheNoticias = _noticias;
+    _cacheChave = chave;
+    _datasMemo =
+        _noticias.map((n) => ymdFeed(n.dataPublicacao)).toSet();
+    final doDia = filtrarNoticiasFeed(_noticias, _diaEfetivo);
+    _contagensMemo = {
+      for (final area in AreaNoticiaFeed.values)
+        area: doDia.where(area.aceita).length,
+    };
+    // Todas reaproveita a lista do dia ja filtrada e ordenada no
+    // ciclo de fontes, sem filtrar a segunda vez.
+    _filtradasMemo = _area == AreaNoticiaFeed.todas
+        ? doDia
+        : filtrarNoticiasFeed(_noticias, _diaEfetivo, area: _area);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -241,59 +274,67 @@ class _TelaFeedState extends State<TelaFeed> {
   Widget build(BuildContext context) {
     final agora = DateTime.now();
     final dias = diasFeed(agora);
-    final datasComNoticia =
-        _noticias.map((n) => ymdFeed(n.dataPublicacao)).toSet();
-    final doDia = filtrarNoticiasFeed(_noticias, _diaEfetivo);
-    final filtradas =
-        filtrarNoticiasFeed(_noticias, _diaEfetivo, area: _area);
+    _atualizarMemo(agora);
+    final datasComNoticia = _datasMemo;
+    final filtradas = _filtradasMemo;
     // Lista tudo, sem capa principal de destaque abaixo dos dias.
     final lista = filtradas;
 
     return Column(children: [
       _cabecalho(),
       Expanded(
-        child: ListView(
+        child: CustomScrollView(
+          // Folga limitada para rolagem suave, sem montar as
+          // ate 60 noticias.
+          cacheExtent: 900,
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.zero,
-          children: [
-            Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    corPrincipal.withValues(alpha: 0.30),
-                    corPrincipal.withValues(alpha: 0.15),
-                    corFundo,
-                  ],
+          slivers: [
+            SliverToBoxAdapter(
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      corPrincipal.withValues(alpha: 0.30),
+                      corPrincipal.withValues(alpha: 0.15),
+                      corFundo,
+                    ],
+                  ),
                 ),
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Column(children: [
+                  if (_infoAberta) _painelInfo(),
+                  _faixaDias(dias, agora, datasComNoticia),
+                  _rotuloData(agora),
+                  _alternanciaAreas(),
+                ]),
               ),
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Column(children: [
-                if (_infoAberta) _painelInfo(),
-                _faixaDias(dias, agora, datasComNoticia),
-                _rotuloData(agora),
-                _alternanciaAreas(doDia),
-              ]),
             ),
             // Lista encosta nas bordas; so os estados respeitam a
-            // margem de 16.
-            const SizedBox(height: 16),
-            for (final n in lista) ...[
-              _itemLista(n),
-              const SizedBox(height: 12),
-            ],
-            if (filtradas.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: margemSeguranca),
-                child: _carregando
-                    ? _esqueleto()
-                    : _erro
-                        ? _estadoErro()
-                        : _estadoVazio(),
+            // margem de 16. Sliver builder monta so os cards
+            // perto da tela, nao as ate 60 noticias de uma vez.
+            const SliverToBoxAdapter(child: SizedBox(height: 16)),
+            SliverList.builder(
+              itemCount: lista.length,
+              itemBuilder: (context, indice) => Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: _itemLista(lista[indice]),
               ),
-            const SizedBox(height: 24),
+            ),
+            if (filtradas.isEmpty)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: margemSeguranca),
+                  child: _carregando
+                      ? _esqueleto()
+                      : _erro
+                          ? _estadoErro()
+                          : _estadoVazio(),
+                ),
+              ),
+            const SliverToBoxAdapter(child: SizedBox(height: 24)),
           ],
         ),
       ),
@@ -513,7 +554,7 @@ class _TelaFeedState extends State<TelaFeed> {
   /// Concursos e OAB, com contagem real do dia escolhido. A
   /// fileira encosta na direita, sem margem final, e o proximo
   /// item fica cortado em tela estreita ou fonte ampliada.
-  Widget _alternanciaAreas(List<NoticiaFeed> doDia) {
+  Widget _alternanciaAreas() {
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: SingleChildScrollView(
@@ -522,7 +563,7 @@ class _TelaFeedState extends State<TelaFeed> {
         padding: const EdgeInsets.only(left: margemSeguranca),
         child: Row(children: [
           for (final area in AreaNoticiaFeed.values) ...[
-            _botaoArea(area, doDia.where(area.aceita).length),
+            _botaoArea(area, _contagensMemo[area] ?? 0),
             const SizedBox(width: 8),
           ],
         ]),
@@ -643,72 +684,75 @@ class _TelaFeedState extends State<TelaFeed> {
                 border: Border.symmetric(
                     horizontal: BorderSide(color: corBorda)),
               ),
-              child: IntrinsicHeight(
-                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  SizedBox(
-                    width: 112,
-                    child: Stack(fit: StackFit.expand, children: [
-                      imagemCapaFeed(n.capa,
-                          reserva: _capaReservaFeed(), larguraCache: 336),
-                      Positioned(
-                          left: 6,
-                          bottom: 6,
-                          child: _tagLida(lida, compacta: true)),
-                    ]),
-                  ),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(n.titulo,
-                                maxLines: 3,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                    fontFamily: 'PlusJakartaSans',
-                                    fontSize: 14.5,
-                                    height: 1.35,
-                                    color: corTexto)),
-                            const SizedBox(height: 8),
-                            Wrap(
-                                spacing: 8,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  Row(mainAxisSize: MainAxisSize.min, children: [
-                                    const Icon(Icons.schedule,
-                                        size: 12, color: corPrincipal),
-                                    const SizedBox(width: 4),
-                                    Text(horaFeed(n.dataPublicacao),
-                                        style: const TextStyle(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w400,
-                                            color: corPrincipal)),
-                                  ]),
-                                  Container(
-                                      width: 4,
-                                      height: 4,
-                                      decoration: BoxDecoration(
-                                          color: corMutedTexto
-                                              .withValues(alpha: 0.4),
-                                          shape: BoxShape.circle)),
-                                  Row(mainAxisSize: MainAxisSize.min, children: [
-                                    const Icon(Icons.balance,
-                                        size: 12, color: corMutedTexto),
-                                    const SizedBox(width: 4),
-                                    Text(n.rotuloFonte,
-                                        style: TextStyle(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w400,
-                                            color: corMutedTexto)),
-                                  ]),
-                                ]),
-                          ]),
-                    ),
-                  ),
-                ]),
-              ),
+              // Miniatura posicionada na altura toda do card sem
+              // IntrinsicHeight: quem manda na altura e a coluna
+              // de texto, igual ao desenho de antes, sem a
+              // passagem extra de medicao intrinseca por card.
+              child: Stack(children: [
+                Positioned(
+                  left: 0,
+                  top: 0,
+                  bottom: 0,
+                  width: 112,
+                  child: Stack(fit: StackFit.expand, children: [
+                    imagemCapaFeed(n.capa,
+                        reserva: _capaReservaFeed(), larguraCache: 336),
+                    Positioned(
+                        left: 6,
+                        bottom: 6,
+                        child: _tagLida(lida, compacta: true)),
+                  ]),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(126, 14, 14, 14),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(n.titulo,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontFamily: 'PlusJakartaSans',
+                                fontSize: 14.5,
+                                height: 1.35,
+                                color: corTexto)),
+                        const SizedBox(height: 8),
+                        Wrap(
+                            spacing: 8,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Row(mainAxisSize: MainAxisSize.min, children: [
+                                const Icon(Icons.schedule,
+                                    size: 12, color: corPrincipal),
+                                const SizedBox(width: 4),
+                                Text(horaFeed(n.dataPublicacao),
+                                    style: const TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w400,
+                                        color: corPrincipal)),
+                              ]),
+                              Container(
+                                  width: 4,
+                                  height: 4,
+                                  decoration: BoxDecoration(
+                                      color: corMutedTexto
+                                          .withValues(alpha: 0.4),
+                                      shape: BoxShape.circle)),
+                              Row(mainAxisSize: MainAxisSize.min, children: [
+                                const Icon(Icons.balance,
+                                    size: 12, color: corMutedTexto),
+                                const SizedBox(width: 4),
+                                Text(n.rotuloFonte,
+                                    style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w400,
+                                        color: corMutedTexto)),
+                              ]),
+                            ]),
+                      ]),
+                ),
+              ]),
             ),
           ),
         );

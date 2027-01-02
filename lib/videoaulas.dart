@@ -1180,6 +1180,7 @@ class _CardAreaVideoaulas extends StatelessWidget {
                       ? Image.asset(
                           area.capaUrl,
                           fit: BoxFit.cover,
+                          cacheWidth: 336,
                           errorBuilder: (_, __, ___) => _fallbackCapaArea(area),
                         )
                       : Image.network(
@@ -2022,6 +2023,12 @@ class CapaVideoaulasPrime extends StatelessWidget {
           child: Image.asset(
             'assets/videoaulas/videoaulas-hero-cover.webp',
             fit: BoxFit.cover,
+            // Regra 705: painel decodifica perto da largura
+            // exibida, com teto para desktop.
+            cacheWidth: (MediaQuery.sizeOf(context).width *
+                    MediaQuery.devicePixelRatioOf(context))
+                .round()
+                .clamp(720, 1600),
             gaplessPlayback: true,
             alignment: const Alignment(.42, -.48),
             errorBuilder: (_, __, ___) =>

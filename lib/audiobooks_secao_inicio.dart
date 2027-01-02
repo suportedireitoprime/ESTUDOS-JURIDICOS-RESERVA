@@ -18,6 +18,7 @@ import 'biblioteca_modelo.dart'
         BibliotecaLocal,
         LivroBiblioteca,
         carregarLivrosBibliotecaVacatio,
+        livrosBibliotecaCacheMemoria,
         selecionarEmAltaBiblioteca, CapaLivroInternaBiblioteca;
 import 'design_vacatio.dart'
     show
@@ -645,6 +646,58 @@ Future<void> abrirAudiobookImersivoInicio(
   });
 }
 
+/// Tela Ver todos nascendo na hora, regra 705: abre com os
+/// livros ja guardados e completa quando a carga termina,
+/// sem segurar o toque esperando as 5 colecoes. Sem
+/// catalogo o audiobook continua tocando, so o botao Ver o
+/// livro entra depois, nunca link inventado.
+class _TelaAudiobooksTodosCarregando extends StatefulWidget {
+  const _TelaAudiobooksTodosCarregando({
+    required this.livrosIniciais,
+    required this.carregarLivros,
+    required this.player,
+    this.abrirLivro,
+    this.abrirBiblioteca,
+  });
+  final List<LivroBiblioteca> livrosIniciais;
+  final Future<List<LivroBiblioteca>> Function() carregarLivros;
+  final PlayerGlobalVacatio player;
+  final void Function(LivroBiblioteca livro)? abrirLivro;
+  final VoidCallback? abrirBiblioteca;
+  @override
+  State<_TelaAudiobooksTodosCarregando> createState() =>
+      _TelaAudiobooksTodosCarregandoState();
+}
+
+class _TelaAudiobooksTodosCarregandoState
+    extends State<_TelaAudiobooksTodosCarregando> {
+  late List<LivroBiblioteca> _livros = widget.livrosIniciais;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        final livros = await widget.carregarLivros();
+        if (!mounted || livros.isEmpty) return;
+        if (!identical(livros, _livros)) {
+          setState(() => _livros = livros);
+        }
+      } catch (_) {
+        // Lista guardada continua valendo sem rede.
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => TelaAudiobooksTodosInicio(
+        livros: _livros,
+        player: widget.player,
+        abrirLivro: widget.abrirLivro,
+        abrirBiblioteca: widget.abrirBiblioteca,
+      );
+}
+
 /// Abre a tela dedicada com todos os audiobooks, destino do card
 /// Audiobooks do Aprenda em audio. O carrossel ja mora no Inicio,
 /// ordem de Mason em 2026-12-21, entao o card nao empurra outra
@@ -655,30 +708,26 @@ Future<void> abrirTodosAudiobooksInicio(
   AbrirLivroAudiobooksInicio? abrirLivro,
   Future<List<LivroBiblioteca>> Function()? carregarLivros,
 }) {
-  // Regra 607: o catalogo carrega antes da rota. Sem trava,
-  // cada toque no card Audiobooks enfileirava outra lista e
-  // elas abriam repetindo quando a carga terminava.
+  // Regra 607: sem trava, cada toque no card Audiobooks
+  // enfileirava outra lista. Regra 705: a rota abre na hora
+  // com o cache da memoria e a carga completa por dentro.
   return abrirUmaVezAudioEstudos('audiobooks-todos', () async {
-  var livros = const <LivroBiblioteca>[];
-  try {
-    livros = await (carregarLivros ?? carregarLivrosBibliotecaVacatio)();
-  } catch (_) {
-    // Sem catalogo de livros o audiobook continua tocando; so o
-    // botao Ver o livro fica fora, nunca link inventado.
-  }
-  if (!context.mounted) return;
-  await Navigator.of(context).push<void>(
-    RotaPaginaEstudos<void>(
-      builder: (_) => TelaAudiobooksTodosInicio(
-        livros: livros,
-        player: PlayerGlobalVacatio.instancia,
-        abrirLivro: abrirLivro == null
-            ? null
-            : (livro) => abrirLivro(context, livro),
-        abrirBiblioteca: () => abrirBiblioteca(context),
+    await Navigator.of(context).push<void>(
+      RotaPaginaEstudos<void>(
+        builder: (_) => _TelaAudiobooksTodosCarregando(
+          livrosIniciais: carregarLivros == null
+              ? livrosBibliotecaCacheMemoria()
+              : const [],
+          carregarLivros:
+              carregarLivros ?? carregarLivrosBibliotecaVacatio,
+          player: PlayerGlobalVacatio.instancia,
+          abrirLivro: abrirLivro == null
+              ? null
+              : (livro) => abrirLivro(context, livro),
+          abrirBiblioteca: () => abrirBiblioteca(context),
+        ),
       ),
-    ),
-  );
+    );
   });
 }
 
@@ -889,10 +938,17 @@ class _SecaoAudiobooksInicioState extends State<SecaoAudiobooksInicio> {
   /// com todos os classicos, busca pelo titulo e o mesmo card
   /// do carrossel em largura toda.
   void _abrirTodos() {
+    // Regra 705: abre na hora com o que a secao ja tem, ou
+    // com o cache da memoria, e completa por dentro quando
+    // a carga termina. Toque nunca espera as 5 colecoes.
+    final iniciais =
+        _livros.isNotEmpty ? _livros : livrosBibliotecaCacheMemoria();
     Navigator.of(context).push<void>(
       RotaPaginaEstudos<void>(
-        builder: (_) => TelaAudiobooksTodosInicio(
-          livros: _livros,
+        builder: (_) => _TelaAudiobooksTodosCarregando(
+          livrosIniciais: iniciais,
+          carregarLivros:
+              widget.carregarLivros ?? carregarLivrosBibliotecaVacatio,
           player: _player,
           abrirLivro: widget.abrirLivro == null
               ? null

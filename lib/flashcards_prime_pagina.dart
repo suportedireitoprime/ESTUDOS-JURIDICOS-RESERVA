@@ -4,7 +4,7 @@
 // sem atalho proprio. Sem chave ou sem tabela, vazio honesto.
 import 'registro_erros.dart';
 import 'motion_estudo_estudos.dart';
-import 'dart:async' show unawaited;
+import 'dart:async' show Timer, unawaited;
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
@@ -308,13 +308,47 @@ class _SelecaoFiltroFlashcardsPaginaState
     extends State<_SelecaoFiltroFlashcardsPagina> {
   late Set<String> _local = {...widget.selecionados};
   String _busca = '';
+  Timer? _timerBusca;
+  // Regra 705: lista filtrada memoizada por opcoes e termo.
+  // Antes o getter recalculava no itemCount e em cada item.
+  List<_OpcaoFiltroFlashcards>? _listaCache;
+  List<_OpcaoFiltroFlashcards>? _opcoesListaCache;
+  String? _termoListaCache;
 
   List<_OpcaoFiltroFlashcards> get _lista {
     final termo = _busca.trim().toLowerCase();
-    if (termo.isEmpty) return widget.opcoes;
-    return widget.opcoes
-        .where((o) => o.rotulo.toLowerCase().contains(termo))
-        .toList();
+    final cache = _listaCache;
+    if (cache != null &&
+        identical(_opcoesListaCache, widget.opcoes) &&
+        _termoListaCache == termo) {
+      return cache;
+    }
+    final lista = termo.isEmpty
+        ? widget.opcoes
+        : widget.opcoes
+            .where((o) => o.rotulo.toLowerCase().contains(termo))
+            .toList();
+    _listaCache = lista;
+    _opcoesListaCache = widget.opcoes;
+    _termoListaCache = termo;
+    return lista;
+  }
+
+  @override
+  void dispose() {
+    _timerBusca?.cancel();
+    super.dispose();
+  }
+
+  void _aoBuscar(String valor) {
+    _timerBusca?.cancel();
+    if (valor.isEmpty) {
+      setState(() => _busca = valor);
+      return;
+    }
+    _timerBusca = Timer(const Duration(milliseconds: 180), () {
+      if (mounted) setState(() => _busca = valor);
+    });
   }
 
   void _alternar(String valor) {
@@ -346,6 +380,7 @@ class _SelecaoFiltroFlashcardsPaginaState
   @override
   Widget build(BuildContext context) {
     final largura = MediaQuery.sizeOf(context).width;
+    final lista = _lista;
     return Material(
       color: Colors.transparent,
       child: Align(
@@ -385,7 +420,7 @@ class _SelecaoFiltroFlashcardsPaginaState
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
                   child: TextField(
                     key: const Key('flashcards-filtro-busca'),
-                    onChanged: (v) => setState(() => _busca = v),
+                    onChanged: _aoBuscar,
                     decoration: InputDecoration(
                       hintText: 'Buscar ${widget.titulo.toLowerCase()}',
                       prefixIcon: const Icon(Icons.search, size: 20),
@@ -404,7 +439,7 @@ class _SelecaoFiltroFlashcardsPaginaState
                 child: widget.carregando
                     ? const Center(
                         child: CircularProgressIndicator(color: _azul))
-                    : _lista.isEmpty
+                    : lista.isEmpty
                         ? Center(
                             child: Padding(
                               padding: const EdgeInsets.all(24),
@@ -421,9 +456,9 @@ class _SelecaoFiltroFlashcardsPaginaState
                             // de uma vez a cada tecla da busca.
                             child: ListView.builder(
                             padding: const EdgeInsets.symmetric(horizontal: 16),
-                            itemCount: _lista.length,
+                            itemCount: lista.length,
                             itemBuilder: (context, indice) {
-                              final opcao = _lista[indice];
+                              final opcao = lista[indice];
                               return ListTile(
                                   contentPadding: EdgeInsets.zero,
                                   title: Text(opcao.rotulo,

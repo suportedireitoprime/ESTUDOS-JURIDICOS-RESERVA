@@ -58,20 +58,85 @@ class TelaCatalogoCompleto extends StatefulWidget {
 
 class _TelaCatalogoCompletoState extends State<TelaCatalogoCompleto> {
   String _busca = '';
+  String _buscaDigitada = '';
   String _categoria = 'Todos';
+  final _controleBusca = TextEditingController();
+  Timer? _esperaBusca;
 
-  int _contagem(String categoria) => categoria == 'Todos'
-      ? catalogoInicial.length
-      : catalogoInicial
-          .where((lei) => categoriaCatalogoLei(lei) == categoria)
-          .length;
+  // Regra 705: categoria, alvo normalizado e contagens
+  // nascem uma vez por abertura da tela. Antes cada build
+  // recontava cada categoria varrendo as 138 leis e a busca
+  // normalizava nome, sigla, descricao e tags de todas a
+  // cada tecla, sem espera.
+  late final _entradas = [
+    for (final lei in catalogoInicial)
+      (
+        lei: lei,
+        categoria: categoriaCatalogoLei(lei),
+        alvo: normalizarBuscaLei(
+            '${lei.nome} ${lei.sigla} ${lei.descricao} ${lei.tags.join(' ')}'),
+      ),
+  ];
+  late final _contagens = <String, int>{
+    'Todos': catalogoInicial.length,
+    for (final categoria in categoriasCatalogoCompleto)
+      if (categoria != 'Todos')
+        categoria:
+            _entradas.where((e) => e.categoria == categoria).length,
+  };
+  late final _chavesCategoria = <String, String>{
+    for (final categoria in categoriasCatalogoCompleto)
+      categoria:
+          'catalogo-categoria-${normalizarBuscaLei(categoria).replaceAll(' ', '-')}',
+  };
+  String? _chaveLeisCache;
+  List<Lei> _leisCache = const [];
+
+  int _contagem(String categoria) => _contagens[categoria] ?? 0;
+
+  List<Lei> get _leis {
+    final chave = '$_categoria|$_busca';
+    if (_chaveLeisCache == chave) return _leisCache;
+    final termo = normalizarBuscaLei(_busca);
+    final palavras =
+        termo.split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    final leis = ordenarLeisCatalogo(_entradas
+        .where((e) =>
+            (_categoria == 'Todos' || e.categoria == _categoria) &&
+            palavras.every(e.alvo.contains))
+        .map((e) => e.lei));
+    _chaveLeisCache = chave;
+    _leisCache = leis;
+    return leis;
+  }
+
+  void _aoDigitarBusca(String valor) {
+    setState(() => _buscaDigitada = valor);
+    _esperaBusca?.cancel();
+    _esperaBusca = Timer(const Duration(milliseconds: 200), () {
+      if (mounted) setState(() => _busca = valor);
+    });
+  }
+
+  void _limparBusca() {
+    _esperaBusca?.cancel();
+    _controleBusca.clear();
+    setState(() {
+      _busca = '';
+      _buscaDigitada = '';
+    });
+  }
+
+  @override
+  void dispose() {
+    _esperaBusca?.cancel();
+    _controleBusca.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final leis = ordenarLeisCatalogo(catalogoInicial.where((lei) =>
-        (_categoria == 'Todos' ||
-            categoriaCatalogoLei(lei) == _categoria) &&
-        leiCasaBusca(lei, _busca)));
+    final leis = _leis;
     return Scaffold(
       appBar: AppBar(
         leadingWidth: Navigator.canPop(context) ? larguraLeadingBotaoVoltarEstudos : null,
@@ -87,18 +152,19 @@ class _TelaCatalogoCompletoState extends State<TelaCatalogoCompleto> {
           padding:
               const EdgeInsets.fromLTRB(margemSeguranca, 8, margemSeguranca, 8),
           child: TextField(
+            controller: _controleBusca,
             decoration: InputDecoration(
               hintText: 'Pesquisar nas ${catalogoInicial.length} leis',
               prefixIcon: const Icon(Icons.search),
-              suffixIcon: _busca.isEmpty
+              suffixIcon: _buscaDigitada.isEmpty
                   ? null
                   : IconButton(
                       icon: const Icon(Icons.close),
                       tooltip: 'Limpar pesquisa',
-                      onPressed: () => setState(() => _busca = ''),
+                      onPressed: _limparBusca,
                     ),
             ),
-            onChanged: (v) => setState(() => _busca = v),
+            onChanged: _aoDigitarBusca,
           ),
         ),
         // Menu de alternancia do catalogo, ordem de Mason em
@@ -121,8 +187,7 @@ class _TelaCatalogoCompletoState extends State<TelaCatalogoCompleto> {
                 selected: ativa,
                 label: 'Mostrar $categoria',
                 child: InkWell(
-                  key: Key(
-                      'catalogo-categoria-${normalizarBuscaLei(categoria).replaceAll(' ', '-')}'),
+                  key: Key(_chavesCategoria[categoria]!),
                   borderRadius: BorderRadius.circular(999),
                   onTap: () => setState(() => _categoria = categoria),
                   child: Container(

@@ -35,11 +35,27 @@ class _TelaAtalhoResumos extends StatefulWidget {
 class _TelaAtalhoResumosState extends State<_TelaAtalhoResumos> {
   final _buscaCtrl = TextEditingController();
   String _busca = '';
+  Timer? _timerBusca;
 
   @override
   void dispose() {
+    _timerBusca?.cancel();
     _buscaCtrl.dispose();
     super.dispose();
+  }
+
+  // Regra 705: busca do atalho com espera curta, o conteudo
+  // filtra uma vez na pausa da digitacao, nao a cada tecla.
+  // Limpar volta na hora.
+  void _aoBuscar(String valor) {
+    _timerBusca?.cancel();
+    if (valor.isEmpty) {
+      setState(() => _busca = valor);
+      return;
+    }
+    _timerBusca = Timer(const Duration(milliseconds: 200), () {
+      if (mounted) setState(() => _busca = valor);
+    });
   }
 
   @override
@@ -80,7 +96,7 @@ class _TelaAtalhoResumosState extends State<_TelaAtalhoResumos> {
               dica: 'Buscar em ${widget.titulo}',
               cor: widget.cor,
               chaveCampo: Key('resumos-atalho-busca-${widget.atalho}'),
-              onChanged: (v) => setState(() => _busca = v),
+              onChanged: _aoBuscar,
             ),
             const SizedBox(height: 16),
           ],

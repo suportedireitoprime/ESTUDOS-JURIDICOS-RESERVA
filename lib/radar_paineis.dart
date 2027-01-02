@@ -52,32 +52,67 @@ class TelaRadarDeputados extends StatefulWidget {
 
 class _TelaRadarDeputadosState extends State<TelaRadarDeputados> {
   List<DeputadoRadar> _deputados = const [];
+  // Nome sem acento precomputado na carga, na mesma ordem de
+  // _deputados, regra 705 B.
+  List<String> _nomesSemAcento = const [];
   bool _carregando = true;
   String _busca = '';
   String _uf = '';
   // Lista preguicosa: 60 cartoes por vez, nao os 513 montados.
   int _limite = 60;
+  // Filtro memoizado por lista, busca e uf: calculado uma
+  // vez por build, nao quatro.
+  List<DeputadoRadar>? _filtradosFonteMemo;
+  String _filtradosBuscaMemo = '';
+  String _filtradosUfMemo = '';
+  List<DeputadoRadar>? _filtradosMemo;
+
+  static final _reAcentoA = RegExp(r'[áàâãä]');
+  static final _reAcentoE = RegExp(r'[éèêë]');
+  static final _reAcentoI = RegExp(r'[íìîï]');
+  static final _reAcentoO = RegExp(r'[óòôõö]');
+  static final _reAcentoU = RegExp(r'[úùûü]');
 
   String _semAcento(String texto) => texto
       .toLowerCase()
-      .replaceAll(RegExp(r'[áàâãä]'), 'a')
-      .replaceAll(RegExp(r'[éèêë]'), 'e')
-      .replaceAll(RegExp(r'[íìîï]'), 'i')
-      .replaceAll(RegExp(r'[óòôõö]'), 'o')
-      .replaceAll(RegExp(r'[úùûü]'), 'u')
+      .replaceAll(_reAcentoA, 'a')
+      .replaceAll(_reAcentoE, 'e')
+      .replaceAll(_reAcentoI, 'i')
+      .replaceAll(_reAcentoO, 'o')
+      .replaceAll(_reAcentoU, 'u')
       .replaceAll('ç', 'c');
+
+  void _definirDeputados(List<DeputadoRadar> dados) {
+    _deputados = dados;
+    _nomesSemAcento = [for (final d in dados) _semAcento(d.nome)];
+    _filtradosMemo = null;
+  }
 
   // Filtro no aparelho sobre a lista ja carregada: antes cada
   // tecla disparava consulta nova no servidor, sem debounce e
   // sem token, com resposta velha podendo vencer a nova.
+  // Regra 705 B: nome pre-normalizado e resultado memoizado,
+  // sem regex nos 513 nomes a cada leitura do build.
   List<DeputadoRadar> get _filtrados {
+    final memo = _filtradosMemo;
+    if (memo != null &&
+        identical(_filtradosFonteMemo, _deputados) &&
+        _filtradosBuscaMemo == _busca &&
+        _filtradosUfMemo == _uf) {
+      return memo;
+    }
     final termo = _semAcento(_busca.trim());
-    return [
-      for (final d in _deputados)
-        if ((_uf.isEmpty || d.uf == _uf) &&
-            (termo.isEmpty || _semAcento(d.nome).contains(termo)))
-          d,
+    final filtrados = <DeputadoRadar>[
+      for (var i = 0; i < _deputados.length; i++)
+        if ((_uf.isEmpty || _deputados[i].uf == _uf) &&
+            (termo.isEmpty || _nomesSemAcento[i].contains(termo)))
+          _deputados[i],
     ];
+    _filtradosFonteMemo = _deputados;
+    _filtradosBuscaMemo = _busca;
+    _filtradosUfMemo = _uf;
+    _filtradosMemo = filtrados;
+    return filtrados;
   }
   DeputadoRadar? _selecionado;
   DeputadoDetalheRadar? _detalhe;
@@ -92,11 +127,12 @@ class _TelaRadarDeputadosState extends State<TelaRadarDeputados> {
   Future<void> _carregar() async {
     setState(() => _carregando = true);
     try {
-      final dados = await (widget.carregar ??
-          ((b, u) => buscarDeputadosRadar(busca: b, uf: u)))('', '');
-      if (mounted) setState(() => _deputados = dados);
+      final dados =
+          await (widget.carregar ??
+              ((b, u) => buscarDeputadosRadar(busca: b, uf: u)))('', '');
+      if (mounted) setState(() => _definirDeputados(dados));
     } catch (_) {
-      if (mounted) setState(() => _deputados = const []);
+      if (mounted) setState(() => _definirDeputados(const []));
     } finally {
       if (mounted) setState(() => _carregando = false);
     }
@@ -124,6 +160,7 @@ class _TelaRadarDeputadosState extends State<TelaRadarDeputados> {
   @override
   Widget build(BuildContext context) {
     final selecionado = _selecionado;
+    final filtrados = _filtrados;
     return TelaBaseRadar(
       titulo: 'Deputados Federais',
       subtitulo: '513 deputados em exercício',
@@ -183,10 +220,10 @@ class _TelaRadarDeputadosState extends State<TelaRadarDeputados> {
                 const SizedBox(height: 16),
                 if (_carregando)
                   const CarregandoRadar()
-                else if (_filtrados.isEmpty)
+                else if (filtrados.isEmpty)
                   const VazioRadar(texto: 'Nenhum deputado encontrado.')
                 else ...[
-                  for (final deputado in _filtrados.take(_limite)) ...[
+                  for (final deputado in filtrados.take(_limite)) ...[
                     CartaoRadar(
                       onTap: () => _selecionar(deputado),
                       padding: const EdgeInsets.all(12),
@@ -226,7 +263,7 @@ class _TelaRadarDeputadosState extends State<TelaRadarDeputados> {
                     ),
                     const SizedBox(height: 8),
                   ],
-                  if (_filtrados.length > _limite)
+                  if (filtrados.length > _limite)
                     SizedBox(
                       height: 44,
                       child: OutlinedButton(
@@ -239,7 +276,8 @@ class _TelaRadarDeputadosState extends State<TelaRadarDeputados> {
                           ),
                         ),
                         child: Text(
-                            'Mostrar mais (${_limite} de ${_filtrados.length})'),
+                          'Mostrar mais (${_limite} de ${filtrados.length})',
+                        ),
                       ),
                     ),
                 ],

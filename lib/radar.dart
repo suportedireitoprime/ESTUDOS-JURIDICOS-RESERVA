@@ -17,6 +17,18 @@ export 'radar_dados.dart';
 export 'radar_paineis.dart';
 export 'radar_resenha.dart';
 
+/// Largura de decodificacao da imagem do painel pelo tamanho
+/// exibido: conteudo de ate 768 menos margens, imagem em 78
+/// por cento da largura, vezes a densidade da tela, teto no
+/// tamanho do arquivo.
+int _larguraCacheImagemRadar(BuildContext context) {
+  final larguraTela = MediaQuery.sizeOf(context).width;
+  final larguraConteudo = larguraTela > 768 ? 768.0 : larguraTela;
+  final exibida = (larguraConteudo - 32) * .78;
+  final pixels = (exibida * MediaQuery.devicePixelRatioOf(context)).round();
+  return pixels < 1 ? 1 : (pixels > 900 ? 900 : pixels);
+}
+
 /// Entrada antiga do menu lateral e do painel: /radar do real.
 typedef TelaRadar = TelaRadarLegislativo;
 
@@ -67,9 +79,12 @@ class TelaRadares extends StatelessWidget {
                     child: FractionallySizedBox(
                       widthFactor: .78,
                       heightFactor: .92,
+                      // Regra 705 B: decodifica no tamanho
+                      // exibido, nao nos 900 por 900 do arquivo.
                       child: Image.asset(
                         'assets/images/radar/radar-leis.webp',
                         fit: BoxFit.contain,
+                        cacheWidth: _larguraCacheImagemRadar(context),
                       ),
                     ),
                   ),

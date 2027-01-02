@@ -204,7 +204,10 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
     if (!url.startsWith('http')) return;
     unawaited(
       precacheImage(
-        NetworkImage(url),
+        // Mesmo ResizeImage de 1080 da exibicao, regra 705: a
+        // pre-carga aquece o cache que a tela usa, sem baixar
+        // nem decodificar a imagem no tamanho original.
+        ResizeImage(NetworkImage(url), width: 1080),
         context,
       ).then((_) {}, onError: (_) {}),
     );

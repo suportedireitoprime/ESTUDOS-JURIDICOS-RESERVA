@@ -205,12 +205,9 @@ void main() {
           reason: 'ordem 525 ${ordem525[i]}');
     }
     expect(secaoResumos, isNot(contains("'Método\\nConceituais'")));
-    expect(resumosFonte, contains("(_MetodoResumo.conceitos, 'Conceitual')"));
-    expect(
-        resumosFonte.indexOf('(_MetodoResumo.comparativas'),
-        lessThan(resumosFonte.indexOf('(_MetodoResumo.fluxograma')));
-    expect(resumosFonte.indexOf('(_MetodoResumo.fluxograma'),
-        lessThan(resumosFonte.indexOf('(_MetodoResumo.sq3r')));
+    // Regra 703: sem alternancia entre metodos dentro do
+    // leitor, cada metodo abre a sua tela.
+    expect(resumosFonte, isNot(contains('_seletorMetodo')));
     for (final larguraTela in [390.0, 800.0]) {
       final pratique = tamanhoCardFerramentasEstudos(larguraTela);
       final resumos = SecaoResumosInicioVacatio.tamanhoCard(larguraTela);

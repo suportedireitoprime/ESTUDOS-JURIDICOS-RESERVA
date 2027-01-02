@@ -1905,7 +1905,24 @@ class _FolhaOrganizarLeisVacatioState
     ('lei', 'Leis Especiais'),
   ];
 
-  Set<String> get _adicionadas => {for (final m in _atuais) m.lei.id};
+  // Conjunto montado uma vez por chamada, nunca por card: antes
+  // cada um dos 138 cards do catalogo reconstruia o conjunto
+  // inteiro so para saber se a lei ja estava na lista.
+  Set<String> _conjuntoAdicionadas() =>
+      {for (final m in _atuais) m.lei.id};
+
+  // Alvo de busca normalizado guardado por lei: digitar nao
+  // normaliza nome, sigla, descricao e tags das 138 leis de novo.
+  static final _alvoBuscaLei = Expando<String>('alvoBuscaOrganizarLei');
+
+  String _alvoDe(Lei lei) => _alvoBuscaLei[lei] ??=
+      normalizarBuscaLei('${lei.nome} ${lei.sigla} ${lei.descricao} '
+          '${lei.tags.join(' ')}');
+
+  // Catalogo filtrado memoizado por busca e tipo.
+  String? _cacheBuscaCatalogo;
+  String? _cacheTipoCatalogo;
+  List<Lei> _catalogoMemo = const [];
 
   Future<void> _mover(int indice, int direcao) async {
     final destino = indice + direcao;
@@ -1924,7 +1941,7 @@ class _FolhaOrganizarLeisVacatioState
   }
 
   Future<void> _alternarCatalogo(Lei lei) async {
-    if (_adicionadas.contains(lei.id)) {
+    if (_conjuntoAdicionadas().contains(lei.id)) {
       await _remover(_atuais.firstWhere((m) => m.lei.id == lei.id));
     } else {
       setState(() => _atuais = [
@@ -1940,8 +1957,13 @@ class _FolhaOrganizarLeisVacatioState
   }
 
   List<Lei> get _catalogoFiltrado {
+    if (_cacheBuscaCatalogo == _busca && _cacheTipoCatalogo == _tipo) {
+      return _catalogoMemo;
+    }
+    _cacheBuscaCatalogo = _busca;
+    _cacheTipoCatalogo = _tipo;
     final termo = normalizarBuscaLei(_busca);
-    return catalogoInicial.where((lei) {
+    return _catalogoMemo = catalogoInicial.where((lei) {
       if (_tipo == 'lei') {
         if (['constituicao', 'codigo', 'estatuto'].contains(lei.tipo)) {
           return false;
@@ -1950,9 +1972,7 @@ class _FolhaOrganizarLeisVacatioState
         return false;
       }
       if (termo.isEmpty) return true;
-      return normalizarBuscaLei('${lei.nome} ${lei.sigla} ${lei.descricao} '
-              '${lei.tags.join(' ')}')
-          .contains(termo);
+      return _alvoDe(lei).contains(termo);
     }).toList();
   }
 
@@ -2126,70 +2146,72 @@ class _FolhaOrganizarLeisVacatioState
         ]),
       );
     }
-    return ListView(
+    return ListView.builder(
+      cacheExtent: 900,
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-      children: [
-        for (var i = 0; i < _atuais.length; i++)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: .04),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.white.withValues(alpha: .05)),
-              ),
-              child: Row(children: [
-                SizedBox(
-                  width: 20,
-                  child: Text('${i + 1}',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w400,
-                          color: Colors.white.withValues(alpha: .4))),
-                ),
-                const SizedBox(width: 10),
-                _seloLei(_atuais[i].lei),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(_atuais[i].lei.nome,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontSize: 14, fontWeight: FontWeight.w400)),
-                        const SizedBox(height: 2),
-                        Text(
-                            '${_atuais[i].lei.sigla.isNotEmpty ? '${_atuais[i].lei.sigla} · ' : ''}'
-                            + descricaoNumeroAnoLei(_atuais[i].lei),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontSize: 11, color: corMutedTexto)),
-                      ]),
-                ),
-                _botaoMini(Icons.keyboard_arrow_up,
-                    i == 0 ? null : () => _mover(i, -1),
-                    rotulo: 'Mover para cima'),
-                const SizedBox(width: 4),
-                _botaoMini(Icons.keyboard_arrow_down,
-                    i == _atuais.length - 1 ? null : () => _mover(i, 1),
-                    rotulo: 'Mover para baixo'),
-                const SizedBox(width: 4),
-                _botaoMini(Icons.delete_outline, () => _remover(_atuais[i]),
-                    cor: const Color(0xFFF87171), rotulo: 'Remover lei'),
-              ]),
-            ),
+      itemCount: _atuais.length,
+      itemBuilder: (context, i) =>
+      Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: .04),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: Colors.white.withValues(alpha: .05)),
           ),
-      ],
+          child: Row(children: [
+            SizedBox(
+              width: 20,
+              child: Text('${i + 1}',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w400,
+                      color: Colors.white.withValues(alpha: .4))),
+            ),
+            const SizedBox(width: 10),
+            _seloLei(_atuais[i].lei),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(_atuais[i].lei.nome,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontSize: 14, fontWeight: FontWeight.w400)),
+                    const SizedBox(height: 2),
+                    Text(
+                        '${_atuais[i].lei.sigla.isNotEmpty ? '${_atuais[i].lei.sigla} · ' : ''}'
+                        + descricaoNumeroAnoLei(_atuais[i].lei),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontSize: 11, color: corMutedTexto)),
+                  ]),
+            ),
+            _botaoMini(Icons.keyboard_arrow_up,
+                i == 0 ? null : () => _mover(i, -1),
+                rotulo: 'Mover para cima'),
+            const SizedBox(width: 4),
+            _botaoMini(Icons.keyboard_arrow_down,
+                i == _atuais.length - 1 ? null : () => _mover(i, 1),
+                rotulo: 'Mover para baixo'),
+            const SizedBox(width: 4),
+            _botaoMini(Icons.delete_outline, () => _remover(_atuais[i]),
+                cor: const Color(0xFFF87171), rotulo: 'Remover lei'),
+          ]),
+        ),
+      ),
     );
   }
 
   Widget _abaAcrescentar() {
     final catalogo = _catalogoFiltrado;
+    // Uma vez por build, o builder so consulta o conjunto.
+    final adicionadas = _conjuntoAdicionadas();
     return Column(children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
@@ -2231,91 +2253,94 @@ class _FolhaOrganizarLeisVacatioState
             ? Center(
                 child: Text('Nenhuma lei encontrada para "$_busca".',
                     style: const TextStyle(fontSize: 12, color: corMutedTexto)))
-            : ListView(
+            : ListView.builder(
+                cacheExtent: 900,
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                children: [
-                  for (final lei in catalogo)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: .03),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                              color: Colors.white.withValues(alpha: .05)),
-                        ),
-                        child: Row(children: [
-                          _seloLei(lei),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(lei.nome,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w400)),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                      '${lei.sigla.isNotEmpty ? '${lei.sigla} · ' : ''}'
-                                      + descricaoNumeroAnoLei(lei),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                          fontSize: 11, color: corMutedTexto)),
-                                ]),
-                          ),
-                          const SizedBox(width: 8),
-                          Builder(builder: (context) {
-                            final adicionada = _adicionadas.contains(lei.id);
-                            return InkWell(
-                              onTap: () => _alternarCatalogo(lei),
-                              borderRadius: BorderRadius.circular(999),
-                              child: Container(
-                                height: 32,
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 12),
-                                decoration: BoxDecoration(
-                                  color: adicionada
-                                      ? corVerdePessoal.withValues(alpha: .2)
-                                      : Colors.white.withValues(alpha: .08),
-                                  borderRadius: BorderRadius.circular(999),
-                                  border: Border.all(
-                                      color: adicionada
-                                          ? corVerdePessoal.withValues(
-                                              alpha: .3)
-                                          : Colors.white.withValues(alpha: .1)),
-                                ),
-                                child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(adicionada ? Icons.check : Icons.add,
-                                          size: 14,
-                                          color: adicionada
-                                              ? const Color(0xFF34D399)
-                                              : Colors.white),
-                                      const SizedBox(width: 6),
-                                      Text(
-                                          adicionada
-                                              ? 'Adicionada'
-                                              : 'Adicionar',
-                                          style: TextStyle(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w400,
-                                              color: adicionada
-                                                  ? const Color(0xFF34D399)
-                                                  : Colors.white)),
-                                    ]),
-                              ),
-                            );
-                          }),
-                        ]),
-                      ),
+                itemCount: catalogo.length,
+                itemBuilder: (context, indice) {
+                  final lei = catalogo[indice];
+                  return
+      Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: .03),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                  color: Colors.white.withValues(alpha: .05)),
+            ),
+            child: Row(children: [
+              _seloLei(lei),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(lei.nome,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w400)),
+                      const SizedBox(height: 2),
+                      Text(
+                          '${lei.sigla.isNotEmpty ? '${lei.sigla} · ' : ''}'
+                          + descricaoNumeroAnoLei(lei),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontSize: 11, color: corMutedTexto)),
+                    ]),
+              ),
+              const SizedBox(width: 8),
+              Builder(builder: (context) {
+                final adicionada = adicionadas.contains(lei.id);
+                return InkWell(
+                  onTap: () => _alternarCatalogo(lei),
+                  borderRadius: BorderRadius.circular(999),
+                  child: Container(
+                    height: 32,
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12),
+                    decoration: BoxDecoration(
+                      color: adicionada
+                          ? corVerdePessoal.withValues(alpha: .2)
+                          : Colors.white.withValues(alpha: .08),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                          color: adicionada
+                              ? corVerdePessoal.withValues(
+                                  alpha: .3)
+                              : Colors.white.withValues(alpha: .1)),
                     ),
-                ],
+                    child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(adicionada ? Icons.check : Icons.add,
+                              size: 14,
+                              color: adicionada
+                                  ? const Color(0xFF34D399)
+                                  : Colors.white),
+                          const SizedBox(width: 6),
+                          Text(
+                              adicionada
+                                  ? 'Adicionada'
+                                  : 'Adicionar',
+                              style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w400,
+                                  color: adicionada
+                                      ? const Color(0xFF34D399)
+                                      : Colors.white)),
+                        ]),
+                  ),
+                );
+              }),
+            ]),
+          ),
+        );
+                },
               ),
       ),
     ]);

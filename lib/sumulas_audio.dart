@@ -471,6 +471,23 @@ CategoriaSumulasAudio? _categoriaDaChaveSumula(String chave) {
   return null;
 }
 
+// Regra 705 B: concluidas agrupadas por categoria em uma
+// passagem pelo progresso. Antes cada card de categoria
+// varria o progresso inteiro, e a tela da categoria varria
+// de novo a cada leitura do mesmo numero no build.
+Map<String, int> _agruparConcluidasSumulas(
+  Map<String, ProgressoEstruturaEstudos> progresso,
+) {
+  final agrupadas = <String, int>{};
+  for (final entrada in progresso.entries) {
+    if (!entrada.value.concluida) continue;
+    final categoriaId = _categoriaDaChaveSumula(entrada.key)?.id;
+    if (categoriaId == null) continue;
+    agrupadas[categoriaId] = (agrupadas[categoriaId] ?? 0) + 1;
+  }
+  return agrupadas;
+}
+
 /// Quantas sumulas tem audio de verdade no banco agora.
 /// Null quando a contagem nao responde: desempenho honesto
 /// nunca afirma o catalogo inteiro com audio no piloto.
@@ -527,6 +544,20 @@ class _TelaSumulasAudioEstudosState extends State<TelaSumulasAudioEstudos> {
   String? _ultimaChavePosicaoCache;
   int? _ultimoPercentualSalvoCache;
   bool? _ouvindoPlayerCache;
+  // Concluidas por categoria memoizadas pela identidade do
+  // mapa de progresso, regra 705 B.
+  Map<String, ProgressoEstruturaEstudos>? _concluidasFonteMemo;
+  Map<String, int>? _concluidasPorCategoriaMemo;
+
+  Map<String, int> get _concluidasPorCategoria {
+    final progresso = _progressoEstrutura;
+    if (!identical(_concluidasFonteMemo, progresso) ||
+        _concluidasPorCategoriaMemo == null) {
+      _concluidasFonteMemo = progresso;
+      _concluidasPorCategoriaMemo = _agruparConcluidasSumulas(progresso);
+    }
+    return _concluidasPorCategoriaMemo!;
+  }
 
   @override
   void initState() {
@@ -944,13 +975,7 @@ class _TelaSumulasAudioEstudosState extends State<TelaSumulasAudioEstudos> {
   }
 
   int _concluidasCategoria(CategoriaSumulasAudio categoria) =>
-      _progressoEstrutura.entries
-          .where(
-            (e) =>
-                e.value.concluida &&
-                _categoriaDaChaveSumula(e.key)?.id == categoria.id,
-          )
-          .length;
+      _concluidasPorCategoria[categoria.id] ?? 0;
 
   /// Regra 659: clicar na categoria abre tela toda, nunca
   /// folha por cima. A lista de dentro segue o padrao das
@@ -1328,13 +1353,18 @@ class _TelaListaSumulasAudioState extends State<_TelaListaSumulasAudio> {
       _favoritos.contains(item.idFavoritoAntigo) ||
       (_progressoEstrutura[item.chaveEstrutura]?.favorito ?? false);
 
-  int get _concluidasCategoria => _progressoEstrutura.entries
-      .where(
-        (e) =>
-            e.value.concluida &&
-            _categoriaDaChaveSumula(e.key)?.id == widget.categoria.id,
-      )
-      .length;
+  Map<String, ProgressoEstruturaEstudos>? _concluidasFonteMemo;
+  Map<String, int>? _concluidasPorCategoriaMemo;
+
+  int get _concluidasCategoria {
+    final progresso = _progressoEstrutura;
+    if (!identical(_concluidasFonteMemo, progresso) ||
+        _concluidasPorCategoriaMemo == null) {
+      _concluidasFonteMemo = progresso;
+      _concluidasPorCategoriaMemo = _agruparConcluidasSumulas(progresso);
+    }
+    return _concluidasPorCategoriaMemo![widget.categoria.id] ?? 0;
+  }
 
   @override
   void initState() {

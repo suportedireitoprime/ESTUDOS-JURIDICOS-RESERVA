@@ -945,14 +945,52 @@ class _SecaoAudiobooksBiblioteca extends StatefulWidget {
 class _SecaoAudiobooksBibliotecaState
     extends State<_SecaoAudiobooksBiblioteca> {
   bool _mostrarResumos = false;
+  // Regra 705: mesmo indice da regra 704, montado uma vez
+  // por lista de livros. Antes cada card desta secao varria
+  // o catalogo inteiro recalculando slug por livro.
+  List<LivroBiblioteca>? _livrosIndiceFonte;
+  Map<String, (int, LivroBiblioteca)> _indiceLivros = const {};
+
+  void _montarIndiceLivros() {
+    if (identical(_livrosIndiceFonte, widget.livros)) return;
+    _livrosIndiceFonte = widget.livros;
+    final indice = <String, (int, LivroBiblioteca)>{};
+    for (var i = 0; i < widget.livros.length; i++) {
+      final livro = widget.livros[i];
+      indice.putIfAbsent(
+        slugDoLivroBiblioteca(titulo: livro.titulo, pdf: livro.pdf),
+        () => (i, livro),
+      );
+      indice.putIfAbsent(
+        'titulo:${livro.titulo.toLowerCase().trim()}',
+        () => (i, livro),
+      );
+    }
+    _indiceLivros = indice;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _montarIndiceLivros();
+  }
+
+  @override
+  void didUpdateWidget(_SecaoAudiobooksBiblioteca oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _montarIndiceLivros();
+  }
 
   LivroBiblioteca? _livroPorSlug(String slug, String titulo) {
-    final alvo = titulo.toLowerCase().trim();
-    for (final l in widget.livros) {
-      final s = slugDoLivroBiblioteca(titulo: l.titulo, pdf: l.pdf);
-      if (s == slug || l.titulo.toLowerCase().trim() == alvo) return l;
-    }
-    return null;
+    _montarIndiceLivros();
+    // Mesmo resultado da varredura antiga: vale o primeiro
+    // livro da lista que casa por slug ou por titulo.
+    final porSlug = _indiceLivros[slug];
+    final porTitulo =
+        _indiceLivros['titulo:${titulo.toLowerCase().trim()}'];
+    if (porSlug == null) return porTitulo?.$2;
+    if (porTitulo == null) return porSlug.$2;
+    return porSlug.$1 <= porTitulo.$1 ? porSlug.$2 : porTitulo.$2;
   }
 
   @override
@@ -1616,6 +1654,12 @@ class _HeroBiblioteca extends StatelessWidget {
                   ? 'assets/images/biblioteca-greece-desktop.webp'
                   : 'assets/images/biblioteca-hero-philosopher.webp',
               fit: BoxFit.cover,
+              // Regra 705: painel decodifica perto da
+              // largura exibida, com teto para desktop.
+              cacheWidth: (MediaQuery.sizeOf(context).width *
+                      MediaQuery.devicePixelRatioOf(context))
+                  .round()
+                  .clamp(720, 1600),
               gaplessPlayback: true,
               alignment: Alignment.topCenter),
         )),

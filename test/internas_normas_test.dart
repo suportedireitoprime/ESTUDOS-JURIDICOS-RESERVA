@@ -142,77 +142,27 @@ void main() {
     expect(find.text('usucapião'), findsWidgets);
   });
 
-  test('resumos prompt e json do gerarViaOmni', () {
-    const resumo = ResumoJuridico(
-        id: '1',
-        area: 'Penal',
-        tema: 'Crimes',
-        subtema: 'Furto',
-        markdown: 'Texto');
-    expect(promptMetodologiaResumo(resumo, 'cornell'),
-        contains('Método Cornell'));
-    expect(promptMetodologiaResumo(resumo, 'feynman'),
-        contains('Técnica Feynman'));
-    final json = jsonMetodologiaResumo(
-        '```json\n{"conceito":"Furto","explicacao_simples":"Pegar o alheio"}\n```');
-    expect(json['conceito'], 'Furto');
-  });
-
-  testWidgets('resumos gera metodo que falta e mostra', (tester) async {
+  testWidgets('resumos metodo ausente e vazio honesto sem gerar',
+      (tester) async {
     const resumo = ResumoJuridico(
         id: 'r1',
         area: 'Penal',
         tema: 'Crimes',
         subtema: 'Furto',
         markdown: 'Texto do resumo');
-    var gerou = '';
     await tester.pumpWidget(envolver(LeitorResumoJuridico(
       resumo: resumo,
       metodoInicial: 'cornell',
       carregarMetodologias: (id) async => const MetodologiasResumo(),
-      gerarMetodologia: (r, metodo) async {
-        gerou = metodo;
-        return {
-          'palavras_chave': ['furto'],
-          'perguntas': [
-            {'pergunta': 'O que é furto?', 'resposta': 'Subtrair coisa alheia.'}
-          ],
-          'anotacoes': [
-            {'topico': 'Conceito', 'conteudo': 'Art. 155 do CP.'}
-          ],
-          'resumo_geral': 'Furto é subtrair coisa alheia móvel.',
-        };
-      },
     )));
     await tester.pumpAndSettle();
-    expect(gerou, 'cornell');
-    expect(find.textContaining('Furto é subtrair'), findsWidgets);
-  });
-
-  testWidgets('resumos falha de geracao mostra estado honesto',
-      (tester) async {
-    const resumo = ResumoJuridico(
-        id: 'r2',
-        area: 'Penal',
-        tema: 'Crimes',
-        subtema: 'Furto',
-        markdown: 'Texto');
-    await tester.pumpWidget(envolver(LeitorResumoJuridico(
-      resumo: resumo,
-      carregarMetodologias: (id) async => const MetodologiasResumo(),
-      gerarMetodologia: (r, metodo) async =>
-          throw const GeracaoMetodoResumoException(
-              'Não foi possível gerar agora. Tente novamente.'),
-    )));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Cornell'));
-    await tester.pumpAndSettle();
-    expect(find.text('Gerar com IA'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('resumo-gerar-cornell')));
-    await tester.pumpAndSettle();
-    expect(find.text('Não foi possível gerar agora. Tente novamente.'),
+    expect(find.textContaining('ainda não tem resumo de Cornell produzido'),
         findsOneWidget);
-    expect(find.text('Gerar com IA'), findsOneWidget);
+    expect(find.text('Gerar com IA'), findsNothing);
+    expect(find.textContaining('Gerando'), findsNothing);
+    // Sem menu de alternancia dentro do resumo, regra 703.
+    expect(find.text('Conceitual'), findsNothing);
+    expect(find.text('Feynman'), findsNothing);
   });
 
   testWidgets('configuracoes abre horus completo em ajustes',

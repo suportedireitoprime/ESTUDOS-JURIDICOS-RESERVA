@@ -42,10 +42,8 @@ import 'tema_estudos.dart'
 
 export 'resumos_lei_seca_catalogo.dart';
 
-/// Os 8 formatos dos Resumos Lei Seca, nesta ordem na
-/// alternancia: os 6 da vitrine, Mapas Mentais que era funcao
-/// separada e Palacio da Memoria que estava fora do aplicativo
-/// e volta so aqui, na Lei Seca, por ordem de Wesley.
+/// Os 8 formatos dos Resumos Lei Seca: os 6 da vitrine,
+/// Mapas Mentais e Palacio da Memoria, cada um na sua tela.
 const metodosResumosLeiSeca = <String>[
   'conceituais',
   'cornell',
@@ -957,11 +955,10 @@ class ServicoResumosLeiSeca {
   }
 }
 
-/// Secao Lei Seca dentro da tela de cada metodo: alternancia
-/// dos 8 formatos, busca de lei e lista de leis do catalogo.
-/// Tocar numa lei abre os artigos publicados naquele formato.
-/// Palacio e Mapas entram por esta alternancia, sem card novo
-/// no Inicio e sem tirar Mapas Mentais da funcao separada.
+/// Secao Lei Seca dentro da tela de cada metodo: busca de
+/// lei e lista de leis do catalogo, sem alternancia entre
+/// formatos, regra 703. Cada metodo tem a sua tela, escolha
+/// antes de entrar, Palacio e Mapas pela grade do Inicio.
 class SecaoResumosLeiSeca extends StatefulWidget {
   const SecaoResumosLeiSeca({super.key, this.metodoInicial, this.servico});
   final String? metodoInicial;
@@ -976,7 +973,6 @@ class _SecaoResumosLeiSecaState extends State<SecaoResumosLeiSeca> {
   String? _metodoCache;
   String get _metodo =>
       _metodoCache ??= metodoCanonicoLeiSeca(widget.metodoInicial);
-  set _metodo(String valor) => _metodoCache = valor;
   bool? _verTodasCache;
   bool get _verTodas => _verTodasCache ??= false;
   set _verTodas(bool valor) => _verTodasCache = valor;
@@ -1090,43 +1086,6 @@ class _SecaoResumosLeiSecaState extends State<SecaoResumosLeiSeca> {
           'Resumos prontos de cada artigo em ${rotuloMetodoLeiSeca(_metodo)}. '
           'Escolha a lei e toque no artigo.',
           style: const TextStyle(fontSize: 12.5, color: corMutedTexto),
-        ),
-        const SizedBox(height: 12),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(children: [
-            for (final metodo in metodosResumosLeiSeca) ...[
-              Material(
-                color: metodo == _metodo
-                    ? corMetodoLeiSeca(metodo)
-                    : corSuperficieLista,
-                borderRadius: BorderRadius.circular(999),
-                child: InkWell(
-                  key: Key('resumos-lei-seca-formato-$metodo'),
-                  borderRadius: BorderRadius.circular(999),
-                  onTap: () => setState(() => _metodo = metodo),
-                  child: Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(iconeMetodoLeiSeca(metodo),
-                          size: 15,
-                          color:
-                              metodo == _metodo ? Colors.white : corMutedTexto),
-                      const SizedBox(width: 6),
-                      Text(rotuloMetodoLeiSeca(metodo),
-                          style: TextStyle(
-                              fontSize: 12.5,
-                              color: metodo == _metodo
-                                  ? Colors.white
-                                  : corMutedTexto)),
-                    ]),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-            ],
-          ]),
         ),
         const SizedBox(height: 12),
         TextField(
