@@ -38,6 +38,7 @@ class ItemEstudarVacatio {
     required this.descricao,
     required this.icone,
     required this.cor,
+    required this.corFinal,
   });
 
   final String id;
@@ -45,6 +46,7 @@ class ItemEstudarVacatio {
   final String descricao;
   final IconData icone;
   final Color cor;
+  final Color corFinal;
 }
 
 const itensEstudarVacatio = <ItemEstudarVacatio>[
@@ -54,6 +56,7 @@ const itensEstudarVacatio = <ItemEstudarVacatio>[
     descricao: '6 tipos de questão por artigo',
     icone: Icons.gps_fixed_outlined,
     cor: Color(0xFFF43F5E),
+    corFinal: Color(0xFFB91C1C),
   ),
   ItemEstudarVacatio(
     id: 'flashcards',
@@ -61,6 +64,7 @@ const itensEstudarVacatio = <ItemEstudarVacatio>[
     descricao: 'Cards com animação flip',
     icone: Icons.layers_outlined,
     cor: Color(0xFFF59E0B),
+    corFinal: Color(0xFFEA580C),
   ),
   ItemEstudarVacatio(
     id: 'mapa_mental',
@@ -68,6 +72,7 @@ const itensEstudarVacatio = <ItemEstudarVacatio>[
     descricao: 'Visualização hierárquica',
     icone: Icons.hub_outlined,
     cor: Color(0xFF9333EA),
+    corFinal: Color(0xFF581C87),
   ),
 ];
 
@@ -166,7 +171,7 @@ class _TelaEstudarVacatioState extends State<TelaEstudarVacatio> {
           const CabecalhoAreaVacatio(
             titulo: 'Estudar',
             subtitulo:
-                'Questões e flashcards por artigo, para fixar de verdade.',
+                'Questões e flashcards por artigo',
             icone: Icons.school_outlined,
             cor: Color(0xFFBE123C),
           ),
@@ -181,9 +186,10 @@ class _TelaEstudarVacatioState extends State<TelaEstudarVacatio> {
                     rotulo: item.rotulo,
                     descricao: item.descricao,
                     cor: item.cor,
+                    corFinal: item.corFinal,
                     onTap: () => _abrir(item.id),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 8),
                 ],
                 if (widget.onDesempenho != null) ...[
                   _ItemMenuEstudar(
@@ -245,6 +251,7 @@ class _ItemMenuEstudar extends StatelessWidget {
     required this.rotulo,
     required this.descricao,
     required this.cor,
+    this.corFinal,
     required this.onTap,
   });
 
@@ -252,6 +259,7 @@ class _ItemMenuEstudar extends StatelessWidget {
   final String rotulo;
   final String descricao;
   final Color cor;
+  final Color? corFinal;
   final VoidCallback onTap;
 
   @override
@@ -274,7 +282,7 @@ class _ItemMenuEstudar extends StatelessWidget {
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [cor, Color.lerp(cor, Colors.black, 0.35)!],
+                    colors: [cor, corFinal ?? Color.lerp(cor, Colors.black, 0.35)!],
                   ),
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -289,19 +297,19 @@ class _ItemMenuEstudar extends StatelessWidget {
                       rotulo,
                       style: const TextStyle(
                         fontFamily: 'PlusJakartaSans',
-                        fontSize: 15,
+                        fontSize: 14,
                         fontWeight: FontWeight.w400,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(descricao,
                         style: const TextStyle(
-                            color: corMutedTextoConta, fontSize: 12)),
+                            color: corMutedTextoConta, fontSize: 11)),
                   ],
                 ),
               ),
               const Icon(Icons.chevron_right,
-                  color: corMutedTextoConta, size: 20),
+                  color: corMutedTextoConta, size: 16),
             ],
           ),
         ),

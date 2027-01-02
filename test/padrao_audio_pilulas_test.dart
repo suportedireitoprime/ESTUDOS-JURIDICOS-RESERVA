@@ -127,7 +127,10 @@ void main() {
       expect(fonte, contains('ItemListaAudioEstudos'), reason: tela);
       expect(fonte, contains('EsqueletoListaAudioEstudos'), reason: tela);
     }
-    for (final tela in telas.take(7)) {
+    // Regra 707: Resumos saiu do painel de audio para a tela do
+    // metodo igual ao print do APP.PRIME, sem painel nem atalhos
+    // do padrao de audio no topo.
+    for (final tela in telas.take(7).where((t) => t != 'lib/resumos.dart')) {
       final fonte = File(tela).readAsStringSync();
       expect(fonte, contains('acoesPadraoAudioEstudos'), reason: tela);
       expect(fonte, contains('PainelAprendaAudioEstudos'), reason: tela);

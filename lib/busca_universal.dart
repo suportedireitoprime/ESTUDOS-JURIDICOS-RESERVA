@@ -236,6 +236,16 @@ const _funcoesBusca = <_FuncaoBusca>[
     destino: 'Dicionário Jurídico',
   ),
   _FuncaoBusca(
+    id: 'documentos',
+    titulo: 'Documentos Prontos',
+    descricao: 'Petições, Contratos e modelos jurídicos',
+    palavrasChave:
+        'documentos peticao peticoes contrato contratos modelo modelos peca pecas procuracao recurso',
+    icone: Icons.folder_open_outlined,
+    cor: Color(0xFFF59E0B),
+    destino: 'Documentos Prontos',
+  ),
+  _FuncaoBusca(
     id: 'horus',
     titulo: 'Horus',
     descricao: 'Assistente jurídico inteligente',

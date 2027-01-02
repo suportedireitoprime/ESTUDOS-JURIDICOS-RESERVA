@@ -1294,19 +1294,39 @@ Widget _chip(String texto, bool ativo, VoidCallback onTap) => ChoiceChip(
 );
 
 Widget _estado(String texto, {VoidCallback? tentar}) => Center(
-  child: Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Text(
-        texto,
-        textAlign: TextAlign.center,
-        style: const TextStyle(color: corMutedTexto, height: 1.45),
-      ),
-      if (tentar != null) ...[
-        const SizedBox(height: 14),
-        FilledButton(onPressed: tentar, child: const Text('Tentar novamente')),
+  child: Container(
+    constraints: const BoxConstraints(maxWidth: 420),
+    padding: const EdgeInsets.all(32),
+    decoration: BoxDecoration(
+      color: const Color(0xFF2E3036).withValues(alpha: .55),
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: corBorda),
+    ),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Icons.auto_awesome_outlined,
+            size: 32, color: corMutedTexto),
+        const SizedBox(height: 12),
+        const Text(
+          'Nada por aqui ainda',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w400),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          texto,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+              color: corMutedTexto, fontSize: 14, height: 1.45),
+        ),
+        if (tentar != null) ...[
+          const SizedBox(height: 14),
+          FilledButton(
+              onPressed: tentar, child: const Text('Tentar novamente')),
+        ],
       ],
-    ],
+    ),
   ),
 );
 

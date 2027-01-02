@@ -5,9 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('catalogo unico de ferramentas, 8 ids na ordem de Wesley', () {
+  test('catalogo unico de ferramentas, 9 ids na ordem de Wesley', () {
     expect(catalogoFerramentas.map((f) => f.id), [
       'dicionario',
+      'documentos',
       'noticias',
       'boletins',
       'radar-juridico',
@@ -19,6 +20,7 @@ void main() {
     // Rotulo curto e o que o carrossel manda ao destino hoje.
     expect(catalogoFerramentas.map((f) => f.labelCurto), [
       'Dicionário',
+      'Documentos',
       'Notícias',
       'Boletins',
       'Radar Jurídico',
@@ -45,7 +47,7 @@ void main() {
           reason: 'sem cena propria: ${f.id}');
     }
     expect(
-        catalogoFerramentas.map((f) => f.icone).toSet(), hasLength(8));
+        catalogoFerramentas.map((f) => f.icone).toSet(), hasLength(9));
     final tematica =
         catalogoFerramentas.singleWhere((f) => f.id == 'tematica');
     expect(tematica.icone, Icons.theaters_outlined);
@@ -144,10 +146,10 @@ void main() {
     // visiveis, catalogo de 8 vivo por dentro.
     expect(ferramentasVisiveis(1366).map((f) => f.id),
         isNot(contains('desktop')));
-    expect(ferramentasVisiveis(1024), hasLength(7));
+    expect(ferramentasVisiveis(1024), hasLength(8));
     expect(ferramentasVisiveis(412).map((f) => f.id),
         isNot(contains('desktop')));
-    expect(ferramentasVisiveis(390), hasLength(7));
+    expect(ferramentasVisiveis(390), hasLength(8));
     final design = File('lib/design_vacatio.dart').readAsStringSync();
     expect(design, isNot(contains("'Versão para Computador'")));
     final carrossel =

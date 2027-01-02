@@ -76,6 +76,15 @@ const catalogoFerramentas = <FerramentaCatalogo>[
     icone: Icons.menu_book_outlined,
   ),
   FerramentaCatalogo(
+    id: 'documentos',
+    label: 'Documentos Prontos',
+    labelCurto: 'Documentos',
+    desc: 'Petições, Contratos e mais',
+    descCurta: 'Petições',
+    cor: Color(0xFFF59E0B),
+    icone: Icons.folder_open_outlined,
+  ),
+  FerramentaCatalogo(
     id: 'noticias',
     label: 'Notícias',
     labelCurto: 'Notícias',

@@ -1600,7 +1600,9 @@ class _PaginaState extends State<TelaQuestoesPrimePagina> {
                   'TAXA DE ACERTO',
                   _desempenhoCarregado ? '$pct%' : '...',
                   _desempenhoPagina,
-                  cor: const Color(0xFFFB7185),
+                  cor: pct >= 60
+                      ? const Color(0xFF34D399)
+                      : const Color(0xFFFB7185),
                 ),
                 stat(
                   'BANCO TOTAL',

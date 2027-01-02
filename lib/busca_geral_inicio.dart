@@ -453,6 +453,14 @@ class _TelaBuscaGeralInicioState extends State<TelaBuscaGeralInicio> {
         () => const TelaDicionario(),
       ),
       (
+        'Documentos Prontos',
+        'Petições, Contratos e modelos jurídicos',
+        'documentos peticao peticoes contrato contratos modelo modelos peca pecas procuracao recurso',
+        Icons.folder_open_outlined,
+        const Color(0xFFF59E0B),
+        () => const TelaDocumentosPrime(),
+      ),
+      (
         'Blog',
         'Artigos e leituras jurídicas',
         'blog artigo leitura texto',

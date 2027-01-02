@@ -144,8 +144,11 @@ void main() {
       // Regra 598: o leitor com os metodos mora em parte propria.
       'lib/resumos_leitor.dart',
     ].map((a) => File(a).readAsStringSync()).join('\n');
+    // Regra 707: hero do metodo com nome curto e subtitulo,
+    // Metodo Conceitual no topo e Resumos Conceitual no hero.
+    expect(resumosFonte, contains("'Conceitual',"));
     expect(resumosFonte,
-        contains("('Método', 'Conceitual', 'Domine os conceitos"));
+        contains("'Domine os conceitos e fixe o essencial"));
     expect(resumosFonte, isNot(contains("'Resumos em',")));
     expect(resumosFonte,
         isNot(contains("('Resumos', 'Conceituais'")));
@@ -276,23 +279,22 @@ void main() {
     expect(resumosSemPalacio, isNot(contains('_vistaPalacio')));
     expect(resumosSemPalacio, isNot(contains('_MetodoResumo.palacio')));
 
-    // Ordem igual aos Mapas Mentais, correcao de Mason em
-    // 2026-12-23: carrossel de areas com Ver todos abrindo as
-    // materias de baixo para cima, depois Explorar Catalogo de
-    // legislacao, sem lista Materias de Resumos embaixo.
+    // Regra 707, print de Wesley em 2027-01-02: tela do metodo
+    // com hero verde, migalhas, Continuar Estudando, secao
+    // Materias de Resumos, busca, abas e lista numerada, depois
+    // Explorar Catalogo. Carrossel de areas e Ver todos sairam.
     final resumos = File('lib/resumos_tela.dart').readAsStringSync();
-    final carrossel = resumos.indexOf('_secaoAreasCarrosselResumos()');
+    final secao = resumos.indexOf('_secaoMateriasMetodo()');
     final catalogo = resumos.indexOf('ExplorarCatalogoVacatio(');
-    expect(carrossel, greaterThan(0));
-    expect(catalogo, greaterThan(carrossel));
-    expect(resumos, isNot(contains("Text('Matérias de Resumos'")));
-    expect(resumos, isNot(contains('_chipsAreas()')));
-    expect(resumos, contains("Key('resumos-areas-carrossel')"));
-    expect(resumos, contains("Key('resumos-areas-ver-todos')"));
-    expect(resumos, contains("Key('resumos-areas-todas')"));
-    expect(resumos, contains('_mostrarTodasAreasResumos'));
+    expect(secao, greaterThan(0));
+    expect(catalogo, greaterThan(secao));
+    expect(resumos, contains("'MATÉRIAS DE RESUMOS'"));
+    expect(resumos, contains('_abasMateriasMetodo()'));
+    expect(resumos, contains('_linhaNumeradaMetodo('));
+    expect(resumos, isNot(contains('_secaoAreasCarrosselResumos')));
+    expect(resumos, isNot(contains('_mostrarTodasAreasResumos')));
     expect(resumos, contains('contagens: widget.contagensLegislacao'));
-    expect(resumos, contains('corDestaque: _corMetodo'));
+    expect(resumos, contains('corDestaque: _verdeResumos707'));
 
     // Entrada pelo carrossel Resumos liga contagem real e
     // destino real da legislacao, sem card com 0 leis.

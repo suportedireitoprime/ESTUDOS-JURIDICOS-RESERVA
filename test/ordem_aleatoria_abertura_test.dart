@@ -33,8 +33,8 @@ void main() {
     for (final semente in [1, 3, 4, 7, 10, 251]) {
       final ordem = ferramentasCarrosselAbertura(412, semente: semente);
       // Regra 678: 7 visiveis, sem Desktop.
-      expect(ordem, hasLength(7));
-      expect(ordem.map((f) => f.id).toSet(), hasLength(7));
+      expect(ordem, hasLength(8));
+      expect(ordem.map((f) => f.id).toSet(), hasLength(8));
       expect(ordem.map((f) => f.id), isNot(contains('desktop')));
       centros.add(ordem[0].id);
     }
@@ -46,12 +46,12 @@ void main() {
       ferramentasCarrosselAbertura(412, semente: 251)
           .take(3)
           .map((f) => f.id),
-      ['noticias', 'boletins', 'tematica'],
+      ['noticias', 'documentos', 'dicionario'],
     );
     // Tela larga igual: 7 ferramentas, centro sorteado
     // dentro das visiveis, nunca o card Desktop.
     final larga = ferramentasCarrosselAbertura(1366, semente: 251);
-    expect(larga, hasLength(7));
+    expect(larga, hasLength(8));
     expect(larga.map((f) => f.id), isNot(contains('desktop')));
     expect(larga[0].id, 'noticias');
   });

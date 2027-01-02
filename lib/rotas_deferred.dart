@@ -65,6 +65,7 @@ import 'boletins.dart' deferred as boletins;
 import 'conta.dart' deferred as conta;
 import 'conta_planos.dart' deferred as conta_planos hide OrigemAssinaturaRotulo;
 import 'dicionario.dart' deferred as dicionario;
+import 'documentos_prime.dart' deferred as documentos_prime;
 import 'estudar.dart' deferred as estudar;
 import 'estudo.dart' deferred as estudo;
 import 'estudos.dart' deferred as estudos;
@@ -1629,6 +1630,18 @@ class TelaDicionario extends StatelessWidget {
         nome: 'Dicionário',
         carregar: dicionario.loadLibrary,
         montar: () => dicionario.TelaDicionario(buscaInicial: buscaInicial),
+      );
+}
+
+/// Documentos Prontos igual ao APP.PRIME, regra 706: peticoes,
+/// contratos e modelos da pasta do Drive, tela deferred.
+class TelaDocumentosPrime extends StatelessWidget {
+  const TelaDocumentosPrime({super.key});
+  @override
+  Widget build(BuildContext context) => _RotaDeferred(
+        nome: 'Documentos',
+        carregar: documentos_prime.loadLibrary,
+        montar: () => documentos_prime.TelaDocumentosPrime(),
       );
 }
 

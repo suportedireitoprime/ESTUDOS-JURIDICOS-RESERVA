@@ -14,13 +14,13 @@ void main() {
 
     // Carrossel e tela de Ferramentas: 7 visiveis no celular
     // e no desktop, catalogo de 8 vivo por dentro.
-    expect(catalogoFerramentas, hasLength(8));
+    expect(catalogoFerramentas, hasLength(9));
     expect(
       catalogoFerramentas.map((f) => f.id),
       contains('desktop'),
     );
     for (final largura in [390.0, 412.0, 1024.0, 1366.0]) {
-      expect(ferramentasVisiveis(largura), hasLength(7));
+      expect(ferramentasVisiveis(largura), hasLength(8));
       expect(
         ferramentasVisiveis(largura).map((f) => f.id),
         isNot(contains('desktop')),

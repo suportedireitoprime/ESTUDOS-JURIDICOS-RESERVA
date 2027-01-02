@@ -104,6 +104,7 @@ export 'player_global.dart' show PlayerGlobalVacatio, MiniplayerGlobalVacatio;
 export 'rotas_deferred.dart' show TelaResumosJuridicos;
 export 'rotas_deferred.dart' show TelaBoletins;
 export 'rotas_deferred.dart' show TelaDicionario;
+export 'rotas_deferred.dart' show TelaDocumentosPrime;
 export 'rotas_deferred.dart' show TelaNovidades;
 export 'rotas_deferred.dart'
     show
@@ -1070,6 +1071,7 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
       'biblioteca-offline': const TelaBibliotecaOfflineVacatioDeferred(),
       'planos': const TelaPlanosVacatio(),
       'jurisprudencia': const TelaJurisprudenciaDeferred(),
+      'documentos': const TelaDocumentosPrime(),
       'audioaulas': const TelaAudioaulasMenuDeferred(),
       'resumos': TelaResumosJuridicos(
           onVoltar: () => _selecionarDesktop('inicio'),
@@ -1143,7 +1145,7 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
       'tutoriais': 4
     };
     const extras = <String>{
-      'feed', 'blog', 'radar', 'boletins', 'novidades', 'ferramentas', 'pilulas', 'praticar', 'questoes', 'flashcards', 'simulados', 'estudar', 'professor', 'horus', 'offline', 'offline-leis', 'offline-livros', 'biblioteca-offline', 'planos', 'jurisprudencia', 'audioaulas', 'resumos', 'mapas-mentais', 'busca', 'newsletter', 'compartilhado', 'favoritos', 'grifos', 'recentes', 'meu-espaco', 'anotacoes', 'pessoal-leis', 'pessoal-artigos', 'pessoal-livros', 'pessoal-filmes', 'pessoal-avisos', 'pessoal-jurisprudencias', 'pessoal-tematicas', 'lembretes', 'lembretes-estudo', 'lembretes-preferencias', 'configuracoes', 'perfil',
+      'feed', 'blog', 'radar', 'boletins', 'novidades', 'ferramentas', 'pilulas', 'praticar', 'questoes', 'flashcards', 'simulados', 'estudar', 'professor', 'horus', 'offline', 'offline-leis', 'offline-livros', 'biblioteca-offline', 'planos', 'jurisprudencia', 'documentos', 'audioaulas', 'resumos', 'mapas-mentais', 'busca', 'newsletter', 'compartilhado', 'favoritos', 'grifos', 'recentes', 'meu-espaco', 'anotacoes', 'pessoal-leis', 'pessoal-artigos', 'pessoal-livros', 'pessoal-filmes', 'pessoal-avisos', 'pessoal-jurisprudencias', 'pessoal-tematicas', 'lembretes', 'lembretes-estudo', 'lembretes-preferencias', 'configuracoes', 'perfil',
     };
 
     setState(() {
@@ -1424,6 +1426,7 @@ class _TelaPrincipalState extends State<TelaPrincipal> {
       '/leis': TelaVadeMecum.new,
       '/pilulas': TelaPilulasVacatioDeferred.new,
       '/blog': TelaBlogDeferred.new,
+      '/documentos': TelaDocumentosPrime.new,
       '/newsletter': TelaNewsletterVacatio.new,
       '/compartilhado': TelaCompartilhadoVacatio.new,
       '/jurisprudencia': () => const TelaJurisprudenciaDeferred(),
@@ -3250,6 +3253,8 @@ class TelaLeis extends StatelessWidget {
                               abrir(const TelaPraticarOpcoesVacatio());
                             case 'dicionario':
                               abrir(const TelaDicionario());
+                            case 'documentos':
+                              abrir(const TelaDocumentosPrime());
                             case 'horus':
                               abrir(const TelaHorus());
                             case 'chat-juridico':
@@ -3461,6 +3466,8 @@ class FerramentasVacatio extends StatelessWidget {
           switch (label) {
             case 'Dicionário':
               abrir(const TelaDicionario());
+            case 'Documentos':
+              abrir(const TelaDocumentosPrime());
             case 'Notícias':
               abrir(const TelaFeed());
             case 'Boletins':

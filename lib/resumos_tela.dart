@@ -2,6 +2,15 @@
 // tela, lista, player e dados, mesma biblioteca, sem mudar
 // comportamento. Nao importar direto, importar resumos.dart.
 part of 'resumos.dart';
+
+/// Regra 707, print de Wesley em 2027-01-02 da tela do metodo
+/// no APP.PRIME: verde esmeralda unico da tela do metodo nos 6
+/// metodos conceituais, so o nome do metodo muda. O deck de
+/// metodos do APP.PRIME tem cor por metodo, mas a tela do print
+/// do Feynman e verde, entao o print manda nesta tela.
+const _verdeResumos707 = Color(0xFF10B981);
+const _verdeClaroResumos707 = Color(0xFF6EE7B7);
+const _verdeTextoResumos707 = Color(0xFF34D399);
 /// Tela de Resumos: areas, depois temas da area com folha de
 /// subtemas e leitor, na mesma ordem de navegacao do real.
 class TelaResumosJuridicos extends StatefulWidget {
@@ -90,13 +99,15 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
   // Filtro da lista aberta no padrao das Pilulas, Todos,
   // Concluidos e Favoritos. Preguicoso igual aos campos acima,
   // para a tela ja aberta no preview nao quebrar no hot reload.
-  // Categoria do piloto Feynman regra 645, preguicosa igual aos
-  // campos acima para a tela aberta no preview nao quebrar.
-  String? _categoriaFeynmanCache;
-  String get _categoriaFeynman => _categoriaFeynmanCache ??= 'materias';
-  set _categoriaFeynman(String valor) => _categoriaFeynmanCache = valor;
-  bool get _ehFeynman =>
-      metodoCanonicoResumo(widget.metodoInicial) == 'feynman';
+  // Regra 707: aba da materia e categoria da tela do metodo,
+  // preguiçosos igual aos campos acima para a tela ja aberta no
+  // preview nao quebrar no hot reload.
+  String? _abaAreaCache;
+  String get _abaArea => _abaAreaCache ??= 'Todas';
+  set _abaArea(String valor) => _abaAreaCache = valor;
+  String? _categoriaMetodoCache;
+  String get _categoriaMetodo => _categoriaMetodoCache ??= 'materias';
+  set _categoriaMetodo(String valor) => _categoriaMetodoCache = valor;
   String? _filtroTemasCache;
   String get _filtroTemas => _filtroTemasCache ??= 'todos';
   set _filtroTemas(String valor) => _filtroTemasCache = valor;
@@ -716,98 +727,690 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
       child: area == null ? _telaAreas(context) : _telaTemas(context, area),
     );
   }
-  (String, String, String) _tituloPainelMetodo() =>
-      switch (widget.metodoInicial) {
+  /// Regra 707, print de Wesley em 2027-01-02: nome curto e
+  /// subtitulo de cada metodo na tela do metodo. So o nome e o
+  /// subtitulo mudam entre os 6 metodos conceituais, o desenho
+  /// e o verde esmeralda sao os mesmos do print do Feynman.
+  (String, String) _nomeSubtituloMetodo() =>
+      switch (metodoCanonicoResumo(widget.metodoInicial)) {
         'cornell' => (
-            'Método',
             'Cornell',
-            'Perguntas, anotações e síntese para revisar.'
+            'Perguntas, anotações e síntese para revisar sem reler tudo.'
           ),
         'feynman' => (
-            'Método',
             'Feynman',
-            'Explique simples e descubra as lacunas.'
+            'Aprenda qualquer instituto jurídico como se fosse ensinar a uma criança.'
           ),
         'sq3r' => (
-            'Método',
             'SQ3R',
-            'Explore, pergunte, leia, recite e revise.'
+            'Explore, pergunte, leia, recite e revise cada tema.'
           ),
         'comparativas' => (
-            'Tabelas',
             'Comparativas',
-            'Compare lado a lado sem confundir.'
+            'Compare institutos lado a lado sem confundir as regras.'
           ),
         'fluxograma' => (
-            'Método',
-            'Fluxogramas',
-            'Se acontecer isso, o caminho é este.'
+            'Fluxograma',
+            'Se acontecer isso, o caminho da regra é este.'
           ),
         'mapas' => (
-            'Método',
             'Mapas Mentais',
-            'O artigo inteiro em ramos, de uma vez.'
+            'O tema inteiro em ramos, de uma vez.'
           ),
         'palacio' => (
-            'Método',
             'Palácio da Memória',
             'Guarde cada regra num lugar do palácio.'
           ),
-        _ => ('Método', 'Conceitual', 'Domine os conceitos. Fixe o essencial.'),
+        _ => (
+            'Conceitual',
+            'Domine os conceitos e fixe o essencial de cada matéria.'
+          ),
       };
-  /// Painel, busca e atalhos no padrao de audio das Pilulas,
-  /// ordem de Wesley em 2026-12-24: capa, cor, cor clara e
-  /// titulo continuam os do metodo aberto, a busca continua a
-  /// mesma, com o mesmo controller, foco e filtro, e os cinco
-  /// atalhos dos Resumos continuam abrindo as mesmas telas
-  /// dedicadas. Em Alta, Favoritos e Recentes vem do
-  /// acoesPadraoAudioEstudos, nesta ordem; Concluidos e
-  /// Estatisticas sao proprios dos Resumos e entram depois,
-  /// sem trocar nome nem destino, no lugar do Desempenho das
-  /// telas de audio. As chaves dos atalhos e do voltar sao as
-  /// mesmas de antes, geradas pela chave resumos do painel.
-  Widget _painelAreas(BuildContext context) {
-    final visual = visualPainelMetodoResumo(widget.metodoInicial);
-    final titulo = _tituloPainelMetodo();
-    return PainelAprendaAudioEstudos(
-      chave: 'resumos',
-      tituloPrimeiraLinha: titulo.$1,
-      tituloSegundaLinha: titulo.$2,
-      descricao: titulo.$3,
-      imagem: visual.$3,
-      cor: visual.$1,
-      corClara: visual.$2,
-      buscaPlaceholder: 'Buscar matéria, tema ou tópico',
-      buscaSubtitulo: 'Busque por matéria, tema ou tópico',
-      buscaController: _buscaController,
-      buscaFocusNode: _focoBusca,
-      onBuscaChanged: _aoBuscar,
-      onVoltar: () => voltarEstudos(context, onVoltar: widget.onVoltar),
-      acoes: [
-        ...acoesPadraoAudioEstudos(
-          onEmAlta: _abrirEmAlta,
-          onFavoritos: () => _abrirAtalhoReferencias('favoritos'),
-          onRecentes: () => _abrirAtalhoReferencias('recentes'),
-          onDesempenho: null,
-        ).take(3),
-        (
-          Icons.check_circle_outline,
-          'Concluídos',
-          () => _abrirAtalhoReferencias('concluidos'),
-          false,
+
+  /// Topo do print: voltar em circulo cinza a esquerda e titulo
+  /// do metodo centralizado em caixa alta.
+  Widget _cabecalhoMetodo(BuildContext context) {
+    final nome = _nomeSubtituloMetodo().$1;
+    return SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+        child: Row(children: [
+          Material(
+            color: const Color(0xFF2A2A2E),
+            shape: const CircleBorder(),
+            child: InkWell(
+              key: const Key('resumos-voltar-metodo'),
+              customBorder: const CircleBorder(),
+              onTap: () =>
+                  voltarEstudos(context, onVoltar: widget.onVoltar),
+              child: const SizedBox(
+                width: 52,
+                height: 52,
+                child: Icon(Icons.arrow_back, color: Colors.white, size: 26),
+              ),
+            ),
+          ),
+          Expanded(
+            child: Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  'MÉTODO ${nome.toUpperCase()}',
+                  maxLines: 1,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w400,
+                    letterSpacing: 0.4,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 52),
+        ]),
+      ),
+    );
+  }
+
+  /// Hero verde escuro do print com icone de livro, selo do
+  /// metodo, RESUMOS branco com o metodo em verde claro fino,
+  /// subtitulo em uma linha e a faixa preta de numeros reais
+  /// do Estudos, resumos, materias e temas. Tocar nos numeros
+  /// abre as Estatisticas que ja existiam no painel antigo.
+  Widget _heroMetodo() {
+    final (nome, subtitulo) = _nomeSubtituloMetodo();
+    final carregandoNumeros = _carregando && _areas.isEmpty;
+    String numero(int valor) =>
+        carregandoNumeros ? '...' : formatarNumeroCatalogoPrime(valor);
+    Widget estatistica(String rotulo, String valor) => Expanded(
+          child: InkWell(
+            key: Key('resumos-numero-${slugCatalogoPrime(rotulo)}'),
+            onTap: _abrirEstatisticas,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              child: Column(children: [
+                Text(rotulo,
+                    style: const TextStyle(
+                        color: Color(0xFF9E9E9E),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w400,
+                        letterSpacing: 0.6)),
+                const SizedBox(height: 5),
+                Text(valor,
+                    style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w400)),
+              ]),
+            ),
+          ),
+        );
+    return ClipRRect(
+      borderRadius:
+          const BorderRadius.vertical(bottom: Radius.circular(28)),
+      child: Column(children: [
+        Container(
+          width: double.infinity,
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              colors: [
+                Color(0xFF06231A),
+                Color(0xFF0B3D2A),
+                Color(0xFF082A1E),
+              ],
+            ),
+          ),
+          child: Stack(children: [
+            const Positioned(
+              right: -18,
+              bottom: -26,
+              child: Icon(Icons.layers_outlined,
+                  size: 120, color: Color(0x1A34D399)),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
+              child: Row(children: [
+                Container(
+                  width: 72,
+                  height: 72,
+                  decoration: BoxDecoration(
+                    color: _verdeResumos707.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                        color: _verdeResumos707.withValues(alpha: 0.45)),
+                  ),
+                  child: const Icon(Icons.menu_book_outlined,
+                      color: _verdeClaroResumos707, size: 36),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.35),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                              color: _verdeResumos707
+                                  .withValues(alpha: 0.4)),
+                        ),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: const BoxDecoration(
+                                color: _verdeTextoResumos707,
+                                shape: BoxShape.circle),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            'MÉTODO ${nome.toUpperCase()}',
+                            style: const TextStyle(
+                                color: _verdeClaroResumos707,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w400,
+                                letterSpacing: 0.5),
+                          ),
+                        ]),
+                      ),
+                      const SizedBox(height: 8),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: RichText(
+                          maxLines: 1,
+                          text: TextSpan(children: [
+                            const TextSpan(
+                              text: 'RESUMOS ',
+                              style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 28,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.3),
+                            ),
+                            TextSpan(
+                              text: nome.toUpperCase(),
+                              style: const TextStyle(
+                                  color: _verdeClaroResumos707,
+                                  fontSize: 28,
+                                  fontWeight: FontWeight.w300,
+                                  letterSpacing: 0.3),
+                            ),
+                          ]),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        subtitulo,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            color: Color(0xFFC9C9C9), fontSize: 14.5),
+                      ),
+                    ],
+                  ),
+                ),
+              ]),
+            ),
+          ]),
         ),
-        (
-          Icons.bar_chart_outlined,
-          'Estatísticas',
-          _abrirEstatisticas,
-          false,
+        Container(
+          color: const Color(0xFF101012),
+          child: Row(children: [
+            estatistica('RESUMOS', numero(_totalResumos)),
+            Container(
+                width: 1, height: 46, color: Colors.white.withValues(alpha: 0.08)),
+            estatistica('MATÉRIAS', numero(_areas.length)),
+            Container(
+                width: 1, height: 46, color: Colors.white.withValues(alpha: 0.08)),
+            estatistica('TEMAS', numero(_totalTemas)),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  /// Migalhas em pilulas verdes do print, metodo e categoria.
+  /// A pilula da categoria troca entre Materias, Lei Seca e
+  /// Sumulas, a alternancia da regra 645 agora nos 6 metodos.
+  Widget _migalhasMetodo() {
+    final nome = _nomeSubtituloMetodo().$1;
+    final categoria = switch (_categoriaMetodo) {
+      'lei-seca' => 'Lei Seca',
+      'sumulas' => 'Súmulas',
+      _ => 'Matérias',
+    };
+    Widget pilula(String chave, String texto, VoidCallback onTap) =>
+        Material(
+          color: _verdeResumos707.withValues(alpha: 0.10),
+          borderRadius: BorderRadius.circular(999),
+          child: InkWell(
+            key: Key(chave),
+            borderRadius: BorderRadius.circular(999),
+            onTap: onTap,
+            child: Container(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                    color: _verdeResumos707.withValues(alpha: 0.55)),
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Container(
+                  width: 7,
+                  height: 7,
+                  decoration: const BoxDecoration(
+                      color: _verdeTextoResumos707, shape: BoxShape.circle),
+                ),
+                const SizedBox(width: 7),
+                Text(texto,
+                    style: const TextStyle(
+                        color: _verdeTextoResumos707,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w400)),
+              ]),
+            ),
+          ),
+        );
+    // Nome longo, Comparativas, encolhe a fileira em vez de
+    // estourar a largura do celular.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+      pilula('resumos-migalha-metodo', nome, () {
+        setState(() {
+          _categoriaMetodo = 'materias';
+          _abaArea = 'Todas';
+        });
+      }),
+      const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 8),
+        child: Icon(Icons.chevron_right, color: Color(0xFF9E9E9E), size: 18),
+      ),
+      pilula('resumos-migalha-categoria', categoria,
+          _mostrarCategoriasMetodo),
+      ]),
+    );
+  }
+
+  void _mostrarCategoriasMetodo() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (contexto) => _folhaPrime(
+        contexto,
+        titulo: 'Categorias',
+        subtitulo: 'Matérias, Lei Seca e Súmulas neste método.',
+        icone: Icons.layers_outlined,
+        cor: _verdeResumos707,
+        filho: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final opcao in const [
+              ('materias', 'Matérias'),
+              ('lei-seca', 'Lei Seca'),
+              ('sumulas', 'Súmulas'),
+            ])
+              ListTile(
+                key: Key('resumos-categoria-${opcao.$1}'),
+                title: Text(opcao.$2,
+                    style: const TextStyle(color: Colors.white)),
+                trailing: _categoriaMetodo == opcao.$1
+                    ? const Icon(Icons.check,
+                        color: _verdeTextoResumos707)
+                    : null,
+                onTap: () {
+                  Navigator.pop(contexto);
+                  setState(() => _categoriaMetodo = opcao.$1);
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Secao do print com barra verde, titulo em caixa alta,
+  /// subtitulo, busca verde e abas de pasta das materias.
+  Widget _secaoMateriasMetodo() {
+    final titulo = _abaArea == 'Todas'
+        ? 'MATÉRIAS DE RESUMOS'
+        : _nomeCurtoArea(_abaArea).toUpperCase();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(children: [
+          Container(
+            width: 5,
+            height: 26,
+            decoration: BoxDecoration(
+              color: _verdeTextoResumos707,
+              borderRadius: BorderRadius.circular(999),
+              boxShadow: const [
+                BoxShadow(color: Color(0x6610B981), blurRadius: 10),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(titulo,
+                  maxLines: 1,
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 21,
+                      fontWeight: FontWeight.w400,
+                      letterSpacing: 0.5)),
+            ),
+          ),
+        ]),
+        const Padding(
+          padding: EdgeInsets.only(left: 15, top: 5),
+          child: Text(
+            'Acervo completo de temas e tópicos organizados.',
+            style: TextStyle(color: Color(0xFF9E9E9E), fontSize: 13.5),
+          ),
+        ),
+        const SizedBox(height: 16),
+        TextField(
+          key: const Key('resumos-busca-preta-padrao'),
+          controller: _buscaController,
+          focusNode: _focoBusca,
+          onChanged: _aoBuscar,
+          style: const TextStyle(color: Colors.white, fontSize: 15),
+          decoration: InputDecoration(
+            hintText: 'Buscar matéria, tema ou tópico',
+            hintStyle:
+                const TextStyle(color: Color(0xFF9E9E9E), fontSize: 15),
+            prefixIcon: const Icon(Icons.search,
+                color: _verdeTextoResumos707, size: 24),
+            suffixIcon: _busca.isEmpty
+                ? null
+                : IconButton(
+                    key: const Key('resumos-busca-limpar'),
+                    tooltip: 'Limpar busca',
+                    icon: const Icon(Icons.close,
+                        color: Color(0xFF9E9E9E), size: 20),
+                    onPressed: () {
+                      _buscaController.clear();
+                      _aoBuscar('');
+                    },
+                  ),
+            filled: true,
+            fillColor: _verdeResumos707.withValues(alpha: 0.08),
+            contentPadding: const EdgeInsets.symmetric(vertical: 17),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(18),
+              borderSide: BorderSide(
+                  color: _verdeResumos707.withValues(alpha: 0.4)),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(18),
+              borderSide: const BorderSide(color: _verdeTextoResumos707),
+            ),
+          ),
+        ),
+        if (_busca.trim().isEmpty) ...[
+          const SizedBox(height: 16),
+          _abasMateriasMetodo(),
+        ],
+      ],
+    );
+  }
+
+  String _nomeCurtoArea(String area) => area.replaceFirst(
+      RegExp(r'^Direito\s+(do\s+|da\s+|de\s+)?', caseSensitive: false), '');
+
+  /// Abas de pasta do print, Todas com o total e cada materia
+  /// com a contagem real, rolando na horizontal. Tocar numa
+  /// materia lista os temas dela, tocar em Todas volta as
+  /// materias, igual a mecanica do APP.PRIME.
+  Widget _abasMateriasMetodo() {
+    final abas = <(String, String, int)>[
+      ('Todas', 'TODAS', _totalResumos),
+      for (final area in _areas)
+        (area.area, _nomeCurtoArea(area.area).toUpperCase(), area.total),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: 46,
+          child: ListView.builder(
+            key: const Key('resumos-abas-materias'),
+            scrollDirection: Axis.horizontal,
+            itemCount: abas.length,
+            itemBuilder: (_, i) {
+              final aba = abas[i];
+              final ativa = _abaArea == aba.$1;
+              return Align(
+                alignment: Alignment.centerLeft,
+                widthFactor: i == abas.length - 1 ? 1 : 0.96,
+                child: Material(
+                  color: ativa
+                      ? const Color(0xFF12271E)
+                      : const Color(0xFF141416),
+                  borderRadius:
+                      const BorderRadius.vertical(top: Radius.circular(16)),
+                  child: InkWell(
+                    key: Key(
+                        'resumos-aba-${slugCatalogoPrime(aba.$1)}'),
+                    borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(16)),
+                    onTap: () => setState(() => _abaArea = aba.$1),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      decoration: BoxDecoration(
+                        borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(16)),
+                        border: Border(
+                          top: BorderSide(
+                              color: ativa
+                                  ? _verdeResumos707.withValues(alpha: 0.6)
+                                  : Colors.white.withValues(alpha: 0.06)),
+                          left: BorderSide(
+                              color: ativa
+                                  ? _verdeResumos707.withValues(alpha: 0.6)
+                                  : Colors.white.withValues(alpha: 0.06)),
+                          right: BorderSide(
+                              color: ativa
+                                  ? _verdeResumos707.withValues(alpha: 0.6)
+                                  : Colors.white.withValues(alpha: 0.06)),
+                        ),
+                      ),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Text(aba.$2,
+                            style: TextStyle(
+                                color: ativa
+                                    ? _verdeTextoResumos707
+                                    : const Color(0xFF9E9E9E),
+                                fontSize: 12,
+                                fontWeight: ativa
+                                    ? FontWeight.w400
+                                    : FontWeight.w400,
+                                letterSpacing: 0.4)),
+                        const SizedBox(width: 7),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 7, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: ativa
+                                ? _verdeResumos707.withValues(alpha: 0.22)
+                                : Colors.white.withValues(alpha: 0.06),
+                            borderRadius: BorderRadius.circular(999),
+                            border: ativa
+                                ? Border.all(
+                                    color: _verdeResumos707
+                                        .withValues(alpha: 0.4))
+                                : null,
+                          ),
+                          child: Text('${aba.$3}',
+                              style: TextStyle(
+                                  color: ativa
+                                      ? _verdeClaroResumos707
+                                      : const Color(0xFF9E9E9E),
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w400)),
+                        ),
+                      ]),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        Container(
+            height: 1, color: _verdeResumos707.withValues(alpha: 0.35)),
+      ],
+    );
+  }
+
+  /// Linha numerada do print, quadrado verde com o numero,
+  /// nome, contagem e seta, para materia e para tema.
+  Widget _linhaNumeradaMetodo({
+    required String chave,
+    required int indice,
+    required String titulo,
+    required String subtitulo,
+    required VoidCallback onTap,
+  }) =>
+      Material(
+        color: const Color(0xFF202024),
+        borderRadius: BorderRadius.circular(20),
+        child: InkWell(
+          key: Key(chave),
+          borderRadius: BorderRadius.circular(20),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+            ),
+            child: Row(children: [
+              Container(
+                width: 52,
+                height: 52,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: _verdeResumos707.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                      color: _verdeResumos707.withValues(alpha: 0.4)),
+                ),
+                child: Text(
+                  (indice + 1).toString().padLeft(2, '0'),
+                  style: const TextStyle(
+                      color: _verdeTextoResumos707,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w400),
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(titulo,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w400)),
+                    const SizedBox(height: 4),
+                    Text(subtitulo,
+                        style: const TextStyle(
+                            color: Color(0xFF9E9E9E), fontSize: 13)),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right,
+                  color: Color(0xFF9E9E9E), size: 22),
+            ]),
+          ),
+        ),
+      );
+
+  /// Atalhos que moravam no painel antigo, Em Alta, Favoritos,
+  /// Recentes, Concluidos e Estatisticas, sem perder funcao na
+  /// troca para o desenho do print. Ficam depois da lista de
+  /// materias, fora da primeira tela do print.
+  Widget _atalhosMetodo() {
+    final atalhos = <(String, IconData, String, VoidCallback)>[
+      ('em-alta', Icons.local_fire_department_outlined, 'Em Alta',
+          _abrirEmAlta),
+      ('favoritos', Icons.bookmark_border, 'Favoritos',
+          () => _abrirAtalhoReferencias('favoritos')),
+      ('recentes', Icons.history, 'Recentes',
+          () => _abrirAtalhoReferencias('recentes')),
+      ('concluidos', Icons.check_circle_outline, 'Concluídos',
+          () => _abrirAtalhoReferencias('concluidos')),
+      ('estatisticas', Icons.bar_chart_outlined, 'Estatísticas',
+          _abrirEstatisticas),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('Seus resumos',
+            style: TextStyle(
+                color: Colors.white,
+                fontSize: 17,
+                fontWeight: FontWeight.w400)),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            for (final atalho in atalhos)
+              Material(
+                color: _verdeResumos707.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(999),
+                child: InkWell(
+                  key: Key('resumos-atalho-${atalho.$1}'),
+                  borderRadius: BorderRadius.circular(999),
+                  onTap: atalho.$4,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 10),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                          color: _verdeResumos707.withValues(alpha: 0.45)),
+                    ),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(atalho.$2,
+                          color: _verdeTextoResumos707, size: 18),
+                      const SizedBox(width: 7),
+                      Text(atalho.$3,
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w400)),
+                    ]),
+                  ),
+                ),
+              ),
+          ],
         ),
       ],
     );
   }
+
   Color get _corMetodo => visualPainelMetodoResumo(widget.metodoInicial).$1;
-  Color get _corClaraMetodo =>
-      visualPainelMetodoResumo(widget.metodoInicial).$2;
   void _abrirAtalhoReferencias(String vista) {
     final (titulo, descricao, icone) = switch (vista) {
       'concluidos' => (
@@ -1141,6 +1744,9 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
         ]),
       );
 
+  /// Card Continuar Estudando do print, regra 707: imagem da
+  /// materia com selo TOPICO, rotulo verde, titulo italico,
+  /// materia com ponto verde, camadas decorativas e seta.
   Widget _continuarEstudando() {
     final recente = _recentesDoMetodo.firstOrNull;
     final area = recente == null ? 'Direito Constitucional' : _txt(recente['area']);
@@ -1151,118 +1757,129 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
             : _txt(recente['subtema']));
     return Material(
       color: Colors.transparent,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(18),
       child: InkWell(
         key: const Key('resumos-continuar'),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         onTap: () => recente == null ? _abrirArea(area) : _abrirReferencia(recente),
         child: Ink(
-          height: 88,
+          height: 104,
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                _corMetodo.withValues(alpha: .20),
-                _corMetodo.withValues(alpha: .05),
-              ],
+            gradient: const LinearGradient(
+              colors: [Color(0xFF0B3D2A), Color(0xFF06231A)],
             ),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+                color: _verdeResumos707.withValues(alpha: 0.4)),
           ),
-          child: Row(children: [
-            ClipRRect(
-              borderRadius: const BorderRadius.horizontal(left: Radius.circular(16)),
-              child: SizedBox(
-                width: 76,
-                height: 88,
-                child: _CapaMateriaResumo(area: area),
-              ),
+          child: Stack(children: [
+            const Positioned(
+              right: -14,
+              top: 6,
+              child: Icon(Icons.layers_outlined,
+                  size: 96, color: Color(0x2E34D399)),
             ),
-            const SizedBox(width: 13),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(children: [
-                    Icon(Icons.menu_book, size: 12, color: _corClaraMetodo),
-                    const SizedBox(width: 5),
-                    // Em tela estreita o rotulo encolhe em vez de
-                    // estourar a largura do card para a direita.
-                    Expanded(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text('CONTINUAR ESTUDANDO',
-                            maxLines: 1,
+            Row(children: [
+              ClipRRect(
+                borderRadius:
+                    const BorderRadius.horizontal(left: Radius.circular(18)),
+                child: SizedBox(
+                  width: 80,
+                  height: 104,
+                  child: Stack(fit: StackFit.expand, children: [
+                    _CapaMateriaResumo(area: area),
+                    const Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      child: ColoredBox(
+                        color: Color(0xFF059669),
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(vertical: 3),
+                          child: Text(
+                            'TÓPICO',
+                            textAlign: TextAlign.center,
                             style: TextStyle(
-                                color: _corClaraMetodo,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: 0.7)),
+                                color: Colors.white,
+                                fontSize: 8.5,
+                                fontWeight: FontWeight.w400,
+                                letterSpacing: 0.6),
+                          ),
+                        ),
                       ),
                     ),
                   ]),
-                  const SizedBox(height: 3),
-                  Text(titulo,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontFamily: 'PlayfairDisplay',
-                          fontStyle: FontStyle.italic,
-                          color: Colors.white,
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.w400)),
-                  const SizedBox(height: 3),
-                  Row(children: [
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                          color: _corClaraMetodo, shape: BoxShape.circle),
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(area,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              color: _corClaraMetodo.withValues(alpha: .9),
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w400)),
-                    ),
-                  ]),
-                ],
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(right: 14),
-              child: Icon(Icons.arrow_forward,
-                  color: _corClaraMetodo, size: 28),
-            ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(children: [
+                      const Icon(Icons.menu_book,
+                          size: 13, color: _verdeTextoResumos707),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: const Text('CONTINUAR ESTUDANDO',
+                              maxLines: 1,
+                              style: TextStyle(
+                                  color: _verdeTextoResumos707,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w400,
+                                  letterSpacing: 0.7)),
+                        ),
+                      ),
+                    ]),
+                    const SizedBox(height: 5),
+                    Text(titulo,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontFamily: 'PlayfairDisplay',
+                            fontStyle: FontStyle.italic,
+                            color: Colors.white,
+                            fontSize: 19,
+                            fontWeight: FontWeight.w400)),
+                    const SizedBox(height: 5),
+                    Row(children: [
+                      Container(
+                        width: 7,
+                        height: 7,
+                        decoration: const BoxDecoration(
+                            color: _verdeTextoResumos707,
+                            shape: BoxShape.circle),
+                      ),
+                      const SizedBox(width: 7),
+                      Expanded(
+                        child: Text(area,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                color: _verdeClaroResumos707,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w400)),
+                      ),
+                    ]),
+                  ],
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.only(right: 16),
+                child: Icon(Icons.arrow_forward,
+                    color: _verdeTextoResumos707, size: 30),
+              ),
+            ]),
           ]),
         ),
       ),
     );
   }
 
-
-  /// Piloto Feynman regra 645, ordem de Wesley em 2026-12-25:
-  /// layout minimalista do meu jeito, clicou no metodo abre
-  /// direto, menu de alternancia no topo Matérias, Lei Seca e
-  /// Sumulas, card so com titulo sem descricao, organizado
-  /// direto para clicar e ver. Busca e atalhos do painel ficam,
-  /// sem poluir. So o Feynman muda, outros metodos como estao
-  /// ate ele aprovar o piloto e mandar escalar.
-  Widget _alternanciaFeynman() => FiltrosListaAudioEstudos(
-        selecionado: _categoriaFeynman,
-        cor: _corMetodo,
-        chavePrefixo: 'resumos-feynman-categoria',
-        rotulos: const [
-          ('materias', 'Matérias'),
-          ('lei-seca', 'Lei Seca'),
-          ('sumulas', 'Súmulas'),
-        ],
-        onSelecionar: (valor) => setState(() => _categoriaFeynman = valor),
-      );
 
   Widget _linhaTituloResumo({
     required String chave,
@@ -1286,14 +1903,14 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
   /// Lei Seca em lista: categorias reais do catalogo, sem
   /// Sumulas que tem aba propria, toque abrindo a categoria
   /// real pelo mesmo destino do Explorar Catalogo.
-  Widget _listaLeiSecaFeynman() => Column(
-        key: const Key('resumos-feynman-lei-seca'),
+  Widget _listaLeiSecaMetodo() => Column(
+        key: const Key('resumos-categoria-lei-seca-lista'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final item in itensCatalogoVacatio)
             if (item.nome != 'Súmulas')
               _linhaTituloResumo(
-                chave: 'resumos-feynman-lei-${item.nome}',
+                chave: 'resumos-categoria-lei-${item.nome}',
                 titulo: item.nome,
                 icone: item.icone,
                 cor: item.cor,
@@ -1306,8 +1923,8 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
 
   /// Sumulas em lista por colecao real, toque abrindo a
   /// Jurisprudencia pelo mesmo destino do catalogo.
-  Widget _listaSumulasFeynman() => Column(
-        key: const Key('resumos-feynman-sumulas'),
+  Widget _listaSumulasMetodo() => Column(
+        key: const Key('resumos-categoria-sumulas-lista'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final nome in const [
@@ -1319,7 +1936,7 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
             'STM',
           ])
             _linhaTituloResumo(
-              chave: 'resumos-feynman-sumula-$nome',
+              chave: 'resumos-categoria-sumula-$nome',
               titulo: nome,
               icone: Icons.balance,
               cor: const Color(0xFF8B5CF6),
@@ -1330,123 +1947,158 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
         ],
       );
 
+  /// Tela do metodo no desenho do print, regra 707: topo com
+  /// voltar e titulo, hero verde com numeros reais, migalhas,
+  /// Continuar Estudando, secao Materias de Resumos com busca,
+  /// abas de pasta e lista numerada preguiçosa com builder,
+  /// sem shrinkWrap novo, regra 705 mantida. Abaixo da lista
+  /// ficam atalhos, Explorar Catalogo, piloto do Codigo Penal
+  /// do metodo e Lei Seca por artigo, funcoes que ja existiam.
   Widget _telaAreas(BuildContext context) {
     final desktop = MediaQuery.sizeOf(context).width >= 1024;
     final margem = desktop ? 32.0 : 16.0;
     final buscando = _busca.trim().isNotEmpty;
-    return Stack(children: [
-      ListView(
-          controller: _rolagemAreas,
-          padding: EdgeInsets.zero,
-          children: [
-      // Painel padrao ja traz busca encaixada e atalhos.
-      _painelAreas(context),
-      Padding(
-        padding: EdgeInsets.fromLTRB(margem, 14, margem, 48),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1024),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (!buscando && _ehFeynman) ...[
-                    _alternanciaFeynman(),
-                    const SizedBox(height: 18),
-                    if (_categoriaFeynman == 'materias') ...[
-                      _continuarEstudando(),
-                      const SizedBox(height: 22),
-                    ],
-                  ] else if (!buscando) ...[
-                    _continuarEstudando(),
-                    const SizedBox(height: 22),
-                  ],
-                  if (buscando)
-                    _resultadosDaBusca()
-                  else if (_ehFeynman && _categoriaFeynman == 'lei-seca')
-                    _listaLeiSecaFeynman()
-                  else if (_ehFeynman && _categoriaFeynman == 'sumulas')
-                    _listaSumulasFeynman()
-                  else if (_carregando && _areas.isEmpty)
-                    const EsqueletoListaAudioEstudos()
-                  else if (_erro)
-                    _estado('Não foi possível carregar os resumos agora.',
-                        tentarDeNovo: _carregarAreas)
-                  else if (_areas.isEmpty)
-                    _estado('Nenhum resumo importado ainda.')
-                  else ...[
-                    // Igual aos Mapas Mentais, com correcao de
-                    // Mason em 2026-12-23: carrossel de areas do
-                    // Direito com Ver todos abrindo todas as
-                    // materias de baixo para cima, depois Explorar
-                    // Catalogo com a legislacao. Sem lista Materias
-                    // de Resumos embaixo, porque as areas ja estao
-                    // no carrossel e na folha do Ver todos.
-                    if (!buscando) ...[
-                      _secaoAreasCarrosselResumos(),
-                      // Regra 646, correcao de Wesley em 2026-12-25
-                      // as 22h55 pelo print: Explorar Catalogo
-                      // continua fora do piloto Feynman de verdade,
-                      // nem o respiro dele fica. So os outros
-                      // metodos mostram o catalogo, como estavam.
-                      if (!_ehFeynman) ...[
-                        const SizedBox(height: 24),
-                        ExplorarCatalogoVacatio(
-                          contagens: widget.contagensLegislacao,
-                          corDestaque: _corMetodo,
-                          onVerTodos: widget.onVerTodaLegislacao,
-                          onItem: widget.onAbrirLegislacao == null
-                              ? null
-                              : (item) =>
-                                  widget.onAbrirLegislacao!(item.nome),
-                        ),
-                      ],
-                      if (_ehConceituais) ...[
-                        const SizedBox(height: 24),
-                        _secaoConceituaisCodigoPenal(),
-                      ],
-                      if (metodoCanonicoResumo(widget.metodoInicial) == 'cornell') ...[
-                        const SizedBox(height: 24),
-                        const SecaoCornellCodigoPenal(),
-                      ],
-                      if (metodoCanonicoResumo(widget.metodoInicial) == 'feynman') ...[
-                        const SizedBox(height: 24),
-                        const SecaoFeynmanCodigoPenal(),
-                      ],
-                      if (metodoCanonicoResumo(widget.metodoInicial) == 'fluxograma') ...[
-                        const SizedBox(height: 24),
-                        const SecaoFluxogramaCodigoPenal(),
-                      ],
-                      if (metodoCanonicoResumo(widget.metodoInicial) == 'sq3r') ...[
-                        const SizedBox(height: 24),
-                        const SecaoSq3rCodigoPenal(),
-                      ],
-                      if (metodoCanonicoResumo(widget.metodoInicial) == 'comparativas') ...[
-                        const SizedBox(height: 24),
-                        const SecaoComparativasCodigoPenal(),
-                      ],
-                      // Lei Seca por artigo em todos os formatos,
-                      // regra 656: secao propria com alternancia
-                      // dos 8 formatos, lei e artigo publicados
-                      // em resumos_lei_seca_metodos, vazio
-                      // honesto e sem Gerar com IA. O piloto CP
-                      // 1 a 5 acima continua como estava.
+    final temasAba = _abaArea == 'Todas'
+        ? const <TemaCatalogoPrime>[]
+        : (areaCatalogoPrime(_catalogo, _abaArea)?.temas ??
+            const <TemaCatalogoPrime>[]);
+    Widget conteudo(Widget filho) => Padding(
+          padding: EdgeInsets.symmetric(horizontal: margem),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1024),
+              child: filho,
+            ),
+          ),
+        );
+    final itens = <Widget>[
+      _cabecalhoMetodo(context),
+      _heroMetodo(),
+      const SizedBox(height: 22),
+    ];
+    if (!buscando) {
+      itens.add(conteudo(_migalhasMetodo()));
+      itens.add(const SizedBox(height: 20));
+      if (_categoriaMetodo == 'materias') {
+        itens.add(conteudo(_continuarEstudando()));
+        itens.add(const SizedBox(height: 28));
+      }
+    }
+    if (buscando) {
+      itens.add(conteudo(_secaoMateriasMetodo()));
+      itens.add(const SizedBox(height: 18));
+      itens.add(conteudo(_resultadosDaBusca()));
+    } else if (_categoriaMetodo == 'lei-seca') {
+      itens.add(conteudo(_listaLeiSecaMetodo()));
+    } else if (_categoriaMetodo == 'sumulas') {
+      itens.add(conteudo(_listaSumulasMetodo()));
+    } else if (_carregando && _areas.isEmpty) {
+      itens.add(conteudo(_secaoMateriasMetodo()));
+      itens.add(const SizedBox(height: 18));
+      itens.add(conteudo(const EsqueletoListaAudioEstudos()));
+    } else if (_erro) {
+      itens.add(conteudo(_secaoMateriasMetodo()));
+      itens.add(conteudo(_estado(
+          'Não foi possível carregar os resumos agora.',
+          tentarDeNovo: _carregarAreas)));
+    } else if (_areas.isEmpty) {
+      itens.add(conteudo(_secaoMateriasMetodo()));
+      itens.add(conteudo(_estado('Nenhum resumo importado ainda.')));
+    } else {
+      itens.add(conteudo(_secaoMateriasMetodo()));
+      itens.add(const SizedBox(height: 18));
+      if (_abaArea == 'Todas') {
+        for (var i = 0; i < _areas.length; i++) {
+          final area = _areas[i];
+          itens.add(conteudo(Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: _linhaNumeradaMetodo(
+              chave: 'resumos-area-${slugCatalogoPrime(area.area)}',
+              indice: i,
+              titulo: area.area,
+              subtitulo:
+                  '${formatarNumeroCatalogoPrime(area.total)} ${area.total == 1 ? 'resumo' : 'resumos'}',
+              onTap: () => _abrirArea(area.area),
+            ),
+          )));
+        }
+      } else if (temasAba.isEmpty) {
+        itens.add(conteudo(_estado(
+          'Nenhum tema listado nesta matéria ainda.',
+          tentarDeNovo: () => _abrirArea(_abaArea),
+        )));
+      } else {
+        for (var i = 0; i < temasAba.length; i++) {
+          final tema = temasAba[i];
+          itens.add(conteudo(Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: _linhaNumeradaMetodo(
+              chave:
+                  'resumos-tema-aba-${slugCatalogoPrime(_abaArea)}-${slugCatalogoPrime(tema.tema)}',
+              indice: i,
+              titulo: tema.tema,
+              subtitulo:
+                  '${formatarNumeroCatalogoPrime(tema.total)} ${tema.total == 1 ? 'tópico' : 'tópicos'}',
+              onTap: () => _abrirTema(tema.tema, areaInformada: _abaArea),
+            ),
+          )));
+        }
+      }
+      itens.add(const SizedBox(height: 12));
+      itens.add(conteudo(Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _atalhosMetodo(),
+          const SizedBox(height: 24),
+          ExplorarCatalogoVacatio(
+            contagens: widget.contagensLegislacao,
+            corDestaque: _verdeResumos707,
+            onVerTodos: widget.onVerTodaLegislacao,
+            onItem: widget.onAbrirLegislacao == null
+                ? null
+                : (item) => widget.onAbrirLegislacao!(item.nome),
+          ),
+          if (_ehConceituais) ...[
+            const SizedBox(height: 24),
+            _secaoConceituaisCodigoPenal(),
+          ],
+          if (metodoCanonicoResumo(widget.metodoInicial) == 'cornell') ...[
+            const SizedBox(height: 24),
+            const SecaoCornellCodigoPenal(),
+          ],
+          if (metodoCanonicoResumo(widget.metodoInicial) == 'feynman') ...[
+            const SizedBox(height: 24),
+            const SecaoFeynmanCodigoPenal(),
+          ],
+          if (metodoCanonicoResumo(widget.metodoInicial) == 'fluxograma') ...[
+            const SizedBox(height: 24),
+            const SecaoFluxogramaCodigoPenal(),
+          ],
+          if (metodoCanonicoResumo(widget.metodoInicial) == 'sq3r') ...[
+            const SizedBox(height: 24),
+            const SecaoSq3rCodigoPenal(),
+          ],
+          if (metodoCanonicoResumo(widget.metodoInicial) == 'comparativas') ...[
+            const SizedBox(height: 24),
+            const SecaoComparativasCodigoPenal(),
+          ],
                       const SizedBox(height: 24),
                       SecaoResumosLeiSeca(
                           metodoInicial: widget.metodoInicial),
-                    ],
-                  ],
-              ],
-            ),
-          ),
-        ),
+        ],
+      )));
+    }
+    itens.add(const SizedBox(height: 48));
+    return Stack(children: [
+      ListView.builder(
+        controller: _rolagemAreas,
+        padding: EdgeInsets.zero,
+        itemCount: itens.length,
+        itemBuilder: (_, i) => itens[i],
       ),
-          ]),
-      // Ao rolar para baixo: voltar flutuante e, abaixo dele,
-      // pesquisar, padrao das listas. Pesquisar sobe ate a
-      // busca original da tela e foca nela, sem segunda barra.
       BotoesFlutuantesVoltarPesquisarColunaEstudos(
         rolagem: _rolagemAreas,
-        cor: _corMetodo,
+        cor: _verdeResumos707,
         chavePrefixo: 'resumos',
         onPesquisar: () =>
             subirEFocarBuscaEstudos(_rolagemAreas, _focoBusca),
@@ -1519,157 +2171,6 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
           const SizedBox(height: 10),
         ],
       ],
-    );
-  }
-
-  /// Carrossel de areas do Direito igual ao dos Mapas Mentais:
-  /// card vertical de 148 no celular e 176 no desktop, altura
-  /// 164, capa da materia ao fundo, titulo e topicos embaixo.
-  Widget _secaoAreasCarrosselResumos() {
-    final desktop = MediaQuery.sizeOf(context).width >= 1024;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        TituloSecaoVacatio('Áreas do Direito',
-            corRisquinho: _corMetodo,
-            acao: FilledButton(
-              key: const Key('resumos-areas-ver-todos'),
-              style: FilledButton.styleFrom(
-                backgroundColor: _corMetodo,
-                foregroundColor: _corMetodo.computeLuminance() > .45
-                    ? const Color(0xFF181819)
-                    : Colors.white,
-                minimumSize: const Size(48, 44),
-                tapTargetSize: MaterialTapTargetSize.padded,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(999)),
-                textStyle:
-                    const TextStyle(fontSize: 11, fontWeight: FontWeight.w400),
-              ),
-              onPressed: _mostrarTodasAreasResumos,
-              child: const Text('Ver todos'),
-            )),
-        const SizedBox(height: 12),
-        SizedBox(
-          height: 164,
-          child: ListView.separated(
-            key: const Key('resumos-areas-carrossel'),
-            scrollDirection: Axis.horizontal,
-            physics: fisicaCarrosselEstudos,
-            cacheExtent: 180,
-            itemCount: _areas.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 12),
-            itemBuilder: (_, i) => _capaAreaCarrosselResumos(_areas[i]),
-          ),
-        ),
-      ],
-    );
-  }
-
-  /// Ver todos das Areas do Direito, ordem de Mason em
-  /// 2026-12-23: abre de baixo para cima com todas as materias,
-  /// no lugar da lista Materias de Resumos que ficava embaixo do
-  /// Explorar Catalogo duplicando o carrossel. Tocar numa materia
-  /// fecha a folha e abre a area real.
-  void _mostrarTodasAreasResumos() {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (contexto) => _folhaPrime(
-        contexto,
-        titulo: 'Áreas do Direito',
-        subtitulo:
-            '${formatarNumeroCatalogoPrime(_totalResumos)} tópicos em ${_areas.length} matérias',
-        icone: Icons.grid_view_rounded,
-        cor: _corMetodo,
-        filho: LayoutBuilder(builder: (contexto, restricoes) {
-          final colunas = restricoes.maxWidth >= 768 ? 2 : 1;
-          return GridView.builder(
-            key: const Key('resumos-areas-todas'),
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: _areas.length,
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: colunas,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-              mainAxisExtent: 78,
-            ),
-            itemBuilder: (_, i) => _cartaoArea(
-              _areas[i],
-              i,
-              aoTocar: () {
-                Navigator.pop(contexto);
-                _abrirArea(_areas[i].area);
-              },
-            ),
-          );
-        }),
-      ),
-    );
-  }
-
-  Widget _capaAreaCarrosselResumos(AreaResumo area) {
-    final desktop = MediaQuery.sizeOf(context).width >= 1024;
-    final visual = _visualMateriaResumo(area.area);
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        key: Key(
-            'resumos-area-carrossel-${slugCatalogoPrime(area.area)}'),
-        borderRadius: BorderRadius.circular(18),
-        onTap: () => _abrirArea(area.area),
-        child: Container(
-          width: desktop ? 176 : 148,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            boxShadow: const [
-              BoxShadow(
-                  color: Color(0x66000000),
-                  blurRadius: 16,
-                  offset: Offset(0, 8)),
-            ],
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Stack(fit: StackFit.expand, children: [
-            _CapaMateriaResumo(area: area.area),
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0x00000000), Color(0xD9000000)],
-                  stops: [.42, 1],
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Spacer(),
-                  // Regra 701: nome da area em uma linha.
-                  FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
-                    child: Text(area.area, maxLines: 1, softWrap: false,
-                      style: const TextStyle(color: Colors.white, fontSize: 16,
-                        height: 1.12, fontWeight: FontWeight.w400,
-                        shadows: [Shadow(color: Colors.black, blurRadius: 8)]))),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${formatarNumeroCatalogoPrime(area.total)} ${area.total == 1 ? 'tópico' : 'tópicos'}',
-                    maxLines: 1,
-                    style: const TextStyle(
-                        color: Color(0xE6FFFFFF), fontSize: 10.5),
-                  ),
-                ],
-              ),
-            ),
-          ]),
-        ),
-      ),
     );
   }
 
@@ -1869,45 +2370,6 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
         ),
     ]);
   }
-
-  Widget _cartaoArea(AreaResumo area, int indice,
-      {VoidCallback? aoTocar}) {
-    final lidos = _concluidosNaArea(area.area);
-    final fracao =
-        area.total == 0 ? 0.0 : (lidos / area.total).clamp(0, 1).toDouble();
-    // Lista de areas no item padrao, sem contorno, com a
-    // contagem de topicos, os concluidos deste metodo e a
-    // barra fina de progresso que o cartao ja mostrava.
-    return ItemListaAudioEstudos(
-      chaveItem: Key('resumos-area-${slugCatalogoPrime(area.area)}'),
-      titulo: area.area,
-      subtitulo:
-          '${(indice + 1).toString().padLeft(2, '0')} · ${formatarNumeroCatalogoPrime(area.total)} ${area.total == 1 ? 'tópico disponível' : 'tópicos disponíveis'}'
-          '${lidos == 0 ? '' : ' · $lidos de ${area.total} concluídos neste método · ${(fracao * 100).round()}%'}',
-      cor: _corMetodo,
-      icone: _visualMateriaResumo(area.area).$2,
-      progresso: fracao,
-      rotuloAcao: 'Abrir',
-      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: SizedBox(
-              width: 34,
-              height: 44,
-              child: _CapaMateriaResumo(area: area.area)),
-        ),
-        const SizedBox(width: 8),
-        const Text('Abrir',
-            style: TextStyle(
-                color: Colors.white,
-                fontSize: 14,
-                fontWeight: FontWeight.w400)),
-        const Icon(Icons.chevron_right, size: 16, color: Colors.white),
-      ]),
-      onTap: aoTocar ?? () => _abrirArea(area.area),
-    );
-  }
-
 
   /// Lista aberta da area no padrao das Pilulas: titulo da
   /// secao, progresso da area neste metodo, busca da lista,

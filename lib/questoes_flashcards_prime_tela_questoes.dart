@@ -1,7 +1,9 @@
 // Parte de questoes_flashcards_prime.dart, regra 598: arquivo gigante quebrado por
 // tela, lista, player e dados, mesma biblioteca, sem mudar
 // comportamento. Nao importar direto, importar questoes_flashcards_prime.dart.
+
 part of 'questoes_flashcards_prime.dart';
+
 class TelaQuestoesPrime extends StatefulWidget {
   const TelaQuestoesPrime({
     super.key,
@@ -21,10 +23,12 @@ class TelaQuestoesPrime extends StatefulWidget {
   final bool praticar;
   final QuestoesFlashcardsGateway? gateway;
   final List<QuestaoPrime>? iniciais;
+
   /// Busca ja disparada por quem abriu a sessao, rodando em
   /// paralelo com a contagem 3, 2, 1. A sessao so espera o que
   /// faltar dela, nunca a busca inteira depois do Ja.
   final Future<List<QuestaoPrime>> Function()? carregarIniciais;
+
   /// Favoritas ja lidas por quem abriu: sem isto a sessao
   /// paginava os favoritos da conta de novo e redesenhava a
   /// questao aberta quando a resposta voltava.
@@ -38,6 +42,7 @@ class TelaQuestoesPrime extends StatefulWidget {
     bool concluida,
   )?
   aoAtualizarSessao;
+
   /// Simulado do APP.PRIME, ordem de Mason em 2026-12-19: sem painel
   /// vermelho de inicio, cabecalho da disciplina, alternativas com
   /// circulo de letra, responder surge no rodape com a selecao e o
@@ -648,10 +653,24 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
         .toList();
     return ListView(
       children: [
-        const Icon(
-          Icons.emoji_events_outlined,
-          size: 64,
-          color: Color(0xFFEAB308),
+        Center(
+          child: Container(
+            width: 80,
+            height: 80,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFFF43F5E), Color(0xFFB91C1C)],
+              ),
+            ),
+            child: const Icon(
+              Icons.emoji_events_outlined,
+              size: 40,
+              color: Colors.white,
+            ),
+          ),
         ),
         const SizedBox(height: 16),
         Text(
@@ -704,6 +723,104 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
 
   Color get _corTema =>
       widget.modoSimulado ? const Color(0xFF7C3AED) : corPrincipal;
+
+  /// Cor da disciplina igual ao getDisciplinaColors do APP.PRIME:
+  /// cabecalho, alternativa escolhida, Responder e questao atual
+  /// da grade vestem a cor da materia, nao um vermelho fixo.
+  /// Simulado mantem o roxo ja ordenado para ele.
+  Color _corTemaQuestao(QuestaoPrime q) {
+    if (widget.modoSimulado) return _corTema;
+    final d = _s(q.disciplina).toLowerCase();
+    final processo = d.contains('processo') || d.contains('processual');
+    if (d.contains('penal')) {
+      return processo ? const Color(0xFFEF4444) : const Color(0xFFDC2626);
+    }
+    if (d.contains('civil')) {
+      return processo ? const Color(0xFF3B82F6) : const Color(0xFF2563EB);
+    }
+    if (d.contains('constitucional') || d.contains('constituição')) {
+      return const Color(0xFF10B981);
+    }
+    if (d.contains('administrativo')) return const Color(0xFFF59E0B);
+    if (d.contains('tributário') || d.contains('tributario')) {
+      return const Color(0xFF8B5CF6);
+    }
+    if (d.contains('empresarial')) return const Color(0xFFEC4899);
+    if (d.contains('trabalho') || d.contains('trabalhista')) {
+      return const Color(0xFFF97316);
+    }
+    if (d.contains('eleitoral')) return const Color(0xFF14B8A6);
+    if (d.contains('internacional')) return const Color(0xFF0EA5E9);
+    if (d.contains('ambiental')) return const Color(0xFF84CC16);
+    if (d.contains('consumidor')) return const Color(0xFFF43F5E);
+    if (d.contains('humanos')) return const Color(0xFFA855F7);
+    if (d.contains('criança') || d.contains('eca')) {
+      return const Color(0xFFD946EF);
+    }
+    return const Color(0xFFE11D48);
+  }
+
+  double _arrastoHorizontal = 0;
+
+  /// Teclado igual ao ResolverPadrao do APP.PRIME: A a E e 1 a 5
+  /// escolhem, Enter responde ou avanca, setas trocam de questao.
+  KeyEventResult _teclaSessao(FocusNode node, KeyEvent evento) {
+    if (evento is! KeyDownEvent) return KeyEventResult.ignored;
+    final q = _atual;
+    if (q == null || _terminou || !_iniciou || _carregando) {
+      return KeyEventResult.ignored;
+    }
+    final respondida = _respostas.containsKey(q.id);
+    final letras = {
+      LogicalKeyboardKey.keyA: 'a',
+      LogicalKeyboardKey.digit1: 'a',
+      LogicalKeyboardKey.keyB: 'b',
+      LogicalKeyboardKey.digit2: 'b',
+      LogicalKeyboardKey.keyC: 'c',
+      LogicalKeyboardKey.digit3: 'c',
+      LogicalKeyboardKey.keyD: 'd',
+      LogicalKeyboardKey.digit4: 'd',
+      LogicalKeyboardKey.keyE: 'e',
+      LogicalKeyboardKey.digit5: 'e',
+    };
+    final letra = letras[evento.logicalKey];
+    if (letra != null) {
+      final eliminadas = _eliminadas[q.id] ?? const <String>{};
+      if (respondida ||
+          eliminadas.contains(letra) ||
+          !q.alternativas.containsKey(letra)) {
+        return KeyEventResult.ignored;
+      }
+      HapticFeedback.selectionClick();
+      setState(() {
+        _selecao = letra;
+        _abaTexto = false;
+      });
+      return KeyEventResult.handled;
+    }
+    if (evento.logicalKey == LogicalKeyboardKey.enter ||
+        evento.logicalKey == LogicalKeyboardKey.numpadEnter) {
+      if (!respondida && _selecao != null) {
+        _responder();
+        return KeyEventResult.handled;
+      }
+      if (respondida && _idx < _questoes.length - 1) {
+        _ir(_idx + 1);
+        return KeyEventResult.handled;
+      }
+      return KeyEventResult.ignored;
+    }
+    if (evento.logicalKey == LogicalKeyboardKey.arrowRight &&
+        _idx < _questoes.length - 1) {
+      _ir(_idx + 1);
+      return KeyEventResult.handled;
+    }
+    if (evento.logicalKey == LogicalKeyboardKey.arrowLeft && _idx > 0) {
+      _ir(_idx - 1);
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
 
   void _reiniciarSimulado() {
     setState(() {
@@ -1336,11 +1453,39 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Cartão Resposta',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w400),
+              // Cartao Resposta igual ao CartaoRespostaSheet do
+              // APP.PRIME: puxador, titulo grande, fechar no canto,
+              // grade de 5 por linha, certo e errado com icone e
+              // questao atual na tinta da disciplina.
+              Center(
+                child: Container(
+                  width: 48,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: .18),
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Cartão Resposta',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Fechar',
+                    onPressed: () => Navigator.pop(c),
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
+              ),
               Text(
                 '${_respostas.length} de ${_questoes.length} respondidas, '
                 '$_acertos acertos',
@@ -1349,47 +1494,71 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
               const SizedBox(height: 16),
               Flexible(
                 child: SingleChildScrollView(
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (var i = 0; i < _questoes.length; i++)
-                        InkWell(
-                          key: Key('simulado-grade-${i + 1}'),
-                          borderRadius: BorderRadius.circular(99),
-                          onTap: () {
-                            Navigator.pop(c);
-                            _ir(i);
-                          },
-                          child: Container(
-                            width: 42,
-                            height: 42,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color:
-                                  !_respostas.containsKey(_questoes[i].id)
-                                      ? corCard
+                  child: LayoutBuilder(
+                    builder: (context, caixa) {
+                      final celula = ((caixa.maxWidth - 4 * 12) / 5).clamp(
+                        42.0,
+                        64.0,
+                      );
+                      return Wrap(
+                        spacing: 12,
+                        runSpacing: 12,
+                        children: [
+                          for (var i = 0; i < _questoes.length; i++)
+                            InkWell(
+                              key: Key('simulado-grade-${i + 1}'),
+                              borderRadius: BorderRadius.circular(99),
+                              onTap: () {
+                                Navigator.pop(c);
+                                _ir(i);
+                              },
+                              child: Container(
+                                width: celula,
+                                height: celula,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color:
+                                      !_respostas.containsKey(_questoes[i].id)
+                                      ? (i == _idx
+                                            ? _corTemaQuestao(_questoes[i])
+                                                  .withValues(alpha: .2)
+                                            : corCard)
                                       : _respostas[_questoes[i].id] ==
-                                              _questoes[i].gabarito
-                                          ? const Color(0xFF14532D)
-                                          : const Color(0xFF7F1D1D),
-                              border: Border.all(
-                                color: i == _idx ? _corTema : corBorda,
-                                width: i == _idx ? 2 : 1,
+                                            _questoes[i].gabarito
+                                      ? const Color(0xFF22C55E)
+                                      : const Color(0xFFEF4444),
+                                  border: Border.all(
+                                    color: i == _idx
+                                        ? _corTemaQuestao(_questoes[i])
+                                        : Colors.transparent,
+                                    width: 2,
+                                  ),
+                                ),
+                                child: !_respostas.containsKey(_questoes[i].id)
+                                    ? Text(
+                                        '${i + 1}',
+                                        style: TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w400,
+                                          color: i == _idx
+                                              ? _corTemaQuestao(_questoes[i])
+                                              : corMutedTexto,
+                                        ),
+                                      )
+                                    : Icon(
+                                        _respostas[_questoes[i].id] ==
+                                                _questoes[i].gabarito
+                                            ? Icons.check
+                                            : Icons.close,
+                                        size: 20,
+                                        color: Colors.white,
+                                      ),
                               ),
                             ),
-                            child: Text(
-                              '${i + 1}',
-                              style: TextStyle(
-                                fontWeight: i == _idx
-                                    ? FontWeight.w400
-                                    : FontWeight.w400,
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
+                        ],
+                      );
+                    },
                   ),
                 ),
               ),
@@ -1409,7 +1578,7 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
     return Column(
       children: [
         Container(
-          color: _corTema,
+          color: _corTemaQuestao(q),
           padding: EdgeInsets.fromLTRB(
             12,
             MediaQuery.paddingOf(context).top + 8,
@@ -1513,7 +1682,7 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: _corTema,
+                        color: _corTemaQuestao(_atual!),
                         borderRadius: BorderRadius.circular(99),
                         border: Border.all(
                           color: const Color(0xFF181819),
@@ -1662,7 +1831,7 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
                 child: FilledButton.icon(
                   key: const Key('questao-responder'),
                   style: FilledButton.styleFrom(
-                    backgroundColor: _corTema,
+                    backgroundColor: _corTemaQuestao(q),
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -1891,10 +2060,21 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
     final topicoQuestao = _s(q.assunto).isNotEmpty ? q.assunto : q.tema;
     final temTexto = _mostrarTextoAssociado(q);
     return GestureDetector(
+      // Arrastar igual ao ResolverPadrao do APP.PRIME: so antes de
+      // responder, limiar de 60 de distancia ou 300 de velocidade.
+      onHorizontalDragStart: (_) => _arrastoHorizontal = 0,
+      onHorizontalDragUpdate: (detalhes) =>
+          _arrastoHorizontal += detalhes.delta.dx,
       onHorizontalDragEnd: (detalhes) {
+        if (resposta != null) return;
         final v = detalhes.primaryVelocity ?? 0;
-        if (v < -260 && _idx < _questoes.length - 1) _ir(_idx + 1);
-        if (v > 260 && _idx > 0) _ir(_idx - 1);
+        if (_arrastoHorizontal.abs() <= 60 && v.abs() <= 300) return;
+        if ((_arrastoHorizontal < 0 || v < 0) &&
+            _idx < _questoes.length - 1) {
+          _ir(_idx + 1);
+        } else if ((_arrastoHorizontal > 0 || v > 0) && _idx > 0) {
+          _ir(_idx - 1);
+        }
       },
       child: ListView(
         key: ValueKey('sessao-questao-${q.id}'),
@@ -2065,7 +2245,8 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
             SizedBox(
               height: 48,
               child: FilledButton.icon(
-                style: FilledButton.styleFrom(backgroundColor: _corTema),
+                style: FilledButton.styleFrom(
+                      backgroundColor: _corTemaQuestao(q)),
                 onPressed: () => setState(() => _abaTexto = false),
                 icon: const Icon(Icons.chevron_right),
                 label: const Text('Ir para Questão'),
@@ -2164,7 +2345,7 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
         : errou
             ? const Color(0xFFFF3B30).withValues(alpha: .75)
             : escolhida
-                ? _corTema
+                ? _corTemaQuestao(q)
                 : corBorda;
     final corFundo = revela
         ? const Color(0xFF22C55E).withValues(alpha: .10)
@@ -2173,14 +2354,14 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
             : riscada
                 ? Colors.white.withValues(alpha: .03)
                 : escolhida
-                    ? _corTema.withValues(alpha: .13)
+                    ? _corTemaQuestao(q).withValues(alpha: .13)
                     : const Color(0xFF1B1B1D);
     final corCirculo = revela
         ? const Color(0xFF22C55E)
         : errou
             ? const Color(0xFFFF3B30)
             : escolhida
-                ? _corTema
+                ? _corTemaQuestao(q)
                 : Colors.white.withValues(alpha: .10);
     return Opacity(
       opacity: riscada && resposta == null ? .45 : 1,
@@ -2217,12 +2398,15 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
               width: escolhida || revela || errou ? 1.5 : 1,
             ),
           ),
-          child: Row(
+          child: Stack(
+            alignment: Alignment.center,
             children: [
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                curve: Curves.easeOutCubic,
-                width: 40,
+              Row(
+                children: [
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeOutCubic,
+                    width: 40,
                 height: 40,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
@@ -2257,6 +2441,25 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
                   ),
                 ),
               ),
+                  ],
+                ),
+              // Linha de eliminacao atravessando o cartao, igual
+              // ao QuestaoEnunciadoCard do APP.PRIME. Segurar de
+              // novo desfaz, o APP.PRIME trava o desfazer porque
+              // desabilita o botao riscado.
+              if (riscada && resposta == null)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  child: Container(
+                    key: Key('questao-alt-riscada-$letra'),
+                    height: 2,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF43F5E).withValues(alpha: .55),
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
@@ -2273,18 +2476,38 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
         !_terminou;
     return Scaffold(
       backgroundColor: corFundoPraticarCinza,
-      body: emSessao
+      body: Focus(
+        autofocus: true,
+        onKeyEvent: _teclaSessao,
+        child: emSessao
           ? Stack(
               children: [
                 Column(
                   children: [
                     _cabecalhoSessao(_atual!),
                 Expanded(
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 820),
-                      child: _sessao(),
-                    ),
+                  child: Stack(
+                    children: [
+                      Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 820),
+                          child: _sessao(),
+                        ),
+                      ),
+                      if (_respostas.containsKey(_atual!.id) &&
+                          !_feedbackOculto)
+                        Positioned.fill(
+                          child: GestureDetector(
+                            key: const Key('sessao-feedback-veu'),
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () =>
+                                setState(() => _feedbackOculto = true),
+                            child: Container(
+                              color: Colors.black.withValues(alpha: .55),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
                 AnimatedSwitcher(
@@ -2386,6 +2609,7 @@ class _QuestoesPrimeState extends State<TelaQuestoesPrime> {
                 ),
               ),
             ),
+        ),
     );
   }
 }

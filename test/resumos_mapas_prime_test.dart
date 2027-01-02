@@ -283,11 +283,11 @@ void main() {
     );
     await _bombear(tester);
     await tester.dragUntilVisible(
-      find.byKey(const Key('resumos-area-carrossel-direito-penal')),
+      find.byKey(const Key('resumos-area-direito-penal')),
       find.byType(ListView).first,
       const Offset(0, -300),
     );
-    await tester.tap(find.byKey(const Key('resumos-area-carrossel-direito-penal')));
+    await tester.tap(find.byKey(const Key('resumos-area-direito-penal')));
     await _bombear(tester);
     await tester.tap(find.byKey(const Key('resumos-tema-funcoes-da-pena')));
     await _bombear(tester);
@@ -391,28 +391,16 @@ void main() {
     // Recentes carregados viram o titulo do Continuar Estudando.
     await _esperarReal(tester, find.text('Posse'));
 
-    expect(find.text('Método'), findsOneWidget);
-    // Painel do metodo padrao: Metodo Conceitual, regras 521 e 525.
-    // Painel e menu de alternancia mostram o metodo.
+    // Regra 707: tela do metodo igual ao print do APP.PRIME,
+    // topo, hero verde, migalhas, Continuar Estudando, secao
+    // Materias de Resumos, busca e abas de pasta.
+    expect(find.text('MÉTODO CONCEITUAL'), findsWidgets);
     expect(find.text('Conceitual'), findsWidgets);
     expect(find.text('CONTINUAR ESTUDANDO'), findsOneWidget);
-    expect(find.text('Matérias de Resumos'), findsNothing);
-    expect(find.byKey(const Key('resumos-areas-ver-todos')), findsOneWidget);
-    expect(
-      tester.getSize(find.byKey(const Key('resumos-painel-padrao-aulas'))).height,
-      258,
-    );
+    expect(find.text('MATÉRIAS DE RESUMOS'), findsOneWidget);
     expect(find.byKey(const Key('resumos-busca-preta-padrao')), findsOneWidget);
-    expect(find.byType(BrilhoAmbiente), findsWidgets);
-    expect(
-      tester.getTopLeft(find.text('Favoritos')).dy,
-      greaterThan(
-          tester.getBottomLeft(find.byKey(const Key('resumos-busca-preta-padrao'))).dy),
-    );
-    expect(find.byKey(const Key('resumos-chip-todas')), findsNothing);
-    expect(find.byKey(const Key('resumos-chip-penal')), findsNothing);
-    expect(
-        find.byKey(const Key('resumos-capa-materia-codigo')), findsWidgets);
+    expect(find.byKey(const Key('resumos-aba-todas')), findsOneWidget);
+    expect(find.byKey(const Key('resumos-aba-direito-penal')), findsOneWidget);
     expect(
       find.byWidgetPredicate((widget) =>
           widget is Image &&
@@ -424,7 +412,12 @@ void main() {
     );
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.text('Favoritos'));
+    await tester.dragUntilVisible(
+      find.byKey(const Key('resumos-atalho-favoritos')),
+      find.byType(ListView).first,
+      const Offset(0, -300),
+    );
+    await tester.tap(find.byKey(const Key('resumos-atalho-favoritos')));
     await _bombear(tester);
     // Favoritos abre a tela dedicada do atalho, nao filtro na
     // mesma tela: Matérias so existe no piloto Feynman.
@@ -441,6 +434,13 @@ void main() {
     // Favoritos dedicado tambem tem busca propria e as duas rotas
     // coexistem na transicao de volta: digitar na busca principal,
     // pela chave dela, nao no primeiro TextField da arvore.
+    // Regra 707: busca na secao Materias, abaixo do hero, rolar
+    // ate ela reconstruir na lista preguiçosa antes de digitar.
+    await tester.dragUntilVisible(
+      find.byKey(const Key('resumos-busca-preta-padrao')),
+      find.byType(ListView).first,
+      const Offset(0, 300),
+    );
     await tester.enterText(
         find.byKey(const Key('resumos-busca-preta-padrao')), 'posse');
     await _bombear(tester);
@@ -468,12 +468,8 @@ void main() {
     await _esperarReal(tester, find.text('Direito Penal'));
 
     expect(find.byType(TelaResumosJuridicos), findsOneWidget);
-    expect(
-      tester.getSize(find.byKey(const Key('resumos-painel-padrao-aulas'))).height,
-      225,
-    );
-    expect(find.text('Matérias de Resumos'), findsNothing);
-    expect(find.byKey(const Key('resumos-areas-ver-todos')), findsOneWidget);
+    expect(find.text('MATÉRIAS DE RESUMOS'), findsOneWidget);
+    expect(find.byKey(const Key('resumos-aba-todas')), findsOneWidget);
     await tester.dragUntilVisible(find.text('Direito Penal').first,
         find.byType(ListView).first, const Offset(0, -300));
     await _bombear(tester);

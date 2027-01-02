@@ -186,15 +186,14 @@ void main() {
       ),
     );
     await _bombear(tester);
-    // Acao Concluidos ao lado de Favoritos, so deste metodo.
-    expect(find.text('Concluídos'), findsOneWidget);
+    // Regra 707: atalhos depois da lista de materias, so deste
+    // metodo, e materia na lista numerada do print.
     await tester.dragUntilVisible(
-      find.byKey(const Key('resumos-area-carrossel-direito-penal')),
+      find.byKey(const Key('resumos-area-direito-penal')),
       find.byType(ListView).first,
       const Offset(0, -300),
     );
-    await tester.tap(
-        find.byKey(const Key('resumos-area-carrossel-direito-penal')));
+    await tester.tap(find.byKey(const Key('resumos-area-direito-penal')));
     await _bombear(tester);
     await tester.tap(find.byKey(const Key('resumos-tema-teoria-do-crime')));
     await _bombear(tester);

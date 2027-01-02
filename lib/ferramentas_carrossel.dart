@@ -850,6 +850,41 @@ class _ElementoPainter extends CustomPainter {
         canvas.translate(-33, -29);
         rrect(28, 20, 10, 18, 2, fill(claro));
         canvas.restore();
+      case 'documentos':
+        // Pasta de modelos do APP.PRIME: peticao saindo da pasta
+        // aberta, linhas de texto e selo, subindo no ciclo.
+        final sobe = suave(fase(.1, .9)) * 6;
+        canvas.drawOval(
+            Rect.fromCenter(
+                center: const Offset(38, 84), width: 54, height: 7),
+            fill(escuro, .28));
+        rrect(24, 16 - sobe, 30, 40, 3, fill(claro));
+        for (final y in [26.0, 32.0, 38.0]) {
+          caminho([Offset(29, y - sobe), Offset(49, y - sobe)],
+              linha(escuro, 2.4, .5));
+        }
+        caminho([Offset(29, 44 - sobe), Offset(42, 44 - sobe)],
+            linha(escuro, 2.4, .5));
+        circulo(48, 48 - sobe, 5, fill(const Color(0xFFF59E0B)));
+        canvas.drawPath(
+            Path()
+              ..moveTo(8, 38)
+              ..lineTo(28, 38)
+              ..lineTo(34, 46)
+              ..lineTo(68, 46)
+              ..lineTo(68, 78)
+              ..lineTo(8, 78)
+              ..close(),
+            fill(escuro));
+        canvas.drawPath(
+            Path()
+              ..moveTo(8, 52)
+              ..lineTo(68, 52)
+              ..lineTo(62, 78)
+              ..lineTo(14, 78)
+              ..close(),
+            fill(claro, .92));
+        rrect(30, 60, 16, 4, 2, fill(escuro, .55));
       case 'dicionario':
         // Dicionario grosso aberto de verdade, correcao de Mason
         // em 2026-12-19: capa e lombada atras das paginas,

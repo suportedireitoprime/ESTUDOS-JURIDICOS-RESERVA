@@ -44,7 +44,7 @@ void main() {
     expect(radar.label, 'Radar Jurídico');
     expect(radar.descCurta, 'Leis novas');
     expect(radar.icone, Icons.radar_outlined);
-    expect(catalogoFerramentas, hasLength(8));
+    expect(catalogoFerramentas, hasLength(9));
     final carrossel = File('lib/ferramentas_carrossel.dart').readAsStringSync();
     expect(carrossel, contains("case 'radar-juridico':"));
     expect(carrossel, contains('Radar varrendo'));

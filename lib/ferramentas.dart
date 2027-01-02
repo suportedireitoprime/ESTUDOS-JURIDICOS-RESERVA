@@ -15,6 +15,7 @@ export 'ferramentas_painel.dart';
 import 'design_vacatio.dart';
 import 'desktop_promo.dart';
 import 'dicionario.dart';
+import 'documentos_prime.dart' show TelaDocumentosPrime;
 import 'feed.dart';
 import 'motion_navegacao_estudos.dart';
 import 'google_lugares.dart';
@@ -53,6 +54,7 @@ class _TelaFerramentasVacatioState
     // Praticar, Biblioteca, Tutoriais nem o Aprenda do seu jeito.
     final destinos = <String, Widget Function(BuildContext)>{
       'dicionario': (_) => const TelaDicionario(),
+      'documentos': (_) => const TelaDocumentosPrime(),
       'noticias': (_) => const TelaFeed(),
       'boletins': (_) => const TelaBoletins(),
       'radar-juridico': (_) => const TelaRadar360(),
@@ -66,7 +68,13 @@ class _TelaFerramentasVacatioState
           in ferramentasVisiveis(MediaQuery.sizeOf(context).width))
         FerramentaPainel(ferramenta, destinos[ferramenta.id]!),
     ];
-const destaqueIds = ['dicionario', 'noticias', 'boletins', 'radar-juridico'];
+const destaqueIds = [
+  'dicionario',
+  'documentos',
+  'noticias',
+  'boletins',
+  'radar-juridico'
+];
     final destaques = [
       for (final id in destaqueIds) todas.firstWhere((t) => t.id == id)
     ];

@@ -4,11 +4,13 @@
 // flashcardsQueries.ts. Sem RPC ou tabela importada, cai nas tabelas
 // reais disponiveis e mostra vazio honesto, nunca conteudo inventado.
 import 'registro_erros.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:flutter/services.dart' show HapticFeedback;
+import 'package:flutter/services.dart'
+    show HapticFeedback, KeyDownEvent, LogicalKeyboardKey;
 import 'package:just_audio/just_audio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -22,8 +24,7 @@ import 'main.dart';
 import 'tela_conteudo_legado.dart';
 import 'metricas_supabase.dart';
 import 'paginacao_postgrest.dart';
-import 'transicoes_pagina.dart'
-    show TransicaoConteudoResponsivaEstudos;
+import 'transicoes_pagina.dart' show TransicaoConteudoResponsivaEstudos;
 import 'velocidade_percebida_estudos.dart' show EsqueletoListaEstudos;
 // Regra 598: arquivo gigante quebrado em partes da mesma
 // biblioteca, tela, lista, player e dados separados, sem
