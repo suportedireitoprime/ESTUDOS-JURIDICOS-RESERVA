@@ -101,19 +101,19 @@ void main() {
       'lib/pilulas_atalho.dart': 248,
       'lib/questoes_flashcards_prime.dart': 36,
       'lib/questoes_flashcards_prime_dados.dart': 768, // regra 682, contagem real
-      'lib/questoes_flashcards_prime_gateway.dart': 1337, // regra 682, contagem real
+      'lib/questoes_flashcards_prime_gateway.dart': 1357, // regras 707 e 708, contagem real
       'lib/questoes_flashcards_prime_componentes.dart': 440,
-      'lib/questoes_flashcards_prime_tela_questoes.dart': 2394, // regra 682, contagem real
+      'lib/questoes_flashcards_prime_tela_questoes.dart': 2616, // regras 707 e 708, contagem real
       'lib/questoes_flashcards_prime_tela_flashcards.dart': 1054, // regra 682, contagem real
       'lib/questoes_prime_pagina.dart': 35,
       'lib/questoes_prime_pagina_apoio.dart': 267,
-      'lib/questoes_prime_pagina_tela.dart': 3409, // regra 682, contagem real
+      'lib/questoes_prime_pagina_tela.dart': 3411, // regras 707 e 708, contagem real
       'lib/questoes_prime_pagina_atalhos.dart': 37,
       'lib/questoes_prime_pagina_filtro.dart': 1784,
       'lib/resumos.dart': 74,
       'lib/resumos_dados.dart': 818,
       'lib/resumos_markdown.dart': 371,
-      'lib/resumos_tela.dart': 2163,
+      'lib/resumos_tela.dart': 2624, // regras 707 e 708, contagem real
       'lib/resumos_atalhos.dart': 390,
       'lib/resumos_leitor.dart': 1353,
     };

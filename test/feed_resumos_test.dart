@@ -595,7 +595,7 @@ void main() {
     // no painel e tambem no seletor de metodos.
     expect(find.text('Conceitual'), findsOneWidget); // regra 703, sem alternancia dentro
     expect(find.text('Direito Civil'), findsWidgets);
-    expect(find.text('3 tópicos'), findsOneWidget);
+    expect(find.text('3 resumos'), findsOneWidget); // regra 707, linha numerada com contagem de resumos
 
     // Busca filtra a area.
     await tester.enterText(find.byType(TextField).first, 'penal');

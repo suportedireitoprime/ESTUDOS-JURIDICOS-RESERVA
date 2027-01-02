@@ -777,20 +777,10 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
         child: Row(children: [
-          Material(
-            color: const Color(0xFF2A2A2E),
-            shape: const CircleBorder(),
-            child: InkWell(
-              key: const Key('resumos-voltar-metodo'),
-              customBorder: const CircleBorder(),
-              onTap: () =>
-                  voltarEstudos(context, onVoltar: widget.onVoltar),
-              child: const SizedBox(
-                width: 52,
-                height: 52,
-                child: Icon(Icons.chevron_left, color: Colors.white, size: 26),
-              ),
-            ),
+          BotaoVoltarEstudos(
+            key: const Key('resumos-voltar-metodo'),
+            onPressed: () =>
+                voltarEstudos(context, onVoltar: widget.onVoltar),
           ),
           Expanded(
             child: Center(
@@ -809,7 +799,7 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
               ),
             ),
           ),
-          const SizedBox(width: 52),
+          const SizedBox(width: 48),
         ]),
       ),
     );
@@ -898,7 +888,10 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Container(
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Container(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
@@ -926,6 +919,7 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
                                 letterSpacing: 0.5),
                           ),
                         ]),
+                        ),
                       ),
                       const SizedBox(height: 8),
                       FittedBox(
