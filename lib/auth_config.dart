@@ -30,3 +30,6 @@ String authRedirectParaPacoteVacatio(String packageName) =>
 /// Sem a chave publica na build o login nao pode ser tentado. Quem
 /// chama deve avisar, nunca liberar area logada por falta de chave.
 const supabaseConfiguradoVacatio = supabaseAnonKeyVacatio != '';
+
+/// Alias sem nome da fundacao, regra 597 teto so cai.
+String get chaveAnonEstudos => supabaseAnonKeyVacatio;

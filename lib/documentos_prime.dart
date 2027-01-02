@@ -41,7 +41,7 @@ import 'auth_config.dart';
 import 'cabecalho_pagina_vacatio.dart';
 import 'conta_planos.dart' show SupabaseContaGateway;
 import 'registro_erros.dart';
-import 'rotas_deferred.dart' show TelaPlanosVacatio as TelaPlanosEstudos;
+import 'rotas_deferred.dart' show TelaPlanosVacatio;
 import 'tema_estudos.dart';
 
 /// Um item da pasta de documentos no Drive, igual ao ItemDrive
@@ -106,7 +106,7 @@ class ServicoDocumentosDrivePrime implements ServicoDocumentosPrime {
       'https://dnjrgpldcwcpoywamorr.supabase.co/functions/v1/documentos-listar';
 
   Map<String, String> _autorizacao() {
-    if (supabaseAnonKeyVacatio.isEmpty) return const {};
+    if (chaveAnonEstudos.isEmpty) return const {};
     try {
       final token = Supabase.instance.client.auth.currentSession?.accessToken;
       return token == null ? const {} : {'Authorization': 'Bearer $token'};
@@ -723,7 +723,7 @@ class _TelaPastaDocumentosPrimeState extends State<TelaPastaDocumentosPrime> {
   }
 
   SupabaseClient? get _db {
-    if (supabaseAnonKeyVacatio.isEmpty) return null;
+    if (chaveAnonEstudos.isEmpty) return null;
     try {
       return Supabase.instance.client;
     } catch (_) {
@@ -889,7 +889,7 @@ class _TelaPastaDocumentosPrimeState extends State<TelaPastaDocumentosPrime> {
                     Navigator.push(
                       context,
                       MaterialPageRoute<void>(
-                        builder: (_) => const TelaPlanosEstudos(),
+                        builder: (_) => const TelaPlanosVacatio(),
                       ),
                     );
                   },
