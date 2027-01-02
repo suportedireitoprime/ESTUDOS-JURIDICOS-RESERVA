@@ -593,7 +593,7 @@ void main() {
     // Painel do metodo padrao: Metodo Conceitual, regras 521 e 525.
     // Resumos em um so lugar, regras 644 e 645: o rotulo aparece
     // no painel e tambem no seletor de metodos.
-    expect(find.text('Conceitual'), findsNWidgets(2));
+    expect(find.text('Conceitual'), findsOneWidget); // regra 703, sem alternancia dentro
     expect(find.text('Direito Civil'), findsWidgets);
     expect(find.text('3 tópicos'), findsOneWidget);
 
@@ -625,16 +625,11 @@ void main() {
     expect(find.textContaining('exercicio de fato', findRichText: true),
         findsOneWidget);
 
-    await tester.tap(find.text('Cornell'));
-    await _bombear(tester);
-    expect(find.text('PALAVRAS-CHAVE'), findsOneWidget);
-    expect(find.text('O que e posse?'), findsOneWidget);
-    expect(find.text('Anotacao real.'), findsOneWidget);
-
-    await tester.tap(find.text('Feynman'));
-    await _bombear(tester);
-    expect(find.text('Explicação simples'), findsOneWidget);
-    expect(find.text('Segurar como dono.'), findsOneWidget);
+    // Regra 703: dentro do resumo nao ha alternancia de metodo.
+    // Cornell e Feynman abrem pela escolha antes de entrar, cada
+    // um na sua tela, cobertos em resumos_metodos_test.
+    expect(find.text('Cornell'), findsNothing);
+    expect(find.text('Feynman'), findsNothing);
   });
 
   testWidgets('resumos: erro de rede sem cache e honesto', (tester) async {

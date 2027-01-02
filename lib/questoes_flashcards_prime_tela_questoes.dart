@@ -1,9 +1,7 @@
 // Parte de questoes_flashcards_prime.dart, regra 598: arquivo gigante quebrado por
 // tela, lista, player e dados, mesma biblioteca, sem mudar
 // comportamento. Nao importar direto, importar questoes_flashcards_prime.dart.
-
 part of 'questoes_flashcards_prime.dart';
-
 class TelaQuestoesPrime extends StatefulWidget {
   const TelaQuestoesPrime({
     super.key,
@@ -23,12 +21,10 @@ class TelaQuestoesPrime extends StatefulWidget {
   final bool praticar;
   final QuestoesFlashcardsGateway? gateway;
   final List<QuestaoPrime>? iniciais;
-
   /// Busca ja disparada por quem abriu a sessao, rodando em
   /// paralelo com a contagem 3, 2, 1. A sessao so espera o que
   /// faltar dela, nunca a busca inteira depois do Ja.
   final Future<List<QuestaoPrime>> Function()? carregarIniciais;
-
   /// Favoritas ja lidas por quem abriu: sem isto a sessao
   /// paginava os favoritos da conta de novo e redesenhava a
   /// questao aberta quando a resposta voltava.
@@ -42,7 +38,6 @@ class TelaQuestoesPrime extends StatefulWidget {
     bool concluida,
   )?
   aoAtualizarSessao;
-
   /// Simulado do APP.PRIME, ordem de Mason em 2026-12-19: sem painel
   /// vermelho de inicio, cabecalho da disciplina, alternativas com
   /// circulo de letra, responder surge no rodape com a selecao e o

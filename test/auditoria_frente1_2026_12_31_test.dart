@@ -53,7 +53,8 @@ void main() {
         contains("from('lei_seca_progresso')"));
     expect(ler('lib/artigo_praticar_cp.dart'), contains('.range(inicio, inicio + 999)'));
     expect(ler('lib/feed_posts_modelo.dart'), contains('.limit(200)'));
-    expect(ler('lib/resumos_dados.dart'), contains('ignoreDuplicates: true'));
+    // Regra 703: geracao ao vivo fora, sem upsert de resumo gerado.
+    expect(ler('lib/resumos_dados.dart'), isNot(contains('ignoreDuplicates')));
   });
 
   test('frente1 funcao vazia escondida sem apagar rota', () {

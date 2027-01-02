@@ -14,7 +14,7 @@ void main() {
     expect(fonte, contains('Duration(milliseconds: 300)'));
     expect(fonte, contains('termo.length >= 3'));
     // Totais calculados uma vez por build.
-    expect(fonte, contains('final totais = {'));
+    expect(fonte, contains('_totaisCategorias()')); // regra 705, totais em uma passagem
     // Servidor: trecho so na pagina final, sem ranking caro.
     expect(sql, contains('fonte_trecho'));
     expect(sql, isNot(contains('ts_rank_cd(')));

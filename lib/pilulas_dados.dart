@@ -1,14 +1,10 @@
 // Parte de pilulas.dart, regra 598: arquivo gigante quebrado por
-
 part of 'pilulas.dart';
-
 const _fundo = Color(0xFF181819);
 const _faixa = Color(0xFF141416);
 const _vermelho = Color(0xFFE61942);
 const _ambar = Color(0xFFFDE68A);
-
 const baseR2Pilulas = r2PilulasCompartilhado;
-
 const slugsR2PilulasReserva = <String, String>{
   'cp': 'codigo-penal',
   'cc': 'codigo-civil',
@@ -21,15 +17,12 @@ const slugsR2PilulasReserva = <String, String>{
   'cdc': 'codigo-defesa-consumidor',
   'eca': 'eca',
 };
-
 final slugsR2PilulasDoBanco = <String, String>{};
-
 String? urlAudioPilula(String leiId, int numero) {
   final slug = slugsR2PilulasDoBanco[leiId] ?? slugsR2PilulasReserva[leiId];
   if (slug == null) return null;
   return '$baseR2Pilulas/$slug/artigo-$numero.mp3';
 }
-
 class LeiPilulas {
   const LeiPilulas({
     required this.id,
@@ -48,7 +41,6 @@ class LeiPilulas {
   final Color cor;
   final List<String> tags;
 }
-
 class TituloPilulas {
   const TituloPilulas({
     required this.id,
@@ -65,7 +57,6 @@ class TituloPilulas {
   final int inicio;
   final int fim;
 }
-
 class AreaPilulas {
   const AreaPilulas({
     required this.id,
@@ -80,7 +71,6 @@ class AreaPilulas {
   final Color cor;
   final List<TituloPilulas> titulos;
 }
-
 class PilulaDisponivel {
   const PilulaDisponivel({
     required this.areaId,
@@ -101,16 +91,12 @@ class PilulaDisponivel {
   final List<ParCornellVacatio> cornell;
   final String resumo;
   final String artigoId;
-
   final String leiId;
-
   String get idArtigo => artigoId.isEmpty ? '$numero' : artigoId;
-
   String get artigo => idArtigo.contains('-')
       ? 'Art. $idArtigo'
       : (numero <= 9 ? 'Art. $numeroº' : 'Art. $numero');
 }
-
 /// Regra 663, 2026-12-29: total de pilulas contado no banco
 const totalPilulasReservaCatalogo = 20451;
 const totalPilulasReservaPorArea = <String, int>{
@@ -160,7 +146,6 @@ const totalPilulasReservaPorArea = <String, int>{
 };
 int totalPilulasProntasCatalogo = totalPilulasReservaCatalogo;
 Map<String, int> totalPilulasCatalogoPorArea = {...totalPilulasReservaPorArea};
-
 Future<void> atualizarTotaisPilulasCatalogo() async {
   try {
     final cliente = Supabase.instance.client;
@@ -192,7 +177,6 @@ Future<void> atualizarTotaisPilulasCatalogo() async {
   } catch (_) {
   }
 }
-
 const leiAreaPilulasReserva = <String, String>{
   'cp': 'penal',
   'cc': 'civil',
@@ -207,18 +191,14 @@ const leiAreaPilulasReserva = <String, String>{
   'lbps': 'previdenciario',
   'lei-meio-ambiente': 'ambiental',
 };
-
 Map<String, String> leiAreaPilulas = {...leiAreaPilulasReserva};
-
 Map<String, int> totalPilulasPorLei = {};
-
 Future<void> atualizarLigacaoLeiAreaPilulas() async {
   final resumo = await carregarResumoPilulasLeiArea();
   if (resumo.areaPorLei.isEmpty) return;
   leiAreaPilulas = {...leiAreaPilulasReserva, ...resumo.areaPorLei};
   totalPilulasPorLei = resumo.totalPorLei;
 }
-
 AreaPilulas? areaDaLeiPilulas(String leiId) {
   final areaId = leiAreaPilulas[leiId];
   if (areaId == null) return null;
@@ -254,7 +234,6 @@ AreaPilulas? areaDaLeiPilulas(String leiId) {
     ],
   );
 }
-
 /// carregar, vale a prévia local das 100 pílulas, regra 642,
 final _catalogoPilulasCarregado = <String, List<PilulaDisponivel>>{};
 final _catalogoPilulasCarregando = <String, Future<List<PilulaDisponivel>>>{};
@@ -262,9 +241,7 @@ final _indicePilulasLei = <String, Map<String, PilulaDisponivel>>{};
 final _indicePilulasArea = <String, Map<String, PilulaDisponivel>>{};
 final _listaPilulasLei = <String, List<PilulaDisponivel>>{};
 final _catalogoPilulasCarregadoEm = <String, DateTime>{};
-
 const validadeCatalogoPilulasArea = Duration(minutes: 10);
-
 void registrarCatalogoPilulasCarregado(
   String areaId,
   List<PilulaDisponivel> pilulas,
@@ -281,17 +258,14 @@ void registrarCatalogoPilulasCarregado(
   _listaPilulasLei.clear();
   _catalogoPilulasCarregadoEm[areaId] = DateTime.now();
 }
-
 bool catalogoPilulasCarregado(String areaId) =>
     _catalogoPilulasCarregado.containsKey(areaId);
-
 List<PilulaDisponivel> pilulasDaArea(String areaId) {
   final carregadas = _catalogoPilulasCarregado[areaId];
   if (carregadas != null) return carregadas;
   return pilulasDisponiveis.where((p) => p.areaId == areaId).toList()
     ..sort((a, b) => a.numero.compareTo(b.numero));
 }
-
 String normalizarArtigoPilulas(String bruto) {
   final limpo = bruto.trim().toUpperCase().replaceAll('º', '');
   final casamento = RegExp(r'^(\d[\d.]*)\s*-?\s*([A-Z]+)?$').firstMatch(limpo);
@@ -300,7 +274,6 @@ String normalizarArtigoPilulas(String bruto) {
   final letra = casamento.group(2) ?? '';
   return letra.isEmpty ? '$numero' : '$numero-$letra';
 }
-
 List<PilulaDisponivel> pilulasDaLei(String leiId) {
   final pronta = _listaPilulasLei[leiId];
   if (pronta != null) return pronta;
@@ -323,7 +296,6 @@ List<PilulaDisponivel> pilulasDaLei(String leiId) {
   if (carregadas != null) _listaPilulasLei[leiId] = daLei;
   return daLei;
 }
-
 PilulaDisponivel? pilulaDisponivelArtigoDaLei(String leiId, String artigo) {
   final alvo = normalizarArtigoPilulas(artigo);
   final indice = _indicePilulasLei.putIfAbsent(
@@ -339,7 +311,6 @@ PilulaDisponivel? pilulaDisponivelArtigoDaLei(String leiId, String artigo) {
   }
   return null;
 }
-
 PilulaDisponivel? pilulaDisponivelArtigoDe(String areaId, String artigo) {
   final alvo = normalizarArtigoPilulas(artigo);
   final indice = _indicePilulasArea.putIfAbsent(
@@ -355,20 +326,16 @@ PilulaDisponivel? pilulaDisponivelArtigoDe(String areaId, String artigo) {
   }
   return null;
 }
-
 PilulaDisponivel? pilulaDisponivelDe(String areaId, int numero) =>
     pilulaDisponivelArtigoDe(areaId, '$numero');
-
 String _duracaoTextoPilulas(num? segundos) {
   if (segundos == null || segundos <= 0) return '2 min';
   final total = segundos.round();
   return '${total ~/ 60} min ${'${total % 60}'.padLeft(2, '0')} s';
 }
-
 final _previasPilulasPorAreaArtigo = <String, PilulaDisponivel>{
   for (final p in pilulasDisponiveis) '${p.areaId}|${p.idArtigo}': p,
 };
-
 PilulaDisponivel pilulaDisponivelDeLinhaCatalogo(Map<String, dynamic> linha) {
   final areaId = '${linha['area_id'] ?? ''}';
   final leiId = '${linha['lei_id'] ?? ''}'.trim().toLowerCase();
@@ -417,7 +384,6 @@ PilulaDisponivel pilulaDisponivelDeLinhaCatalogo(Map<String, dynamic> linha) {
     ],
   );
 }
-
 /// e grava o cache. Regra 663.
 Future<void> _buscarCatalogoPilulasAreaRede(
   String areaId,
@@ -451,9 +417,7 @@ Future<void> _buscarCatalogoPilulasAreaRede(
     totalPilulasCatalogoPorArea[areaId] = linhas.length;
   }
 }
-
 final _catalogoPilulasRevalidando = <String>{};
-
 /// pilulas_catalogo, com cache no aparelho. Regra 663: cache
 Future<List<PilulaDisponivel>> carregarCatalogoPilulasArea(String areaId) {
   final carregadas = _catalogoPilulasCarregado[areaId];
@@ -506,12 +470,10 @@ Future<List<PilulaDisponivel>> carregarCatalogoPilulasArea(String areaId) {
     return pilulasDaArea(areaId);
   });
 }
-
 final _detalhePilulasCache =
     <String, ({String resumo, List<ParCornellVacatio> cornell})>{};
 final _detalhePilulasEmVoo =
     <String, Future<({String resumo, List<ParCornellVacatio> cornell})?>>{};
-
 Future<({String resumo, List<ParCornellVacatio> cornell})?>
 buscarDetalhePilula({
   required String areaId,
@@ -567,7 +529,6 @@ buscarDetalhePilula({
     }
   });
 }
-
 /// lei já com todas as pílulas ligadas. Regra 663.
 Future<void> carregarCatalogoPilulasTodas() async {
   await Future.wait([
@@ -576,7 +537,6 @@ Future<void> carregarCatalogoPilulasTodas() async {
   ]);
   // Regra 673: nao aquece area nenhuma na abertura. Baixar
 }
-
 String normalizarBuscaPilulas(String texto) {
   const mapa = {
     'á': 'a',
@@ -607,14 +567,12 @@ String normalizarBuscaPilulas(String texto) {
   mapa.forEach((k, v) => saida = saida.replaceAll(k, v));
   return saida.replaceAll(RegExp(r'[^a-z0-9]+'), ' ').trim();
 }
-
 // Regra 705 B: alvo de busca de cada lei normalizado uma vez
 // e guardado pela identidade do objeto. Antes cada tecla e
 // cada build normalizava nome, sigla, descricao e tags de
 // todas as leis de novo, e o termo uma vez por lei.
 final _alvoBuscaLeiPilulasCache =
     Expando<({String alvo, String compacto})>('alvoBuscaLeiPilulas');
-
 ({String alvo, String compacto}) _alvoBuscaLeiPilulas(LeiPilulas lei) =>
     _alvoBuscaLeiPilulasCache[lei] ??= () {
       final alvo = normalizarBuscaPilulas(
@@ -622,7 +580,6 @@ final _alvoBuscaLeiPilulasCache =
       );
       return (alvo: alvo, compacto: alvo.replaceAll(' ', ''));
     }();
-
 String alvoBuscaLeiPilulas(LeiPilulas lei) => _alvoBuscaLeiPilulas(lei).alvo;
 
 /// Termos ja normalizados por quem chama, uma vez por busca.

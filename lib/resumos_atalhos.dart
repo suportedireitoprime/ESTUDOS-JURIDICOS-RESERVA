@@ -1,9 +1,7 @@
 // Parte de resumos.dart, regra 598: arquivo gigante quebrado por
 // tela, lista, player e dados, mesma biblioteca, sem mudar
 // comportamento. Nao importar direto, importar resumos.dart.
-
 part of 'resumos.dart';
-
 /// Tela dedicada de cada atalho abaixo da busca dos Resumos,
 /// ordem de Wesley em 2026-12-23 as 22:15: Favoritos,
 /// Concluidos, Recentes, Estatisticas e Em Alta abrem tela nova
@@ -31,19 +29,16 @@ class _TelaAtalhoResumos extends StatefulWidget {
   @override
   State<_TelaAtalhoResumos> createState() => _TelaAtalhoResumosState();
 }
-
 class _TelaAtalhoResumosState extends State<_TelaAtalhoResumos> {
   final _buscaCtrl = TextEditingController();
   String _busca = '';
   Timer? _timerBusca;
-
   @override
   void dispose() {
     _timerBusca?.cancel();
     _buscaCtrl.dispose();
     super.dispose();
   }
-
   // Regra 705: busca do atalho com espera curta, o conteudo
   // filtra uma vez na pausa da digitacao, nao a cada tecla.
   // Limpar volta na hora.
@@ -57,7 +52,6 @@ class _TelaAtalhoResumosState extends State<_TelaAtalhoResumos> {
       if (mounted) setState(() => _busca = valor);
     });
   }
-
   @override
   Widget build(BuildContext context) {
     final desktop = MediaQuery.sizeOf(context).width >= 1024;
@@ -108,14 +102,12 @@ class _TelaAtalhoResumosState extends State<_TelaAtalhoResumos> {
     );
   }
 }
-
 /// Fundo de capa da materia desenhado em codigo: degradê proprio,
 /// colunas discretas, circulo de luz, icone grande e sigla. Sem
 /// foto, sem pessoa e sem depender de asset por materia.
 class _CapaMateriaResumo extends StatelessWidget {
   const _CapaMateriaResumo({required this.area});
   final String area;
-
   @override
   Widget build(BuildContext context) {
     final visual = _visualMateriaResumo(area);
@@ -182,11 +174,9 @@ class _CapaMateriaResumo extends StatelessWidget {
     );
   }
 }
-
 class _FundoCapaMateriaResumo extends CustomPainter {
   const _FundoCapaMateriaResumo(this.cor);
   final Color cor;
-
   @override
   void paint(Canvas canvas, Size size) {
     final linha = Paint()
@@ -215,17 +205,14 @@ class _FundoCapaMateriaResumo extends CustomPainter {
       Paint()..color = Color.lerp(cor, Colors.white, .35)!,
     );
   }
-
   @override
   bool shouldRepaint(covariant _FundoCapaMateriaResumo oldDelegate) =>
       oldDelegate.cor != cor;
 }
-
 /// Folha de subtemas do tema, maximo de 88% da tela, igual ao real.
 class _DialogoCarregandoResumo extends StatelessWidget {
   const _DialogoCarregandoResumo({required this.resumo});
   final ResumoJuridico resumo;
-
   @override
   Widget build(BuildContext context) {
     final largura = MediaQuery.sizeOf(context).width;
@@ -254,11 +241,9 @@ class _DialogoCarregandoResumo extends StatelessWidget {
     );
   }
 }
-
 class _DialogoErroResumo extends StatelessWidget {
   const _DialogoErroResumo({required this.resumo});
   final ResumoJuridico resumo;
-
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
@@ -286,7 +271,6 @@ class _DialogoErroResumo extends StatelessWidget {
     );
   }
 }
-
 /// Folha de subtemas do tema na estrutura generica, ordem de
 /// Wesley em 2026-12-23: busca propria, Todos, Concluidos e
 /// Favoritos, barra de progresso geral e de cada subtema e
@@ -305,12 +289,10 @@ class _FolhaSubtemas extends StatefulWidget {
   @override
   State<_FolhaSubtemas> createState() => _FolhaSubtemasState();
 }
-
 class _FolhaSubtemasState extends State<_FolhaSubtemas> {
   List<ResumoJuridico> _lista = const [];
   bool _carregando = true;
   bool _erro = false;
-
   @override
   void initState() {
     super.initState();

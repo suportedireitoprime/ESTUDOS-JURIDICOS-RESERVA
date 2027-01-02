@@ -1,9 +1,7 @@
 // Parte de resumos.dart, regra 598: arquivo gigante quebrado por
 // tela, lista, player e dados, mesma biblioteca, sem mudar
 // comportamento. Nao importar direto, importar resumos.dart.
-
 part of 'resumos.dart';
-
 /// Tela de Resumos: areas, depois temas da area com folha de
 /// subtemas e leitor, na mesma ordem de navegacao do real.
 class TelaResumosJuridicos extends StatefulWidget {
@@ -26,7 +24,6 @@ class TelaResumosJuridicos extends StatefulWidget {
     this.termoInicial = '',
   });
   final VoidCallback? onVoltar;
-
   /// Funcao separada do carrossel Resumos, ordem de Mason em
   /// 2026-12-23: conceitos, cornell, feynman, sq3r, comparativas,
   /// fluxograma. O painel mostra o metodo e o leitor
@@ -37,7 +34,6 @@ class TelaResumosJuridicos extends StatefulWidget {
   final CarregadorSubtemasResumo? carregarSubtemas;
   final CarregadorMetodologiasResumo? carregarMetodologias;
   final CarregadorConteudoResumoR2? carregarConteudoR2;
-
   /// Explorar Catalogo de legislacao abaixo do carrossel de
   /// areas, igual aos Mapas Mentais, ordem de Mason em
   /// 2026-12-23: categorias de legislacao com contagem real e
@@ -52,17 +48,14 @@ class TelaResumosJuridicos extends StatefulWidget {
   final String? leiNomeInicial;
   final String? materiaInicial;
   final String termoInicial;
-
   @override
   State<TelaResumosJuridicos> createState() => _TelaResumosJuridicosState();
 }
-
 class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
   static const _kCacheAreas = 'resumos_areas_cache_v1';
   static String _kCacheTemas(String area) => 'resumos_temas_cache_v1:$area';
   static String _kCacheSubtemas(String area, String tema) =>
       'resumos_subtemas_cache_v1:$area::$tema';
-
   List<AreaResumo> _areas = const [];
   List<TemaResumo> _temas = const [];
   List<AreaCatalogoPrime> _catalogo = const [];
@@ -81,7 +74,6 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
   String _busca = '';
   final _buscaController = TextEditingController();
   Timer? _timerBusca;
-
   // Campos novos em tela que pode ja estar aberta no preview:
   // nascem preguiçosos no getter, nunca no inicializador.
   ScrollController? _rolagemAreasCache;
@@ -108,7 +100,6 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
   String? _filtroTemasCache;
   String get _filtroTemas => _filtroTemasCache ??= 'todos';
   set _filtroTemas(String valor) => _filtroTemasCache = valor;
-
   // Progresso so deste metodo, servico generico da estrutura.
   Map<String, ProgressoEstruturaEstudos>? _progressoMetodoCache;
   Map<String, ProgressoEstruturaEstudos> get _progressoMetodo =>
@@ -132,7 +123,6 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
   String get _funcaoMetodo => funcaoEstruturaResumo(widget.metodoInicial);
   bool get _ehConceituais =>
       metodoCanonicoResumo(widget.metodoInicial) == 'conceituais';
-
   List<Map<String, dynamic>> get _recentesDoMetodo => [
         for (final ref in _recentes)
           if (_txt(ref['metodo']).isEmpty
@@ -141,10 +131,8 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
                   metodoCanonicoResumo(widget.metodoInicial))
             ref,
       ];
-
   int get _totalResumos => _areas.fold(0, (total, a) => total + a.total);
   int get _totalTemas => _catalogo.fold(0, (total, a) => total + a.temas.length);
-
   @override
   void initState() {
     super.initState();
@@ -155,7 +143,6 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
     _carregarAreas();
     _carregarCatalogoEPrefs();
   }
-
   @override
   void dispose() {
     _timerBusca?.cancel();
@@ -165,7 +152,6 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
     _focoBuscaTemasCache?.dispose();
     super.dispose();
   }
-
   Future<List<Map<String, dynamic>>> _lerRefs(String chave) async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -179,7 +165,6 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
       return const [];
     }
   }
-
   Future<void> _carregarCatalogoEPrefs() async {
     // Reserva primeiro, igual no celular e no desktop: favoritos da
     // conta ou preferencias lentas nao podem segurar materias e
@@ -222,7 +207,6 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
       _executarBusca(_busca);
     }
   }
-
   Future<void> _recarregarPrefs() async {
     final favoritos = await _lerRefs('resumos:favoritos');
     final recentes = await _lerRefs('resumos:recentes');
@@ -237,7 +221,6 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
       _progressoMetodo = progresso;
     });
   }
-
   /// Concluidos e favoritos so deste metodo, pela estrutura
   /// generica, contados uma vez por identidade do progresso:
   /// area, area mais tema e ids concluidos prontos em mapas,
@@ -280,26 +263,22 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
     };
     _idsConcluidosCache = idsConcluidos;
   }
-
   int _favoritosNoTema(String area, String tema) {
     _garantirContagensProgresso();
     final chave =
         '${normalizarCatalogoPrime(area)}\u0000${normalizarCatalogoPrime(tema)}';
     return _favoritosPorTemaCache[chave] ?? 0;
   }
-
   int _concluidosNaArea(String area) {
     _garantirContagensProgresso();
     return _concluidosPorAreaCache[normalizarCatalogoPrime(area)] ?? 0;
   }
-
   int _concluidosNoTema(String area, String tema) {
     _garantirContagensProgresso();
     final chave =
         '${normalizarCatalogoPrime(area)}\u0000${normalizarCatalogoPrime(tema)}';
     return _concluidosPorTemaCache[chave] ?? 0;
   }
-
   Future<List<T>?> _lerCache<T>(
       String chave, T Function(Map<String, dynamic>) deJson) async {
     try {
@@ -315,7 +294,6 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
       return null;
     }
   }
-
   Future<void> _guardarCache(
       String chave, List<Map<String, dynamic>> linhas) async {
     try {
@@ -323,15 +301,12 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
       await prefs.setString(chave, jsonEncode(linhas));
     } catch (erro, stack) { registrarErroEstudos(erro, stack, 'resumos'); }
   }
-
-
   String get _buscaAtlas => [
         widget.leiNomeInicial,
         if (widget.artigoInicial != null) 'artigo ${widget.artigoInicial}',
         widget.materiaInicial,
         widget.termoInicial,
       ].where((e) => e != null && e.trim().isNotEmpty).join(' ');
-
   bool _resultadoResumoExatoAtlas(ResultadoBuscaCatalogoPrime r) {
     final artigo = widget.artigoInicial;
     if (artigo == null) return false;
@@ -347,7 +322,6 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
         (materia.isNotEmpty && texto.contains(materia)) ||
         texto.contains(normalizarCatalogoPrime(widget.leiSlugInicial ?? ''));
   }
-
   /// Atlas, regra 588: Resumo procura a lei e o artigo reais.
   /// Só abre direto se o resultado citar o artigo exato. Sem
   /// resumo exato, mostra a contagem relacionada e o vazio
@@ -368,7 +342,6 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
           '${_resultadosBusca.length} resultado${_resultadosBusca.length == 1 ? '' : 's'} relacionado${_resultadosBusca.length == 1 ? '' : 's'} abaixo.';
     });
   }
-
   Future<void> _carregarAreas() async {
     final cache = await _lerCache(_kCacheAreas, AreaResumo.deJson);
     if (!mounted) return;
@@ -399,7 +372,6 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
       });
     }
   }
-
   Future<void> _abrirArea(String area) async {
     // Pre-busca da materia completa: ao tocar no topico, o Markdown
     // ja esta em memoria e o leitor abre sem espera perceptivel.
@@ -455,7 +427,6 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
       });
     }
   }
-
   void _fecharArea() {
     _buscaController.clear();
     _focoBuscaTemasCache?.unfocus();
@@ -469,7 +440,6 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
       _carregando = false;
     });
   }
-
   void _aoBuscar(String valor) {
     _limiteResultadosBusca = 30;
     setState(() => _busca = valor);
@@ -487,7 +457,6 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
       _executarBusca(valor);
     });
   }
-
   Future<void> _executarBusca(String valor) async {
     final catalogo = buscarCatalogoResumosPrime(_catalogo, valor);
     final alvo = normalizarCatalogoPrime(valor);
@@ -534,8 +503,6 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
       // Reserva local continua visível sem chave ou sem rede.
     }
   }
-
-
   Future<void> _abrirTema(String tema, {String? areaInformada}) async {
     final area = areaInformada ?? _areaAberta;
     if (area == null) return;
@@ -584,7 +551,6 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
     // A folha generica ja registrou a abertura deste metodo.
     await _abrirResumo(escolhido, registrarAberturaEstrutura: false);
   }
-
   Future<ResumoJuridico> _completarResumo(ResumoJuridico resumo) async {
     if (resumo.markdown != null && resumo.markdown!.trim().isNotEmpty) {
       return resumo;
@@ -641,7 +607,6 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
     }
     return resumo;
   }
-
   Future<void> _abrirResumo(ResumoJuridico resumo,
       {bool registrarAberturaEstrutura = true}) async {
     if (_abrindoResumo) return;
@@ -687,7 +652,6 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
       _abrindoResumo = false;
     }
   } 
-
   Future<void> _abrirReferencia(Map<String, dynamic> ref) async {
     final resumo = ResumoJuridico(
       id: _txt(ref['id']),
@@ -702,7 +666,6 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
     }
     await _abrirResumo(resumo);
   }
-
   Future<void> _abrirResultadoBusca(ResultadoBuscaCatalogoPrime resultado) async {
     if (resultado.subtema != null && resultado.tema != null) {
       await _abrirResumo(ResumoJuridico(
@@ -717,7 +680,6 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
       await _abrirArea(resultado.area);
     }
   }
-
   Future<void> _abrirLeitor(ResumoJuridico resumo,
       {bool registrarAberturaEstrutura = true}) async {
     final desktop = MediaQuery.sizeOf(context).width >= 1024;
@@ -746,7 +708,6 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
       ),
     );
   }
-
   @override
   Widget build(BuildContext context) {
     final area = _areaAberta;
@@ -755,7 +716,6 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
       child: area == null ? _telaAreas(context) : _telaTemas(context, area),
     );
   }
-
   (String, String, String) _tituloPainelMetodo() =>
       switch (widget.metodoInicial) {
         'cornell' => (
@@ -795,7 +755,6 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
           ),
         _ => ('Método', 'Conceitual', 'Domine os conceitos. Fixe o essencial.'),
       };
-
   /// Painel, busca e atalhos no padrao de audio das Pilulas,
   /// ordem de Wesley em 2026-12-24: capa, cor, cor clara e
   /// titulo continuam os do metodo aberto, a busca continua a
@@ -846,11 +805,9 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
       ],
     );
   }
-
   Color get _corMetodo => visualPainelMetodoResumo(widget.metodoInicial).$1;
   Color get _corClaraMetodo =>
       visualPainelMetodoResumo(widget.metodoInicial).$2;
-
   void _abrirAtalhoReferencias(String vista) {
     final (titulo, descricao, icone) = switch (vista) {
       'concluidos' => (
@@ -897,7 +854,6 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
       ),
     );
   }
-
   void _abrirEstatisticas() {
     Navigator.of(context).push(
       RotaPaginaEstudos<void>(
@@ -943,7 +899,6 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
       ),
     );
   }
-
   Widget _numeroEstatistica(IconData icone, int numero, String rotulo) =>
       Expanded(
         child: Container(
@@ -966,7 +921,6 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
           ]),
         ),
       );
-
   void _abrirEmAlta() {
     _emAltaFuturoCache =
         ServicoEstruturaProgressoEstudos.emAlta(_funcaoMetodo);
@@ -1086,7 +1040,6 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
       ),
     );
   }
-
   Widget _folhaPrime(
     BuildContext contexto, {
     required String titulo,
@@ -1166,7 +1119,6 @@ class _TelaResumosJuridicosState extends State<TelaResumosJuridicos> {
           ),
         ),
       );
-
   Widget _estado(String texto, {VoidCallback? tentarDeNovo}) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 64, horizontal: 24),
         child: Column(children: [

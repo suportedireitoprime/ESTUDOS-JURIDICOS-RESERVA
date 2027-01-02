@@ -1,7 +1,5 @@
 // Parte de pilulas.dart, regra 598: arquivo gigante quebrado por
-
 part of 'pilulas.dart';
-
 class TelaPilulasVacatio extends StatefulWidget {
   const TelaPilulasVacatio({
     super.key,
@@ -9,20 +7,16 @@ class TelaPilulasVacatio extends StatefulWidget {
     this.pessoais,
     this.leiInicialId,
   });
-
   final PlayerGlobalVacatio? player;
   final PilulasPessoaisVacatio? pessoais;
   final String? leiInicialId;
-
   @override
   State<TelaPilulasVacatio> createState() => _TelaPilulasVacatioState();
 }
-
 class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
   // Cache de memoria dos artigos por lei, regra 642: reabrir
   static final _cacheArtigosLei = <String, List<ArtigoPilulas>>{};
   static final _cacheArtigosLeiEm = <String, DateTime>{};
-
   final _rolagem = ScrollController();
   final _buscaCtrl = TextEditingController();
   final _buscaFoco = FocusNode();
@@ -30,7 +24,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
   final _buscaFocoSemPainel = FocusNode();
   late final PilulasPessoaisVacatio _pessoais =
       widget.pessoais ?? PilulasPessoaisVacatio();
-
   String _busca = '';
   LeiPilulas? _lei;
   String _tituloId = '';
@@ -48,7 +41,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
   String? _ultimaChavePosicaoCache;
   int? _ultimoPercentualSalvoCache;
   bool? _ouvindoPlayerCache;
-
   PlayerGlobalVacatio get _player =>
       widget.player ?? PlayerGlobalVacatio.instancia;
   AreaPilulas? get _area => _lei == null ? null : areaDaLeiPilulas(_lei!.id);
@@ -60,7 +52,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     }
     return area.titulos.first;
   }
-
   @override
   void initState() {
     super.initState();
@@ -84,7 +75,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
       }
     }
   }
-
   @override
   void dispose() {
     _salvarPosicaoPilula(forcado: true);
@@ -97,11 +87,9 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     _buscaFocoSemPainel.dispose();
     super.dispose();
   }
-
   // Regra 705 B: mapa por id montado uma vez em pilulas_dados,
   // sem varrer o catalogo a cada chamada.
   LeiPilulas? _leiPorId(String id) => leiPilulasPorId(id);
-
   Future<void> _carregarPessoais() async {
     final resultado = await _pessoais.carregar();
     if (!mounted) return;
@@ -110,7 +98,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
       _recentes = resultado.recentes;
     });
   }
-
   Future<void> _carregarProgressoEstrutura() async {
     final progresso = await ServicoEstruturaProgressoEstudos.ler('pilulas');
     if (!mounted) return;
@@ -127,7 +114,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
       }
     }
   }
-
   void _aoMudarPlayerPilulas() {
     final faixa = _player.faixaAtual;
     if (faixa == null) return;
@@ -167,9 +153,7 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     }
     _salvarPosicaoPilula();
   }
-
   final _detalhePilulaPedido = <String>{};
-
   void _aquecerDetalhePilulaAtual() {
     final faixa = _player.faixaAtual;
     if (faixa == null || faixa.cornell.isNotEmpty) return;
@@ -220,7 +204,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
       );
     }
   }
-
   void _salvarPosicaoPilula({bool forcado = false}) {
     final faixa = _player.faixaAtual;
     if (faixa == null) return;
@@ -247,10 +230,8 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
       ),
     );
   }
-
   bool _ehFavorita(String pilulaId) =>
       _favoritos.any((f) => f.pilulaId == pilulaId);
-
   Future<void> _alternarFavorita(PilulaSnapshotVacatio snapshot) async {
     await _pessoais.alternarFavorita(snapshot);
     final favoritos = await _pessoais.lerFavoritosLocais();
@@ -278,7 +259,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
       ),
     );
   }
-
   PilulaSnapshotVacatio _snapshotDe(
     LeiPilulas lei,
     PilulaDisponivel pilula,
@@ -296,7 +276,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
       audioUrl: pilula.audioUrl,
     );
   }
-
   FaixaPlayerGlobal _faixaDe(
     LeiPilulas lei,
     AreaPilulas area,
@@ -317,9 +296,7 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
       resumo: pilula.resumo,
     );
   }
-
   bool _ehFavoritaFaixa(FaixaPlayerGlobal faixa) => _ehFavorita(faixa.id);
-
   Future<void> _alternarFavoritoFaixa(FaixaPlayerGlobal faixa) async {
     final partes = faixa.id.split(':');
     if (partes.length != 2) return;
@@ -330,7 +307,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     if (pilula == null) return;
     await _alternarFavorita(_snapshotDe(lei, pilula, lei.cor));
   }
-
   Future<void> _tocarPilula(
     LeiPilulas lei,
     AreaPilulas area,
@@ -370,7 +346,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
       aoAlternarFavorito: _alternarFavoritoFaixa,
     );
   }
-
   Future<void> _ouvirArtigo5Penal() async {
     final lei = _leiPorId('cp');
     final area = areaDaLeiPilulas('cp');
@@ -378,7 +353,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     if (lei == null || area == null || pilula == null) return;
     await _tocarPilula(lei, area, pilula);
   }
-
   Future<void> _abrirPessoal(PilulaSnapshotVacatio item) async {
     final lei = _leiPorId(item.leiId);
     if (lei == null) return;
@@ -428,7 +402,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     }
     await _abrirLei(lei);
   }
-
   /// Previa instantanea da lei, regra 642: as pilulas prontas
   List<ArtigoPilulas> _previaArtigosLei(LeiPilulas lei) {
     final area = areaDaLeiPilulas(lei.id);
@@ -446,7 +419,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
         ),
     ];
   }
-
   Future<void> _abrirLei(LeiPilulas lei) async {
     _buscaFoco.unfocus();
     _buscaFocoSemPainel.unfocus();
@@ -501,7 +473,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     }
     await _carregarArtigosLeiAberta(lei, area);
   }
-
   Future<void> _carregarArtigosLeiAberta(
     LeiPilulas lei,
     AreaPilulas area, {
@@ -527,7 +498,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
       if (!silencioso) _carregandoArtigos = false;
     });
   }
-
   Future<List<ArtigoPilulas>> _carregarArtigos(String leiId) async {
     try {
       final linhas = await buscarNumerosArtigosLeiRemota(slug: leiId);
@@ -567,7 +537,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
       return const [];
     }
   }
-
   void _voltar() {
     _buscaFoco.unfocus();
     _buscaFocoSemPainel.unfocus();
@@ -581,7 +550,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
       Navigator.of(context).maybePop();
     }
   }
-
   void _aoBuscar(String valor) {
     setState(() {
       _busca = valor;
@@ -591,7 +559,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
       }
     });
   }
-
   List<ArtigoPilulas> get _artigosVisiveisFonte {
     final area = _area;
     final titulo = _tituloAtual;
@@ -611,7 +578,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
         .where((a) => a.numero >= titulo.inicio && a.numero <= titulo.fim)
         .toList();
   }
-
   @override
   Widget build(BuildContext context) {
     final largura = MediaQuery.sizeOf(context).width;
@@ -675,7 +641,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
       ),
     );
   }
-
   Widget _painelEBusca(BuildContext context, double margem) {
     final lei = _lei;
     final area = _area;
@@ -771,7 +736,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
             ),
     );
   }
-
   (LeiPilulas, AreaPilulas, PilulaDisponivel)? _pilulaPorChave(String chave) {
     final partes = chave.split(':');
     if (partes.length != 2) return null;
@@ -782,7 +746,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     if (pilula == null) return null;
     return (lei, area, pilula);
   }
-
   Future<void> _abrirAtalho(String chave) async {
     const cor = Color(0xFF8A2BE2);
     switch (chave) {
@@ -931,7 +894,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
         );
     }
   }
-
   /// dela, com audio real onde a pilula ja existe.
   void _abrirListaLeis(String titulo, List<LeiPilulas> leis) {
     Navigator.of(context).push(
@@ -1017,7 +979,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
       ),
     );
   }
-
   Widget _tituloSecao(String texto, {IconData? icone, Color? corBarra}) {
     return Row(
       children: [
@@ -1049,7 +1010,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
       ],
     );
   }
-
   /// Home das Pilulas, ordem de Wesley em 2026-12-23: sem
   /// carrossel Em Alta, codigos principais primeiro e Explorar
   /// Catalogo embaixo igual Vade Mecum e Lei Seca, contagem real
@@ -1266,19 +1226,16 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
       ],
     );
   }
-
   int _colunas(BuildContext context, int base, int medio, int grande) {
     final largura = MediaQuery.sizeOf(context).width;
     if (largura >= 1280) return grande;
     if (largura >= 768) return medio;
     return base;
   }
-
   BoxDecoration _decoracaoCinza({double raio = 16}) => BoxDecoration(
     color: const Color(0xFF2E3036),
     borderRadius: BorderRadius.circular(raio),
   );
-
   SliverGridDelegate _delegadoGradeLeis(BuildContext context) =>
       SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: _colunas(context, 1, 2, 2),
@@ -1286,7 +1243,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
         mainAxisSpacing: 10,
         mainAxisExtent: 78,
       );
-
   Widget _cartaoLeiGrade(LeiPilulas lei, {void Function(LeiPilulas)? onLei}) {
     return Material(
       color: Colors.transparent,
@@ -1344,7 +1300,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
       ),
     );
   }
-
   /// Grade de leis dentro da rolagem da busca, com limite
   /// visual da regra 705 B e altura fechada calculada pelas
   /// linhas, sem shrinkWrap: o teto global nao sobe.
@@ -1369,7 +1324,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
       ),
     );
   }
-
   Widget _conteudoLei(BuildContext context, double margem) {
     final lei = _lei!;
     final area = _area;
@@ -1452,7 +1406,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
         ),
       );
     }
-
     final fonte = _artigosVisiveisFonte;
     final visiveis = fonte.take(_limite).toList();
     final buscando = _busca.trim().isNotEmpty;
@@ -1594,7 +1547,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
       ],
     );
   }
-
   /// Tela toda de metas da pessoa na lei, regra 633: varias
   /// metas para concluir com o progresso real gravado,
   /// concluidas, tempo ouvido e titulos fechados, sem numero
@@ -1717,7 +1669,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     ));
     return metas;
   }
-
   void _abrirMetasLei(
     LeiPilulas lei,
     AreaPilulas area,
@@ -1747,7 +1698,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
       ),
     );
   }
-
   /// Linha do artigo no item padrao de audio: play e Ouvir
   /// com pilula pronta, relogio e EM BREVE sem toque onde
   /// ainda nao ha audio, favorito so onde ha pilula. O
@@ -1786,7 +1736,6 @@ class _TelaPilulasVacatioState extends State<TelaPilulasVacatio> {
     );
   }
 }
-
 /// Tela nova dedicada de atalho do Aprenda em audio, ordem de
 /// Wesley em 2026-12-23: atalho abaixo da busca abre tela nova
 /// com titulo, voltar e busca propria, nunca a mesma tela nem
@@ -1820,7 +1769,6 @@ Future<void> _abrirTelaAtalhoAprendaAudio(
     ),
   );
 }
-
 /// Duracao da pilula em segundos, do texto real gravado,
 /// como 2 min 29 s.
 int _segundosDuracaoPilulas(String duracao) {
@@ -1835,7 +1783,6 @@ int _segundosDuracaoPilulas(String duracao) {
   if (numeros.length == 1) return numeros.first;
   return numeros.first * 60 + numeros[1];
 }
-
 String _tempoPilulas(int segundos) {
   if (segundos < 60) return '$segundos s';
   final minutos = (segundos / 60).round();
@@ -1846,7 +1793,6 @@ String _tempoPilulas(int segundos) {
       ? '$horas h'
       : '$horas h ${resto.toString().padLeft(2, '0')} min';
 }
-
 String _normalizarBuscaTelaAtalho(String texto) {
   const trocas = {
     'á': 'a',
@@ -1880,9 +1826,7 @@ String _normalizarBuscaTelaAtalho(String texto) {
   }
   return limpo.toString();
 }
-
 /// Tela toda de metas das Pilulas da lei, regra 633.
-
 /// Card de metas por etapas, regra 642, ordem de Wesley em
 /// 2026-12-25 as 21:54: bloquinhos circulares das metas,
 /// feitas cheias na cor da lei, atual destacada, descricao
@@ -1902,7 +1846,6 @@ class _CardMetasEtapasPilulas extends StatelessWidget {
   final int percentual;
   final Key chaveBotao;
   final VoidCallback onVerTodas;
-
   @override
   Widget build(BuildContext context) {
     final feitas = metas.where((m) => m.$5 > 0 && m.$4 >= m.$5).length;

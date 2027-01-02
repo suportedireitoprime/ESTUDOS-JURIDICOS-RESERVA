@@ -1,7 +1,5 @@
 // Parte de mapas_mentais_prime.dart, regra 598: arquivo gigante quebrado por
-
 part of 'mapas_mentais_prime.dart';
-
 class TelaMapasMentaisPrime extends StatefulWidget {
   const TelaMapasMentaisPrime({
     super.key,
@@ -13,7 +11,6 @@ class TelaMapasMentaisPrime extends StatefulWidget {
     this.gerarVisual,
     this.podeGerar,
   });
-
   final VoidCallback? onVoltar;
   final CarregadorCatalogoMapa? carregarCatalogo;
   final CarregadorLeisMapa? carregarLeis;
@@ -21,11 +18,9 @@ class TelaMapasMentaisPrime extends StatefulWidget {
   final CarregadorProntosMapa? carregarProntos;
   final GeradorVisualMapa? gerarVisual;
   final bool? podeGerar;
-
   @override
   State<TelaMapasMentaisPrime> createState() => _TelaMapasMentaisPrimeState();
 }
-
 class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
   List<AreaCatalogoPrime> _catalogo = const [];
   List<ItemMapaPrime> _leis = const [];
@@ -42,9 +37,7 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
   String _buscaDetalhe = '';
   int _limite = 30;
   int _limiteArtigosMapa = 60;
-
   String _abaArtigosLei = 'todos';
-
   Map<String, ProgressoEstruturaEstudos>? _progressoEstruturaCache;
   Map<String, ProgressoEstruturaEstudos> get _progressoEstrutura =>
       _progressoEstruturaCache ??= const {};
@@ -59,7 +52,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
   List<ArtigoMapaPrime> _artigos = const [];
   bool _carregando = true;
   bool _carregandoDetalhe = false;
-
   int _geracaoDetalhe = 0;
   bool _gerando = false;
   bool? _podeGerar;
@@ -67,7 +59,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
   final _buscaController = TextEditingController();
   final _buscaDetalheController = TextEditingController();
   Timer? _timerBuscaGlobal;
-  // Regra 705: indice normalizado da busca global, pronto uma
   // vez por identidade do catalogo e das leis. Antes cada
   // tecla normalizava os cerca de 3.942 itens de novo.
   List<AreaCatalogoPrime>? _catalogoIndiceCache;
@@ -109,14 +100,12 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
     _concluidosPorItemCache = contagens;
     return contagens;
   }
-
   @override
   void initState() {
     super.initState();
     _podeGerar = widget.podeGerar;
     _carregar();
   }
-
   @override
   void dispose() {
     _timerBuscaGlobal?.cancel();
@@ -124,7 +113,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
     _buscaDetalheController.dispose();
     super.dispose();
   }
-
   List<ItemMapaPrime> get _materias {
     if (_catalogo.isEmpty) {
       return [
@@ -154,7 +142,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
         ),
     ];
   }
-
   List<ItemMapaPrime> get _sumulas => [
     for (final item in _sumulasMapa)
       ItemMapaPrime(
@@ -166,15 +153,12 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
         categoria: 'sumulas',
       ),
   ];
-
   List<ItemMapaPrime> _itensCategoria(String categoria) {
     if (categoria == 'materias') return _materias;
     if (categoria == 'sumulas') return _sumulas;
     return _leis.where((item) => item.categoria == categoria).toList();
   }
-
   List<ItemMapaPrime> get _todosItens => [..._materias, ..._leis, ..._sumulas];
-
   Future<void> _carregar() async {
     unawaited(_carregarPrefs());
     unawaited(_carregarPermissao());
@@ -205,7 +189,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       });
     }
   }
-
   Future<void> _carregarIndiceProntos() async {
     try {
       final partes = await Future.wait<List<VisualMapaPrime>>([
@@ -245,7 +228,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       registrarErroEstudos(erro, stack, 'mapas_mentais_prime');
     }
   }
-
   Future<void> _carregarPermissao() async {
     if (_podeGerar != null) return;
     try {
@@ -257,7 +239,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       if (mounted) setState(() => _podeGerar = false);
     }
   }
-
   Future<List<String>> _lerChaves(String chave) async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -271,7 +252,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       return const [];
     }
   }
-
   Future<void> _carregarPrefs() async {
     final leituras = await Future.wait<Object?>([
       _lerChaves('vj:favoritos'),
@@ -322,7 +302,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       _sobreBanco = funcoes.sobre;
     });
   }
-
   Future<void> _guardarPrefs() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -336,7 +315,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       registrarErroEstudos(erro, stack, 'mapas_mentais_prime');
     }
   }
-
   void _registrarMetadado(
     String chave, {
     required ItemMapaPrime item,
@@ -361,7 +339,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       },
     };
   }
-
   Future<void> _alternarFavorito(
     String chave, {
     required ItemMapaPrime item,
@@ -393,7 +370,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       gravarFavoritoMapaPrime(chave, _metadados[chave] ?? const {}, novo),
     );
   }
-
   Future<void> _marcarRecente(
     String chave, {
     required ItemMapaPrime item,
@@ -432,7 +408,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       ),
     );
   }
-
   Future<void> _abrirItem(ItemMapaPrime item, {TemaCatalogoPrime? tema}) async {
     final geracao = ++_geracaoDetalhe;
     _buscaDetalheController.clear();
@@ -520,7 +495,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       }
     }
   }
-
   Future<void> _abrirTema(TemaCatalogoPrime tema) async {
     final item = _item;
     if (item == null) return;
@@ -558,7 +532,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       }
     }
   }
-
   void _voltar() {
     _geracaoDetalhe++;
     if (_tema != null) {
@@ -592,7 +565,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       Navigator.maybePop(context);
     }
   }
-
   Future<void> _solicitarGeracao({
     required ItemMapaPrime item,
     String sub = '',
@@ -692,7 +664,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       if (mounted) setState(() => _gerando = false);
     }
   }
-
   Future<void> _abrirVisual(
     VisualMapaPrime visual, {
     required ItemMapaPrime item,
@@ -753,7 +724,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
         await ServicoEstruturaProgressoEstudos.ler(funcaoEstruturaMapas);
     if (mounted) setState(() => _progressoEstrutura = progresso);
   }
-
   Future<String?> _escolherFormato({Set<String> prontosTipos = const {}}) {
     final principal = formatosMapaPrime.entries.firstWhere(
       (entrada) => entrada.key == 'mapa_mental',
@@ -845,7 +815,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       ),
     );
   }
-
   Widget _cardEscolhaFormato(
     BuildContext contexto,
     MapEntry<String, (String, String, Color, IconData)> entrada, {
@@ -1004,7 +973,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       ),
     );
   }
-
   Future<void> _mostrarPremium() async {
     await showModalBottomSheet<void>(
       context: context,
@@ -1063,7 +1031,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       ),
     );
   }
-
   @override
   Widget build(BuildContext context) {
     // 2026-12-24: sem isso o voltar do Android fechava a rota
@@ -1084,7 +1051,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       ),
     );
   }
-
   Widget _overlayGerando() => Positioned.fill(
     child: ColoredBox(
       color: Colors.black.withValues(alpha: 0.86),
@@ -1115,7 +1081,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       ),
     ),
   );
-
   Widget _telaCatalogo(BuildContext context) {
     final desktop = MediaQuery.sizeOf(context).width >= 1024;
     final margem = desktop ? 56.0 : 16.0;
@@ -1208,7 +1173,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       ],
     );
   }
-
   /// Indice da busca global: texto normalizado, chave de
   /// deduplicacao, item resultado e marca de subtema, na
   /// mesma ordem da varredura antiga, pronto uma vez por
@@ -1280,7 +1244,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
     _indiceBuscaGlobalCache = indice;
     return indice;
   }
-
   List<ItemMapaPrime> _resultadosBuscaGlobal() {
     final alvo = normalizarCatalogoPrime(_busca);
     final resultados = <ItemMapaPrime>[];
@@ -1293,8 +1256,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
     }
     return resultados.take(100).toList();
   }
-
-  // Regra 705: busca global com espera de 300 ms, filtrar so
   // na pausa da digitacao. Limpar volta na hora.
   void _aoBuscarGlobal(String valor) {
     _timerBuscaGlobal?.cancel();
@@ -1313,7 +1274,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       });
     });
   }
-
   Widget _hero(BuildContext context) {
     final desktop = MediaQuery.sizeOf(context).width >= 1024;
     final insetTopo = desktop ? 0.0 : MediaQuery.paddingOf(context).top;
@@ -1461,7 +1421,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       ),
     );
   }
-
   double _alturaCapaMapas(BuildContext context, bool desktop) {
     final insetTopo = desktop ? 0.0 : MediaQuery.paddingOf(context).top;
     final escalaFonte = MediaQuery.textScalerOf(context).scale(10) / 10;
@@ -1470,7 +1429,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
         : 0.0;
     return (desktop ? 225.0 : 250.0 + insetTopo) + extraFonte;
   }
-
   Widget _quantidadeMapasCapa() {
     final total = _totalMapasDisponiveis;
     final texto = total == null
@@ -1537,7 +1495,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       ),
     );
   }
-
   Widget _atalhosForaCapa() => Container(
     key: const ValueKey('mapas-atalhos-fora-capa'),
     padding: const EdgeInsets.all(7),
@@ -1567,7 +1524,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       ],
     ),
   );
-
   Widget _atalhoHero(IconData icone, String rotulo, VoidCallback onTap) =>
       Expanded(
         child: Material(
@@ -1600,7 +1556,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
           ),
         ),
       );
-
   /// Fundo da busca igual ao Inicio: bloco grafite com brilho
   /// prata, horizonte, brasas e elementos juridicos subindo
   /// atras da pilula preta arredondada nas pontas, correcao
@@ -1698,7 +1653,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       ),
     );
   }
-
   Widget _campoBusca({
     required TextEditingController controller,
     required String dica,
@@ -1753,7 +1707,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       ),
     ),
   );
-
   Widget _tituloSecaoMapa(String texto) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 4),
     child: Row(
@@ -1784,7 +1737,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       ],
     ),
   );
-
   Widget _secaoAreasCarrossel() {
     final areas = _materias;
     final desktop = MediaQuery.sizeOf(context).width >= 1024;
@@ -1808,7 +1760,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       ],
     );
   }
-
   Widget _capaAreaMapa(ItemMapaPrime item, int indice) {
     final cor = _corItem(item, indice);
     final desktop = MediaQuery.sizeOf(context).width >= 1024;
@@ -1926,7 +1877,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       ),
     );
   }
-
   Widget _explorarCatalogoMapa() {
     // Mesmas 11 categorias, icones e cores do Explorar Catalogo
     // do Vade Mecum, ordem de Mason em 2026-12-19.
@@ -2042,7 +1992,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       ],
     );
   }
-
   /// Clicar numa categoria do Explorar Catalogo abre a lista
   /// dela subindo de baixo para cima, igual ao Vade Mecum,
   /// ordem de Mason em 2026-12-19. Antes o toque so trocava a
@@ -2171,7 +2120,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
     );
     controladorFolha.dispose();
   }
-
   // O terceiro argumento opcional e ignorado de proposito: a folha ja
   // aberta no preview chamava com a categoria e a troca de assinatura
   // no hot reload gerou NoSuchMethodError em 2026-12-19. Aceitar os
@@ -2274,7 +2222,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       ),
     );
   }
-
   Widget _linhaAreaMapa(ItemMapaPrime item, int indice) {
     final cor = _corItem(item, indice);
     return InkWell(
@@ -2322,7 +2269,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       ),
     );
   }
-
   Widget _secaoAreasLista() {
     final areas = _materias;
     return Column(
@@ -2380,7 +2326,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       ],
     );
   }
-
   Widget _gradeItens(List<ItemMapaPrime> itens,
       {void Function(ItemMapaPrime)? aoTocarItem}) {
     if (itens.isEmpty) {
@@ -2435,7 +2380,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       ],
     );
   }
-
   Color _corItem(ItemMapaPrime item, int indice) {
     const cores = [
       Color(0xFFA855F7),
@@ -2449,7 +2393,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
     ];
     return cores[indice % cores.length];
   }
-
   IconData _iconeItem(ItemMapaPrime item) {
     final texto = normalizarCatalogoPrime('${item.label} ${item.sub}');
     if (texto.contains('penal')) return Icons.gavel_outlined;
@@ -2472,7 +2415,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
     if (item.categoria == 'estatutos') return Icons.workspace_premium_outlined;
     return Icons.description_outlined;
   }
-
   Widget _cartaoPasta(ItemMapaPrime item, int indice,
       {void Function(ItemMapaPrime)? aoTocarItem}) {
     final cor = _corItem(item, indice);
@@ -2589,7 +2531,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       ),
     );
   }
-
   Future<void> _tocarItemCatalogo(ItemMapaPrime item) async {
     if (item.key.contains('|')) {
       final partes = item.key.split('|');
@@ -2619,7 +2560,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
     }
     await _abrirItem(item);
   }
-
   Widget _estado(String texto, {VoidCallback? tentar}) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 64, horizontal: 24),
     child: Column(
@@ -2650,7 +2590,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       ],
     ),
   );
-
   /// Atalho abaixo da busca abre tela nova dedicada, ordem de
   /// Wesley em 2026-12-23. Nada de folha subindo nem de trocar
   /// o conteudo na mesma tela. Tocar num item fecha esta tela e
@@ -2740,7 +2679,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
     // Favoritos e recentes: lista preguicosa, regra 694.
     return ListView.builder(padding: const EdgeInsets.fromLTRB(16, 18, 16, 40), itemCount: chaves.length, itemBuilder: (_, i) => Padding(padding: const EdgeInsets.only(bottom: 9), child: _cartaoChave(chaves[i], contextoTela)));
   }
-
   Widget _cartaoChave(String chave, BuildContext contextoTela) {
     final meta = _metadados[chave] ?? const <String, dynamic>{};
     final label = _txt(meta['label']).isEmpty ? chave : _txt(meta['label']);
@@ -2798,7 +2736,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       ),
     );
   }
-
   Future<void> _abrirChave(String chave) async {
     final meta = _metadados[chave] ?? const <String, dynamic>{};
     final itemKey = _txt(meta['item_key']).isEmpty
@@ -2833,7 +2770,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
     }
     await _abrirItem(item);
   }
-
   Widget _sobreMapas() {
     Color corSobre(String nome) => switch (nome) {
       'ambar' => const Color(0xFFF59E0B),
@@ -2999,7 +2935,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       ),
     );
   }
-
   Widget _telaDetalhe(BuildContext context) {
     final item = _item!;
     final margem = MediaQuery.sizeOf(context).width >= 1024 ? 56.0 : 16.0;
@@ -3131,7 +3066,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       ],
     );
   }
-
   /// Temas da area em lista simples, como era antes, correcao de
   /// Mason em 2026-12-19: a trilha ziguezague ficou estranha e
   /// saiu. Card de largura toda, icone roxo a esquerda, titulo,
@@ -3165,7 +3099,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       ],
     );
   }
-
   Widget _linhaTema(
     ItemMapaPrime item,
     TemaCatalogoPrime tema,
@@ -3263,7 +3196,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       ),
     );
   }
-
   Widget _listaSubtemas(ItemMapaPrime item) {
     final tema = _tema!;
     final alvo = normalizarCatalogoPrime(_buscaDetalhe);
@@ -3304,7 +3236,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       ),
     );
   }
-
   Widget _linhaSubtema(
     ItemMapaPrime item,
     TemaCatalogoPrime tema,
@@ -3403,7 +3334,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       ),
     );
   }
-
   Widget _detalheSumula(ItemMapaPrime item) => Container(
     padding: const EdgeInsets.all(18),
     decoration: BoxDecoration(
@@ -3441,7 +3371,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       ],
     ),
   );
-
   /// Artigos da lei em sliver preguiçoso, igual ao limite do Vade
   /// Mecum e à regra de lista grande por builder: só os cards da
   /// tela nascem, os primeiros 60 liberados e depois de 100 em 100
@@ -3535,7 +3464,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
         ),
       );
     }
-
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
@@ -3563,7 +3491,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       ),
     );
   }
-
   /// Barra de progresso da lei na estrutura: artigos
   /// concluidos sobre o total real de artigos da lei.
   Widget _barraProgressoLeiMapa(int concluidos, int total) {
@@ -3601,7 +3528,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       ],
     );
   }
-
   /// Cabecalho do capitulo na aba Capitulos: caminho da lei em
   /// cima em cinza, capitulo em destaque e quantidade real de
   /// artigos dele na lista filtrada.
@@ -3674,7 +3600,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       ),
     );
   }
-
   Widget _sliverArtigos(ItemMapaPrime item, double larguraConteudo) {
     final alvo = normalizarCatalogoPrime(_buscaDetalhe);
     final daBusca = _artigos.where((artigo) {
@@ -3914,7 +3839,6 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
       ],
     );
   }
-
   // Altura e trecho opcionais: folha ou rota ja aberta no
   // preview chamando do jeito antigo nao quebra no hot reload,
   // regra 57.
@@ -4080,4 +4004,3 @@ class _TelaMapasMentaisPrimeState extends State<TelaMapasMentaisPrime> {
     );
   }
 }
-
